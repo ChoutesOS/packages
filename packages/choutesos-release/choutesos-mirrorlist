@@ -1,3 +1,4 @@
-# ChoutesOS package repository
-# Served through packages.choutes.com.
-Server = https://packages.choutes.com/$repo/$arch
+# ChoutesOS package repository.
+# The signed packages and the repository database are published as assets of the
+# repo-x86_64 release of https://github.com/ChoutesOS/choutes-pkgs.
+Server = https://github.com/ChoutesOS/choutes-pkgs/releases/download/repo-$arch

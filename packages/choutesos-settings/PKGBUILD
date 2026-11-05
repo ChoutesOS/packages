@@ -1,12 +1,12 @@
 # Maintainer: ChoutesOS <https://github.com/ChoutesOS>
 pkgname=choutesos-settings
-pkgver=0.6.0
+pkgver=0.7.0
 pkgrel=1
 pkgdesc='ChoutesOS system settings: kernel tuning, zram, I/O scheduler, defaults, Fastfetch, Helium first start, diagnostics, and update helper'
 arch=('any')
 url='https://github.com/ChoutesOS/choutes-pkgs'
 license=('GPL-3.0-or-later')
-depends=('flatpak' 'zram-generator')
+depends=('flatpak' 'libnotify' 'zram-generator')
 source=('60-choutesos-xdg.conf'
         '69-choutesos-ioscheduler.rules'
         '70-choutesos.conf'
@@ -20,6 +20,8 @@ source=('60-choutesos-xdg.conf'
         'choutesos-keyring-init.service'
         'choutesos-update'
         'choutesos-update.desktop'
+        'choutesos-welcome-notify'
+        'choutesos-welcome-notify.desktop'
         'fastfetch-config.jsonc'
         'fastfetch-logo.ansi'
         'kwalletrc'
@@ -38,6 +40,8 @@ sha256sums=('435a8529f8ee64d40d95e887286efd2e275f1b57b8e77af9de1b90171c51a82f'
             '34e61acda74a581aa3160218fffa91b7526ffb724d5efe9a7fa006c176875442'
             '66857ee544c9a59c2f5931e04c30f2dff499c03b288e8638e38b4f8cdcbcdaf2'
             'a6706079b71cd51e105f5d696c6980b25bae0a61a1c69836371a223c0013aac0'
+            '52b93dfb998fb0235e7856434dccff0df3aaaf44cd8905c166e3fa9ab84a233d'
+            '9004b02a8860dfe0c121b3ee51743400d6861c297a5b3a05a2c7cf681c23ad89'
             'f48992652f92af3e5cc5702210e56dbfac9912b7c81f21bb66fd3b6ede45e3fa'
             '68c54955ccc7dc9d18b33c2cf61917ff1e569fdd0581b104d3857e1eecaadbc2'
             '10512740e425d40a16d6d3dee52e5b87301b60446649a56c98237be9aeb6bdf7'
@@ -56,6 +60,10 @@ package() {
   install -Dm755 choutesos-diag "${pkgdir}/usr/bin/choutesos-diag"
   install -Dm755 choutesos-update "${pkgdir}/usr/bin/choutesos-update"
   install -Dm644 choutesos-update.desktop "${pkgdir}/usr/share/applications/choutesos-update.desktop"
+
+  # One welcome notification after the first login.
+  install -Dm755 choutesos-welcome-notify "${pkgdir}/usr/lib/choutesos/welcome-notify"
+  install -Dm644 choutesos-welcome-notify.desktop "${pkgdir}/etc/xdg/autostart/choutesos-welcome-notify.desktop"
 
   # Helium opens https://choutes.com the first time each user starts it.
   install -Dm755 choutesos-helium-launch "${pkgdir}/usr/lib/choutesos/helium-launch"

@@ -58,7 +58,7 @@ The repository is written to `out/x86_64/`. Packages are built for `x86_64` only
 
 ## Publishing
 
-On every change to `packages/` or `scripts/` on `main`, the workflow builds all packages in an Arch Linux container, signs them, creates the repository database, and uploads everything to the `repo-x86_64` release of this repository. The address `packages.choutes.com` redirects to that release.
+On every change to `packages/` or `scripts/` on `main`, the workflow builds all packages in an Arch Linux container, signs them, creates the repository database, and uploads everything to the `repo-x86_64` release of this repository. pacman downloads from that release directly (`https://github.com/ChoutesOS/choutes-pkgs/releases/download/repo-x86_64`).
 
 Version strings must not contain an epoch (`:`) or `+`, because GitHub changes those characters in file names and the repository database would no longer match.
 

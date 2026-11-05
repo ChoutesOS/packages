@@ -1,8 +1,8 @@
 # Maintainer: ChoutesOS <https://github.com/ChoutesOS>
 pkgname=choutesos-calamares-config
 pkgver=0.2.0
-pkgrel=1
-_commit=46c2abc97d3b94335b15c6e700b1798341af0389
+pkgrel=2
+_commit=29715cf6d5633bd7ef91e24a1295d731c449c4c2
 pkgdesc='ChoutesOS configuration, branding, and slideshow for the Calamares installer'
 arch=('any')
 url='https://github.com/ChoutesOS/choutesos-calamares-config'

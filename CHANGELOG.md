@@ -19,6 +19,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- `choutesos-release` 0.2.0: pacman downloads ChoutesOS packages directly from the `repo-x86_64` release on GitHub.
+- `choutesos-plasma-theme` 0.5.0: Bibata Modern Classic cursor and the ChoutesOS Contour (black) wallpaper by default on the desktop, lock screen, and login screen; Dolphin's application icon uses the violet folder.
+- `choutesos-settings` 0.7.0: one native welcome notification after the first login, with a shortcut to the network settings.
+
 - `choutesos-settings` 0.4.0: the Fastfetch logo is the official ChoutesOS icon in its own white and purple colours.
 - `choutesos-plasma-theme` 0.2.0: the application launcher uses a generic menu icon instead of the ChoutesOS logo.
 - `choutesos-plasma-theme` 0.3.0: complete global theme. Refined colour scheme with purple-tinted dark surfaces, white text, and the official purple accent; ChoutesOS Plasma style with translucent, blurred panels; original ChoutesOS sound theme (login, logout, notifications, warnings, errors, devices, power) with login and logout sounds enabled; Inter for the interface and JetBrains Mono for terminals; login splash with a progress line that matches the boot splash; ChoutesOS logo and black wallpaper on the login screen; floating bottom panel; window decorations without title bar separator and with larger shadows.

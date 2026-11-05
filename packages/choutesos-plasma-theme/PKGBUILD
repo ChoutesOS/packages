@@ -1,6 +1,6 @@
 # Maintainer: ChoutesOS <https://github.com/ChoutesOS>
 pkgname=choutesos-plasma-theme
-pkgver=0.4.0
+pkgver=0.5.0
 pkgrel=1
 pkgdesc='ChoutesOS global theme: colours, Plasma style, icons, sounds, fonts, splash, login screen, panel layout, and Konsole profile'
 arch=('any')
@@ -13,7 +13,7 @@ backup=('etc/xdg/kdeglobals' 'etc/xdg/kcminputrc' 'etc/xdg/kscreenlockerrc'
         'etc/xdg/ksplashrc' 'etc/xdg/konsolerc' 'etc/xdg/plasmarc' 'etc/xdg/breezerc'
         'etc/xdg/plasma_workspace.notifyrc' 'etc/sddm.conf.d/10-choutesos.conf')
 source=("${pkgname}-assets-${pkgver}.tar.gz")
-sha256sums=('d877a851a42fb2dfc32dc1d4e9df284ca80b1e49eb820a24af4b260a57958c7a')
+sha256sums=('a5b0a29e67d1b8c6203ba99898b17543d5a14add74f9960b0a9ea6b20a16c2c1')
 
 package() {
   cd "${srcdir}/assets"
@@ -67,6 +67,24 @@ package() {
       cp -P "${link}" "${theme}/${size}/places"
     done
   done
+
+  # Dolphin's application icon: the violet folder instead of the blue one of Papirus.
+  local app_dir
+  for base in Papirus Papirus-Dark; do
+    for app_dir in "/usr/share/icons/${base}"/*/apps; do
+      [[ -d "${app_dir}" && ! -L "${app_dir}" ]] || continue
+      size="$(basename "$(dirname "${app_dir}")")"
+      target="/usr/share/icons/${base}/${size}/places/folder-violet.svg"
+      [[ -e "${target}" ]] || target="/usr/share/icons/Papirus/${size}/places/folder-violet.svg"
+      [[ -e "${target}" ]] || continue
+      for name in org.kde.dolphin system-file-manager; do
+        [[ -e "${app_dir}/${name}.svg" ]] || continue
+        install -d "${theme}/${size}/apps"
+        ln -sf "${target}" "${theme}/${size}/apps/${name}.svg"
+      done
+    done
+  done
+  [[ -e "${theme}/48x48/apps/org.kde.dolphin.svg" ]] || { echo "Dolphin icon was not linked" >&2; return 1; }
 
   # Fail the build instead of shipping blue folders.
   (( count > 0 )) || { echo "no violet folder icons were linked" >&2; return 1; }

@@ -9,7 +9,7 @@
 #   GITHUB_REPOSITORY  Target repository for --publish (default: ChoutesOS/choutes-pkgs).
 #
 # Output is written to out/x86_64/. With --publish the files are uploaded to the
-# "repo-x86_64" GitHub release, which packages.choutes.com redirects to.
+# "repo-x86_64" GitHub release, from which pacman downloads them.
 set -euo pipefail
 
 REPO_NAME="choutesos"
@@ -104,7 +104,7 @@ if (( PUBLISH )); then
   if ! gh release view "${TAG}" -R "${GH_REPO}" >/dev/null 2>&1; then
     gh release create "${TAG}" -R "${GH_REPO}" \
       --title "ChoutesOS package repository (${ARCH})" \
-      --notes "Automatically generated pacman repository, served through packages.choutes.com. Do not download or edit these files manually." \
+      --notes "Automatically generated pacman repository for ChoutesOS. Do not download or edit these files manually." \
       --latest=false
   fi
   # Upload packages first and the database last, so the database never points to missing files.
