@@ -23,6 +23,7 @@ Window {
     property int page: Math.max(0, pageNames.indexOf(backend.startPage))
     readonly property var sections: backend.hardware === "" ? [] : JSON.parse(backend.hardware)
     readonly property var applications: JSON.parse(backend.applications)
+    readonly property var recommendations: JSON.parse(backend.recommendations)
 
     readonly property color accent: "#9660F8"
     readonly property color textNormal: "#EEECF6"
@@ -308,7 +309,7 @@ Window {
                 spacing: 16
                 Heading { text: qsTr("Drivers & hardware") }
                 Body {
-                    text: qsTr("ChoutesOS includes the drivers for AMD and Intel processors and graphics, and for most network and audio devices. Nothing needs to be installed by hand. A green dot means the device works with its driver.")
+                    text: qsTr("ChoutesOS includes the drivers for AMD, Intel, and NVIDIA graphics and for most network, audio, and printing devices. If your computer needs anything more, it is listed under Recommended and installed with one click. A green dot means the device works with its driver.")
                 }
                 Row {
                     spacing: 10
@@ -323,6 +324,184 @@ Window {
                         onActivated: backend.launch("org.kde.kinfocenter")
                     }
                 }
+                // Drivers that this computer still needs, installed with one click.
+                Column {
+                    width: driversPage.width
+                    spacing: 8
+                    visible: root.sections.length > 0
+                    Text {
+                        text: qsTr("Recommended")
+                        color: root.accent
+                        font.family: "Inter"
+                        font.pixelSize: 12
+                        font.weight: Font.DemiBold
+                        font.letterSpacing: 1
+                        font.capitalization: Font.AllUppercase
+                    }
+                    Rectangle {
+                        width: parent.width
+                        height: recColumn.implicitHeight
+                        radius: 14
+                        color: "#1A1726"
+                        border.width: 1
+                        border.color: root.recommendations.length > 0 ? "#5C4B22" : "#2F6B45"
+                        Column {
+                            id: recColumn
+                            width: parent.width
+
+                            Item {
+                                visible: root.recommendations.length === 0
+                                width: recColumn.width
+                                height: 64
+                                Rectangle {
+                                    id: allDot
+                                    x: 18
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    width: 10
+                                    height: 10
+                                    radius: 5
+                                    color: "#43C57A"
+                                }
+                                Column {
+                                    anchors.left: allDot.right
+                                    anchors.leftMargin: 14
+                                    anchors.right: parent.right
+                                    anchors.rightMargin: 18
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    spacing: 2
+                                    Text {
+                                        text: qsTr("All drivers are installed")
+                                        color: "#FFFFFF"
+                                        font.family: "Inter"
+                                        font.pixelSize: 14
+                                        font.weight: Font.DemiBold
+                                    }
+                                    Text {
+                                        width: parent.width
+                                        text: qsTr("Your hardware works with the drivers that come with ChoutesOS.")
+                                        color: root.textMuted
+                                        font.family: "Inter"
+                                        font.pixelSize: 13
+                                        wrapMode: Text.WordWrap
+                                    }
+                                }
+                            }
+
+                            Repeater {
+                                id: recRepeater
+                                model: root.recommendations
+                                Item {
+                                    width: recColumn.width
+                                    height: Math.max(72, recText.implicitHeight + 28)
+                                    Rectangle {
+                                        id: recDot
+                                        x: 18
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        width: 10
+                                        height: 10
+                                        radius: 5
+                                        color: modelData.action === "help" ? "#7FA7F5" : "#F2B84B"
+                                    }
+                                    Column {
+                                        id: recText
+                                        anchors.left: recDot.right
+                                        anchors.leftMargin: 14
+                                        anchors.right: recButton.left
+                                        anchors.rightMargin: 16
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        spacing: 2
+                                        Text {
+                                            width: parent.width
+                                            text: modelData.title
+                                            color: "#FFFFFF"
+                                            font.family: "Inter"
+                                            font.pixelSize: 14
+                                            font.weight: Font.DemiBold
+                                            wrapMode: Text.WordWrap
+                                        }
+                                        Text {
+                                            width: parent.width
+                                            text: modelData.text
+                                            color: root.textMuted
+                                            font.family: "Inter"
+                                            font.pixelSize: 13
+                                            wrapMode: Text.WordWrap
+                                        }
+                                    }
+                                    Btn {
+                                        id: recButton
+                                        anchors.right: parent.right
+                                        anchors.rightMargin: 18
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        readonly property bool help: modelData.action === "help"
+                                        primary: !help
+                                        opacity: help || backend.installing === "" ? 1 : 0.5
+                                        label: help ? qsTr("Get help")
+                                               : (backend.installing === modelData.id ? qsTr("Installing…") : qsTr("Install"))
+                                        iconName: help ? "help-contents" : "download"
+                                        onActivated: {
+                                            if (help) {
+                                                backend.openUrl("https://discord.gg/nYdsKv7Fra");
+                                            } else if (backend.installing === "") {
+                                                backend.install(modelData.id);
+                                            }
+                                        }
+                                    }
+                                    Rectangle {
+                                        anchors.bottom: parent.bottom
+                                        anchors.left: parent.left
+                                        anchors.right: parent.right
+                                        anchors.leftMargin: 18
+                                        anchors.rightMargin: 18
+                                        height: 1
+                                        color: "#262138"
+                                        visible: index < recRepeater.count - 1 || backend.installing !== ""
+                                    }
+                                }
+                            }
+
+                            // Progress of an installation.
+                            Item {
+                                visible: backend.installing !== ""
+                                width: recColumn.width
+                                height: 56
+                                Controls.BusyIndicator {
+                                    id: busy
+                                    x: 10
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    width: 32
+                                    height: 32
+                                    running: parent.visible
+                                }
+                                Text {
+                                    anchors.left: busy.right
+                                    anchors.leftMargin: 10
+                                    anchors.right: parent.right
+                                    anchors.rightMargin: 18
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    text: backend.installStatus
+                                    color: root.textMuted
+                                    font.family: "Inter"
+                                    font.pixelSize: 13
+                                    elide: Text.ElideRight
+                                }
+                            }
+                        }
+                    }
+                    // Result of the last installation.
+                    Text {
+                        visible: backend.installResult !== ""
+                        width: parent.width
+                        readonly property bool ok: backend.installResult.indexOf("ok: ") === 0
+                        text: backend.installResult.replace(/^(ok|error): /, "")
+                              + (ok && backend.restartNeeded ? " " + qsTr("Restart the computer to finish.") : "")
+                        color: ok ? "#43C57A" : "#F2B84B"
+                        font.family: "Inter"
+                        font.pixelSize: 13
+                        wrapMode: Text.WordWrap
+                    }
+                }
+
                 Text {
                     visible: root.sections.length === 0
                     text: qsTr("Checking your hardware…")

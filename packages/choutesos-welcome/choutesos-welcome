@@ -21,6 +21,16 @@ from pathlib import Path
 SHARE = Path(os.environ.get("CHOUTESOS_WELCOME_DATA", "/usr/share/choutesos/welcome"))
 CONFIG = Path(os.environ.get("XDG_CONFIG_HOME", str(Path.home() / ".config"))) / "choutesos-welcomerc"
 PAGES = ["welcome", "drivers", "updates", "apps", "gaming", "help"]
+HELPER = "/usr/lib/choutesos/driver-install"
+
+# Firmware files that drivers ask for but do not need (debug files, optional databases).
+IGNORED_FIRMWARE = {"iwl-debug-yoyo.bin", "regulatory.db", "regulatory.db.p7s"}
+# Broadcom Wi-Fi chips that need the "wl" driver (broadcom-wl-dkms) instead of the drivers
+# of the kernel: BCM4311, 4312, 4313, 4321, 4322, 43224, 43225, 43227, 43228, 4331, 4360, 4352.
+BROADCOM_WL = {"4311", "4312", "4315", "4727", "4328", "4329", "432a", "432b", "432c", "432d",
+               "0576", "4353", "4357", "4358", "4359", "4365", "43a0", "43b1", "4331", "4360"}
+# USB printer makers whose drivers are in the Arch Linux repositories.
+PRINTER_DRIVERS = {"03f0": ("HP", "hplip")}
 
 # Applications offered on the Applications page, by desktop file ID. Only those that are
 # installed are shown.
@@ -75,15 +85,15 @@ def desktop_icon(path):
 
 
 def pci_devices():
-    """Devices of lspci -nnk: name, class code, vendor ID, driver in use."""
+    """Devices of lspci -nnk: name, class code, vendor and device ID, driver in use."""
     devices, current = [], None
     for line in run(["lspci", "-nnk"]).splitlines():
         if line and not line[0].isspace():
-            match = re.match(r"^\S+\s+(.*?)\s+\[([0-9a-f]{4})\]:\s+(.*?)\s+\[([0-9a-f]{4}):[0-9a-f]{4}\]", line)
+            match = re.match(r"^\S+\s+(.*?)\s+\[([0-9a-f]{4})\]:\s+(.*?)\s+\[([0-9a-f]{4}):([0-9a-f]{4})\]", line)
             current = None
             if match:
                 current = {"kind": match.group(1), "class": match.group(2), "name": match.group(3),
-                           "vendor": match.group(4), "driver": ""}
+                           "vendor": match.group(4), "device": match.group(5), "driver": ""}
                 devices.append(current)
         elif current is not None and "Kernel driver in use:" in line:
             current["driver"] = line.split(":", 1)[1].strip()
@@ -96,8 +106,90 @@ def short_name(name):
     return brackets[-1] if brackets else name
 
 
+def missing_firmware():
+    """Firmware files that the kernel could not load in this boot and that are not installed."""
+    log = run(["journalctl", "-k", "-b", "-o", "cat", "--no-pager"], timeout=15)
+    names = re.findall(r"Direct firmware load for (\S+) failed", log)
+    names += re.findall(r"firmware: failed to load (\S+)", log)
+    out = []
+    for name in dict.fromkeys(names):
+        if Path(name).name in IGNORED_FIRMWARE or ".." in name:
+            continue
+        if not re.fullmatch(r"[A-Za-z0-9._+-]+(/[A-Za-z0-9._+-]+)*", name):
+            continue
+        base = f"/usr/lib/firmware/{name}"
+        if any(Path(base + ext).exists() for ext in ("", ".zst", ".xz")) or name.endswith(".pnvm"):
+            continue
+        # Drivers such as iwlwifi and i915 first ask for newer versions of a file
+        # (iwlwifi-...-89.ucode, ..._70.bin) and then load an older one: not missing.
+        path = Path(base)
+        stem = re.sub(r"[-_]\d+(\.\d+)*(\.[A-Za-z0-9]+)$", "", path.name)
+        if stem != path.name and path.parent.is_dir() and any(path.parent.glob(glob_escape(stem) + "*")):
+            continue
+        out.append(name)
+    return out
+
+
+def glob_escape(text):
+    return re.sub(r"([*?\[])", r"[\1]", text)
+
+
+def usb_printers():
+    """USB vendor IDs of the connected printers."""
+    vendors = set()
+    for interface in Path("/sys/bus/usb/devices").glob("*:*"):
+        try:
+            if (interface / "bInterfaceClass").read_text().strip() != "07":
+                continue
+            device = interface.parent / interface.name.split(":")[0]
+            vendors.add((device / "idVendor").read_text().strip())
+        except OSError:
+            continue
+    return vendors
+
+
+def recommendations(devices, cpu_vendor):
+    """Drivers that this computer still needs. Each one is installed by the driver helper."""
+    recs = []
+    ucode = {"GenuineIntel": "intel-ucode", "AuthenticAMD": "amd-ucode"}.get(cpu_vendor)
+    if ucode and not installed(ucode):
+        recs.append({"id": "microcode", "title": "Processor microcode",
+                     "text": "Security and stability fixes for your processor.",
+                     "action": "packages", "args": [ucode], "restart": True})
+    for dev in devices:
+        if dev["class"] == "0280" and dev["vendor"] == "14e4" and dev["device"] in BROADCOM_WL and not dev["driver"]:
+            packages = ["broadcom-wl-dkms"]
+            if installed("linux-lts") and not installed("linux-lts-headers"):
+                packages.append("linux-lts-headers")
+            recs.append({"id": "broadcom-wl", "title": f"Wi-Fi driver for {short_name(dev['name'])}",
+                         "text": "This Broadcom Wi-Fi chip needs the Broadcom wl driver. Connect a network cable "
+                                 "to install it.", "action": "packages", "args": packages, "restart": True})
+        elif dev["class"] in ("0200", "0280", "0300", "0302", "0380", "0403") and not dev["driver"] \
+                and not (dev["vendor"] == "14e4" and dev["device"] in BROADCOM_WL):
+            recs.append({"id": f"help-{dev['vendor']}-{dev['device']}", "title": f"No driver for {short_name(dev['name'])}",
+                         "text": "ChoutesOS has no driver for this device yet. Send a screenshot of this page "
+                                 "on the ChoutesOS Discord server, and we will help.", "action": "help", "args": [],
+                         "restart": False})
+    firmware = missing_firmware()
+    if firmware:
+        shown = ", ".join(Path(f).name for f in firmware[:3]) + (" …" if len(firmware) > 3 else "")
+        recs.append({"id": "firmware", "title": "Missing firmware",
+                     "text": f"A driver could not load {len(firmware)} firmware file(s): {shown}. ChoutesOS "
+                             "looks for the packages that contain them and installs them.",
+                     "action": "firmware", "args": firmware, "restart": True})
+    for vendor in sorted(usb_printers()):
+        if vendor in PRINTER_DRIVERS:
+            maker, package = PRINTER_DRIVERS[vendor]
+            if not installed(package):
+                recs.append({"id": f"printer-{vendor}", "title": f"{maker} printer driver",
+                             "text": f"Drivers for {maker} printers, for printing and scanning.",
+                             "action": "packages", "args": [package], "restart": False})
+    return recs
+
+
 def hardware():
-    """Sections of the Drivers & Hardware page. Status: ok, info, or warn."""
+    """Sections of the Drivers & Hardware page (status: ok, info, or warn) and the drivers
+    that are still needed."""
     sections = []
 
     os_name = "ChoutesOS"
@@ -133,7 +225,7 @@ def hardware():
         ok = installed(ucode)
         items.append({"title": "Processor microcode",
                       "value": "Installed: security and stability fixes for the processor" if ok
-                      else f"Not installed. Install it with: sudo pacman -S {ucode}",
+                      else "Not installed: see Recommended above",
                       "status": "ok" if ok else "warn"})
     if memory:
         items.append({"title": "Memory", "value": memory, "status": "ok"})
@@ -182,7 +274,7 @@ def hardware():
                       "status": "ok" if dev["driver"] else "warn"})
     if items:
         sections.append({"title": "Network and audio", "items": items})
-    return sections
+    return sections, recommendations(devices, vendor)
 
 
 def apps():
@@ -248,15 +340,85 @@ def main():
     class Backend(QObject):
         hardwareChanged = pyqtSignal()
         showAtLoginChanged = pyqtSignal()
+        installChanged = pyqtSignal()
 
         def __init__(self):
             super().__init__()
             self._hardware = ""
+            self._recs = "[]"
             self._apps = json.dumps(apps())
+            self._installing = ""
+            self._status = ""
+            self._result = ""
+            self._restart = False
+            self._process = None
 
         @pyqtProperty(str, notify=hardwareChanged)
         def hardware(self):
             return self._hardware
+
+        @pyqtProperty(str, notify=hardwareChanged)
+        def recommendations(self):
+            return self._recs
+
+        # Driver installation: the recommendation being installed, its last output line,
+        # and the result of the last installation ("ok: ..." or "error: ...").
+        @pyqtProperty(str, notify=installChanged)
+        def installing(self):
+            return self._installing
+
+        @pyqtProperty(str, notify=installChanged)
+        def installStatus(self):
+            return self._status
+
+        @pyqtProperty(str, notify=installChanged)
+        def installResult(self):
+            return self._result
+
+        @pyqtProperty(bool, notify=installChanged)
+        def restartNeeded(self):
+            return self._restart
+
+        @pyqtSlot(str)
+        def install(self, rec_id):
+            if self._installing:
+                return
+            recs = [r for r in json.loads(self._recs) if r["id"] == rec_id]
+            if not recs or recs[0]["action"] not in ("packages", "firmware"):
+                return
+            rec = recs[0]
+            self._installing, self._status, self._result = rec_id, "Waiting for your password…", ""
+            self.installChanged.emit()
+            process = QProcess(self)
+            process.setProcessChannelMode(QProcess.ProcessChannelMode.MergedChannels)
+            lines = []
+
+            def output():
+                text = bytes(process.readAll()).decode("utf-8", "replace")
+                for line in text.splitlines():
+                    line = line.strip()
+                    if line:
+                        lines.append(line)
+                        self._status = line[:160]
+                self.installChanged.emit()
+
+            def finished(code, _status):
+                last = lines[-1] if lines else ""
+                if code == 0:
+                    self._result = "ok: " + (last if last.startswith("Done") else "Done.")
+                    self._restart = self._restart or rec.get("restart", False)
+                elif code in (126, 127):
+                    self._result = "error: The installation was cancelled."
+                else:
+                    self._result = "error: " + (last or "The installation failed.")
+                self._installing, self._status = "", ""
+                self.installChanged.emit()
+                self.refresh()
+
+            process.readyRead.connect(output)
+            process.finished.connect(finished)
+            self._process = process
+            process.start("pkexec", [HELPER, rec["action"], *rec["args"]])
 
         @pyqtProperty(str, constant=True)
         def applications(self):
@@ -288,7 +450,9 @@ def main():
 
         @pyqtSlot()
         def refresh(self):
-            self._hardware = json.dumps(hardware())
+            sections, recs = hardware()
+            self._hardware = json.dumps(sections)
+            self._recs = json.dumps(recs)
             self.hardwareChanged.emit()
 
         @pyqtSlot(str, result=bool)

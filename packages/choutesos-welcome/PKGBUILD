@@ -1,8 +1,8 @@
 # Maintainer: ChoutesOS <https://github.com/ChoutesOS>
 pkgname=choutesos-welcome
-pkgver=1.0.0
+pkgver=1.1.0
 pkgrel=1
-pkgdesc='ChoutesOS Welcome: first steps for new users and the Drivers & Hardware overview'
+pkgdesc='ChoutesOS Welcome: first steps for new users, and Drivers & Hardware with one-click driver installation'
 arch=('any')
 url='https://github.com/ChoutesOS/choutes-pkgs'
 license=('GPL-3.0-or-later')
@@ -13,21 +13,27 @@ depends=('choutesos-branding'
          'mesa-utils'
          'pacman'
          'pciutils'
+         'polkit'
          'python'
          'python-pyqt6'
          'qt6-declarative'
+         'systemd'
          'vulkan-tools')
 optdepends=('kinfocenter: detailed hardware information')
 source=('choutesos-welcome'
         'Main.qml'
         'choutesos-welcome.desktop'
         'choutesos-drivers.desktop'
-        'choutesos-welcome-autostart.desktop')
-sha256sums=('08e7d6e6deb33b50253ee25f1ae6f6999de33a0660742bda9c247cee697c7cac'
-            'e58595c9299481e9577006f2d1248422f2d84f649d4f647313b6b1a057b7413b'
+        'choutesos-welcome-autostart.desktop'
+        'choutesos-driver-install'
+        'org.choutesos.driver-install.policy')
+sha256sums=('a6ff264e05d397061476fdee2baac911209eea6e519a7c19c5a0ee7c00acffb6'
+            '699871df2d64f4f97d720db33a32b2da5f8d973c5ba5cfadf01a85bc982b97a1'
             '6163d603b9f5e70aaab454a95be83638eb1a62a7b006890eb2e01444c3b0f595'
             'e0a1af287c5819aecc9cb04c5e5c0e4ec0fc7ee4566cb2f580537de643d9c231'
-            '5b01c9320ce1ac90b96fc4fe5e4d555c1dcb9dc41ee4d5640f33a2c455626d6f')
+            '5b01c9320ce1ac90b96fc4fe5e4d555c1dcb9dc41ee4d5640f33a2c455626d6f'
+            '46cc81bb74abee3073d96b45fbd55548da79d4038e4ba09a790b137921d18cc1'
+            'e5cfd7797e70b6cbaa1b250411b5ed2fa7211fb5c9bcb24e1c11d209595b9c82')
 
 package() {
   install -Dm755 choutesos-welcome "${pkgdir}/usr/bin/choutesos-welcome"
@@ -36,4 +42,8 @@ package() {
   install -Dm644 choutesos-drivers.desktop "${pkgdir}/usr/share/applications/choutesos-drivers.desktop"
   # Opens at each login until "Show this window at login" is turned off.
   install -Dm644 choutesos-welcome-autostart.desktop "${pkgdir}/etc/xdg/autostart/choutesos-welcome.desktop"
+  # Driver installation for Drivers & Hardware, run as root through pkexec.
+  install -Dm755 choutesos-driver-install "${pkgdir}/usr/lib/choutesos/driver-install"
+  install -Dm644 org.choutesos.driver-install.policy \
+    "${pkgdir}/usr/share/polkit-1/actions/org.choutesos.driver-install.policy"
 }

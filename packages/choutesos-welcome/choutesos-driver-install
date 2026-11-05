@@ -1,0 +1,78 @@
+#!/usr/bin/bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Installs drivers for the ChoutesOS Drivers & Hardware page. Runs as root through pkexec
+# (polkit action org.choutesos.driver-install) and installs only the packages it knows:
+#   driver-install packages PACKAGE...   drivers from the list below, and firmware packages
+#   driver-install firmware FILE...      the packages that contain these firmware files
+# The system is updated together with the drivers (pacman -Syu), as Arch Linux requires.
+set -u
+export LC_ALL=C.UTF-8
+
+ALLOWED=(amd-ucode intel-ucode broadcom-wl-dkms linux-lts-headers hplip
+         intel-media-driver libva-intel-driver sof-firmware alsa-firmware)
+
+fail() { echo "$*"; exit 1; }
+allowed() {
+  local p="$1" a
+  [[ "${p}" =~ ^linux-firmware(-[a-z0-9]+)*$ ]] && return 0
+  for a in "${ALLOWED[@]}"; do [[ "${p}" == "${a}" ]] && return 0; done
+  return 1
+}
+
+(( EUID == 0 )) || fail "This helper must run as root."
+(( $# >= 2 )) || fail "Usage: driver-install packages|firmware NAME..."
+mode="$1"; shift
+
+if pgrep -x pacman >/dev/null; then
+  fail "Another installation or update is running. Wait until it ends, then try again."
+fi
+
+echo "Connecting to the package repository…"
+if ! pacman -Sy --noconfirm >/dev/null 2>&1; then
+  fail "Could not reach the package repository. Connect to the internet and try again."
+fi
+# New signing keys first, so that the packages can be verified.
+pacman -S --needed --noconfirm archlinux-keyring choutesos-keyring >/dev/null 2>&1 || true
+
+packages=()
+case "${mode}" in
+  packages)
+    for p in "$@"; do
+      allowed "${p}" || fail "Not a driver package of ChoutesOS: ${p}"
+      packages+=("${p}")
+    done
+    ;;
+  firmware)
+    echo "Looking for the packages that contain the firmware…"
+    pacman -Fy --noconfirm >/dev/null 2>&1 || fail "Could not download the package file lists. Try again later."
+    for f in "$@"; do
+      [[ "${f}" =~ ^[A-Za-z0-9._+-]+(/[A-Za-z0-9._+-]+)*$ && "${f}" != *..* ]] || fail "Not a firmware file name: ${f}"
+      owner=""
+      for ext in "" .zst .xz; do
+        owner="$(pacman -F -q -- "usr/lib/firmware/${f}${ext}" 2>/dev/null | head -n 1)"
+        [[ -n "${owner}" ]] && break
+      done
+      pkg="${owner#*/}"
+      if [[ -n "${pkg}" ]] && { allowed "${pkg}" || [[ "${pkg}" == *-firmware ]]; }; then
+        echo "${f}: ${pkg}"
+        packages+=("${pkg}")
+      else
+        echo "${f}: not in any package"
+      fi
+    done
+    if (( ${#packages[@]} == 0 )); then
+      echo "Done. No package contains these files; the devices usually work without them."
+      exit 0
+    fi
+    mapfile -t packages < <(printf '%s\n' "${packages[@]}" | sort -u)
+    ;;
+  *)
+    fail "Unknown action: ${mode}"
+    ;;
+esac
+
+echo "Installing ${packages[*]} and the latest updates…"
+if ! pacman -Su --needed --noconfirm -- "${packages[@]}"; then
+  fail "The installation failed. Send a screenshot on the ChoutesOS Discord server, and we will help."
+fi
+echo "Done. Installed: ${packages[*]}"
