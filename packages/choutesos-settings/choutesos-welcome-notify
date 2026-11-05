@@ -3,8 +3,10 @@
 # installation. It does not install anything and works without internet.
 flag="${XDG_STATE_HOME:-${HOME}/.local/state}/choutesos/welcome-notification-shown"
 
-# Not in the live session of the installation medium.
+# Not in the live session of the installation medium, and not in the first start
+# session of Plasma Setup, which runs before the user account exists.
 [ -d /run/archiso ] && exit 0
+[ "$(id -un)" = plasma-setup ] && exit 0
 [ -e "${flag}" ] && exit 0
 mkdir -p "$(dirname "${flag}")" && : > "${flag}"
 

@@ -14,12 +14,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - `choutesos-release` package with the ChoutesOS identity, mirror list, and `os-release` hook.
 - `scripts/release.sh` to build, sign, and publish the repository.
 - GitHub Actions workflow that publishes the signed repository to a release.
+- `plasma-setup` 6.8.2, the KDE first start wizard, built from the KDE release tag; `scripts/build-deps.sh` lists the build dependencies of compiled packages, which the workflow installs.
 - `choutesos-branding`, `choutesos-wallpapers`, and `choutesos-settings` packages.
 - `choutesos-wallpapers` 0.2.0: 1920x1080 versions of all 31 wallpapers, next to the 3840x2160 versions.
 
 ### Changed
 
 - `choutesos-plasma-theme` 0.7.0: Bazaar keeps its own application icon instead of the unrelated WhiteSur icon.
+- `choutesos-settings` 0.10.0: the welcome notification is not shown in the first start session of Plasma Setup.
 - `choutesos-settings` 0.9.0: gaming and performance tuning. `ntsync` is loaded at startup and `/dev/ntsync` is usable by Wine and Proton; split lock mitigation and the NMI watchdog are off; dirty pages are written in smaller batches; the zram device is as large as the memory, up to 8 GB.
 - `choutesos-settings` 0.8.0: Flatpak applications may read the GTK settings written by Plasma, so GTK and GNOME applications such as Bazaar use the same window buttons and colours as the rest of the desktop.
 

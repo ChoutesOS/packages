@@ -21,7 +21,7 @@ jobs:
     name: Build, sign and publish
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 60
     container:
       image: archlinux:base-devel
     env:
@@ -37,6 +37,11 @@ jobs:
           pacman -Syu --noconfirm --needed git github-cli pacman-contrib gtk-update-icon-cache
           useradd --create-home builder
           gh repo clone "${GITHUB_REPOSITORY}" /home/builder/repo -- --depth 1 --branch "${GITHUB_REF_NAME}"
+          # Packages that are compiled (not arch 'any') need their dependencies to build.
+          mapfile -t builddeps < <(bash /home/builder/repo/scripts/build-deps.sh)
+          if (( ${#builddeps[@]} )); then
+            pacman -S --noconfirm --needed "${builddeps[@]}"
+          fi
           printf '%s\n' "${GPG_SIGNING_KEY}" > /home/builder/signing-key.asc
           chown -R builder:builder /home/builder
           chmod 600 /home/builder/signing-key.asc

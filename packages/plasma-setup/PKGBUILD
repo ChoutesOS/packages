@@ -1,0 +1,52 @@
+# Maintainer: ChoutesOS <https://github.com/ChoutesOS>
+#
+# Plasma Setup, the KDE first start wizard that creates the first user account. Arch Linux
+# does not package it, so ChoutesOS builds the KDE release that matches the Plasma version
+# of ChoutesOS. Update pkgver and _commit together with Plasma (see the Plasma update policy).
+pkgname=plasma-setup
+pkgver=6.8.2
+pkgrel=1
+_commit=1f7fee06103f2b0207a851da9b258c7c241bbb1e  # tag v6.8.2
+pkgdesc='Plasma first start wizard: language, keyboard, time zone, network, and the first user account'
+arch=('x86_64')
+url='https://invent.kde.org/plasma/plasma-setup'
+license=('GPL-2.0-or-later' 'LGPL-2.1-or-later')
+depends=('gcc-libs'
+         'glibc'
+         'kauth'
+         'kconfig'
+         'kcoreaddons'
+         'ki18n'
+         'kirigami'
+         'kirigami-addons'
+         'kitemmodels'
+         'kpackage'
+         'libkscreen'
+         'plasma-desktop'
+         'plasma-nm'
+         'plasma-workspace'
+         'qt6-base'
+         'qt6-declarative'
+         'qt6-svg')
+makedepends=('cmake' 'extra-cmake-modules' 'git')
+backup=('etc/xdg/plasmasetuprc')
+source=("${pkgname}::git+https://invent.kde.org/plasma/plasma-setup.git#commit=${_commit}")
+sha256sums=('SKIP')
+
+build() {
+  cmake -B build -S "${pkgname}" \
+    -DCMAKE_INSTALL_PREFIX=/usr \
+    -DCMAKE_INSTALL_LIBEXECDIR=lib \
+    -DBUILD_TESTING=OFF
+  cmake --build build
+}
+
+package() {
+  DESTDIR="${pkgdir}" cmake --install build
+
+  # The wizard must run once at the first start, and only then.
+  grep -q 'ConditionPathExists=!/etc/plasma-setup-done' \
+    "${pkgdir}/usr/lib/systemd/system/plasma-setup.service"
+  test -f "${pkgdir}/etc/xdg/plasmasetuprc"
+  test -f "${pkgdir}/usr/lib/sysusers.d/plasma-setup.conf"
+}

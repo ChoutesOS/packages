@@ -43,12 +43,13 @@ This repository is at its initial setup stage. The package repository is under d
 | `choutesos-branding` | ChoutesOS logos, application icon, and boot splash |
 | `choutesos-wallpapers` | ChoutesOS wallpaper collection |
 | `choutesos-settings` | Kernel and gaming tuning, zram, I/O scheduler, ntsync for Wine and Proton, default applications, and the system update helper |
+| `plasma-setup` | The KDE first start wizard that creates the first user account, built from the KDE release that matches the Plasma version of ChoutesOS (Arch Linux does not package it) |
 
 Repository packages are signed with GPG using a dedicated signing subkey. Private keys are never stored in this repository.
 
 ## Building locally
 
-Requirements: `base-devel`, `pacman-contrib`, and a GPG key whose fingerprint is passed in `GPG_FINGERPRINT`.
+Requirements: `base-devel`, `pacman-contrib`, the build dependencies printed by `scripts/build-deps.sh` (install them with `sudo pacman -S --needed $(scripts/build-deps.sh)`), and a GPG key whose fingerprint is passed in `GPG_FINGERPRINT`.
 
 ```
 GPG_FINGERPRINT=<key fingerprint> scripts/release.sh
