@@ -1,5 +1,5 @@
 /*
-    Check box in the ChoutesOS style.
+    Check box of the ChoutesOS applications; the check mark grows in when it is turned on.
     SPDX-License-Identifier: GPL-3.0-or-later
 */
 import QtQuick
@@ -11,7 +11,7 @@ Item {
     property bool active: true
     signal toggled(bool value)
 
-    implicitWidth: box.width + 10 + text.implicitWidth
+    implicitWidth: box.width + (check.label !== "" ? 10 + text.implicitWidth : 0)
     implicitHeight: Math.max(20, text.implicitHeight)
     opacity: active ? 1 : 0.5
 
@@ -20,15 +20,19 @@ Item {
         anchors.verticalCenter: parent.verticalCenter
         width: 20
         height: 20
-        radius: 5
-        color: check.checked ? "#5B18E5" : "transparent"
+        radius: 6
+        color: check.checked ? theme.c.accent : "transparent"
         border.width: check.checked ? 0 : 1.5
-        border.color: area.containsMouse ? "#9660F8" : "#5A5370"
-        Behavior on color { ColorAnimation { duration: 120 } }
+        border.color: area.containsMouse ? theme.c.accent : theme.c.checkBorder
+        Behavior on color { ColorAnimation { duration: 140 } }
+
         Canvas {
+            id: mark
             anchors.fill: parent
-            visible: check.checked
-            onVisibleChanged: requestPaint()
+            opacity: check.checked ? 1 : 0
+            scale: check.checked ? 1 : 0.5
+            Behavior on opacity { NumberAnimation { duration: 140 } }
+            Behavior on scale { NumberAnimation { duration: 180; easing.type: Easing.OutBack } }
             onPaint: {
                 var c = getContext("2d");
                 c.reset();
@@ -37,11 +41,12 @@ Item {
                 c.lineCap = "round";
                 c.lineJoin = "round";
                 c.beginPath();
-                c.moveTo(5, 10.5);
-                c.lineTo(8.5, 14);
-                c.lineTo(15, 6.5);
+                c.moveTo(5.5, 10.5);
+                c.lineTo(8.7, 13.7);
+                c.lineTo(14.8, 6.8);
                 c.stroke();
             }
+            Component.onCompleted: requestPaint()
         }
     }
     Text {
@@ -49,8 +54,9 @@ Item {
         anchors.left: box.right
         anchors.leftMargin: 10
         anchors.verticalCenter: parent.verticalCenter
+        visible: check.label !== ""
         text: check.label
-        color: "#DCD8EA"
+        color: theme.c.text
         font.family: "Inter"
         font.pixelSize: 13
     }

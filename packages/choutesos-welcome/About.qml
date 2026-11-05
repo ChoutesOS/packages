@@ -1,5 +1,6 @@
 /*
-    About ChoutesOS: why ChoutesOS exists, who makes it, the version, and how to support it.
+    About ChoutesOS: why ChoutesOS exists, where it is made, the version, and how to support it.
+    Follows the light or dark colours of the system.
     SPDX-License-Identifier: GPL-3.0-or-later
 */
 import QtQuick
@@ -9,56 +10,70 @@ import org.kde.kirigami as Kirigami
 
 Window {
     id: root
-    width: 820
-    height: 700
+    width: 780
+    height: 720
     minimumWidth: 680
     minimumHeight: 560
     visible: true
-    color: "#15131F"
+    color: theme.c.bg
     title: qsTr("About ChoutesOS")
 
     readonly property var info: JSON.parse(backend.systemInfo)
 
-    component Section: Column {
+    component Section: Rectangle {
+        id: section
         property string heading
         property string body
         width: parent ? parent.width : 0
-        spacing: 8
-        Text {
-            text: parent.heading
-            color: "#A57CFF"
-            font.family: "Inter"
-            font.pixelSize: 12
-            font.weight: Font.Bold
-            font.letterSpacing: 1.6
-            font.capitalization: Font.AllUppercase
-        }
-        Text {
-            width: parent.width
-            text: parent.body
-            color: "#DCD8EA"
-            font.family: "Inter"
-            font.pixelSize: 14
-            lineHeight: 1.35
-            wrapMode: Text.WordWrap
+        height: sectionColumn.implicitHeight + 40
+        radius: 16
+        color: theme.c.surface
+        border.width: 1
+        border.color: theme.c.border
+        Column {
+            id: sectionColumn
+            x: 22
+            y: 20
+            width: parent.width - 44
+            spacing: 8
+            Text {
+                text: section.heading
+                color: theme.c.accentText
+                font.family: "Inter"
+                font.pixelSize: 12
+                font.weight: Font.Bold
+                font.letterSpacing: 1.2
+                font.capitalization: Font.AllUppercase
+            }
+            Text {
+                width: parent.width
+                text: section.body
+                color: theme.c.text
+                font.family: "Inter"
+                font.pixelSize: 14
+                lineHeight: 1.35
+                wrapMode: Text.WordWrap
+            }
         }
     }
 
     component Chip: Rectangle {
+        id: chip
         property string label
-        width: chipText.implicitWidth + 24
-        height: 30
-        radius: 15
-        color: "#211C33"
+        width: chipText.implicitWidth + 26
+        height: 32
+        radius: 16
+        color: theme.c.surface
         border.width: 1
-        border.color: "#3A3254"
+        border.color: theme.c.border
         Text {
             id: chipText
             anchors.centerIn: parent
-            text: parent.label
-            color: "#DCD8EA"
+            text: chip.label
+            color: theme.c.text
             font.family: "Inter"
             font.pixelSize: 12
+            font.weight: Font.Medium
         }
     }
 
@@ -77,64 +92,74 @@ Window {
         Rectangle {
             id: hero
             width: parent.width
-            height: 250
+            height: 270
             gradient: Gradient {
-                GradientStop { position: 0.0; color: "#2A1560" }
-                GradientStop { position: 1.0; color: "#15131F" }
+                GradientStop { position: 0.0; color: theme.c.heroTop }
+                GradientStop { position: 1.0; color: theme.c.bg }
             }
             Rectangle {
                 anchors.centerIn: logo
-                width: 210
-                height: 210
-                radius: 105
-                color: "#335B18E5"
+                width: 200
+                height: 200
+                radius: 100
+                color: theme.c.glow
             }
             Image {
                 id: logo
                 anchors.horizontalCenter: parent.horizontalCenter
-                y: 34
-                width: 112
-                height: 112
+                y: 40
+                width: 108
+                height: 108
                 source: "file:///usr/share/icons/hicolor/256x256/apps/choutesos.png"
-                sourceSize.width: 224
-                sourceSize.height: 224
+                sourceSize.width: 216
+                sourceSize.height: 216
                 smooth: true
+                mipmap: true
+                scale: 0.88
+                Component.onCompleted: scale = 1
+                Behavior on scale { NumberAnimation { duration: 520; easing.type: Easing.OutBack } }
             }
             Text {
                 id: name
                 anchors.horizontalCenter: parent.horizontalCenter
                 anchors.top: logo.bottom
-                anchors.topMargin: 16
+                anchors.topMargin: 18
                 text: "ChoutesOS"
-                color: "#FFFFFF"
+                color: theme.c.text
                 font.family: "Inter"
                 font.pixelSize: 32
                 font.weight: Font.Bold
             }
-            Text {
+            ChoutesBadge {
                 anchors.horizontalCenter: parent.horizontalCenter
                 anchors.top: name.bottom
-                anchors.topMargin: 6
+                anchors.topMargin: 10
                 text: root.info.version !== "" ? qsTr("Version %1").arg(root.info.version) : qsTr("Rolling release")
-                color: "#C9B3FF"
-                font.family: "Inter"
-                font.pixelSize: 14
             }
         }
 
         Column {
             id: content
             anchors.top: hero.bottom
-            anchors.topMargin: 8
-            x: 48
-            width: flick.width - 96
-            spacing: 26
+            anchors.topMargin: 4
+            x: 40
+            width: flick.width - 80
+            spacing: 16
+            opacity: 0
+            transform: Translate { id: shift; y: 16 }
+            Component.onCompleted: intro.start()
+            ParallelAnimation {
+                id: intro
+                NumberAnimation { target: content; property: "opacity"; to: 1; duration: 420; easing.type: Easing.OutCubic }
+                NumberAnimation { target: shift; property: "y"; to: 0; duration: 420; easing.type: Easing.OutCubic }
+            }
 
             Text {
                 width: parent.width
                 horizontalAlignment: Text.AlignHCenter
+                bottomPadding: 6
                 text: qsTr("A Linux distribution for gaming and everyday computing.")
-                color: "#FFFFFF"
+                color: theme.c.text
                 font.family: "Inter"
                 font.pixelSize: 17
                 font.weight: Font.DemiBold
@@ -151,19 +176,20 @@ Window {
             }
             Section {
                 heading: qsTr("Made in Malaysia")
-                body: qsTr("ChoutesOS is created and maintained by Muhammad Wafiq in Malaysia, together with the ChoutesOS community.")
+                body: qsTr("ChoutesOS is created and maintained in Malaysia, together with the ChoutesOS community.")
             }
 
             Column {
                 width: parent.width
                 spacing: 10
+                topPadding: 6
                 Text {
                     text: qsTr("Built on")
-                    color: "#A57CFF"
+                    color: theme.c.textFaint
                     font.family: "Inter"
                     font.pixelSize: 12
                     font.weight: Font.Bold
-                    font.letterSpacing: 1.6
+                    font.letterSpacing: 1.2
                     font.capitalization: Font.AllUppercase
                 }
                 Flow {
@@ -181,34 +207,34 @@ Window {
             // Support the project.
             Rectangle {
                 width: parent.width
-                height: supportRow.implicitHeight + 40
-                radius: 16
+                height: supportRow.implicitHeight + 44
+                radius: 18
                 gradient: Gradient {
                     orientation: Gradient.Horizontal
-                    GradientStop { position: 0.0; color: "#3B1A86" }
-                    GradientStop { position: 1.0; color: "#221A3A" }
+                    GradientStop { position: 0.0; color: theme.c.supportStart }
+                    GradientStop { position: 1.0; color: theme.c.supportEnd }
                 }
                 border.width: 1
-                border.color: "#5B3BB0"
+                border.color: theme.c.accentSoftBorder
                 Row {
                     id: supportRow
                     x: 22
                     anchors.verticalCenter: parent.verticalCenter
                     width: parent.width - 44
                     spacing: 18
-                    Kirigami.Icon {
+                    ChoutesIconTile {
                         anchors.verticalCenter: parent.verticalCenter
-                        width: 36
-                        height: 36
-                        source: "emblem-favorite"
+                        size: 46
+                        tone: "accent"
+                        iconName: "emblem-favorite"
                     }
                     Column {
                         anchors.verticalCenter: parent.verticalCenter
-                        width: parent.width - 36 - donate.width - 36
+                        width: parent.width - 46 - donate.width - 36
                         spacing: 4
                         Text {
                             text: qsTr("Support ChoutesOS")
-                            color: "#FFFFFF"
+                            color: theme.c.text
                             font.family: "Inter"
                             font.pixelSize: 16
                             font.weight: Font.DemiBold
@@ -216,7 +242,7 @@ Window {
                         Text {
                             width: parent.width
                             text: qsTr("ChoutesOS is free. A donation helps to keep it going.")
-                            color: "#DCD8EA"
+                            color: theme.c.textMuted
                             font.family: "Inter"
                             font.pixelSize: 13
                             wrapMode: Text.WordWrap
@@ -255,13 +281,14 @@ Window {
 
             Text {
                 width: parent.width
-                text: qsTr("ChoutesOS is copyrighted since 2026 by Muhammad Wafiq. The ChoutesOS name, logo, and artwork are trademarks of Muhammad Wafiq. All rights reserved.") + "\n"
+                topPadding: 4
+                text: qsTr("ChoutesOS is copyrighted since 2026 by the ChoutesOS project. The ChoutesOS name, logo, and artwork are trademarks of the ChoutesOS project. All rights reserved.") + "\n"
                       + qsTr("Linux® is the registered trademark of Linus Torvalds in the U.S. and other countries. Arch Linux, KDE, and Plasma are trademarks of their respective owners.") + "\n"
                       + qsTr("ChoutesOS is an independent project and is not affiliated with Arch Linux. Its source code is licensed under the GNU General Public License, version 3 or later; the ChoutesOS name, logo, and artwork are not covered by that license.")
-                color: "#6E6886"
+                color: theme.c.textFaint
                 font.family: "Inter"
-                font.pixelSize: 12
-                lineHeight: 1.3
+                font.pixelSize: 11
+                lineHeight: 1.35
                 wrapMode: Text.WordWrap
             }
         }
@@ -272,21 +299,21 @@ Window {
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.bottom: parent.bottom
-        height: 56
-        color: "#1A1726"
-        Rectangle { anchors.top: parent.top; width: parent.width; height: 1; color: "#2E2843" }
+        height: 64
+        color: theme.c.surface
+        Rectangle { anchors.top: parent.top; width: parent.width; height: 1; color: theme.c.divider }
         Text {
             anchors.left: parent.left
-            anchors.leftMargin: 28
+            anchors.leftMargin: 32
             anchors.verticalCenter: parent.verticalCenter
             text: qsTr("Kernel %1").arg(root.info.kernel)
-            color: "#8C86A3"
+            color: theme.c.textFaint
             font.family: "Inter"
             font.pixelSize: 12
         }
         ChoutesButton {
             anchors.right: parent.right
-            anchors.rightMargin: 28
+            anchors.rightMargin: 32
             anchors.verticalCenter: parent.verticalCenter
             label: qsTr("Close")
             onActivated: Qt.quit()

@@ -457,6 +457,39 @@ def scheduled_check():
 # ---------------------------------------------------------------------------------------------
 # Application
 
+# Colours of the ChoutesOS applications. The windows follow the colours of the system: the
+# dark palette with ChoutesOS Dark (or any dark colour scheme), the light one otherwise.
+PALETTES = {
+    "dark": {
+        "bg": "#13111B", "sidebar": "#0F0D16", "surface": "#1B1826", "surfaceAlt": "#201C2D",
+        "surfaceHover": "#252136", "raised": "#28233A", "border": "#2C2741", "borderStrong": "#463E63",
+        "divider": "#252034", "track": "#2E2944",
+        "text": "#F4F2FA", "textMuted": "#ADA7C2", "textFaint": "#7C7694", "onAccent": "#FFFFFF",
+        "accent": "#7C46F3", "accentHover": "#8A5AF6", "accentPressed": "#6A33E0",
+        "accentSoft": "#261C45", "accentSoftBorder": "#4A3880", "accentText": "#C4ABFF",
+        "success": "#3DBE7C", "successSoft": "#13291D", "successBorder": "#24553A", "successText": "#6EE7A1",
+        "warning": "#F2B84B", "warningSoft": "#2C2312", "warningBorder": "#5C4B22", "warningText": "#F6CC77",
+        "heroTop": "#2A1560", "glow": "#335B18E5", "supportStart": "#33177A", "supportEnd": "#1E1832",
+        "codeBg": "#0E0C14", "codeText": "#B9B3CE",
+        "btnBg": "#221E30", "btnHover": "#2B263E", "btnPressed": "#342D4B", "btnBorder": "#3A3452",
+        "checkBorder": "#5A5370",
+    },
+    "light": {
+        "bg": "#F6F5FA", "sidebar": "#EFECF7", "surface": "#FFFFFF", "surfaceAlt": "#F7F6FB",
+        "surfaceHover": "#F4F1FC", "raised": "#F1EDFA", "border": "#E4E0EE", "borderStrong": "#C9C1DD",
+        "divider": "#E9E6F1", "track": "#E3DFEE",
+        "text": "#1E1B2A", "textMuted": "#5C5670", "textFaint": "#8A849C", "onAccent": "#FFFFFF",
+        "accent": "#6A35EC", "accentHover": "#7845F2", "accentPressed": "#5A26D8",
+        "accentSoft": "#EFE8FF", "accentSoftBorder": "#CDBAFB", "accentText": "#5B24D6",
+        "success": "#1F9D5C", "successSoft": "#E5F6EC", "successBorder": "#B4E2C7", "successText": "#16784A",
+        "warning": "#C27C0E", "warningSoft": "#FDF4E2", "warningBorder": "#F0D59E", "warningText": "#8F5A06",
+        "heroTop": "#E4D6FF", "glow": "#296A35EC", "supportStart": "#EFE6FF", "supportEnd": "#FFFFFF",
+        "codeBg": "#F3F1F8", "codeText": "#4A4560",
+        "btnBg": "#FFFFFF", "btnHover": "#F4F1FB", "btnPressed": "#E9E4F7", "btnBorder": "#D9D3E7",
+        "checkBorder": "#B5AEC8",
+    },
+}
+
 SAMPLE_UPDATES = [
     {"name": "choutesos-plasma-theme", "old": "0.7.0-5", "new": "0.8.0-1", "repo": "choutesos"},
     {"name": "choutesos-welcome", "old": "2.0.0-1", "new": "2.0.1-1", "repo": "choutesos"},
@@ -493,9 +526,9 @@ def main():
         os.environ["QT_QPA_PLATFORM"] = "offscreen"
         os.environ["QT_QUICK_BACKEND"] = "software"
 
-    from PyQt6.QtCore import (QObject, QProcess, QTimer, QUrl, pyqtProperty, pyqtSignal, pyqtSlot,
+    from PyQt6.QtCore import (QEvent, QObject, QProcess, QTimer, QUrl, pyqtProperty, pyqtSignal, pyqtSlot,
                               qInstallMessageHandler)
-    from PyQt6.QtGui import QDesktopServices, QGuiApplication, QIcon
+    from PyQt6.QtGui import QDesktopServices, QGuiApplication, QIcon, QPalette
     from PyQt6.QtQml import QQmlApplicationEngine
     from PyQt6 import sip
 
@@ -517,6 +550,42 @@ def main():
         problems.append(text)
 
     qInstallMessageHandler(handler)
+
+    class Theme(QObject):
+        """Colours for the QML files (context property "theme"): dark or light, as the colour
+        scheme of the system; changes while the window is open when the scheme changes."""
+        changed = pyqtSignal()
+
+        def __init__(self, app):
+            super().__init__()
+            self._app = app
+            self._forced = None
+            self._dark = self._detect()
+            app.installEventFilter(self)
+
+        def _detect(self):
+            return self._app.palette().color(QPalette.ColorRole.Window).lightness() < 128
+
+        def eventFilter(self, obj, event):
+            if self._forced is None and event.type() == QEvent.Type.ApplicationPaletteChange:
+                dark = self._detect()
+                if dark != self._dark:
+                    self._dark = dark
+                    self.changed.emit()
+            return False
+
+        def force(self, dark):
+            self._forced = dark
+            self._dark = dark
+            self.changed.emit()
+
+        @pyqtProperty(bool, notify=changed)
+        def dark(self):
+            return self._dark
+
+        @pyqtProperty("QVariantMap", notify=changed)
+        def c(self):
+            return PALETTES["dark" if self._dark else "light"]
 
     class Backend(QObject):
         hardwareChanged = pyqtSignal()
@@ -781,8 +850,11 @@ def main():
                             "update": "choutesos-software-update", "about": "choutesos-about"}[app_name])
     app.setWindowIcon(QIcon.fromTheme("choutesos"))
 
+    theme = Theme(app)
+
     def load(name, backend):
         engine = QQmlApplicationEngine()
+        engine.rootContext().setContextProperty("theme", theme)
         engine.rootContext().setContextProperty("backend", backend)
         engine.load(QUrl.fromLocalFile(str(SHARE / APPS_QML[name])))
         return engine
@@ -803,7 +875,7 @@ def main():
         def draw(window, filename):
             if not isinstance(window, QQuickWindow):
                 window = sip.cast(window, QQuickWindow)
-            for _ in range(30):
+            for _ in range(60):
                 app.processEvents()
                 time.sleep(0.01)
             image = window.grabWindow()
@@ -840,6 +912,15 @@ def main():
             draw(window, filename.replace(".png", "-end.png"))
             page.setProperty("contentY", 0.0)
 
+        # Both palettes have the same colours, and every colour the QML files use exists.
+        if set(PALETTES["dark"]) != set(PALETTES["light"]):
+            problems.append("the dark and light palettes do not have the same colours")
+        for qml in sorted(SHARE.glob("*.qml")):
+            for key in sorted(set(re.findall(r"theme\.c\.(\w+)", qml.read_text(encoding="utf-8")))):
+                if key not in PALETTES["dark"]:
+                    problems.append(f"{qml.name}: the colour {key} is not in the palettes")
+
+        windows = {}
         for name in APPS_QML:
             backend = Backend(name)
             backends.append(backend)    # kept alive as long as its window
@@ -852,15 +933,43 @@ def main():
             if not engine.rootObjects():
                 problems.append(f"{APPS_QML[name]} could not be loaded")
                 continue
-            window = engine.rootObjects()[0]
-            if name == "welcome":
-                for index, page in enumerate(PAGES):
-                    window.setProperty("page", index)
-                    draw(window, f"welcome-{index + 1}-{page}.png")
-                    check_scroll(window, f"welcome-{index + 1}-{page}.png")
-            else:
-                draw(window, f"{name}.png")
-                check_scroll(window, f"{name}.png")
+            windows[name] = (engine.rootObjects()[0], backend)
+
+        # Every window in the dark and in the light colours.
+        for mode in ("dark", "light"):
+            theme.force(mode == "dark")
+            (out / mode).mkdir(exist_ok=True)
+            for name, (window, backend) in windows.items():
+                if name == "welcome":
+                    for index, page in enumerate(PAGES):
+                        window.setProperty("page", index)
+                        draw(window, f"{mode}/welcome-{index + 1}-{page}.png")
+                        check_scroll(window, f"{mode}/welcome-{index + 1}-{page}.png")
+                    window.setProperty("page", 0)
+                    continue
+                draw(window, f"{mode}/{name}.png")
+                check_scroll(window, f"{mode}/{name}.png")
+                if name == "update":
+                    # Installing, with the details open; then done and up to date.
+                    backend._task, backend._status = "update", "Installing mesa (3/5)…"
+                    backend._log = "\n".join(["Installing the ChoutesOS and Arch updates…",
+                                              ":: Synchronizing package databases...",
+                                              "(3/5) upgrading mesa"])
+                    backend.taskChanged.emit()
+                    window.setProperty("showLog", True)
+                    draw(window, f"{mode}/update-installing.png")
+                    check_scroll(window, f"{mode}/update-installing.png")
+                    backend._task, backend._status = "", ""
+                    backend._result = "ok: Done. The ChoutesOS and Arch updates are installed."
+                    backend._restart = True
+                    backend.taskChanged.emit()
+                    backend.useState({"updates": [], "checked_at": time.time()})
+                    window.setProperty("showLog", False)
+                    draw(window, f"{mode}/update-done.png")
+                    check_scroll(window, f"{mode}/update-done.png")
+                    backend._result, backend._restart, backend._log = "", False, ""
+                    backend.taskChanged.emit()
+                    backend.useState({"updates": SAMPLE_UPDATES, "checked_at": time.time()})
         for text in problems:
             print(f"QML problem: {text}", file=sys.stderr)
         if not problems:

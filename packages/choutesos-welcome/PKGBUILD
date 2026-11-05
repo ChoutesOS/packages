@@ -1,6 +1,6 @@
 # Maintainer: ChoutesOS <https://github.com/ChoutesOS>
 pkgname=choutesos-welcome
-pkgver=2.0.1
+pkgver=2.1.0
 pkgrel=1
 pkgdesc='ChoutesOS desktop tools: Welcome, Driver Manager, Software Update, and About ChoutesOS'
 arch=('any')
@@ -28,6 +28,9 @@ source=('choutesos-welcome'
         'About.qml'
         'ChoutesButton.qml'
         'ChoutesCheck.qml'
+        'ChoutesBadge.qml'
+        'ChoutesIconTile.qml'
+        'ChoutesProgress.qml'
         'choutesos-welcome.desktop'
         'choutesos-drivers.desktop'
         'choutesos-software-update.desktop'
@@ -38,13 +41,16 @@ source=('choutesos-welcome'
         'org.choutesos.tools.policy'
         'choutesos-update-check.service'
         'choutesos-update-check.timer')
-sha256sums=('8f26163b1f5f3f33b4bd8032575ae1c62a93497a844697e19977aa24b15ac92a'
-            'dc6f3917edaa3d361b6ddbecb6cfb056f07dcbc82d62560e714dcf6fdaecd5bb'
-            '437acac77149df687a585681caff996ce19f4a11014679049c81065e5dd8bd45'
-            '6c99aa647e9a0d14f2ed48bf497658fd68dfaadfddd508d2b1a6dabddb8c47b7'
-            '4adf543d0529f98e28dec9fc6eff8b736b229b4c71884ae84d9e812ba9c18db8'
-            'dbcfb0752acdb8af4784f2422736e90919f70faf9e8edb5a2327245b5ba4d5d8'
-            'f195bd3fdd02595b98835a38bb85cf2c9d1590790cfc1d88adea38c8fc64e9d6'
+sha256sums=('e02f0cce01e7a4b4d1b62cd0626f36ea23d5972a94d07fc0bedc2ee7b68050d0'
+            'adb3389a72e5f52981ea1a40a5d4545365273dde8b147fa1952a3ef5f60f5aaa'
+            '336f46841f2386c6ceb6264044d3e2a90576397319da56565100665d18ddee56'
+            'bca326640f73834e9c370055e04d52a5713e58de9943e2d896a60bf7e80e40b5'
+            '2d9497d7835bdef5e7dff6313b934b092afacb3b6b46a00d0779bbaffa4a8c8c'
+            'f283e930c662bf378030a07f801100a8b08d147ab210570f9a699c66d109a37a'
+            '8d981bdff00921299e142531eb227fdca5b4103434325369486523c893565073'
+            '54962bea4efa590da852d40fc4c2d03b2c6544b2d7ead2c4ad1a599d7324454e'
+            '8dc852ec9aa12e0a109f73c24a2b1c78ea0d3604f67ddfd895d7c00a795ee015'
+            'c712dc1070981107ef22e5cbba9555cb2691f93e40b57aa6db3acff7a80866ff'
             '6163d603b9f5e70aaab454a95be83638eb1a62a7b006890eb2e01444c3b0f595'
             '5cb47e01bfdbecd8cc733c435ab668e805854e379723da78990db8c1f6cc1d38'
             '86b8701e5ce1626d7b1a156c6cbb88513aedf37ad0563a6931ef598a9ee89256'
@@ -59,7 +65,8 @@ sha256sums=('8f26163b1f5f3f33b4bd8032575ae1c62a93497a844697e19977aa24b15ac92a'
 package() {
   install -Dm755 choutesos-welcome "${pkgdir}/usr/bin/choutesos-welcome"
   local qml
-  for qml in Main.qml DriverManager.qml Update.qml About.qml ChoutesButton.qml ChoutesCheck.qml; do
+  for qml in Main.qml DriverManager.qml Update.qml About.qml ChoutesButton.qml ChoutesCheck.qml \
+             ChoutesBadge.qml ChoutesIconTile.qml ChoutesProgress.qml; do
     install -Dm644 "${qml}" "${pkgdir}/usr/share/choutesos/welcome/${qml}"
   done
   local desktop

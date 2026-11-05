@@ -1,5 +1,6 @@
 /*
-    Button in the ChoutesOS style, shared by Driver Manager, Software Update, and About.
+    Button of the ChoutesOS applications. Follows the light or dark colours of the system
+    (context property "theme"). Primary buttons use the ChoutesOS purple.
     SPDX-License-Identifier: GPL-3.0-or-later
 */
 import QtQuick
@@ -13,19 +14,22 @@ Rectangle {
     property bool active: true
     signal activated()
 
-    implicitWidth: Math.max(96, row.implicitWidth + 32)
+    implicitWidth: Math.max(88, row.implicitWidth + 32)
     implicitHeight: 38
     width: implicitWidth
     height: implicitHeight
-    radius: 9
+    radius: 10
     opacity: active ? 1 : 0.45
-    color: !active ? "#232030"
-         : area.pressed ? (primary ? "#4A12C0" : "#3A2A66")
-         : area.containsMouse ? (primary ? "#6A2AF0" : "#2E2A3D")
-         : (primary ? "#5B18E5" : "#232030")
-    border.width: primary ? 0 : 1
-    border.color: area.containsMouse && active ? "#9660F8" : "#3E3954"
-    Behavior on color { ColorAnimation { duration: 120 } }
+    scale: area.pressed ? 0.97 : 1
+    color: btn.primary
+           ? (area.pressed ? theme.c.accentPressed : area.containsMouse ? theme.c.accentHover : theme.c.accent)
+           : (area.pressed ? theme.c.btnPressed : area.containsMouse ? theme.c.btnHover : theme.c.btnBg)
+    border.width: btn.primary ? 0 : 1
+    border.color: area.containsMouse && btn.active ? theme.c.borderStrong : theme.c.btnBorder
+
+    Behavior on color { ColorAnimation { duration: 140 } }
+    Behavior on scale { NumberAnimation { duration: 90; easing.type: Easing.OutQuad } }
+    Behavior on opacity { NumberAnimation { duration: 160 } }
 
     Row {
         id: row
@@ -37,14 +41,16 @@ Rectangle {
             height: 16
             source: btn.iconName
             visible: btn.iconName !== ""
+            isMask: btn.primary
+            color: theme.c.onAccent
         }
         Text {
             anchors.verticalCenter: parent.verticalCenter
             text: btn.label
-            color: "#FFFFFF"
+            color: btn.primary ? theme.c.onAccent : theme.c.text
             font.family: "Inter"
             font.pixelSize: 13
-            font.weight: btn.primary ? Font.DemiBold : Font.Normal
+            font.weight: btn.primary ? Font.DemiBold : Font.Medium
         }
     }
     MouseArea {

@@ -2,6 +2,7 @@
     ChoutesOS Software Update: the ChoutesOS updates and the Arch updates, each with its
     source, installed together (recommended) or separately. Opened by the update timer when
     updates are waiting (ChoutesOS is checked every day, Arch every 3 days).
+    Follows the light or dark colours of the system.
     SPDX-License-Identifier: GPL-3.0-or-later
 */
 import QtQuick
@@ -11,12 +12,12 @@ import org.kde.kirigami as Kirigami
 
 Window {
     id: root
-    width: 760
-    height: 640
-    minimumWidth: 640
-    minimumHeight: 520
+    width: 780
+    height: 660
+    minimumWidth: 660
+    minimumHeight: 540
     visible: true
-    color: "#15131F"
+    color: theme.c.bg
     title: qsTr("Software Update")
 
     readonly property var updates: JSON.parse(backend.updates)
@@ -24,11 +25,15 @@ Window {
     readonly property var arch: updates.filter(function(u) { return u.repo === "arch"; })
     readonly property bool busy: backend.task !== ""
     readonly property bool done: backend.taskResult.indexOf("ok: ") === 0
+    readonly property bool failed: backend.taskResult.indexOf("error: ") === 0
+    readonly property bool upToDate: !backend.checking && !busy && updates.length === 0 && backend.checkError === ""
     property bool useOurs: true
     property bool useArch: true
-    readonly property bool canUpdate: !busy && !backend.checking
-        && ((useOurs && ours.length > 0) || (useArch && arch.length > 0))
+    property bool showLog: false
+    readonly property int chosenCount: (useOurs ? ours.length : 0) + (useArch ? arch.length : 0)
+    readonly property bool canUpdate: !busy && !backend.checking && chosenCount > 0
 
+    // One source of updates: check box, name, number of updates, and the package list.
     component SourceCard: Rectangle {
         id: source
         property string name
@@ -38,122 +43,175 @@ Window {
         property var items: []
         property bool chosen: true
         property bool expanded: false
+        property bool locked: false
         signal choose(bool value)
 
         width: parent ? parent.width : 0
-        height: items.length === 0 ? 0 : sourceColumn.implicitHeight + 32
+        height: items.length === 0 ? 0 : head.height + listBox.height
         visible: items.length > 0
-        radius: 14
-        color: "#1A1726"
-        border.width: chosen ? 1.5 : 1
-        border.color: chosen ? "#5B3BB0" : "#2E2843"
+        radius: 16
+        color: theme.c.surface
+        border.width: 1
+        border.color: source.chosen ? theme.c.accentSoftBorder : theme.c.border
+        clip: true
+        Behavior on border.color { ColorAnimation { duration: 160 } }
 
-        Column {
-            id: sourceColumn
-            x: 18
-            y: 16
-            width: parent.width - 36
-            spacing: 12
-            Row {
-                width: parent.width
-                spacing: 14
-                ChoutesCheck {
-                    anchors.verticalCenter: parent.verticalCenter
-                    checked: source.chosen
-                    onToggled: (value) => source.choose(value)
-                }
-                Rectangle {
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: 40
-                    height: 40
-                    radius: 12
-                    color: "#262236"
-                    Kirigami.Icon { anchors.centerIn: parent; width: 24; height: 24; source: source.iconName; fallback: "package-x-generic" }
-                }
-                Column {
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: parent.width - 20 - 40 - 28 - toggle.width - 14
-                    spacing: 3
-                    Row {
-                        spacing: 10
-                        Text {
-                            text: source.name
-                            color: "#FFFFFF"
-                            font.family: "Inter"
-                            font.pixelSize: 15
-                            font.weight: Font.DemiBold
-                        }
-                        Rectangle {
-                            visible: source.badge !== ""
-                            anchors.verticalCenter: parent.verticalCenter
-                            width: badgeText.implicitWidth + 16
-                            height: 20
-                            radius: 10
-                            color: "#2B2148"
-                            Text {
-                                id: badgeText
-                                anchors.centerIn: parent
-                                text: source.badge
-                                color: "#C9B3FF"
-                                font.family: "Inter"
-                                font.pixelSize: 11
-                                font.weight: Font.DemiBold
-                            }
-                        }
-                    }
+        Item {
+            id: head
+            width: parent.width
+            height: 76
+            ChoutesCheck {
+                id: sourceCheck
+                x: 20
+                anchors.verticalCenter: parent.verticalCenter
+                checked: source.chosen
+                active: !source.locked
+                onToggled: (value) => source.choose(value)
+            }
+            ChoutesIconTile {
+                id: sourceIcon
+                anchors.left: sourceCheck.right
+                anchors.leftMargin: 16
+                anchors.verticalCenter: parent.verticalCenter
+                size: 42
+                iconName: source.iconName
+                fallback: "package-x-generic"
+            }
+            Column {
+                anchors.left: sourceIcon.right
+                anchors.leftMargin: 14
+                anchors.right: toggle.left
+                anchors.rightMargin: 12
+                anchors.verticalCenter: parent.verticalCenter
+                spacing: 4
+                Row {
+                    spacing: 10
                     Text {
-                        width: parent.width
-                        text: qsTr("%n update(s) from %1", "", source.items.length).arg(source.origin)
-                        color: "#9C96B3"
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: source.name
+                        color: theme.c.text
                         font.family: "Inter"
-                        font.pixelSize: 12
-                        elide: Text.ElideRight
+                        font.pixelSize: 15
+                        font.weight: Font.DemiBold
+                    }
+                    ChoutesBadge {
+                        anchors.verticalCenter: parent.verticalCenter
+                        visible: source.badge !== ""
+                        text: source.badge
                     }
                 }
                 Text {
-                    id: toggle
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: source.expanded ? qsTr("Hide") : qsTr("Show")
-                    color: toggleArea.containsMouse ? "#FFFFFF" : "#A57CFF"
+                    width: parent.width
+                    text: qsTr("%n update(s) from %1", "", source.items.length).arg(source.origin)
+                    color: theme.c.textMuted
                     font.family: "Inter"
-                    font.pixelSize: 13
-                    font.weight: Font.DemiBold
-                    MouseArea {
-                        id: toggleArea
-                        anchors.fill: parent
-                        anchors.margins: -6
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: source.expanded = !source.expanded
-                    }
+                    font.pixelSize: 12
+                    elide: Text.ElideRight
                 }
             }
+            // Show or hide the packages; the arrow turns with the list.
+            Rectangle {
+                id: toggle
+                anchors.right: parent.right
+                anchors.rightMargin: 16
+                anchors.verticalCenter: parent.verticalCenter
+                width: toggleRow.implicitWidth + 24
+                height: 32
+                radius: 9
+                color: toggleArea.containsMouse ? theme.c.surfaceHover : "transparent"
+                Behavior on color { ColorAnimation { duration: 120 } }
+                Row {
+                    id: toggleRow
+                    anchors.centerIn: parent
+                    spacing: 6
+                    Text {
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: source.expanded ? qsTr("Hide") : qsTr("Details")
+                        color: theme.c.accentText
+                        font.family: "Inter"
+                        font.pixelSize: 13
+                        font.weight: Font.DemiBold
+                    }
+                    Kirigami.Icon {
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: 14
+                        height: 14
+                        source: "go-down-symbolic"
+                        fallback: "go-down"
+                        isMask: true
+                        color: theme.c.accentText
+                        rotation: source.expanded ? 180 : 0
+                        Behavior on rotation { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
+                    }
+                }
+                MouseArea {
+                    id: toggleArea
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: source.expanded = !source.expanded
+                }
+            }
+        }
+
+        // Package list, opened and closed with an animation.
+        Item {
+            id: listBox
+            anchors.top: head.bottom
+            width: parent.width
+            height: source.expanded ? packages.implicitHeight + 14 : 0
+            clip: true
+            Behavior on height { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
+            Rectangle { width: parent.width; height: 1; color: theme.c.divider }
             Column {
+                id: packages
+                y: 6
                 width: parent.width
-                visible: source.expanded
-                spacing: 0
                 Repeater {
-                    model: source.expanded ? source.items : []
-                    Item {
+                    model: source.items
+                    Rectangle {
                         required property var modelData
-                        width: sourceColumn.width
-                        height: 30
+                        required property int index
+                        width: packages.width
+                        height: 34
+                        color: index % 2 === 1 ? theme.c.surfaceAlt : "transparent"
                         Text {
                             anchors.left: parent.left
-                            anchors.leftMargin: 34
+                            anchors.leftMargin: 78
+                            anchors.right: versions.left
+                            anchors.rightMargin: 12
                             anchors.verticalCenter: parent.verticalCenter
                             text: parent.modelData.name
-                            color: "#DCD8EA"
+                            color: theme.c.text
                             font.family: "Inter"
                             font.pixelSize: 13
+                            elide: Text.ElideRight
                         }
-                        Text {
+                        Row {
+                            id: versions
                             anchors.right: parent.right
+                            anchors.rightMargin: 20
                             anchors.verticalCenter: parent.verticalCenter
-                            text: parent.modelData.old + "  →  " + parent.modelData.new
-                            color: "#8C86A3"
-                            font.family: "JetBrains Mono"
-                            font.pixelSize: 12
+                            spacing: 8
+                            Text {
+                                text: parent.parent.modelData.old
+                                color: theme.c.textFaint
+                                font.family: "JetBrains Mono"
+                                font.pixelSize: 12
+                            }
+                            Text {
+                                text: "→"
+                                color: theme.c.textFaint
+                                font.family: "Inter"
+                                font.pixelSize: 12
+                            }
+                            Text {
+                                text: parent.parent.modelData.new
+                                color: theme.c.accentText
+                                font.family: "JetBrains Mono"
+                                font.pixelSize: 12
+                                font.weight: Font.DemiBold
+                            }
                         }
                     }
                 }
@@ -161,43 +219,42 @@ Window {
         }
     }
 
-    // Header -----------------------------------------------------------------------------
-    Rectangle {
+    // Header: state of the system and "Check now" -----------------------------------------
+    Item {
         id: header
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.top: parent.top
-        height: 104
-        color: "#1A1726"
-        Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 1; color: "#2E2843" }
-        Rectangle {
-            id: headerIcon
-            x: 28
+        height: 112
+
+        ChoutesIconTile {
+            id: stateTile
+            x: 32
             anchors.verticalCenter: parent.verticalCenter
-            width: 56
-            height: 56
-            radius: 16
-            color: "#2B2148"
-            border.width: 1
-            border.color: "#4A3880"
-            Kirigami.Icon { anchors.centerIn: parent; width: 32; height: 32; source: "system-software-update" }
+            size: 56
+            tone: backend.checkError !== "" || root.failed ? "warning"
+                : root.upToDate || (root.done && root.updates.length === 0) ? "success" : "accent"
+            iconName: backend.checkError !== "" || root.failed ? "dialog-warning"
+                    : backend.checking ? "view-refresh"
+                    : root.upToDate ? "checkmark" : "system-software-update"
+            fallback: "system-software-update"
+            spinning: backend.checking
         }
         Column {
-            anchors.left: headerIcon.right
+            anchors.left: stateTile.right
             anchors.leftMargin: 18
             anchors.right: checkButton.left
             anchors.rightMargin: 18
             anchors.verticalCenter: parent.verticalCenter
-            spacing: 4
+            spacing: 5
             Text {
                 width: parent.width
                 text: backend.checking ? qsTr("Checking for updates…")
                       : root.busy ? qsTr("Installing updates…")
-                      : root.done && root.updates.length === 0 ? qsTr("Your system is up to date")
                       : root.updates.length > 0 ? qsTr("%n update(s) available", "", root.updates.length)
                       : backend.checkError !== "" ? qsTr("Could not check for updates")
                       : qsTr("Your system is up to date")
-                color: "#FFFFFF"
+                color: theme.c.text
                 font.family: "Inter"
                 font.pixelSize: 22
                 font.weight: Font.DemiBold
@@ -205,10 +262,9 @@ Window {
             }
             Text {
                 width: parent.width
-                text: backend.checkError !== "" ? backend.checkError
-                      : backend.checkedAt !== "" ? qsTr("Last checked: %1").arg(backend.checkedAt)
+                text: backend.checkedAt !== "" ? qsTr("Last checked: %1").arg(backend.checkedAt)
                       : qsTr("ChoutesOS is checked every day, Arch every 3 days.")
-                color: backend.checkError !== "" ? "#F2B84B" : "#B4AFC8"
+                color: theme.c.textMuted
                 font.family: "Inter"
                 font.pixelSize: 13
                 elide: Text.ElideRight
@@ -217,13 +273,14 @@ Window {
         ChoutesButton {
             id: checkButton
             anchors.right: parent.right
-            anchors.rightMargin: 28
+            anchors.rightMargin: 32
             anchors.verticalCenter: parent.verticalCenter
             label: qsTr("Check now")
             iconName: "view-refresh"
             active: !root.busy && !backend.checking
             onActivated: backend.checkNow()
         }
+        Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 1; color: theme.c.divider }
     }
 
     // Content ----------------------------------------------------------------------------
@@ -234,47 +291,268 @@ Window {
         anchors.right: parent.right
         anchors.top: header.bottom
         anchors.bottom: footer.top
-        contentHeight: content.height + 48
+        contentHeight: content.height + 56
         clip: true
+        boundsBehavior: Flickable.StopAtBounds
         Controls.ScrollBar.vertical: Controls.ScrollBar { }
-
-        Controls.BusyIndicator {
-            anchors.centerIn: parent
-            running: backend.checking && root.updates.length === 0
-            visible: running
-        }
 
         Column {
             id: content
-            x: 28
-            y: 24
-            width: flick.width - 56
+            x: 32
+            y: 28
+            width: flick.width - 64
             spacing: 14
 
-            // Nothing to install.
+            // Checking, nothing known yet.
             Column {
                 width: parent.width
-                visible: !backend.checking && !root.busy && root.updates.length === 0 && backend.checkError === ""
-                spacing: 10
-                topPadding: 40
-                Kirigami.Icon {
+                visible: backend.checking && root.updates.length === 0
+                spacing: 16
+                topPadding: 56
+                Controls.BusyIndicator {
                     anchors.horizontalCenter: parent.horizontalCenter
-                    width: 64
-                    height: 64
-                    source: "checkmark"
-                    fallback: "dialog-ok"
+                    width: 48
+                    height: 48
+                    running: parent.visible
                 }
                 Text {
                     width: parent.width
                     horizontalAlignment: Text.AlignHCenter
-                    text: qsTr("All ChoutesOS and Arch packages are up to date.")
-                    color: "#DCD8EA"
+                    text: qsTr("Looking for ChoutesOS and Arch updates…")
+                    color: theme.c.textMuted
                     font.family: "Inter"
                     font.pixelSize: 14
+                }
+            }
+
+            // Up to date.
+            Column {
+                id: upToDateView
+                width: parent.width
+                visible: root.upToDate
+                spacing: 14
+                topPadding: 48
+                Rectangle {
+                    id: okCircle
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    width: 92
+                    height: 92
+                    radius: 46
+                    color: theme.c.successSoft
+                    scale: upToDateView.visible ? 1 : 0.8
+                    opacity: upToDateView.visible ? 1 : 0
+                    Behavior on scale { NumberAnimation { duration: 320; easing.type: Easing.OutBack } }
+                    Behavior on opacity { NumberAnimation { duration: 220 } }
+                    Kirigami.Icon {
+                        anchors.centerIn: parent
+                        width: 44
+                        height: 44
+                        source: "checkmark"
+                        fallback: "dialog-ok"
+                        isMask: true
+                        color: theme.c.success
+                    }
+                }
+                Text {
+                    width: parent.width
+                    horizontalAlignment: Text.AlignHCenter
+                    text: qsTr("Everything is up to date")
+                    color: theme.c.text
+                    font.family: "Inter"
+                    font.pixelSize: 17
+                    font.weight: Font.DemiBold
+                }
+                Text {
+                    width: parent.width
+                    horizontalAlignment: Text.AlignHCenter
+                    text: qsTr("All ChoutesOS and Arch packages are current. Software Update tells you when new updates arrive.")
+                    color: theme.c.textMuted
+                    font.family: "Inter"
+                    font.pixelSize: 13
                     wrapMode: Text.WordWrap
                 }
             }
 
+            // The check failed.
+            Rectangle {
+                width: parent.width
+                visible: backend.checkError !== "" && !backend.checking
+                height: errorRow.implicitHeight + 32
+                radius: 14
+                color: theme.c.warningSoft
+                border.width: 1
+                border.color: theme.c.warningBorder
+                Row {
+                    id: errorRow
+                    x: 18
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: parent.width - 36
+                    spacing: 14
+                    Kirigami.Icon {
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: 24
+                        height: 24
+                        source: "dialog-warning"
+                    }
+                    Column {
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: parent.width - 24 - 14 - retry.width - 14
+                        spacing: 3
+                        Text {
+                            text: qsTr("Could not check for updates")
+                            color: theme.c.text
+                            font.family: "Inter"
+                            font.pixelSize: 14
+                            font.weight: Font.DemiBold
+                        }
+                        Text {
+                            width: parent.width
+                            text: backend.checkError
+                            color: theme.c.warningText
+                            font.family: "Inter"
+                            font.pixelSize: 12
+                            wrapMode: Text.WordWrap
+                        }
+                    }
+                    ChoutesButton {
+                        id: retry
+                        anchors.verticalCenter: parent.verticalCenter
+                        label: qsTr("Try again")
+                        onActivated: backend.checkNow()
+                    }
+                }
+            }
+
+            // Result of the installation.
+            Rectangle {
+                id: resultCard
+                width: parent.width
+                visible: backend.taskResult !== "" && !root.busy
+                height: resultRow.implicitHeight + 32
+                radius: 14
+                color: root.done ? theme.c.successSoft : theme.c.warningSoft
+                border.width: 1
+                border.color: root.done ? theme.c.successBorder : theme.c.warningBorder
+                opacity: visible ? 1 : 0
+                Behavior on opacity { NumberAnimation { duration: 240 } }
+                Row {
+                    id: resultRow
+                    x: 18
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: parent.width - 36
+                    spacing: 14
+                    Kirigami.Icon {
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: 24
+                        height: 24
+                        source: root.done ? "checkmark" : "dialog-warning"
+                        fallback: "dialog-information"
+                    }
+                    Text {
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: parent.width - 24 - 14
+                        text: backend.taskResult.replace(/^(ok|error): /, "")
+                              + (root.done && backend.restartNeeded ? " " + qsTr("Restart the computer to finish.") : "")
+                        color: root.done ? theme.c.successText : theme.c.warningText
+                        font.family: "Inter"
+                        font.pixelSize: 13
+                        font.weight: Font.Medium
+                        wrapMode: Text.WordWrap
+                    }
+                }
+            }
+
+            // Progress of the installation, with the details on request.
+            Rectangle {
+                width: parent.width
+                visible: root.busy
+                height: progressColumn.implicitHeight + 36
+                radius: 16
+                color: theme.c.surface
+                border.width: 1
+                border.color: theme.c.border
+                Column {
+                    id: progressColumn
+                    x: 20
+                    y: 18
+                    width: parent.width - 40
+                    spacing: 12
+                    Item {
+                        width: parent.width
+                        height: 22
+                        Text {
+                            anchors.left: parent.left
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: qsTr("Installing updates")
+                            color: theme.c.text
+                            font.family: "Inter"
+                            font.pixelSize: 14
+                            font.weight: Font.DemiBold
+                        }
+                        Text {
+                            anchors.right: parent.right
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: root.showLog ? qsTr("Hide details") : qsTr("Show details")
+                            color: logArea.containsMouse ? theme.c.text : theme.c.accentText
+                            font.family: "Inter"
+                            font.pixelSize: 12
+                            font.weight: Font.DemiBold
+                            MouseArea {
+                                id: logArea
+                                anchors.fill: parent
+                                anchors.margins: -6
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: root.showLog = !root.showLog
+                            }
+                        }
+                    }
+                    ChoutesProgress {
+                        width: parent.width
+                        height: 6
+                    }
+                    Text {
+                        width: parent.width
+                        text: backend.taskStatus
+                        color: theme.c.textMuted
+                        font.family: "Inter"
+                        font.pixelSize: 12
+                        elide: Text.ElideRight
+                    }
+                    Rectangle {
+                        width: parent.width
+                        height: root.showLog ? logText.implicitHeight + 24 : 0
+                        visible: height > 0
+                        radius: 10
+                        color: theme.c.codeBg
+                        clip: true
+                        Behavior on height { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
+                        Text {
+                            id: logText
+                            x: 12
+                            y: 12
+                            width: parent.width - 24
+                            text: backend.taskLog
+                            color: theme.c.codeText
+                            font.family: "JetBrains Mono"
+                            font.pixelSize: 11
+                            wrapMode: Text.WrapAnywhere
+                        }
+                    }
+                }
+            }
+
+            // What to install.
+            Text {
+                visible: root.updates.length > 0
+                text: qsTr("Choose what to install")
+                color: theme.c.textFaint
+                font.family: "Inter"
+                font.pixelSize: 12
+                font.weight: Font.DemiBold
+                font.letterSpacing: 0.8
+                font.capitalization: Font.AllUppercase
+            }
             SourceCard {
                 name: qsTr("ChoutesOS updates")
                 origin: qsTr("the ChoutesOS package repository")
@@ -282,6 +560,7 @@ Window {
                 iconName: "choutesos"
                 items: root.ours
                 chosen: root.useOurs
+                locked: root.busy
                 onChoose: (value) => root.useOurs = value
             }
             SourceCard {
@@ -291,47 +570,56 @@ Window {
                 iconName: "package-x-generic"
                 items: root.arch
                 chosen: root.useArch
+                locked: root.busy
                 onChoose: (value) => root.useArch = value
             }
 
-            Text {
-                width: parent.width
-                visible: root.updates.length > 0 && root.ours.length > 0 && root.arch.length > 0 && !(root.useOurs && root.useArch)
-                text: qsTr("Installing both together is the safest choice: some ChoutesOS updates expect the newest Arch packages.")
-                color: "#F2B84B"
-                font.family: "Inter"
-                font.pixelSize: 12
-                wrapMode: Text.WordWrap
-            }
-            Text {
-                width: parent.width
-                visible: root.updates.length > 0
-                text: qsTr("On Btrfs, a snapshot is saved before and after the update, so it can be undone with Btrfs Assistant. Flatpak applications are updated in Bazaar.")
-                color: "#6E6886"
-                font.family: "Inter"
-                font.pixelSize: 12
-                wrapMode: Text.WordWrap
-            }
-
-            // Progress of the installation.
+            // Only one source chosen.
             Rectangle {
                 width: parent.width
-                visible: root.busy || backend.taskLog !== ""
-                height: logText.implicitHeight + 28
+                visible: root.ours.length > 0 && root.arch.length > 0 && !(root.useOurs && root.useArch)
+                height: bothText.implicitHeight + 24
                 radius: 12
-                color: "#100E18"
-                border.width: 1
-                border.color: "#2A2540"
-                Text {
-                    id: logText
+                color: theme.c.warningSoft
+                Row {
                     x: 14
-                    y: 14
+                    anchors.verticalCenter: parent.verticalCenter
                     width: parent.width - 28
-                    text: backend.taskLog === "" ? backend.taskStatus : backend.taskLog
-                    color: "#B4AFC8"
-                    font.family: "JetBrains Mono"
-                    font.pixelSize: 11
-                    wrapMode: Text.WrapAnywhere
+                    spacing: 10
+                    Kirigami.Icon {
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: 18
+                        height: 18
+                        source: "dialog-warning"
+                    }
+                    Text {
+                        id: bothText
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: parent.width - 28
+                        text: qsTr("Installing both together is the safest choice: some ChoutesOS updates expect the newest Arch packages.")
+                        color: theme.c.warningText
+                        font.family: "Inter"
+                        font.pixelSize: 12
+                        wrapMode: Text.WordWrap
+                    }
+                }
+            }
+            Row {
+                width: parent.width
+                visible: root.updates.length > 0
+                spacing: 10
+                Kirigami.Icon {
+                    width: 16
+                    height: 16
+                    source: "dialog-information"
+                }
+                Text {
+                    width: parent.width - 26
+                    text: qsTr("On Btrfs, a snapshot is saved before and after the update, so it can be undone with Btrfs Assistant. Flatpak applications are updated in Bazaar.")
+                    color: theme.c.textFaint
+                    font.family: "Inter"
+                    font.pixelSize: 12
+                    wrapMode: Text.WordWrap
                 }
             }
         }
@@ -344,37 +632,21 @@ Window {
         anchors.right: parent.right
         anchors.bottom: parent.bottom
         height: 76
-        color: "#1A1726"
-        Rectangle { anchors.top: parent.top; width: parent.width; height: 1; color: "#2E2843" }
+        color: theme.c.surface
+        Rectangle { anchors.top: parent.top; width: parent.width; height: 1; color: theme.c.divider }
 
         ChoutesCheck {
             id: snooze
             anchors.left: parent.left
-            anchors.leftMargin: 28
+            anchors.leftMargin: 32
             anchors.verticalCenter: parent.verticalCenter
             visible: root.updates.length > 0 && !root.busy && backend.taskResult === ""
             label: qsTr("Remind me again in 7 days")
         }
-        Text {
-            anchors.left: parent.left
-            anchors.leftMargin: 28
-            anchors.right: buttons.left
-            anchors.rightMargin: 18
-            anchors.verticalCenter: parent.verticalCenter
-            visible: !snooze.visible && backend.taskResult !== ""
-            text: backend.taskResult.replace(/^(ok|error): /, "")
-                  + (root.done && backend.restartNeeded ? " " + qsTr("Restart the computer to finish.") : "")
-            color: root.done ? "#43C57A" : "#F2B84B"
-            font.family: "Inter"
-            font.pixelSize: 13
-            wrapMode: Text.WordWrap
-            maximumLineCount: 2
-            elide: Text.ElideRight
-        }
         Row {
             id: buttons
             anchors.right: parent.right
-            anchors.rightMargin: 28
+            anchors.rightMargin: 32
             anchors.verticalCenter: parent.verticalCenter
             spacing: 10
             ChoutesButton {
@@ -394,10 +666,13 @@ Window {
             ChoutesButton {
                 visible: root.updates.length > 0
                 primary: true
-                label: qsTr("Update Now")
+                label: root.chosenCount > 0 ? qsTr("Update Now (%1)").arg(root.chosenCount) : qsTr("Update Now")
                 iconName: "system-software-update"
                 active: root.canUpdate
-                onActivated: backend.updateNow(root.useOurs, root.useArch)
+                onActivated: {
+                    root.showLog = false;
+                    backend.updateNow(root.useOurs, root.useArch);
+                }
             }
         }
     }

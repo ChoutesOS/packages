@@ -8,10 +8,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- `choutesos-welcome` 2.1.0: new design of Welcome to ChoutesOS, Driver Manager, Software Update, and About ChoutesOS. The windows follow the light or dark colours of the system and change with them, and share one set of buttons, check boxes, labels, and progress bars. Software Update shows its state with an icon (checking, up to date, updates available, problem), opens and closes the package lists with an animation, shows a progress bar and the details on request while it installs, and the result afterwards. Driver Manager marks devices that need action and animates the choices. Welcome moves its page highlight and shows the page with a short fade; page dots show where you are.
+- `choutesos-welcome` 2.1.0: the copyright notice of About ChoutesOS names the ChoutesOS project, and About ChoutesOS describes ChoutesOS as made in Malaysia together with the ChoutesOS community.
 - `choutesos-welcome` 2.0.1: Software Update names its two sources "ChoutesOS updates" and "Arch updates" (from the Arch repositories) and uses a generic package icon for the Arch updates.
 
 ### Fixed
 
+- `choutesos-plasma-theme` 0.7.0-8: with ChoutesOS Light, the panel and system tray icons (network, sound, battery) were white on the light panel. ChoutesOS Light now uses the light companion of the icon theme, with dark panel icons; ChoutesOS Dark keeps the white ones.
 - `choutesos-welcome` 2.0.1: About ChoutesOS could not be scrolled to the end, so the Support ChoutesOS box, the links, and the notice at the bottom were out of reach. The window now scrolls to its end and shows the ChoutesOS copyright and trademark notice. The package check now fails when a page of Welcome, Driver Manager, Software Update, or About ChoutesOS cannot be scrolled to its end.
 - `choutesos-plasma-theme` 0.7.0-7: with ChoutesOS Light, the start menu showed the white ChoutesOS logo on the light panel. The ChoutesOS Light icon theme now has the logo in the dark text colour of the theme; ChoutesOS Dark keeps the white logo.
 

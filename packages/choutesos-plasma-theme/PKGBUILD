@@ -1,7 +1,7 @@
 # Maintainer: ChoutesOS <https://github.com/ChoutesOS>
 pkgname=choutesos-plasma-theme
 pkgver=0.7.0
-pkgrel=7
+pkgrel=8
 pkgdesc='ChoutesOS global themes (Dark and Light): colours, Plasma style, icons, sounds, fonts, splash, login screen, panel layout, and Konsole profile'
 arch=('any')
 url='https://github.com/ChoutesOS/choutes-pkgs'
@@ -69,14 +69,14 @@ L+ /var/lib/sddm/.config/kcminputrc        -   -    -    - /usr/share/choutesos/
 EOF
 
   # Icon theme: WhiteSur (dark) with folders in the ChoutesOS purple.
-  # The WhiteSur installer builds the purple variant (ChoutesOS-purple and its dark
-  # companion); its folder colour is then replaced by the ChoutesOS purple. The theme
+  # The WhiteSur installer builds the purple variant (ChoutesOS-purple, its dark companion,
+  # and its light companion with dark panel icons); its folder colour is then replaced by
+  # the ChoutesOS purple. The theme
   # "ChoutesOS" on top of it only changes Dolphin's application icon, which keeps the
   # ChoutesOS violet folder instead of the macOS-style file manager icon of WhiteSur.
   local icons="${pkgdir}/usr/share/icons"
   install -d "${icons}"
   bash "${srcdir}/WhiteSur-icon-theme/install.sh" -d "${icons}" -n ChoutesOS -t purple
-  rm -rf "${icons}/ChoutesOS-purple-light"
   # Applications keep their own icons where WhiteSur would replace them with an unrelated one.
   find "${icons}" \( -name 'io.github.kolunmi.Bazaar.svg' -o -name 'Bazaar.svg' -o -name 'bazaar.svg' \) -delete
   find "${icons}" -name icon-theme.cache -delete
@@ -90,6 +90,16 @@ EOF
   done
   sed -i 's/^Name=.*/Name=ChoutesOS Base/' "${icons}/ChoutesOS-purple/index.theme"
   sed -i 's/^Name=.*/Name=ChoutesOS Base Dark/' "${icons}/ChoutesOS-purple-dark/index.theme"
+  # ChoutesOS-purple-light: the same icons with dark status and panel icons (network,
+  # sound, battery) for light panels; the base of ChoutesOS Light. Its other folders are
+  # links to ChoutesOS-purple.
+  local base_light="${icons}/ChoutesOS-purple-light"
+  [[ -d "${base_light}/status/22" ]] || { echo "missing ChoutesOS-purple-light" >&2; return 1; }
+  sed -i -e '/^Hidden=/d' -e '/^\[Icon Theme\]/a Hidden=true' -e 's/^Name=.*/Name=ChoutesOS Base Light/' \
+    "${base_light}/index.theme"
+  if grep -rlqi '#f2f2f2' "${base_light}"/status/{16,22,24}; then
+    echo "ChoutesOS-purple-light still has white panel icons" >&2; return 1
+  fi
 
   local theme="${icons}/ChoutesOS"
   install -d "${theme}/scalable/apps"
@@ -119,7 +129,7 @@ EOF
   install -d "${light_icons}/scalable/apps"
   sed -e 's/^Name=ChoutesOS$/Name=ChoutesOS Light/' \
       -e 's/^Comment=.*/Comment=ChoutesOS light icon theme, based on WhiteSur with ChoutesOS purple folders/' \
-      -e 's/^Inherits=.*/Inherits=ChoutesOS-purple,Papirus,breeze,hicolor/' \
+      -e 's/^Inherits=.*/Inherits=ChoutesOS-purple-light,ChoutesOS-purple,Papirus,breeze,hicolor/' \
     "${theme}/index.theme" > "${light_icons}/index.theme"
   for name in org.kde.dolphin system-file-manager; do
     ln -s /usr/share/icons/Papirus/64x64/places/folder-violet.svg "${light_icons}/scalable/apps/${name}.svg"

@@ -1,6 +1,7 @@
 /*
     ChoutesOS Driver Manager: detects the hardware, shows the driver every device uses, and
     installs or removes drivers, firmware, and processor microcode, as in Linux Mint.
+    Follows the light or dark colours of the system.
     SPDX-License-Identifier: GPL-3.0-or-later
 */
 import QtQuick
@@ -10,17 +11,18 @@ import org.kde.kirigami as Kirigami
 
 Window {
     id: root
-    width: 920
-    height: 680
-    minimumWidth: 760
-    minimumHeight: 560
+    width: 940
+    height: 700
+    minimumWidth: 780
+    minimumHeight: 580
     visible: true
-    color: "#15131F"
+    color: theme.c.bg
     title: qsTr("Driver Manager")
 
     readonly property var devices: backend.devices === "" ? null : JSON.parse(backend.devices)
     readonly property var driverUpdates: JSON.parse(backend.driverUpdates)
     readonly property bool busy: backend.task !== ""
+    readonly property bool done: backend.taskResult.indexOf("ok: ") === 0
     readonly property int recommendedCount: {
         if (!devices) return 0;
         var n = 0;
@@ -89,26 +91,21 @@ Window {
     }
 
     // Header -----------------------------------------------------------------------------
-    Rectangle {
+    Item {
         id: header
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.top: parent.top
-        height: 104
-        color: "#1A1726"
-        Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 1; color: "#2E2843" }
+        height: 112
 
-        Rectangle {
+        ChoutesIconTile {
             id: headerIcon
-            x: 28
+            x: 32
             anchors.verticalCenter: parent.verticalCenter
-            width: 56
-            height: 56
-            radius: 16
-            color: "#2B2148"
-            border.width: 1
-            border.color: "#4A3880"
-            Kirigami.Icon { anchors.centerIn: parent; width: 32; height: 32; source: "hwinfo" }
+            size: 56
+            tone: "accent"
+            iconName: "hwinfo"
+            fallback: "computer"
         }
         Column {
             anchors.left: headerIcon.right
@@ -116,44 +113,59 @@ Window {
             anchors.right: refresh.left
             anchors.rightMargin: 18
             anchors.verticalCenter: parent.verticalCenter
-            spacing: 4
+            spacing: 6
             Text {
                 text: qsTr("Driver Manager")
-                color: "#FFFFFF"
+                color: theme.c.text
                 font.family: "Inter"
                 font.pixelSize: 22
                 font.weight: Font.DemiBold
             }
             Row {
+                width: parent.width
                 spacing: 8
                 Rectangle {
+                    id: stateDot
                     anchors.verticalCenter: parent.verticalCenter
-                    width: 9
-                    height: 9
-                    radius: 5
-                    color: !root.devices ? "#7FA7F5" : (root.recommendedCount > 0 ? "#F2B84B" : "#43C57A")
+                    width: 8
+                    height: 8
+                    radius: 4
+                    color: !root.devices ? theme.c.accent : (root.recommendedCount > 0 ? theme.c.warning : theme.c.success)
+                    // Pulses while the hardware is checked.
+                    property real pulse: 1
+                    opacity: root.devices ? 1 : pulse
+                    Behavior on color { ColorAnimation { duration: 200 } }
+                    SequentialAnimation on pulse {
+                        running: !root.devices
+                        loops: Animation.Infinite
+                        NumberAnimation { from: 1; to: 0.3; duration: 600; easing.type: Easing.InOutSine }
+                        NumberAnimation { from: 0.3; to: 1; duration: 600; easing.type: Easing.InOutSine }
+                    }
                 }
                 Text {
+                    width: parent.width - 16
                     text: !root.devices ? qsTr("Checking your hardware…")
                           : root.recommendedCount > 0
                             ? qsTr("%n driver(s) recommended for your computer. They are selected below.", "", root.recommendedCount)
                             : qsTr("Your computer does not need any additional drivers.")
-                    color: "#B4AFC8"
+                    color: theme.c.textMuted
                     font.family: "Inter"
                     font.pixelSize: 13
+                    elide: Text.ElideRight
                 }
             }
         }
         ChoutesButton {
             id: refresh
             anchors.right: parent.right
-            anchors.rightMargin: 28
+            anchors.rightMargin: 32
             anchors.verticalCenter: parent.verticalCenter
             label: qsTr("Check again")
             iconName: "view-refresh"
             active: !root.busy && root.devices !== null
             onActivated: backend.scanDrivers()
         }
+        Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 1; color: theme.c.divider }
     }
 
     // Devices ----------------------------------------------------------------------------
@@ -164,47 +176,74 @@ Window {
         anchors.right: parent.right
         anchors.top: header.bottom
         anchors.bottom: footer.top
-        contentHeight: list.height + 48
+        contentHeight: Math.max(list.height, scanning.height) + 56
         clip: true
+        boundsBehavior: Flickable.StopAtBounds
         Controls.ScrollBar.vertical: Controls.ScrollBar { }
 
-        Controls.BusyIndicator {
-            anchors.centerIn: parent
-            running: root.devices === null
-            visible: running
+        // Scanning the hardware.
+        Column {
+            id: scanning
+            x: 32
+            y: 28
+            width: flick.width - 64
+            visible: root.devices === null
+            spacing: 16
+            topPadding: 70
+            Controls.BusyIndicator {
+                anchors.horizontalCenter: parent.horizontalCenter
+                width: 48
+                height: 48
+                running: scanning.visible
+            }
+            Text {
+                width: parent.width
+                horizontalAlignment: Text.AlignHCenter
+                text: qsTr("Detecting your graphics, network, audio, and other devices…")
+                color: theme.c.textMuted
+                font.family: "Inter"
+                font.pixelSize: 14
+                wrapMode: Text.WordWrap
+            }
         }
 
         Column {
             id: list
-            x: 28
-            y: 24
-            width: flick.width - 56
+            x: 32
+            y: 28
+            width: flick.width - 64
             spacing: 14
             visible: root.devices !== null
+            opacity: visible ? 1 : 0
+            Behavior on opacity { NumberAnimation { duration: 260 } }
 
             // Driver updates waiting in Software Update.
             Rectangle {
                 width: parent.width
                 height: updatesRow.implicitHeight + 32
-                radius: 14
+                radius: 16
                 visible: root.driverUpdates.length > 0
-                color: "#211A33"
+                color: theme.c.accentSoft
                 border.width: 1
-                border.color: "#4A3880"
+                border.color: theme.c.accentSoftBorder
                 Row {
                     id: updatesRow
                     x: 18
                     anchors.verticalCenter: parent.verticalCenter
                     width: parent.width - 36
                     spacing: 14
-                    Kirigami.Icon { width: 28; height: 28; source: "system-software-update"; anchors.verticalCenter: parent.verticalCenter }
+                    ChoutesIconTile {
+                        anchors.verticalCenter: parent.verticalCenter
+                        size: 40
+                        iconName: "system-software-update"
+                    }
                     Column {
-                        width: parent.width - 28 - updateButton.width - 28
+                        width: parent.width - 40 - updateButton.width - 28
                         anchors.verticalCenter: parent.verticalCenter
                         spacing: 3
                         Text {
                             text: qsTr("Driver updates are available")
-                            color: "#FFFFFF"
+                            color: theme.c.text
                             font.family: "Inter"
                             font.pixelSize: 14
                             font.weight: Font.DemiBold
@@ -212,7 +251,7 @@ Window {
                         Text {
                             width: parent.width
                             text: root.driverUpdates.map(function(u) { return u.name + " " + u.new; }).join(", ")
-                            color: "#B4AFC8"
+                            color: theme.c.textMuted
                             font.family: "Inter"
                             font.pixelSize: 12
                             elide: Text.ElideRight
@@ -222,7 +261,6 @@ Window {
                         id: updateButton
                         anchors.verticalCenter: parent.verticalCenter
                         label: qsTr("Software Update")
-                        iconName: "system-software-update"
                         onActivated: backend.openApp("update")
                     }
                 }
@@ -235,64 +273,58 @@ Window {
                     required property var modelData
                     readonly property var dev: modelData
                     width: list.width
-                    height: cardColumn.implicitHeight + 32
-                    radius: 14
-                    color: "#1A1726"
+                    height: cardColumn.implicitHeight + 36
+                    radius: 16
+                    color: theme.c.surface
                     border.width: 1
-                    border.color: dev.needsAction ? "#5C4B22" : "#2E2843"
+                    border.color: dev.needsAction ? theme.c.warningBorder : theme.c.border
 
                     Column {
                         id: cardColumn
-                        x: 18
-                        y: 16
-                        width: parent.width - 36
-                        spacing: 12
+                        x: 20
+                        y: 18
+                        width: parent.width - 40
+                        spacing: 14
 
                         Row {
                             width: parent.width
                             spacing: 14
-                            Rectangle {
-                                width: 40
-                                height: 40
-                                radius: 12
-                                color: "#262236"
-                                Kirigami.Icon { anchors.centerIn: parent; width: 24; height: 24; source: card.dev.icon; fallback: "hwinfo" }
+                            ChoutesIconTile {
+                                size: 42
+                                iconName: card.dev.icon
+                                fallback: "hwinfo"
                             }
                             Column {
-                                width: parent.width - 54
+                                width: parent.width - 56
                                 anchors.verticalCenter: parent.verticalCenter
-                                spacing: 3
+                                spacing: 4
                                 Row {
                                     spacing: 10
                                     Text {
+                                        anchors.verticalCenter: parent.verticalCenter
                                         text: card.dev.title
-                                        color: "#FFFFFF"
+                                        color: theme.c.text
                                         font.family: "Inter"
                                         font.pixelSize: 15
                                         font.weight: Font.DemiBold
                                     }
-                                    Rectangle {
+                                    ChoutesBadge {
                                         anchors.verticalCenter: parent.verticalCenter
-                                        width: catText.implicitWidth + 16
-                                        height: 20
-                                        radius: 10
-                                        color: "#2B2148"
-                                        Text {
-                                            id: catText
-                                            anchors.centerIn: parent
-                                            text: card.dev.category
-                                            color: "#C9B3FF"
-                                            font.family: "Inter"
-                                            font.pixelSize: 11
-                                            font.weight: Font.DemiBold
-                                        }
+                                        text: card.dev.category || ""
+                                        tone: "neutral"
+                                    }
+                                    ChoutesBadge {
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        visible: !!card.dev.needsAction
+                                        text: qsTr("Action needed")
+                                        tone: "warning"
                                     }
                                 }
                                 Text {
                                     width: parent.width
                                     visible: text !== ""
-                                    text: card.dev.subtitle
-                                    color: "#8C86A3"
+                                    text: card.dev.subtitle || ""
+                                    color: theme.c.textMuted
                                     font.family: "Inter"
                                     font.pixelSize: 12
                                     elide: Text.ElideRight
@@ -300,14 +332,23 @@ Window {
                             }
                         }
 
-                        Text {
+                        Rectangle {
                             width: parent.width
-                            visible: text !== ""
-                            text: card.dev.note
-                            color: "#F2B84B"
-                            font.family: "Inter"
-                            font.pixelSize: 12
-                            wrapMode: Text.WordWrap
+                            visible: (card.dev.note || "") !== ""
+                            height: noteText.implicitHeight + 20
+                            radius: 10
+                            color: theme.c.warningSoft
+                            Text {
+                                id: noteText
+                                x: 12
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: parent.width - 24
+                                text: card.dev.note || ""
+                                color: theme.c.warningText
+                                font.family: "Inter"
+                                font.pixelSize: 12
+                                wrapMode: Text.WordWrap
+                            }
                         }
 
                         // Driver choices.
@@ -319,30 +360,33 @@ Window {
                                 required property int index
                                 readonly property bool selected: { root.revision; return root.choices[card.dev.id] === index; }
                                 width: cardColumn.width
-                                height: Math.max(58, choiceText.implicitHeight + 22)
-                                radius: 10
-                                color: selected ? "#241A3F" : (choiceArea.containsMouse ? "#1F1B2D" : "#1C1929")
+                                height: Math.max(60, choiceText.implicitHeight + 24)
+                                radius: 12
+                                color: selected ? theme.c.accentSoft : (choiceArea.containsMouse ? theme.c.surfaceHover : theme.c.surfaceAlt)
                                 border.width: selected ? 1.5 : 1
-                                border.color: selected ? "#7C46F3" : "#2A2540"
-                                Behavior on color { ColorAnimation { duration: 120 } }
+                                border.color: selected ? theme.c.accent : theme.c.border
+                                Behavior on color { ColorAnimation { duration: 140 } }
+                                Behavior on border.color { ColorAnimation { duration: 140 } }
 
                                 Rectangle {
                                     id: radio
                                     x: 16
                                     anchors.verticalCenter: parent.verticalCenter
-                                    width: 18
-                                    height: 18
-                                    radius: 9
+                                    width: 20
+                                    height: 20
+                                    radius: 10
                                     color: "transparent"
                                     border.width: 2
-                                    border.color: choiceRow.selected ? "#9660F8" : "#4A4361"
+                                    border.color: choiceRow.selected ? theme.c.accent : theme.c.checkBorder
+                                    Behavior on border.color { ColorAnimation { duration: 140 } }
                                     Rectangle {
                                         anchors.centerIn: parent
-                                        width: 8
-                                        height: 8
-                                        radius: 4
-                                        color: "#9660F8"
-                                        visible: choiceRow.selected
+                                        width: 10
+                                        height: 10
+                                        radius: 5
+                                        color: theme.c.accent
+                                        scale: choiceRow.selected ? 1 : 0
+                                        Behavior on scale { NumberAnimation { duration: 180; easing.type: Easing.OutBack } }
                                     }
                                 }
                                 Column {
@@ -352,11 +396,11 @@ Window {
                                     anchors.right: badges.left
                                     anchors.rightMargin: 12
                                     anchors.verticalCenter: parent.verticalCenter
-                                    spacing: 2
+                                    spacing: 3
                                     Text {
                                         width: parent.width
                                         text: choiceRow.modelData.label
-                                        color: "#EEECF6"
+                                        color: theme.c.text
                                         font.family: "Inter"
                                         font.pixelSize: 13
                                         font.weight: Font.DemiBold
@@ -364,8 +408,8 @@ Window {
                                     }
                                     Text {
                                         width: parent.width
-                                        text: choiceRow.modelData.detail
-                                        color: "#9C96B3"
+                                        text: choiceRow.modelData.detail || ""
+                                        color: theme.c.textMuted
                                         font.family: "Inter"
                                         font.pixelSize: 12
                                         wrapMode: Text.WordWrap
@@ -377,21 +421,14 @@ Window {
                                     anchors.rightMargin: 14
                                     anchors.verticalCenter: parent.verticalCenter
                                     spacing: 6
-                                    Rectangle {
-                                        visible: choiceRow.modelData.recommended
-                                        width: recText.implicitWidth + 16
-                                        height: 22
-                                        radius: 11
-                                        color: "#2B2148"
-                                        Text { id: recText; anchors.centerIn: parent; text: qsTr("Recommended"); color: "#C9B3FF"; font.family: "Inter"; font.pixelSize: 11; font.weight: Font.DemiBold }
+                                    ChoutesBadge {
+                                        visible: !!choiceRow.modelData.recommended
+                                        text: qsTr("Recommended")
                                     }
-                                    Rectangle {
+                                    ChoutesBadge {
                                         visible: card.dev.current === choiceRow.index
-                                        width: useText.implicitWidth + 16
-                                        height: 22
-                                        radius: 11
-                                        color: "#14301F"
-                                        Text { id: useText; anchors.centerIn: parent; text: qsTr("In use"); color: "#6EE7A1"; font.family: "Inter"; font.pixelSize: 11; font.weight: Font.DemiBold }
+                                        text: qsTr("In use")
+                                        tone: "success"
                                     }
                                 }
                                 MouseArea {
@@ -408,13 +445,22 @@ Window {
                 }
             }
 
-            Text {
+            Row {
                 width: parent.width
-                text: qsTr("ChoutesOS uses open-source drivers. Proprietary NVIDIA drivers are not part of ChoutesOS.")
-                color: "#6E6886"
-                font.family: "Inter"
-                font.pixelSize: 12
-                wrapMode: Text.WordWrap
+                spacing: 10
+                Kirigami.Icon {
+                    width: 16
+                    height: 16
+                    source: "dialog-information"
+                }
+                Text {
+                    width: parent.width - 26
+                    text: qsTr("ChoutesOS uses open-source drivers. Proprietary NVIDIA drivers are not part of ChoutesOS.")
+                    color: theme.c.textFaint
+                    font.family: "Inter"
+                    font.pixelSize: 12
+                    wrapMode: Text.WordWrap
+                }
             }
         }
     }
@@ -425,35 +471,34 @@ Window {
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.bottom: parent.bottom
-        height: 76
-        color: "#1A1726"
-        Rectangle { anchors.top: parent.top; width: parent.width; height: 1; color: "#2E2843" }
+        height: 80
+        color: theme.c.surface
+        Rectangle { anchors.top: parent.top; width: parent.width; height: 1; color: theme.c.divider }
 
-        Row {
+        Column {
             anchors.left: parent.left
-            anchors.leftMargin: 28
+            anchors.leftMargin: 32
             anchors.right: buttons.left
-            anchors.rightMargin: 18
+            anchors.rightMargin: 20
             anchors.verticalCenter: parent.verticalCenter
-            spacing: 12
-            Controls.BusyIndicator {
-                width: 30
-                height: 30
-                running: root.busy
-                visible: running
-                anchors.verticalCenter: parent.verticalCenter
+            spacing: 8
+            ChoutesProgress {
+                width: parent.width
+                height: 5
+                visible: root.busy
             }
             Text {
-                width: parent.width - (root.busy ? 42 : 0)
-                anchors.verticalCenter: parent.verticalCenter
-                readonly property bool ok: backend.taskResult.indexOf("ok: ") === 0
+                width: parent.width
                 text: root.busy ? backend.taskStatus
                       : backend.taskResult !== ""
                         ? backend.taskResult.replace(/^(ok|error): /, "")
-                          + (ok && backend.restartNeeded ? " " + qsTr("Restart the computer to finish.") : "")
-                        : root.pending.count > 0 ? qsTr("Apply Changes installs the selected drivers. An internet connection is needed.")
-                        : ""
-                color: root.busy ? "#B4AFC8" : (backend.taskResult === "" ? "#8C86A3" : (ok ? "#43C57A" : "#F2B84B"))
+                          + (root.done && backend.restartNeeded ? " " + qsTr("Restart the computer to finish.") : "")
+                        : root.pending.count > 0
+                          ? qsTr("%n change(s) selected. Apply Changes installs them; an internet connection is needed.", "", root.pending.count)
+                          : ""
+                color: root.busy ? theme.c.textMuted
+                     : backend.taskResult === "" ? theme.c.textFaint
+                     : (root.done ? theme.c.successText : theme.c.warningText)
                 font.family: "Inter"
                 font.pixelSize: 13
                 wrapMode: Text.WordWrap
@@ -464,7 +509,7 @@ Window {
         Row {
             id: buttons
             anchors.right: parent.right
-            anchors.rightMargin: 28
+            anchors.rightMargin: 32
             anchors.verticalCenter: parent.verticalCenter
             spacing: 10
             ChoutesButton {
@@ -475,7 +520,6 @@ Window {
             }
             ChoutesButton {
                 label: qsTr("Revert")
-                iconName: "edit-undo"
                 active: !root.busy && root.pending.count > 0
                 onActivated: root.revertChoices()
             }
