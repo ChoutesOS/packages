@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Drivers & Hardware
+GenericName=Driver check
+Comment=See which drivers your processor, graphics, network, and audio use
+Exec=choutesos-welcome --page drivers
+Icon=hwinfo
+Terminal=false
+Categories=System;Settings;HardwareSettings;
+Keywords=driver;drivers;hardware;graphics;gpu;vulkan;

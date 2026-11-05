@@ -1,0 +1,15 @@
+#!/usr/bin/bash
+# Removes the "Loading Linux ..." and "Loading initial ramdisk ..." lines that GRUB prints
+# before the boot splash, so startup shows only the ChoutesOS splash. Runs after every GRUB
+# update, which replaces /etc/grub.d/10_linux, and regenerates the GRUB menu of an
+# installed system when something changed.
+set -u
+file=/etc/grub.d/10_linux
+[ -f "${file}" ] || exit 0
+pattern='^[[:space:]]*echo[[:space:]]+.*\$\(echo "\$message" \| grub_quote\)'
+grep -Eq "${pattern}" "${file}" || exit 0
+sed -i -E "/${pattern}/d" "${file}"
+if [ ! -e /run/archiso ] && [ -f /boot/grub/grub.cfg ] && command -v grub-mkconfig >/dev/null 2>&1; then
+  grub-mkconfig -o /boot/grub/grub.cfg >/dev/null 2>&1 || echo "warning: grub-mkconfig failed; run it again manually"
+fi
+exit 0

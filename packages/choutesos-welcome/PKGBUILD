@@ -1,0 +1,39 @@
+# Maintainer: ChoutesOS <https://github.com/ChoutesOS>
+pkgname=choutesos-welcome
+pkgver=1.0.0
+pkgrel=1
+pkgdesc='ChoutesOS Welcome: first steps for new users and the Drivers & Hardware overview'
+arch=('any')
+url='https://github.com/ChoutesOS/choutes-pkgs'
+license=('GPL-3.0-or-later')
+depends=('choutesos-branding'
+         'glib2'
+         'kirigami'
+         'libva-utils'
+         'mesa-utils'
+         'pacman'
+         'pciutils'
+         'python'
+         'python-pyqt6'
+         'qt6-declarative'
+         'vulkan-tools')
+optdepends=('kinfocenter: detailed hardware information')
+source=('choutesos-welcome'
+        'Main.qml'
+        'choutesos-welcome.desktop'
+        'choutesos-drivers.desktop'
+        'choutesos-welcome-autostart.desktop')
+sha256sums=('08e7d6e6deb33b50253ee25f1ae6f6999de33a0660742bda9c247cee697c7cac'
+            'e58595c9299481e9577006f2d1248422f2d84f649d4f647313b6b1a057b7413b'
+            '6163d603b9f5e70aaab454a95be83638eb1a62a7b006890eb2e01444c3b0f595'
+            'e0a1af287c5819aecc9cb04c5e5c0e4ec0fc7ee4566cb2f580537de643d9c231'
+            '5b01c9320ce1ac90b96fc4fe5e4d555c1dcb9dc41ee4d5640f33a2c455626d6f')
+
+package() {
+  install -Dm755 choutesos-welcome "${pkgdir}/usr/bin/choutesos-welcome"
+  install -Dm644 Main.qml "${pkgdir}/usr/share/choutesos/welcome/Main.qml"
+  install -Dm644 choutesos-welcome.desktop "${pkgdir}/usr/share/applications/choutesos-welcome.desktop"
+  install -Dm644 choutesos-drivers.desktop "${pkgdir}/usr/share/applications/choutesos-drivers.desktop"
+  # Opens at each login until "Show this window at login" is turned off.
+  install -Dm644 choutesos-welcome-autostart.desktop "${pkgdir}/etc/xdg/autostart/choutesos-welcome.desktop"
+}

@@ -1,0 +1,345 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""ChoutesOS Welcome: first steps for new users, and the Drivers & Hardware overview.
+
+Usage:
+  choutesos-welcome                  open the welcome window
+  choutesos-welcome --page drivers   open it on the Drivers & Hardware page
+  choutesos-welcome --autostart      used at login; opens only while "Show at login" is on
+  choutesos-welcome --selftest DIR   render every page to DIR without a display and fail
+                                     on any QML warning (used when the package is checked)
+"""
+import argparse
+import configparser
+import json
+import os
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+SHARE = Path(os.environ.get("CHOUTESOS_WELCOME_DATA", "/usr/share/choutesos/welcome"))
+CONFIG = Path(os.environ.get("XDG_CONFIG_HOME", str(Path.home() / ".config"))) / "choutesos-welcomerc"
+PAGES = ["welcome", "drivers", "updates", "apps", "gaming", "help"]
+
+# Applications offered on the Applications page, by desktop file ID. Only those that are
+# installed are shown.
+APPS = [
+    ("io.github.kolunmi.Bazaar", "Bazaar", "Find and install applications"),
+    ("steam", "Steam", "Your games and the Steam store"),
+    ("io.github.Faugus.faugus-launcher", "Faugus Launcher", "Windows games outside Steam"),
+    ("com.vysp3r.ProtonPlus", "ProtonPlus", "Proton and Wine versions"),
+    ("org.prismlauncher.PrismLauncher", "Prism Launcher", "Minecraft"),
+    ("org.vinegarhq.Sober", "Sober", "Roblox"),
+    ("helium", "Helium", "Web browser"),
+    ("vesktop", "Vesktop", "Discord"),
+    ("com.spotify.Client", "Spotify", "Music"),
+    ("com.rtosta.zapzap", "ZapZap", "WhatsApp"),
+    ("org.kde.dolphin", "Dolphin", "Files and folders"),
+    ("systemsettings", "System Settings", "Display, sound, network, and more"),
+]
+
+
+def run(cmd, timeout=6):
+    """Output of a command, or an empty string when it is missing or fails."""
+    try:
+        result = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
+        return result.stdout if result.returncode == 0 else ""
+    except (OSError, subprocess.SubprocessError):
+        return ""
+
+
+def installed(package):
+    return run(["pacman", "-Q", package]) != ""
+
+
+def desktop_file(desktop_id):
+    dirs = [os.environ.get("XDG_DATA_HOME", str(Path.home() / ".local/share"))]
+    dirs += os.environ.get("XDG_DATA_DIRS", "/usr/local/share:/usr/share").split(":")
+    dirs += ["/var/lib/flatpak/exports/share", "/usr/share"]
+    for base in dirs:
+        path = Path(base) / "applications" / f"{desktop_id}.desktop"
+        if path.is_file():
+            return path
+    return None
+
+
+def desktop_icon(path):
+    try:
+        for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
+            if line.startswith("Icon="):
+                return line[5:].strip()
+    except OSError:
+        pass
+    return "application-x-executable"
+
+
+def pci_devices():
+    """Devices of lspci -nnk: name, class code, vendor ID, driver in use."""
+    devices, current = [], None
+    for line in run(["lspci", "-nnk"]).splitlines():
+        if line and not line[0].isspace():
+            match = re.match(r"^\S+\s+(.*?)\s+\[([0-9a-f]{4})\]:\s+(.*?)\s+\[([0-9a-f]{4}):[0-9a-f]{4}\]", line)
+            current = None
+            if match:
+                current = {"kind": match.group(1), "class": match.group(2), "name": match.group(3),
+                           "vendor": match.group(4), "driver": ""}
+                devices.append(current)
+        elif current is not None and "Kernel driver in use:" in line:
+            current["driver"] = line.split(":", 1)[1].strip()
+    return devices
+
+
+def short_name(name):
+    # "Advanced Micro Devices, Inc. [AMD/ATI] Navi 23 [Radeon RX 6600]" -> "Radeon RX 6600"
+    brackets = re.findall(r"\[([^\]]+)\]", name)
+    return brackets[-1] if brackets else name
+
+
+def hardware():
+    """Sections of the Drivers & Hardware page. Status: ok, info, or warn."""
+    sections = []
+
+    os_name = "ChoutesOS"
+    try:
+        for line in Path("/etc/os-release").read_text().splitlines():
+            if line.startswith("PRETTY_NAME="):
+                os_name = line.split("=", 1)[1].strip('"')
+    except OSError:
+        pass
+    sections.append({"title": "System", "items": [
+        {"title": "Operating system", "value": os_name, "status": "ok"},
+        {"title": "Kernel", "value": os.uname().release, "status": "ok"},
+    ]})
+
+    cpu, vendor = "Unknown processor", ""
+    try:
+        for line in Path("/proc/cpuinfo").read_text().splitlines():
+            if line.startswith("model name") and cpu == "Unknown processor":
+                cpu = line.split(":", 1)[1].strip()
+            elif line.startswith("vendor_id") and not vendor:
+                vendor = line.split(":", 1)[1].strip()
+    except OSError:
+        pass
+    memory = ""
+    try:
+        kib = int(re.search(r"MemTotal:\s+(\d+)", Path("/proc/meminfo").read_text()).group(1))
+        memory = f"{kib / 1048576:.1f} GiB"
+    except (OSError, AttributeError, ValueError):
+        pass
+    ucode = {"GenuineIntel": "intel-ucode", "AuthenticAMD": "amd-ucode"}.get(vendor)
+    items = [{"title": "Processor", "value": f"{cpu} ({os.cpu_count()} threads)", "status": "ok"}]
+    if ucode:
+        ok = installed(ucode)
+        items.append({"title": "Processor microcode",
+                      "value": "Installed: security and stability fixes for the processor" if ok
+                      else f"Not installed. Install it with: sudo pacman -S {ucode}",
+                      "status": "ok" if ok else "warn"})
+    if memory:
+        items.append({"title": "Memory", "value": memory, "status": "ok"})
+    sections.append({"title": "Processor and memory", "items": items})
+
+    devices = pci_devices()
+    items = []
+    for dev in [d for d in devices if d["class"] in ("0300", "0302", "0380")]:
+        name = short_name(dev["name"])
+        if not dev["driver"]:
+            items.append({"title": name, "value": "No driver in use", "status": "warn"})
+        elif dev["vendor"] == "10de" and dev["driver"] == "nouveau":
+            items.append({"title": name, "value": "Driver: nouveau (open source). Proprietary NVIDIA drivers are "
+                          "not part of ChoutesOS; AMD and Intel graphics give the best gaming support.",
+                          "status": "info"})
+        else:
+            items.append({"title": name, "value": f"Driver: {dev['driver']}", "status": "ok"})
+    vulkan = run(["vulkaninfo", "--summary"])
+    vk = [m.strip() for m in re.findall(r"deviceName\s*=\s*(.+)", vulkan)]
+    hw = [v for v in vk if "llvmpipe" not in v.lower()]
+    if hw:
+        items.append({"title": "Vulkan (games, Proton)", "value": ", ".join(dict.fromkeys(hw)), "status": "ok"})
+    elif vk:
+        items.append({"title": "Vulkan (games, Proton)",
+                      "value": "Only software rendering is available; games will be slow.", "status": "warn"})
+    else:
+        items.append({"title": "Vulkan (games, Proton)", "value": "No Vulkan device found.", "status": "warn"})
+    renderer = re.search(r"OpenGL renderer string:\s*(.+)", run(["glxinfo", "-B"]))
+    if renderer:
+        soft = "llvmpipe" in renderer.group(1).lower()
+        items.append({"title": "OpenGL", "value": renderer.group(1).strip(), "status": "warn" if soft else "ok"})
+    vainfo = re.search(r"Driver version:\s*(.+)", run(["vainfo"]))
+    items.append({"title": "Video decoding", "value": vainfo.group(1).strip() if vainfo
+                  else "Hardware video decoding is not available.", "status": "ok" if vainfo else "info"})
+    sections.append({"title": "Graphics", "items": items})
+
+    items = []
+    for dev in [d for d in devices if d["class"] in ("0200", "0280")]:
+        kind = "Wi-Fi" if dev["class"] == "0280" else "Ethernet"
+        items.append({"title": f"{kind}: {short_name(dev['name'])}",
+                      "value": f"Driver: {dev['driver']}" if dev["driver"] else "No driver in use",
+                      "status": "ok" if dev["driver"] else "warn"})
+    for dev in [d for d in devices if d["class"] == "0403"]:
+        items.append({"title": f"Audio: {short_name(dev['name'])}",
+                      "value": f"Driver: {dev['driver']}" if dev["driver"] else "No driver in use",
+                      "status": "ok" if dev["driver"] else "warn"})
+    if items:
+        sections.append({"title": "Network and audio", "items": items})
+    return sections
+
+
+def apps():
+    out = []
+    for desktop_id, name, comment in APPS:
+        path = desktop_file(desktop_id)
+        if path:
+            out.append({"id": desktop_id, "name": name, "comment": comment, "icon": desktop_icon(path)})
+    return out
+
+
+def show_at_login():
+    config = configparser.ConfigParser()
+    config.read(CONFIG)
+    return config.getboolean("General", "ShowAtLogin", fallback=True)
+
+
+def main():
+    parser = argparse.ArgumentParser(description="ChoutesOS Welcome")
+    parser.add_argument("--page", choices=PAGES, default="welcome")
+    parser.add_argument("--autostart", action="store_true")
+    parser.add_argument("--selftest", metavar="DIR")
+    args = parser.parse_args()
+
+    if args.autostart:
+        # Not in the installer session, not in the first start wizard, and only while wanted.
+        if Path("/run/archiso").exists() or os.environ.get("USER") == "plasma-setup" or not show_at_login():
+            return 0
+    if args.selftest:
+        os.environ["QT_QPA_PLATFORM"] = "offscreen"
+        os.environ["QT_QUICK_BACKEND"] = "software"
+
+    from PyQt6.QtCore import QObject, QProcess, QTimer, QUrl, pyqtProperty, pyqtSignal, pyqtSlot, qInstallMessageHandler
+    from PyQt6.QtGui import QDesktopServices, QGuiApplication, QIcon
+    from PyQt6.QtQml import QQmlApplicationEngine
+    from PyQt6 import sip
+
+    problems = []
+
+    def handler(mode, context, message):
+        text = f"{context.file or ''}:{context.line}: {message}" if context.file else message
+        print(text, file=sys.stderr)
+        # Only warnings about the Welcome QML files count as problems.
+        if str(SHARE) not in (context.file or "") and str(SHARE) not in message:
+            return
+        # Images of other packages (the ChoutesOS logo from choutesos-branding) may be missing
+        # on the computer that checks the package; the package depends on them.
+        missing = re.search(r"Cannot open: file://(\S+)", message)
+        if missing and not missing.group(1).startswith(str(SHARE)) and not Path(missing.group(1)).exists():
+            print(f"note: {missing.group(1)} is not installed on this computer; "
+                  "it is installed together with the package", file=sys.stderr)
+            return
+        problems.append(text)
+
+    def close(code):
+        # Remove the window before the backend, so that no binding runs without it.
+        qInstallMessageHandler(None)
+        sip.delete(engine)
+        return code
+
+    qInstallMessageHandler(handler)
+
+    class Backend(QObject):
+        hardwareChanged = pyqtSignal()
+        showAtLoginChanged = pyqtSignal()
+
+        def __init__(self):
+            super().__init__()
+            self._hardware = ""
+            self._apps = json.dumps(apps())
+
+        @pyqtProperty(str, notify=hardwareChanged)
+        def hardware(self):
+            return self._hardware
+
+        @pyqtProperty(str, constant=True)
+        def applications(self):
+            return self._apps
+
+        @pyqtProperty(str, constant=True)
+        def startPage(self):
+            return args.page
+
+        @pyqtProperty(str, constant=True)
+        def dataDir(self):
+            return str(SHARE)
+
+        @pyqtProperty(bool, notify=showAtLoginChanged)
+        def showAtLogin(self):
+            return show_at_login()
+
+        @showAtLogin.setter
+        def showAtLogin(self, value):
+            config = configparser.ConfigParser()
+            config.read(CONFIG)
+            if not config.has_section("General"):
+                config.add_section("General")
+            config.set("General", "ShowAtLogin", "true" if value else "false")
+            CONFIG.parent.mkdir(parents=True, exist_ok=True)
+            with open(CONFIG, "w", encoding="utf-8") as f:
+                config.write(f)
+            self.showAtLoginChanged.emit()
+
+        @pyqtSlot()
+        def refresh(self):
+            self._hardware = json.dumps(hardware())
+            self.hardwareChanged.emit()
+
+        @pyqtSlot(str, result=bool)
+        def launch(self, desktop_id):
+            path = desktop_file(desktop_id)
+            if not path:
+                return False
+            ok, _ = QProcess.startDetached("gio", ["launch", str(path)])
+            return bool(ok)
+
+        @pyqtSlot(str)
+        def openUrl(self, url):
+            QDesktopServices.openUrl(QUrl(url))
+
+    app = QGuiApplication(sys.argv)
+    app.setApplicationName("choutesos-welcome")
+    app.setApplicationDisplayName("Welcome to ChoutesOS")
+    app.setDesktopFileName("choutesos-welcome")
+    app.setWindowIcon(QIcon.fromTheme("choutesos"))
+    backend = Backend()
+    engine = QQmlApplicationEngine()
+    engine.rootContext().setContextProperty("backend", backend)
+    engine.load(QUrl.fromLocalFile(str(SHARE / "Main.qml")))
+    if not engine.rootObjects():
+        print("error: the Welcome window could not be loaded", file=sys.stderr)
+        return 1
+    window = engine.rootObjects()[0]
+
+    if args.selftest:
+        from PyQt6.QtQuick import QQuickWindow
+        if not isinstance(window, QQuickWindow):
+            window = sip.cast(window, QQuickWindow)
+        out = Path(args.selftest)
+        out.mkdir(parents=True, exist_ok=True)
+        backend.refresh()
+        for index, page in enumerate(PAGES):
+            window.setProperty("page", index)
+            for _ in range(20):
+                app.processEvents()
+            image = window.grabWindow()
+            if image.isNull() or not image.save(str(out / f"{index + 1}-{page}.png")):
+                problems.append(f"page {page} could not be drawn")
+        for text in problems:
+            print(f"QML problem: {text}", file=sys.stderr)
+        if not problems:
+            print(f"Welcome window: all {len(PAGES)} pages drawn in {out}")
+        return close(1 if problems else 0)
+
+    QTimer.singleShot(200, backend.refresh)
+    return close(app.exec())
+
+
+if __name__ == "__main__":
+    sys.exit(main())

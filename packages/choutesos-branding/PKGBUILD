@@ -1,14 +1,14 @@
 # Maintainer: ChoutesOS <https://github.com/ChoutesOS>
 pkgname=choutesos-branding
-pkgver=0.2.0
+pkgver=0.3.0
 pkgrel=1
-pkgdesc='ChoutesOS logos, application icon, and boot splash'
+pkgdesc='ChoutesOS logos, application icon, boot splash, and first start background'
 arch=('any')
 url='https://choutes.com'
 license=('custom:ChoutesOS-Artwork')
 depends=('plymouth')
 source=("${pkgname}-assets-${pkgver}.tar.gz")
-sha256sums=('9be7c73e766080104c08c1d447f663e474fc7346bcea24e2b2b0018bfb59d258')
+sha256sums=('6d0be20ee01c4ecdbdd113d2eb81d45a3e7c4679a3cea7a96793059e3953bc48')
 
 package() {
   cd "${srcdir}/assets"
@@ -24,6 +24,9 @@ package() {
 
   install -d "${pkgdir}/usr/share/choutesos/logo"
   install -m644 logo/* "${pkgdir}/usr/share/choutesos/logo/"
+
+  # Background of the first start wizard (Plasma Setup).
+  install -Dm644 setup/setup-background.jpg "${pkgdir}/usr/share/choutesos/setup-background.jpg"
 
   install -d "${pkgdir}/usr/share/plymouth/themes/choutesos"
   install -m644 plymouth/* "${pkgdir}/usr/share/plymouth/themes/choutesos/"

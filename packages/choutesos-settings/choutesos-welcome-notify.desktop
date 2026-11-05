@@ -1,9 +1,0 @@
-[Desktop Entry]
-Type=Application
-Name=ChoutesOS Welcome Notification
-Comment=Shows a welcome notification once after the installation
-Exec=/usr/lib/choutesos/welcome-notify
-Icon=choutesos
-OnlyShowIn=KDE;
-NoDisplay=true
-X-KDE-autostart-phase=2

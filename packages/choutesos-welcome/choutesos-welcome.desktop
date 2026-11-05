@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Welcome to ChoutesOS
+GenericName=First steps
+Comment=Drivers, updates, applications, and gaming in a few steps
+Exec=choutesos-welcome
+Icon=choutesos
+Terminal=false
+Categories=System;
+Keywords=welcome;start;help;drivers;

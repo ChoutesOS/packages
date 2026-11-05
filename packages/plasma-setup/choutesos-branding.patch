@@ -28,7 +28,7 @@ index 0669cae..0bb9677 100644
  }
  
 diff --git a/src/qml/LandingComponent.qml b/src/qml/LandingComponent.qml
-index 24d8c89..3b00073 100644
+index 24d8c89..f8b478a 100644
 --- a/src/qml/LandingComponent.qml
 +++ b/src/qml/LandingComponent.qml
 @@ -50,11 +50,12 @@ Item {
@@ -37,29 +37,19 @@ index 24d8c89..3b00073 100644
          source: {
 -            const landscapeFile = "5120x2880.png";
 -            const portraitFile  = "1440x2960.png";
-+            // ChoutesOS: the ChoutesOS Contour wallpaper instead of Next.
-+            const landscapeFile = "3840x2160.jpg";
-+            const portraitFile  = "1920x1080.png";
++            // ChoutesOS: the ChoutesOS setup background (choutesos-branding) instead of Next.
++            const landscapeFile = "setup-background.jpg";
++            const portraitFile  = "setup-background.jpg";
  
 -            const lightFolder = "wallpapers/Next/contents/images/";
 -            const darkFolder  = "wallpapers/Next/contents/images_dark/";
-+            const lightFolder = "wallpapers/ChoutesOS-Contour-Black/contents/images/";
-+            const darkFolder  = "wallpapers/ChoutesOS-Contour-Black/contents/images/";
++            const lightFolder = "choutesos/";
++            const darkFolder  = "choutesos/";
              const themedFolder = Prepare.PrepareUtil.usingDarkTheme ? darkFolder : lightFolder;
  
              function locate(file) {
-@@ -129,11 +130,17 @@ Item {
-             Layout.alignment: Qt.AlignHCenter
-             spacing: Kirigami.Units.largeSpacing
+@@ -131,9 +132,7 @@ Item {
  
-+            // ChoutesOS: logo and product name.
-+            Kirigami.Icon {
-+                Layout.alignment: Qt.AlignHCenter
-+                Layout.preferredWidth: Kirigami.Units.gridUnit * 6
-+                Layout.preferredHeight: Kirigami.Units.gridUnit * 6
-+                source: "choutesos"
-+            }
-+
              Label {
                  Layout.fillWidth: true
 -                text: Kirigami.Settings.isMobile
@@ -69,12 +59,12 @@ index 24d8c89..3b00073 100644
  
                  horizontalAlignment: Text.AlignHCenter
                  wrapMode: Text.Wrap
-@@ -148,7 +155,7 @@ Item {
+@@ -148,7 +147,7 @@ Item {
  
                  opacity: root.contentOpacity
                  text: i18n("Begin Setup")
 -                icon.name: "plasma-symbolic"
-+                icon.name: "choutesos"
++                icon.name: "go-next"
  
                  onClicked: {
                      backgroundImage.scale = scaleSteps;

@@ -8,6 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- `choutesos-welcome` 1.0.0: the Welcome to ChoutesOS window, shown at login until it is turned off, with step-by-step guides for drivers, updates, applications, and gaming, and help through the ChoutesOS Discord server; and Drivers & Hardware, which shows the processor, microcode, graphics, Vulkan, OpenGL, video decoding, network, and audio drivers in use.
 - Repository documentation, license, and changelog.
 - Links to the ChoutesOS Discord server and donation page, and a Sponsor button through `FUNDING.yml`.
 - `choutesos-keyring` package with the ChoutesOS package signing key.
@@ -20,9 +21,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- `choutesos-release` 0.2.0-2: the support and bug report addresses of the system (`os-release`) point to the ChoutesOS Discord server.
+- README: help and bug reports through the ChoutesOS Discord server.
 - `plasma-setup` 6.8.2-2: ChoutesOS welcome screen (logo, name, and the ChoutesOS Contour wallpaper instead of the Plasma defaults), no page that would switch the global theme to Breeze, and the theme of the setup session is no longer copied to the new user, who now starts with the ChoutesOS desktop.
 - `choutesos-plasma-theme` 0.7.0-2: the ChoutesOS Contour wallpaper is the default wallpaper of the global theme, so every place where Plasma uses a default wallpaper shows it.
 - `choutesos-plasma-theme` 0.7.0: Bazaar keeps its own application icon instead of the unrelated WhiteSur icon.
+- `choutesos-settings` 0.11.0: GRUB no longer prints "Loading Linux" and "Loading initial ramdisk" before the boot splash (a pacman hook updates `/etc/grub.d/10_linux` after every GRUB update); the welcome notification is replaced by the Welcome window.
+- `choutesos-branding` 0.3.0: the boot splash shows messages, such as the request to remove the installation medium before restarting; background of the first start wizard.
+- `plasma-setup` 6.8.2-3: the first start wizard uses the ChoutesOS setup background, without a second logo, and the Begin Setup button has a plain arrow icon.
+- `choutesos-plasma-theme` 0.7.0-3: Bibata Modern Classic is the default cursor, including on the login screen.
 - `choutesos-settings` 0.10.0: the welcome notification is not shown in the first start session of Plasma Setup.
 - `choutesos-settings` 0.9.0: gaming and performance tuning. `ntsync` is loaded at startup and `/dev/ntsync` is usable by Wine and Proton; split lock mitigation and the NMI watchdog are off; dirty pages are written in smaller batches; the zram device is as large as the memory, up to 8 GB.
 - `choutesos-settings` 0.8.0: Flatpak applications may read the GTK settings written by Plasma, so GTK and GNOME applications such as Bazaar use the same window buttons and colours as the rest of the desktop.

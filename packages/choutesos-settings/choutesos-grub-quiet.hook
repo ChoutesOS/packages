@@ -1,0 +1,11 @@
+[Trigger]
+Type = Package
+Operation = Install
+Operation = Upgrade
+Target = grub
+Target = choutesos-settings
+
+[Action]
+Description = Hiding the GRUB loading messages...
+When = PostTransaction
+Exec = /usr/lib/choutesos/grub-quiet

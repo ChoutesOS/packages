@@ -3,19 +3,9 @@
 </p>
 
 <p align="center">
-  <a href="https://choutes.com">Website</a> &middot;
-  <a href="https://github.com/ChoutesOS/choutesos/discussions">Discussions</a> &middot;
-  <a href="https://discord.gg/nYdsKv7Fra">Discord</a> &middot;
-  <a href="https://github.com/ChoutesOS/choutesos/issues/new/choose">Report an issue</a> &middot;
-  <a href="https://github.com/ChoutesOS/.github/blob/main/CONTRIBUTING.md">Contributing</a> &middot;
-  <a href="https://sociabuzz.com/choutesos/donate">Donate</a>
-</p>
-<p align="center">
-  <img alt="License: GPL-3.0-or-later" src="https://img.shields.io/badge/license-GPL--3.0--or--later-5B18E5">
-  <img alt="Based on Arch Linux" src="https://img.shields.io/badge/based%20on-Arch%20Linux-9660F8">
-  <img alt="Desktop: KDE Plasma" src="https://img.shields.io/badge/desktop-KDE%20Plasma-26223C">
-  <a href="https://discord.gg/nYdsKv7Fra"><img alt="Join the Discord server" src="https://img.shields.io/badge/chat-Discord-9660F8"></a>
-  <a href="https://sociabuzz.com/choutesos/donate"><img alt="Donate" src="https://img.shields.io/badge/donate-Sociabuzz-5B18E5"></a>
+  <a href="https://choutes.com"><b>Website</b></a> &nbsp;&middot;&nbsp;
+  <a href="https://discord.gg/nYdsKv7Fra"><b>Discord</b></a> &nbsp;&middot;&nbsp;
+  <a href="https://sociabuzz.com/choutesos/donate"><b>Donate</b></a>
 </p>
 
 # choutes-pkgs
@@ -24,7 +14,7 @@ Package sources and tooling for the signed ChoutesOS pacman repository.
 
 ## Status
 
-This repository is at its initial setup stage. The package repository is under development and is not yet in use, so it should not be added to `pacman.conf` for now.
+ChoutesOS systems use this repository automatically: the `[choutesos]` entry in `pacman.conf` reads its mirror list from `choutesos-release`. It is meant for ChoutesOS only and should not be added to other Arch-based systems.
 
 ## Repository layout
 
@@ -43,6 +33,7 @@ This repository is at its initial setup stage. The package repository is under d
 | `choutesos-branding` | ChoutesOS logos, application icon, and boot splash |
 | `choutesos-wallpapers` | ChoutesOS wallpaper collection |
 | `choutesos-settings` | Kernel and gaming tuning, zram, I/O scheduler, ntsync for Wine and Proton, default applications, and the system update helper |
+| `choutesos-welcome` | Welcome to ChoutesOS: first steps after the installation (drivers, updates, applications, gaming, help) and the Drivers & Hardware overview |
 | `plasma-setup` | The KDE first start wizard that creates the first user account, built from the KDE release that matches the Plasma version of ChoutesOS (Arch Linux does not package it) |
 
 Repository packages are signed with GPG using a dedicated signing subkey. Private keys are never stored in this repository.
@@ -63,16 +54,10 @@ On every change to `packages/` or `scripts/` on `main`, the workflow builds all 
 
 Version strings must not contain an epoch (`:`) or `+`, because GitHub changes those characters in file names and the repository database would no longer match.
 
-## Related repositories
 
-- [choutesos](https://github.com/ChoutesOS/choutesos): official hub for bug reports, feature requests, and discussions
-- [choutesos-iso](https://github.com/ChoutesOS/choutesos-iso): ISO build profile
-- [choutesos-calamares-config](https://github.com/ChoutesOS/choutesos-calamares-config): installer configuration
-- [choutes-pkgs](https://github.com/ChoutesOS/choutes-pkgs): package sources and pacman repository tooling
+## Help and bug reports
 
-## Getting help and contributing
-
-Report problems and ask questions in the [official hub](https://github.com/ChoutesOS/choutesos). To contribute, read the [contributing guide](https://github.com/ChoutesOS/.github/blob/main/CONTRIBUTING.md) and the [code of conduct](https://github.com/ChoutesOS/.github/blob/main/CODE_OF_CONDUCT.md).
+Questions, bug reports, and ideas are handled on the [ChoutesOS Discord server](https://discord.gg/nYdsKv7Fra). To contribute, read the [contributing guide](https://github.com/ChoutesOS/.github/blob/main/CONTRIBUTING.md).
 
 ## Independence
 
