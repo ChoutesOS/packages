@@ -36,6 +36,7 @@ sha256sums=('SKIP')
 build() {
   cmake -B build -S "${pkgname}" \
     -DCMAKE_INSTALL_PREFIX=/usr \
+    -DCMAKE_BUILD_TYPE=None \
     -DCMAKE_INSTALL_LIBEXECDIR=lib \
     -DBUILD_TESTING=OFF
   cmake --build build
@@ -48,5 +49,6 @@ package() {
   grep -q 'ConditionPathExists=!/etc/plasma-setup-done' \
     "${pkgdir}/usr/lib/systemd/system/plasma-setup.service"
   test -f "${pkgdir}/etc/xdg/plasmasetuprc"
-  test -f "${pkgdir}/usr/lib/sysusers.d/plasma-setup.conf"
+  test -f "${pkgdir}/usr/lib/sysusers.d/plasma-setup-sysuser.conf"
+  test -x "${pkgdir}/usr/lib/plasma-setup-bootutil"
 }

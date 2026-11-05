@@ -34,3 +34,4 @@ Thumbs.db
 # makepkg git source cache
 /packages/choutesos-calamares-config/choutesos-calamares-config/
 /packages/choutesos-plasma-theme/WhiteSur-icon-theme/
+/packages/plasma-setup/plasma-setup/
