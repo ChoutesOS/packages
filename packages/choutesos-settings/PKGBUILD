@@ -1,11 +1,12 @@
 # Maintainer: ChoutesOS <https://github.com/ChoutesOS>
 pkgname=choutesos-settings
-pkgver=0.7.0
+pkgver=0.8.0
 pkgrel=1
 pkgdesc='ChoutesOS system settings: kernel tuning, zram, I/O scheduler, defaults, Fastfetch, Helium first start, diagnostics, and update helper'
 arch=('any')
 url='https://github.com/ChoutesOS/choutes-pkgs'
 license=('GPL-3.0-or-later')
+backup=('var/lib/flatpak/overrides/global')
 depends=('flatpak' 'libnotify' 'zram-generator')
 source=('60-choutesos-xdg.conf'
         '69-choutesos-ioscheduler.rules'
@@ -24,6 +25,8 @@ source=('60-choutesos-xdg.conf'
         'choutesos-welcome-notify.desktop'
         'fastfetch-config.jsonc'
         'fastfetch-logo.ansi'
+        'flatpak-overrides-global'
+        'gtk4-user.css'
         'kwalletrc'
         'mimeapps.list'
         'zram-generator.conf')
@@ -44,6 +47,8 @@ sha256sums=('435a8529f8ee64d40d95e887286efd2e275f1b57b8e77af9de1b90171c51a82f'
             '9004b02a8860dfe0c121b3ee51743400d6861c297a5b3a05a2c7cf681c23ad89'
             'f48992652f92af3e5cc5702210e56dbfac9912b7c81f21bb66fd3b6ede45e3fa'
             '68c54955ccc7dc9d18b33c2cf61917ff1e569fdd0581b104d3857e1eecaadbc2'
+            'd38025a0ec814c40cd74aff886b424ed34f71ea29752a8611cc109c126a3e16a'
+            '52f7ba098a79f8d93c53f5a90249fd4a2b09667368ce62aee011aa341bb81db1'
             '10512740e425d40a16d6d3dee52e5b87301b60446649a56c98237be9aeb6bdf7'
             'cebb99758b413387b5226d8cecadeaec922b8fa3d86e5e9554610853af80c1f2'
             '8a7dc9a34125fc50e4faa722e0b35634974510a2996cfc515a76eb2bc382c534')
@@ -60,6 +65,11 @@ package() {
   install -Dm755 choutesos-diag "${pkgdir}/usr/bin/choutesos-diag"
   install -Dm755 choutesos-update "${pkgdir}/usr/bin/choutesos-update"
   install -Dm644 choutesos-update.desktop "${pkgdir}/usr/share/applications/choutesos-update.desktop"
+
+  # Flatpak applications read the GTK settings that Plasma writes (window buttons, colours),
+  # so GTK and GNOME applications use the same window buttons as the rest of the desktop.
+  install -Dm644 flatpak-overrides-global "${pkgdir}/var/lib/flatpak/overrides/global"
+  install -Dm644 gtk4-user.css "${pkgdir}/etc/skel/.config/gtk-4.0/gtk.css"
 
   # One welcome notification after the first login.
   install -Dm755 choutesos-welcome-notify "${pkgdir}/usr/lib/choutesos/welcome-notify"

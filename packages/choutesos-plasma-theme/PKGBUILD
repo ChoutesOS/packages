@@ -1,6 +1,6 @@
 # Maintainer: ChoutesOS <https://github.com/ChoutesOS>
 pkgname=choutesos-plasma-theme
-pkgver=0.6.0
+pkgver=0.7.0
 pkgrel=1
 pkgdesc='ChoutesOS global theme: colours, Plasma style, icons, sounds, fonts, splash, login screen, panel layout, and Konsole profile'
 arch=('any')
@@ -34,6 +34,8 @@ package() {
   install -d "${icons}"
   bash "${srcdir}/WhiteSur-icon-theme/install.sh" -d "${icons}" -n ChoutesOS -t purple
   rm -rf "${icons}/ChoutesOS-purple-light"
+  # Applications keep their own icons where WhiteSur would replace them with an unrelated one.
+  find "${icons}" \( -name 'io.github.kolunmi.Bazaar.svg' -o -name 'Bazaar.svg' -o -name 'bazaar.svg' \) -delete
   find "${icons}" -name icon-theme.cache -delete
 
   local variant

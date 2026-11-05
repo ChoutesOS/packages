@@ -19,6 +19,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- `choutesos-plasma-theme` 0.7.0: Bazaar keeps its own application icon instead of the unrelated WhiteSur icon.
+- `choutesos-settings` 0.8.0: Flatpak applications may read the GTK settings written by Plasma, so GTK and GNOME applications such as Bazaar use the same window buttons and colours as the rest of the desktop.
+
 - `choutesos-plasma-theme` 0.6.0: the ChoutesOS icon theme is based on WhiteSur (dark, pinned to the 2026-09-10 release) with folders in the ChoutesOS purple; Dolphin keeps the ChoutesOS violet folder as its application icon.
 
 - `choutesos-release` 0.2.0: pacman downloads ChoutesOS packages directly from the `repo-x86_64` release on GitHub.
