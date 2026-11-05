@@ -6,6 +6,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Changed
+
+- `choutesos-welcome` 2.0.1: Software Update names its two sources "ChoutesOS updates" and "Arch updates" (from the Arch repositories) and uses a generic package icon for the Arch updates.
+
+### Fixed
+
+- `choutesos-welcome` 2.0.1: About ChoutesOS could not be scrolled to the end, so the Support ChoutesOS box, the links, and the notice at the bottom were out of reach. The window now scrolls to its end and shows the ChoutesOS copyright and trademark notice. The package check now fails when a page of Welcome, Driver Manager, Software Update, or About ChoutesOS cannot be scrolled to its end.
+- `choutesos-plasma-theme` 0.7.0-7: with ChoutesOS Light, the start menu showed the white ChoutesOS logo on the light panel. The ChoutesOS Light icon theme now has the logo in the dark text colour of the theme; ChoutesOS Dark keeps the white logo.
+
 ## [2026.11.05] - 2026-11-05
 
 First release of ChoutesOS.

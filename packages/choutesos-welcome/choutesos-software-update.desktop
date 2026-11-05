@@ -2,7 +2,7 @@
 Type=Application
 Name=Software Update
 GenericName=System updates
-Comment=Install updates from ChoutesOS and Arch Linux
+Comment=Install the ChoutesOS updates and the Arch updates
 Exec=choutesos-welcome --app update
 Icon=system-software-update
 Terminal=false

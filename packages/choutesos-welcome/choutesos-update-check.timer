@@ -1,5 +1,5 @@
 [Unit]
-Description=Check for updates: ChoutesOS every day, Arch Linux every 3 days
+Description=Check for updates: ChoutesOS every day, Arch every 3 days
 
 [Timer]
 # The check itself decides what is due; this only wakes it up regularly.

@@ -64,10 +64,13 @@ Window {
 
     Flickable {
         id: flick
+        objectName: "page"    // found by the package check
         anchors.fill: parent
         anchors.bottomMargin: footer.height
-        contentHeight: content.height + 56
+        // The page starts below the hero, so the hero counts in the scroll height.
+        contentHeight: content.y + content.height + 40
         clip: true
+        boundsBehavior: Flickable.StopAtBounds
         Controls.ScrollBar.vertical: Controls.ScrollBar { }
 
         // Hero: logo, name, version.
@@ -252,7 +255,9 @@ Window {
 
             Text {
                 width: parent.width
-                text: qsTr("ChoutesOS is an independent project and is not affiliated with Arch Linux. Its source code is licensed under the GNU General Public License, version 3 or later; the ChoutesOS name, logo, and wallpapers are not covered by that license.")
+                text: qsTr("ChoutesOS is copyrighted since 2026 by Muhammad Wafiq. The ChoutesOS name, logo, and artwork are trademarks of Muhammad Wafiq. All rights reserved.") + "\n"
+                      + qsTr("Linux® is the registered trademark of Linus Torvalds in the U.S. and other countries. Arch Linux, KDE, and Plasma are trademarks of their respective owners.") + "\n"
+                      + qsTr("ChoutesOS is an independent project and is not affiliated with Arch Linux. Its source code is licensed under the GNU General Public License, version 3 or later; the ChoutesOS name, logo, and artwork are not covered by that license.")
                 color: "#6E6886"
                 font.family: "Inter"
                 font.pixelSize: 12

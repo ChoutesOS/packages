@@ -1,5 +1,5 @@
 [Unit]
-Description=Check for ChoutesOS and Arch Linux updates
+Description=Check for ChoutesOS and Arch updates
 After=graphical-session.target
 
 [Service]

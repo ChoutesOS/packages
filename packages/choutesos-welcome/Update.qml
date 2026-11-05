@@ -1,7 +1,7 @@
 /*
-    ChoutesOS Software Update: the updates from ChoutesOS and from Arch Linux, each with its
+    ChoutesOS Software Update: the ChoutesOS updates and the Arch updates, each with its
     source, installed together (recommended) or separately. Opened by the update timer when
-    updates are waiting (ChoutesOS is checked every day, Arch Linux every 3 days).
+    updates are waiting (ChoutesOS is checked every day, Arch every 3 days).
     SPDX-License-Identifier: GPL-3.0-or-later
 */
 import QtQuick
@@ -207,7 +207,7 @@ Window {
                 width: parent.width
                 text: backend.checkError !== "" ? backend.checkError
                       : backend.checkedAt !== "" ? qsTr("Last checked: %1").arg(backend.checkedAt)
-                      : qsTr("ChoutesOS is checked every day, Arch Linux every 3 days.")
+                      : qsTr("ChoutesOS is checked every day, Arch every 3 days.")
                 color: backend.checkError !== "" ? "#F2B84B" : "#B4AFC8"
                 font.family: "Inter"
                 font.pixelSize: 13
@@ -229,6 +229,7 @@ Window {
     // Content ----------------------------------------------------------------------------
     Flickable {
         id: flick
+        objectName: "page"    // found by the package check
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.top: header.bottom
@@ -266,7 +267,7 @@ Window {
                 Text {
                     width: parent.width
                     horizontalAlignment: Text.AlignHCenter
-                    text: qsTr("All packages from ChoutesOS and Arch Linux are up to date.")
+                    text: qsTr("All ChoutesOS and Arch packages are up to date.")
                     color: "#DCD8EA"
                     font.family: "Inter"
                     font.pixelSize: 14
@@ -275,7 +276,7 @@ Window {
             }
 
             SourceCard {
-                name: "ChoutesOS"
+                name: qsTr("ChoutesOS updates")
                 origin: qsTr("the ChoutesOS package repository")
                 badge: qsTr("Recommended")
                 iconName: "choutesos"
@@ -284,10 +285,10 @@ Window {
                 onChoose: (value) => root.useOurs = value
             }
             SourceCard {
-                name: "Arch Linux"
-                origin: qsTr("the Arch Linux repositories")
+                name: qsTr("Arch updates")
+                origin: qsTr("the Arch repositories")
                 badge: ""
-                iconName: "distributor-logo-archlinux"
+                iconName: "package-x-generic"
                 items: root.arch
                 chosen: root.useArch
                 onChoose: (value) => root.useArch = value
@@ -296,7 +297,7 @@ Window {
             Text {
                 width: parent.width
                 visible: root.updates.length > 0 && root.ours.length > 0 && root.arch.length > 0 && !(root.useOurs && root.useArch)
-                text: qsTr("Installing both together is the safest choice: some ChoutesOS updates expect the newest Arch Linux packages.")
+                text: qsTr("Installing both together is the safest choice: some ChoutesOS updates expect the newest Arch packages.")
                 color: "#F2B84B"
                 font.family: "Inter"
                 font.pixelSize: 12

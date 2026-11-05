@@ -2,9 +2,9 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Installs updates for ChoutesOS Software Update. Runs as root through pkexec (polkit action
 # org.choutesos.system-update):
-#   system-update all                  Arch Linux and ChoutesOS (pacman -Syu, recommended)
+#   system-update all                  Arch and ChoutesOS updates (pacman -Syu, recommended)
 #   system-update choutesos PACKAGE... only these ChoutesOS packages, with what they need
-#   system-update arch PACKAGE...      Arch Linux updates; these ChoutesOS packages wait
+#   system-update arch PACKAGE...      Arch updates; these ChoutesOS packages wait
 # Btrfs snapshots are taken before and after by snap-pac, as for every update.
 set -u
 export LC_ALL=C.UTF-8
@@ -43,9 +43,9 @@ case "${mode}" in
   arch)
     ignore=()
     for p in "$@"; do ignore+=(--ignore "${p}"); done
-    echo "Installing the Arch Linux updates…"
+    echo "Installing the Arch updates…"
     pacman -Su --noconfirm "${ignore[@]}" || fail "The update failed. Send a screenshot on the ChoutesOS Discord server, and we will help."
-    done_text="Done. The Arch Linux updates are installed."
+    done_text="Done. The Arch updates are installed."
     ;;
   *)
     fail "Usage: system-update all | choutesos PACKAGE... | arch PACKAGE..."

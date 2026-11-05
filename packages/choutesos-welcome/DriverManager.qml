@@ -159,6 +159,7 @@ Window {
     // Devices ----------------------------------------------------------------------------
     Flickable {
         id: flick
+        objectName: "page"    // found by the package check
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.top: header.bottom

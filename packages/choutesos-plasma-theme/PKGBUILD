@@ -1,7 +1,7 @@
 # Maintainer: ChoutesOS <https://github.com/ChoutesOS>
 pkgname=choutesos-plasma-theme
 pkgver=0.7.0
-pkgrel=6
+pkgrel=7
 pkgdesc='ChoutesOS global themes (Dark and Light): colours, Plasma style, icons, sounds, fonts, splash, login screen, panel layout, and Konsole profile'
 arch=('any')
 url='https://github.com/ChoutesOS/choutes-pkgs'
@@ -124,6 +124,14 @@ EOF
   for name in org.kde.dolphin system-file-manager; do
     ln -s /usr/share/icons/Papirus/64x64/places/folder-violet.svg "${light_icons}/scalable/apps/${name}.svg"
   done
+  # The start menu logo (hicolor) is white, made for dark panels. ChoutesOS Light has a light
+  # panel, so its icon theme has the same logo in the dark text colour of ChoutesOS Light.
+  local menu_logo="${pkgdir}/usr/share/icons/hicolor/scalable/apps/choutesos-menu.svg"
+  grep -q 'fill="#fff"' "${menu_logo}" || { echo "the start menu logo is not white" >&2; return 1; }
+  sed 's/fill="#fff"/fill="#1e1b2a"/g' "${menu_logo}" > "${light_icons}/scalable/apps/choutesos-menu.svg"
+  if grep -q 'fill="#fff"' "${light_icons}/scalable/apps/choutesos-menu.svg"; then
+    echo "the start menu logo of ChoutesOS Light is still white" >&2; return 1
+  fi
 
   # Global themes: "ChoutesOS Dark" (the existing theme) and "ChoutesOS Light". Both are
   # complete themes of their own; Plasma's day and night switching uses them as well.

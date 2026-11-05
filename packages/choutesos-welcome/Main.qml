@@ -239,6 +239,7 @@ Window {
     // Page content.
     Flickable {
         id: flick
+        objectName: "page"    // found by the package check
         anchors.left: sidebar.right
         anchors.right: parent.right
         anchors.top: parent.top
@@ -332,7 +333,7 @@ Window {
                 Step {
                     number: 1
                     title: qsTr("Update the system")
-                    text: qsTr("Software Update checks ChoutesOS every day and Arch Linux every 3 days, and tells you when updates are waiting.")
+                    text: qsTr("Software Update checks ChoutesOS every day and Arch every 3 days, and tells you when updates are waiting.")
                     action: qsTr("Software Update")
                     actionIcon: "system-software-update"
                     onTriggered: backend.openApp("update")

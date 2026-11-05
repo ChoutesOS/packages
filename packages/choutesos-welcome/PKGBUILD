@@ -1,6 +1,6 @@
 # Maintainer: ChoutesOS <https://github.com/ChoutesOS>
 pkgname=choutesos-welcome
-pkgver=2.0.0
+pkgver=2.0.1
 pkgrel=1
 pkgdesc='ChoutesOS desktop tools: Welcome, Driver Manager, Software Update, and About ChoutesOS'
 arch=('any')
@@ -38,23 +38,23 @@ source=('choutesos-welcome'
         'org.choutesos.tools.policy'
         'choutesos-update-check.service'
         'choutesos-update-check.timer')
-sha256sums=('127f701b56cb0881bc74216f8f2425c7d3332daa95cb9ebc681a6f1e46961d6b'
-            '1d01a740347ab609b08a3685580fbeb9257f5b46d2b6e7f0c6fc5d4e3e79ded5'
-            '59111f88a3acc3a717d5096df5e2473f0c64ed0b12af05fe02d01eea9f598408'
-            '0d3b41ed896e5140005b3a7d613a73bbc3745eb00be8d363c6d8e6b555e17335'
-            'e5d7bbe19087f497ffcaff75fd5687dda788fd5c8e554c9def78869a29c68e38'
+sha256sums=('8f26163b1f5f3f33b4bd8032575ae1c62a93497a844697e19977aa24b15ac92a'
+            'dc6f3917edaa3d361b6ddbecb6cfb056f07dcbc82d62560e714dcf6fdaecd5bb'
+            '437acac77149df687a585681caff996ce19f4a11014679049c81065e5dd8bd45'
+            '6c99aa647e9a0d14f2ed48bf497658fd68dfaadfddd508d2b1a6dabddb8c47b7'
+            '4adf543d0529f98e28dec9fc6eff8b736b229b4c71884ae84d9e812ba9c18db8'
             'dbcfb0752acdb8af4784f2422736e90919f70faf9e8edb5a2327245b5ba4d5d8'
             'f195bd3fdd02595b98835a38bb85cf2c9d1590790cfc1d88adea38c8fc64e9d6'
             '6163d603b9f5e70aaab454a95be83638eb1a62a7b006890eb2e01444c3b0f595'
             '5cb47e01bfdbecd8cc733c435ab668e805854e379723da78990db8c1f6cc1d38'
-            'cac93ccab30fdd2786fe8397e8fca64d9190e93bda3ff7d7a36650d459627ad0'
+            '86b8701e5ce1626d7b1a156c6cbb88513aedf37ad0563a6931ef598a9ee89256'
             '996d785016a7662d2a908a9f7306b1de9f8ee848c86b84068219bbacd239daa5'
             '5b01c9320ce1ac90b96fc4fe5e4d555c1dcb9dc41ee4d5640f33a2c455626d6f'
             '9ad686bcd532291059b96621b11ea70d97f8775e7d283a218ceb021d6ace10e3'
-            '268e3e2e844a46b11175dc090377bbb1bb5a74238a6e4492d36615839c19c8a6'
+            '98cc90620b423713eaf0c177100ac71923d091f2350e767f7b3aeeff05dea625'
             '285a2e27e64026e63bbc24762c42850072c32db00d4311f0c8321b7c45dd2de1'
-            'ddd57e12828eb1b32c550103584aae68743c21cdd30642dd9e2c4380cc99f328'
-            '7cb786bd3023d2c2e281c613c45c08d92dc3fd18f2d3da1830a82b3d626b2d41')
+            'd96603f863791607a8b2189609c1d4731ab1b58235bbc0370c9a6d46ec6a9d0e'
+            'e80dc6b5048ec84d52ce5fa4f660e109d10b34da54732c27ed5da91b49e91b16')
 
 package() {
   install -Dm755 choutesos-welcome "${pkgdir}/usr/bin/choutesos-welcome"
@@ -74,7 +74,7 @@ package() {
   install -Dm755 choutesos-system-update "${pkgdir}/usr/lib/choutesos/system-update"
   install -Dm644 org.choutesos.tools.policy "${pkgdir}/usr/share/polkit-1/actions/org.choutesos.tools.policy"
 
-  # Update check: ChoutesOS every day, Arch Linux every 3 days; enabled for every user.
+  # Update check: ChoutesOS every day, Arch every 3 days; enabled for every user.
   install -Dm644 choutesos-update-check.service "${pkgdir}/usr/lib/systemd/user/choutesos-update-check.service"
   install -Dm644 choutesos-update-check.timer "${pkgdir}/usr/lib/systemd/user/choutesos-update-check.timer"
   install -d "${pkgdir}/usr/lib/systemd/user/timers.target.wants"

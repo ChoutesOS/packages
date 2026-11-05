@@ -33,7 +33,7 @@ ChoutesOS systems use this repository automatically: the `[choutesos]` entry in 
 | `choutesos-branding` | ChoutesOS logos, application icon, and boot splash |
 | `choutesos-wallpapers` | ChoutesOS wallpaper collection |
 | `choutesos-settings` | Kernel and gaming tuning, zram, I/O scheduler, ntsync for Wine and Proton, default applications, and the system update helper |
-| `choutesos-welcome` | ChoutesOS desktop tools: the Welcome window, Driver Manager (detects the hardware and installs missing drivers), Software Update (checks ChoutesOS every day and Arch Linux every 3 days), and About ChoutesOS |
+| `choutesos-welcome` | ChoutesOS desktop tools: the Welcome window, Driver Manager (detects the hardware and installs missing drivers), Software Update (checks ChoutesOS every day and Arch every 3 days), and About ChoutesOS |
 | `plasma-setup` | The KDE first start wizard that creates the first user account, built from the KDE release that matches the Plasma version of ChoutesOS (Arch Linux does not package it) |
 
 Repository packages are signed with GPG using a dedicated signing subkey. Private keys are never stored in this repository.
