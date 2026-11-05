@@ -1,7 +1,7 @@
 # Maintainer: ChoutesOS <https://github.com/ChoutesOS>
 pkgname=choutesos-plasma-theme
 pkgver=0.7.0
-pkgrel=3
+pkgrel=4
 pkgdesc='ChoutesOS global theme: colours, Plasma style, icons, sounds, fonts, splash, login screen, panel layout, and Konsole profile'
 arch=('any')
 url='https://github.com/ChoutesOS/choutes-pkgs'
@@ -30,11 +30,9 @@ package() {
   grep -q '^\[Wallpaper\]' "${defaults}" || printf '\n[Wallpaper]\nImage=ChoutesOS-Contour-Black\n' >> "${defaults}"
   install -Dm644 LICENSE-ARTWORK "${pkgdir}/usr/share/licenses/${pkgname}/LICENSE-ARTWORK"
 
-  # Bibata Modern Classic everywhere a cursor theme is not set: the login screen (SDDM),
-  # the installer, and applications started as root.
-  install -d "${pkgdir}/usr/share/icons/default"
-  printf '[Icon Theme]\nName=Default\nInherits=Bibata-Modern-Classic\n' \
-    > "${pkgdir}/usr/share/icons/default/index.theme"
+  # Bibata Modern Classic on the login screen (SDDM), in addition to CursorTheme in
+  # 10-choutesos.conf. The system-wide default cursor (/usr/share/icons/default) belongs to
+  # the Arch Linux package default-cursors and is left alone; Plasma sessions use kcminputrc.
   printf '[General]\nGreeterEnvironment=XCURSOR_THEME=Bibata-Modern-Classic,XCURSOR_SIZE=24\n' \
     > "${pkgdir}/etc/sddm.conf.d/11-choutesos-cursor.conf"
 
