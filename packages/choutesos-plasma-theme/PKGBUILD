@@ -1,6 +1,6 @@
 # Maintainer: ChoutesOS <https://github.com/ChoutesOS>
 pkgname=choutesos-plasma-theme
-pkgver=0.5.0
+pkgver=0.6.0
 pkgrel=1
 pkgdesc='ChoutesOS global theme: colours, Plasma style, icons, sounds, fonts, splash, login screen, panel layout, and Konsole profile'
 arch=('any')
@@ -8,12 +8,15 @@ url='https://github.com/ChoutesOS/choutes-pkgs'
 license=('GPL-3.0-or-later' 'custom:ChoutesOS-Artwork')
 depends=('breeze' 'choutesos-branding' 'choutesos-wallpapers' 'inter-font' 'konsole'
          'ocean-sound-theme' 'papirus-icon-theme' 'plasma-workspace' 'sddm' 'ttf-jetbrains-mono')
-makedepends=('papirus-icon-theme')
+makedepends=('git' 'gtk-update-icon-cache')
 backup=('etc/xdg/kdeglobals' 'etc/xdg/kcminputrc' 'etc/xdg/kscreenlockerrc'
         'etc/xdg/ksplashrc' 'etc/xdg/konsolerc' 'etc/xdg/plasmarc' 'etc/xdg/breezerc'
         'etc/xdg/plasma_workspace.notifyrc' 'etc/sddm.conf.d/10-choutesos.conf')
-source=("${pkgname}-assets-${pkgver}.tar.gz")
-sha256sums=('a5b0a29e67d1b8c6203ba99898b17543d5a14add74f9960b0a9ea6b20a16c2c1')
+_whitesur_commit=73d8040da51a9ed74e47c7366e7e9ff437601a5c  # WhiteSur-icon-theme 2026-09-10
+source=("${pkgname}-assets-${pkgver}.tar.gz"
+        "WhiteSur-icon-theme::git+https://github.com/vinceliuice/WhiteSur-icon-theme.git#commit=${_whitesur_commit}")
+sha256sums=('a5b0a29e67d1b8c6203ba99898b17543d5a14add74f9960b0a9ea6b20a16c2c1'
+            'SKIP')
 
 package() {
   cd "${srcdir}/assets"
@@ -22,93 +25,54 @@ package() {
   cp -a etc/. "${pkgdir}/etc/"
   install -Dm644 LICENSE-ARTWORK "${pkgdir}/usr/share/licenses/${pkgname}/LICENSE-ARTWORK"
 
-  # Icon theme: Papirus-Dark with violet folders.
-  # Papirus ships every folder colour as separate files and points the default names
-  # (folder, inode-directory, user-home, folder-documents, ...) at the blue ones through
-  # links. Every such default name in a places directory is linked here to its violet
-  # counterpart, so no generic folder falls back to blue. Names that explicitly ask for
-  # a colour (folder-blue, folder-black, ...) are left alone.
-  local theme="${pkgdir}/usr/share/icons/ChoutesOS"
-  install -d "${theme}"
-  sed -e 's/^Name=.*/Name=ChoutesOS/' \
-      -e 's/^Comment=.*/Comment=ChoutesOS icon theme (Papirus-Dark with violet folders)/' \
-      -e 's/^Inherits=.*/Inherits=Papirus-Dark,hicolor/' \
-      /usr/share/icons/Papirus-Dark/index.theme > "${theme}/index.theme"
-  grep -q '^Inherits=' "${theme}/index.theme" || \
-    sed -i '/^\[Icon Theme\]/a Inherits=Papirus-Dark,hicolor' "${theme}/index.theme"
+  # Icon theme: WhiteSur (dark) with folders in the ChoutesOS purple.
+  # The WhiteSur installer builds the purple variant (ChoutesOS-purple and its dark
+  # companion); its folder colour is then replaced by the ChoutesOS purple. The theme
+  # "ChoutesOS" on top of it only changes Dolphin's application icon, which keeps the
+  # ChoutesOS violet folder instead of the macOS-style file manager icon of WhiteSur.
+  local icons="${pkgdir}/usr/share/icons"
+  install -d "${icons}"
+  bash "${srcdir}/WhiteSur-icon-theme/install.sh" -d "${icons}" -n ChoutesOS -t purple
+  rm -rf "${icons}/ChoutesOS-purple-light"
+  find "${icons}" -name icon-theme.cache -delete
 
-  local base file rel dir name real target link size count=0
-  for base in Papirus Papirus-Dark; do
-    [[ -d "/usr/share/icons/${base}" ]] || continue
-    while IFS= read -r -d '' file; do
-      rel="${file#/usr/share/icons/${base}/}"
-      dir="$(dirname "${rel}")"
-      name="$(basename "${rel}")"
-      real="$(readlink -f "${file}")"
-      if [[ "${name}" == *-violet* ]]; then
-        target="${real}"
-        name="${name/-violet/}"
-      else
-        target="$(_violet_of "${real}")"
-      fi
-      [[ -n "${target}" && -e "${target}" ]] || continue
-      install -d "${theme}/${dir}"
-      ln -sf "${target}" "${theme}/${dir}/${name}"
-      count=$((count + 1))
-    done < <(find "/usr/share/icons/${base}" -path '*/places/*' -name '*.svg' \
-               ! -name '*-blue*' ! -name '*-black*' -print0)
-
-    # Sizes whose places directory is a link inside Papirus (for example 128x128).
-    for link in "/usr/share/icons/${base}"/*/places; do
-      [[ -L "${link}" ]] || continue
-      size="$(basename "$(dirname "${link}")")"
-      [[ -e "${theme}/${size}/places" ]] && continue
-      install -d "${theme}/${size}"
-      cp -P "${link}" "${theme}/${size}/places"
-    done
+  local variant
+  for variant in ChoutesOS-purple ChoutesOS-purple-dark; do
+    [[ -d "${icons}/${variant}/places/scalable" ]] || { echo "missing ${variant}" >&2; return 1; }
+    find "${icons}/${variant}/places/scalable" -type f -name '*.svg' -exec \
+      sed -i -e 's/#e791f3/#9660f8/gI' -e 's/#f299ff/#b391ff/gI' -e 's/#c75cd6/#7c46f3/gI' {} +
+    sed -i -e '/^Hidden=/d' -e '/^\[Icon Theme\]/a Hidden=true' "${icons}/${variant}/index.theme"
   done
+  sed -i 's/^Name=.*/Name=ChoutesOS Base/' "${icons}/ChoutesOS-purple/index.theme"
+  sed -i 's/^Name=.*/Name=ChoutesOS Base Dark/' "${icons}/ChoutesOS-purple-dark/index.theme"
 
-  # Dolphin's application icon: the violet folder instead of the blue one of Papirus.
-  local app_dir
-  for base in Papirus Papirus-Dark; do
-    for app_dir in "/usr/share/icons/${base}"/*/apps; do
-      [[ -d "${app_dir}" && ! -L "${app_dir}" ]] || continue
-      size="$(basename "$(dirname "${app_dir}")")"
-      target="/usr/share/icons/${base}/${size}/places/folder-violet.svg"
-      [[ -e "${target}" ]] || target="/usr/share/icons/Papirus/${size}/places/folder-violet.svg"
-      [[ -e "${target}" ]] || continue
-      for name in org.kde.dolphin system-file-manager; do
-        [[ -e "${app_dir}/${name}.svg" ]] || continue
-        install -d "${theme}/${size}/apps"
-        ln -sf "${target}" "${theme}/${size}/apps/${name}.svg"
-      done
-    done
+  local theme="${icons}/ChoutesOS"
+  install -d "${theme}/scalable/apps"
+  cat > "${theme}/index.theme" <<'EOF'
+[Icon Theme]
+Name=ChoutesOS
+Comment=ChoutesOS icon theme, based on WhiteSur with ChoutesOS purple folders
+Inherits=ChoutesOS-purple-dark,Papirus-Dark,breeze-dark,hicolor
+Example=folder
+Directories=scalable/apps
+
+[scalable/apps]
+Context=Applications
+Size=48
+MinSize=16
+MaxSize=512
+Type=Scalable
+EOF
+  local name
+  for name in org.kde.dolphin system-file-manager; do
+    ln -s /usr/share/icons/Papirus/64x64/places/folder-violet.svg "${theme}/scalable/apps/${name}.svg"
   done
-  [[ -e "${theme}/48x48/apps/org.kde.dolphin.svg" ]] || { echo "Dolphin icon was not linked" >&2; return 1; }
+  install -Dm644 "${srcdir}/WhiteSur-icon-theme/COPYING" "${pkgdir}/usr/share/licenses/${pkgname}/COPYING.WhiteSur"
 
   # Fail the build instead of shipping blue folders.
-  (( count > 0 )) || { echo "no violet folder icons were linked" >&2; return 1; }
-  for size in 16x16 22x22 24x24 32x32 48x48 64x64 96x96; do
-    for name in folder inode-directory; do
-      target="$(readlink -f "${theme}/${size}/places/${name}.svg")"
-      [[ "${target}" == *violet* ]] || { echo "${size}/${name} is not violet: ${target}" >&2; return 1; }
-    done
+  local dark="${icons}/ChoutesOS-purple-dark/places/scalable" target
+  for name in folder inode-directory user-home user-desktop folder-documents folder-download; do
+    target="$(readlink -f "${dark}/${name}.svg")"
+    [[ -f "${target}" ]] && grep -qi '#9660f8' "${target}" || { echo "${name} is not ChoutesOS purple" >&2; return 1; }
   done
-}
-
-# Print the violet counterpart of a resolved Papirus folder icon, if there is one.
-#   folder-blue-documents.svg -> folder-violet-documents.svg
-#   folder.svg                -> folder-violet.svg (16px icons that are not links)
-_violet_of() {
-  local dir stem candidate
-  dir="$(dirname "$1")"
-  stem="$(basename "$1" .svg)"
-  case "${stem}" in
-    *-violet*) printf '%s\n' "$1"; return ;;
-    *-blue-*|*-blue) candidate="${stem/-blue/-violet}" ;;
-    *-*) candidate="${stem%%-*}-violet-${stem#*-}" ;;
-    *) candidate="${stem}-violet" ;;
-  esac
-  [[ -e "${dir}/${candidate}.svg" ]] && printf '%s\n' "${dir}/${candidate}.svg"
-  return 0
 }

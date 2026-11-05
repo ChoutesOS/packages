@@ -19,6 +19,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- `choutesos-plasma-theme` 0.6.0: the ChoutesOS icon theme is based on WhiteSur (dark, pinned to the 2026-09-10 release) with folders in the ChoutesOS purple; Dolphin keeps the ChoutesOS violet folder as its application icon.
+
 - `choutesos-release` 0.2.0: pacman downloads ChoutesOS packages directly from the `repo-x86_64` release on GitHub.
 - `choutesos-plasma-theme` 0.5.0: Bibata Modern Classic cursor and the ChoutesOS Contour (black) wallpaper by default on the desktop, lock screen, and login screen; Dolphin's application icon uses the violet folder.
 - `choutesos-settings` 0.7.0: one native welcome notification after the first login, with a shortcut to the network settings.

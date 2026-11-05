@@ -34,7 +34,7 @@ jobs:
           set -euo pipefail
           [ -n "${GPG_SIGNING_KEY}" ] || { echo "Missing secret GPG_SIGNING_KEY" >&2; exit 1; }
           [ -n "${GPG_FINGERPRINT}" ] || { echo "Missing variable GPG_FINGERPRINT" >&2; exit 1; }
-          pacman -Syu --noconfirm --needed git github-cli pacman-contrib papirus-icon-theme
+          pacman -Syu --noconfirm --needed git github-cli pacman-contrib gtk-update-icon-cache
           useradd --create-home builder
           gh repo clone "${GITHUB_REPOSITORY}" /home/builder/repo -- --depth 1 --branch "${GITHUB_REF_NAME}"
           printf '%s\n' "${GPG_SIGNING_KEY}" > /home/builder/signing-key.asc
