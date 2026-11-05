@@ -1,78 +1,86 @@
 #!/usr/bin/bash
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Installs drivers for the ChoutesOS Drivers & Hardware page. Runs as root through pkexec
-# (polkit action org.choutesos.driver-install) and installs only the packages it knows:
-#   driver-install packages PACKAGE...   drivers from the list below, and firmware packages
-#   driver-install firmware FILE...      the packages that contain these firmware files
-# The system is updated together with the drivers (pacman -Syu), as Arch Linux requires.
+# Applies the choices of the ChoutesOS Driver Manager. Runs as root through pkexec (polkit
+# action org.choutesos.driver-install) and handles only the driver packages it knows:
+#   driver-install apply [--install PACKAGE]... [--remove PACKAGE]... [--firmware FILE]...
+# Packages are installed together with the latest updates (pacman -Syu), as Arch Linux requires.
 set -u
 export LC_ALL=C.UTF-8
 
 ALLOWED=(amd-ucode intel-ucode broadcom-wl-dkms linux-lts-headers hplip
-         intel-media-driver libva-intel-driver sof-firmware alsa-firmware)
+         mesa lib32-mesa vulkan-radeon lib32-vulkan-radeon vulkan-intel lib32-vulkan-intel
+         vulkan-nouveau lib32-vulkan-nouveau intel-media-driver libva-intel-driver
+         sof-firmware alsa-firmware)
+REMOVABLE=(amd-ucode intel-ucode broadcom-wl-dkms hplip)
 
 fail() { echo "$*"; exit 1; }
-allowed() {
-  local p="$1" a
-  [[ "${p}" =~ ^linux-firmware(-[a-z0-9]+)*$ ]] && return 0
-  for a in "${ALLOWED[@]}"; do [[ "${p}" == "${a}" ]] && return 0; done
+in_list() {
+  local needle="$1" item; shift
+  for item in "$@"; do [[ "${needle}" == "${item}" ]] && return 0; done
   return 1
 }
+allowed() { [[ "$1" =~ ^linux-firmware(-[a-z0-9]+)*$ ]] || in_list "$1" "${ALLOWED[@]}"; }
 
 (( EUID == 0 )) || fail "This helper must run as root."
-(( $# >= 2 )) || fail "Usage: driver-install packages|firmware NAME..."
-mode="$1"; shift
+[[ "${1:-}" == apply ]] || fail "Usage: driver-install apply [--install P] [--remove P] [--firmware F]"
+shift
+install=() remove=() firmware=()
+while (( $# >= 2 )); do
+  case "$1" in
+    --install) allowed "$2" || fail "Not a driver package of ChoutesOS: $2"; install+=("$2") ;;
+    --remove) in_list "$2" "${REMOVABLE[@]}" || fail "This package cannot be removed here: $2"; remove+=("$2") ;;
+    --firmware)
+      [[ "$2" =~ ^[A-Za-z0-9._+-]+(/[A-Za-z0-9._+-]+)*$ && "$2" != *..* ]] || fail "Not a firmware file name: $2"
+      firmware+=("$2") ;;
+    *) fail "Unknown option: $1" ;;
+  esac
+  shift 2
+done
+(( $# == 0 )) || fail "Incomplete option: $1"
 
 if pgrep -x pacman >/dev/null; then
   fail "Another installation or update is running. Wait until it ends, then try again."
 fi
 
-echo "Connecting to the package repository…"
-if ! pacman -Sy --noconfirm >/dev/null 2>&1; then
-  fail "Could not reach the package repository. Connect to the internet and try again."
+if (( ${#remove[@]} > 0 )); then
+  echo "Removing ${remove[*]}…"
+  pacman -Rns --noconfirm -- "${remove[@]}" || fail "Could not remove ${remove[*]}; other packages need it."
 fi
-# New signing keys first, so that the packages can be verified.
-pacman -S --needed --noconfirm archlinux-keyring choutesos-keyring >/dev/null 2>&1 || true
 
-packages=()
-case "${mode}" in
-  packages)
-    for p in "$@"; do
-      allowed "${p}" || fail "Not a driver package of ChoutesOS: ${p}"
-      packages+=("${p}")
+if (( ${#install[@]} + ${#firmware[@]} > 0 )); then
+  echo "Connecting to the package repository…"
+  pacman -Sy --noconfirm >/dev/null 2>&1 || fail "Could not reach the package repository. Connect to the internet and try again."
+  # New signing keys first, so that the packages can be verified.
+  pacman -S --needed --noconfirm archlinux-keyring choutesos-keyring >/dev/null 2>&1 || true
+fi
+
+if (( ${#firmware[@]} > 0 )); then
+  echo "Looking for the packages that contain the firmware…"
+  pacman -Fy --noconfirm >/dev/null 2>&1 || fail "Could not download the package file lists. Try again later."
+  for f in "${firmware[@]}"; do
+    owner=""
+    for ext in "" .zst .xz; do
+      owner="$(pacman -F -q -- "usr/lib/firmware/${f}${ext}" 2>/dev/null | head -n 1)"
+      [[ -n "${owner}" ]] && break
     done
-    ;;
-  firmware)
-    echo "Looking for the packages that contain the firmware…"
-    pacman -Fy --noconfirm >/dev/null 2>&1 || fail "Could not download the package file lists. Try again later."
-    for f in "$@"; do
-      [[ "${f}" =~ ^[A-Za-z0-9._+-]+(/[A-Za-z0-9._+-]+)*$ && "${f}" != *..* ]] || fail "Not a firmware file name: ${f}"
-      owner=""
-      for ext in "" .zst .xz; do
-        owner="$(pacman -F -q -- "usr/lib/firmware/${f}${ext}" 2>/dev/null | head -n 1)"
-        [[ -n "${owner}" ]] && break
-      done
-      pkg="${owner#*/}"
-      if [[ -n "${pkg}" ]] && { allowed "${pkg}" || [[ "${pkg}" == *-firmware ]]; }; then
-        echo "${f}: ${pkg}"
-        packages+=("${pkg}")
-      else
-        echo "${f}: not in any package"
-      fi
-    done
-    if (( ${#packages[@]} == 0 )); then
-      echo "Done. No package contains these files; the devices usually work without them."
-      exit 0
+    pkg="${owner#*/}"
+    if [[ -n "${pkg}" ]] && { allowed "${pkg}" || [[ "${pkg}" == *-firmware ]]; }; then
+      echo "${f}: ${pkg}"
+      install+=("${pkg}")
+    else
+      echo "${f}: not in any package"
     fi
-    mapfile -t packages < <(printf '%s\n' "${packages[@]}" | sort -u)
-    ;;
-  *)
-    fail "Unknown action: ${mode}"
-    ;;
-esac
-
-echo "Installing ${packages[*]} and the latest updates…"
-if ! pacman -Su --needed --noconfirm -- "${packages[@]}"; then
-  fail "The installation failed. Send a screenshot on the ChoutesOS Discord server, and we will help."
+  done
 fi
-echo "Done. Installed: ${packages[*]}"
+
+if (( ${#install[@]} > 0 )); then
+  mapfile -t install < <(printf '%s\n' "${install[@]}" | sort -u)
+  echo "Installing ${install[*]} and the latest updates…"
+  pacman -Su --needed --noconfirm -- "${install[@]}" \
+    || fail "The installation failed. Send a screenshot on the ChoutesOS Discord server, and we will help."
+  echo "Done. Installed: ${install[*]}"
+elif (( ${#remove[@]} > 0 )); then
+  echo "Done. Removed: ${remove[*]}"
+else
+  echo "Done. No package contains these files; the devices usually work without them."
+fi

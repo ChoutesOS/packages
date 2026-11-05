@@ -1,8 +1,8 @@
 # Maintainer: ChoutesOS <https://github.com/ChoutesOS>
 pkgname=choutesos-plasma-theme
 pkgver=0.7.0
-pkgrel=5
-pkgdesc='ChoutesOS global theme: colours, Plasma style, icons, sounds, fonts, splash, login screen, panel layout, and Konsole profile'
+pkgrel=6
+pkgdesc='ChoutesOS global themes (Dark and Light): colours, Plasma style, icons, sounds, fonts, splash, login screen, panel layout, and Konsole profile'
 arch=('any')
 url='https://github.com/ChoutesOS/choutes-pkgs'
 license=('GPL-3.0-or-later' 'custom:ChoutesOS-Artwork')
@@ -14,9 +14,15 @@ backup=('etc/xdg/kdeglobals' 'etc/xdg/kcminputrc' 'etc/xdg/kscreenlockerrc'
         'etc/xdg/plasma_workspace.notifyrc' 'etc/sddm.conf.d/10-choutesos.conf')
 _whitesur_commit=73d8040da51a9ed74e47c7366e7e9ff437601a5c  # WhiteSur-icon-theme 2026-09-10
 source=("${pkgname}-assets-${pkgver}.tar.gz"
-        "WhiteSur-icon-theme::git+https://github.com/vinceliuice/WhiteSur-icon-theme.git#commit=${_whitesur_commit}")
+        "WhiteSur-icon-theme::git+https://github.com/vinceliuice/WhiteSur-icon-theme.git#commit=${_whitesur_commit}"
+        'ChoutesOSLight.colors'
+        'light-preview.png'
+        'light-fullscreenpreview.jpg')
 sha256sums=('a5b0a29e67d1b8c6203ba99898b17543d5a14add74f9960b0a9ea6b20a16c2c1'
-            'SKIP')
+            'SKIP'
+            'd5b56c3a77960b1e4a283f7e17e9d9db4d2c71c3c36082822a85f92f393dc0cd'
+            'c51ab607da5561ec0b1af50a98fa491b8610e183053bfd01d4da09271e0adbef'
+            '36b723f86342ddd3df8579c9cc4a9429237e9ce4053a65558a4af52b61bfb96d')
 
 package() {
   cd "${srcdir}/assets"
@@ -107,6 +113,45 @@ EOF
     ln -s /usr/share/icons/Papirus/64x64/places/folder-violet.svg "${theme}/scalable/apps/${name}.svg"
   done
   install -Dm644 "${srcdir}/WhiteSur-icon-theme/COPYING" "${pkgdir}/usr/share/licenses/${pkgname}/COPYING.WhiteSur"
+
+  # ChoutesOS Light icons: the light WhiteSur variant with the same purple folders.
+  local light_icons="${icons}/ChoutesOS-Light"
+  install -d "${light_icons}/scalable/apps"
+  sed -e 's/^Name=ChoutesOS$/Name=ChoutesOS Light/' \
+      -e 's/^Comment=.*/Comment=ChoutesOS light icon theme, based on WhiteSur with ChoutesOS purple folders/' \
+      -e 's/^Inherits=.*/Inherits=ChoutesOS-purple,Papirus,breeze,hicolor/' \
+    "${theme}/index.theme" > "${light_icons}/index.theme"
+  for name in org.kde.dolphin system-file-manager; do
+    ln -s /usr/share/icons/Papirus/64x64/places/folder-violet.svg "${light_icons}/scalable/apps/${name}.svg"
+  done
+
+  # Global themes: "ChoutesOS Dark" (the existing theme) and "ChoutesOS Light". Both are
+  # complete themes of their own; Plasma's day and night switching uses them as well.
+  local lnf="${pkgdir}/usr/share/plasma/look-and-feel"
+  local dark="${lnf}/org.choutesos.desktop" light="${lnf}/org.choutesos.light.desktop"
+  sed -i -e 's/"Name": "ChoutesOS"/"Name": "ChoutesOS Dark"/' "${dark}/metadata.json"
+  cp -a "${dark}" "${light}"
+  sed -i -e 's/"Id": "org.choutesos.desktop"/"Id": "org.choutesos.light.desktop"/' \
+         -e 's/"Name": "ChoutesOS Dark"/"Name": "ChoutesOS Light"/' \
+         -e 's/"Description": "Dark global theme for ChoutesOS"/"Description": "Light global theme for ChoutesOS"/' \
+    "${light}/metadata.json"
+  sed -i -e 's/^ColorScheme=ChoutesOSDark$/ColorScheme=ChoutesOSLight/' \
+         -e 's/^Theme=ChoutesOS$/Theme=ChoutesOS-Light/' \
+         -e '/^\[plasmarc\]\[Theme\]/,/^$/ s/^name=choutesos$/name=default/' \
+         -e 's/ChoutesOS-Contour-Black/ChoutesOS-Contour-White/g' \
+    "${light}/contents/defaults"
+  sed -i 's/ChoutesOS-Contour-Black/ChoutesOS-Contour-White/g' "${light}/contents/layouts/org.kde.plasma.desktop-layout.js"
+  # The light theme uses the splash screen of ChoutesOS Dark (ksplashrc Theme=org.choutesos.desktop).
+  rm -rf "${light}/contents/splash"
+  install -m644 "${srcdir}/light-preview.png" "${light}/contents/previews/preview.png"
+  install -m644 "${srcdir}/light-fullscreenpreview.jpg" "${light}/contents/previews/fullscreenpreview.jpg"
+  install -Dm644 "${srcdir}/ChoutesOSLight.colors" "${pkgdir}/usr/share/color-schemes/ChoutesOSLight.colors"
+  printf '\n[KDE]\nDefaultDarkLookAndFeel=org.choutesos.desktop\nDefaultLightLookAndFeel=org.choutesos.light.desktop\n' \
+    >> "${pkgdir}/etc/xdg/kdeglobals"
+  # Fail the build when the light theme does not differ from the dark one where it must.
+  grep -qx 'ColorScheme=ChoutesOSLight' "${light}/contents/defaults" || { echo "light colours not set" >&2; return 1; }
+  grep -qx 'Theme=ChoutesOS-Light' "${light}/contents/defaults" || { echo "light icons not set" >&2; return 1; }
+  grep -q '"Name": "ChoutesOS Light"' "${light}/metadata.json" || { echo "light name not set" >&2; return 1; }
 
   # Fail the build instead of shipping blue folders.
   local dark="${icons}/ChoutesOS-purple-dark/places/scalable" target

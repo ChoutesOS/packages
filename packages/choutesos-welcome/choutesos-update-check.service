@@ -1,0 +1,9 @@
+[Unit]
+Description=Check for ChoutesOS and Arch Linux updates
+After=graphical-session.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/choutesos-welcome --app update --background
+Nice=10
+IOSchedulingClass=idle

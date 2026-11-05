@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Software Update
+GenericName=System updates
+Comment=Install updates from ChoutesOS and Arch Linux
+Exec=choutesos-welcome --app update
+Icon=system-software-update
+Terminal=false
+Categories=System;Settings;
+Keywords=update;upgrade;updates;pacman;choutesos;arch;

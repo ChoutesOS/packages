@@ -1,27 +1,48 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""ChoutesOS Welcome: first steps for new users, and the Drivers & Hardware overview.
+"""ChoutesOS desktop tools: Welcome, Driver Manager, Software Update, and About ChoutesOS.
 
 Usage:
-  choutesos-welcome                  open the welcome window
-  choutesos-welcome --page drivers   open it on the Drivers & Hardware page
-  choutesos-welcome --autostart      used at login; opens only while "Show at login" is on
-  choutesos-welcome --selftest DIR   render every page to DIR without a display and fail
-                                     on any QML warning (used when the package is checked)
+  choutesos-welcome                         the Welcome window
+  choutesos-welcome --page NAME             the Welcome window on a page (welcome, drivers, ...)
+  choutesos-welcome --autostart             at login: the Welcome window while "Show at login" is on
+  choutesos-welcome --app drivers           Driver Manager
+  choutesos-welcome --app update            Software Update: checks now and shows the updates
+  choutesos-welcome --app update --background
+                                            run by the update timer: checks ChoutesOS every day and
+                                            Arch Linux every 3 days, and opens the window only when
+                                            updates are waiting
+  choutesos-welcome --app about             About ChoutesOS
+  choutesos-welcome --selftest DIR          draw every window to DIR without a display and fail on
+                                            any QML warning (used when the package is checked)
 """
 import argparse
 import configparser
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
+import tempfile
+import threading
+import time
 from pathlib import Path
 
 SHARE = Path(os.environ.get("CHOUTESOS_WELCOME_DATA", "/usr/share/choutesos/welcome"))
 CONFIG = Path(os.environ.get("XDG_CONFIG_HOME", str(Path.home() / ".config"))) / "choutesos-welcomerc"
+STATE_DIR = Path(os.environ.get("XDG_STATE_HOME", str(Path.home() / ".local/state"))) / "choutesos"
+CACHE_DIR = Path(os.environ.get("XDG_CACHE_HOME", str(Path.home() / ".cache"))) / "choutesos-updates"
 PAGES = ["welcome", "drivers", "updates", "apps", "gaming", "help"]
-HELPER = "/usr/lib/choutesos/driver-install"
+APPS_QML = {"welcome": "Main.qml", "drivers": "DriverManager.qml", "update": "Update.qml", "about": "About.qml"}
+DRIVER_HELPER = "/usr/lib/choutesos/driver-install"
+UPDATE_HELPER = "/usr/lib/choutesos/system-update"
+DISCORD = "https://discord.gg/nYdsKv7Fra"
+
+DAY = 24 * 3600
+CHOUTESOS_INTERVAL = 1 * DAY       # ChoutesOS packages: checked every day
+FULL_INTERVAL = 3 * DAY            # Arch Linux and ChoutesOS: checked every 3 days
+SNOOZE = 7 * DAY                   # "Remind me in 7 days"
 
 # Firmware files that drivers ask for but do not need (debug files, optional databases).
 IGNORED_FIRMWARE = {"iwl-debug-yoyo.bin", "regulatory.db", "regulatory.db.p7s"}
@@ -31,6 +52,13 @@ BROADCOM_WL = {"4311", "4312", "4315", "4727", "4328", "4329", "432a", "432b", "
                "0576", "4353", "4357", "4358", "4359", "4365", "43a0", "43b1", "4331", "4360"}
 # USB printer makers whose drivers are in the Arch Linux repositories.
 PRINTER_DRIVERS = {"03f0": ("HP", "hplip")}
+# Packages that count as drivers on the Driver Manager update list.
+DRIVER_PACKAGE = re.compile(r"^(mesa|lib32-mesa|vulkan-.*|lib32-vulkan-.*|linux-firmware.*|.*-ucode|"
+                            r"intel-media-driver|libva-.*|sof-firmware|alsa-firmware|linux|linux-lts|"
+                            r"linux-xanmod.*|broadcom-wl.*|hplip|xf86-video-.*|nvidia.*|lib32-nvidia.*)$")
+# Updates after which a restart is recommended.
+RESTART_PACKAGE = re.compile(r"^(linux.*|systemd.*|glibc|mesa|lib32-mesa|.*-ucode|plasma-workspace|kwin|"
+                             r"nvidia.*|dbus.*|linux-firmware.*|qt6-base)$")
 
 # Applications offered on the Applications page, by desktop file ID. Only those that are
 # installed are shown.
@@ -50,10 +78,13 @@ APPS = [
 ]
 
 
-def run(cmd, timeout=6):
+# ---------------------------------------------------------------------------------------------
+# Helpers
+
+def run(cmd, timeout=6, env=None):
     """Output of a command, or an empty string when it is missing or fails."""
     try:
-        result = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
+        result = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout, env=env)
         return result.stdout if result.returncode == 0 else ""
     except (OSError, subprocess.SubprocessError):
         return ""
@@ -61,6 +92,24 @@ def run(cmd, timeout=6):
 
 def installed(package):
     return run(["pacman", "-Q", package]) != ""
+
+
+def installed_set():
+    return {line.split()[0] for line in run(["pacman", "-Qq"], timeout=20).splitlines() if line.strip()}
+
+
+def os_release():
+    info = {}
+    for path in ("/etc/os-release", "/usr/lib/os-release"):
+        try:
+            for line in Path(path).read_text().splitlines():
+                if "=" in line:
+                    key, value = line.split("=", 1)
+                    info.setdefault(key, value.strip().strip('"'))
+            break
+        except OSError:
+            continue
+    return info
 
 
 def desktop_file(desktop_id):
@@ -84,6 +133,24 @@ def desktop_icon(path):
     return "application-x-executable"
 
 
+def apps():
+    out = []
+    for desktop_id, name, comment in APPS:
+        path = desktop_file(desktop_id)
+        if path:
+            out.append({"id": desktop_id, "name": name, "comment": comment, "icon": desktop_icon(path)})
+    return out
+
+
+def show_at_login():
+    config = configparser.ConfigParser()
+    config.read(CONFIG)
+    return config.getboolean("General", "ShowAtLogin", fallback=True)
+
+
+# ---------------------------------------------------------------------------------------------
+# Hardware and drivers
+
 def pci_devices():
     """Devices of lspci -nnk: name, class code, vendor and device ID, driver in use."""
     devices, current = [], None
@@ -104,6 +171,10 @@ def short_name(name):
     # "Advanced Micro Devices, Inc. [AMD/ATI] Navi 23 [Radeon RX 6600]" -> "Radeon RX 6600"
     brackets = re.findall(r"\[([^\]]+)\]", name)
     return brackets[-1] if brackets else name
+
+
+def glob_escape(text):
+    return re.sub(r"([*?\[])", r"[\1]", text)
 
 
 def missing_firmware():
@@ -130,10 +201,6 @@ def missing_firmware():
     return out
 
 
-def glob_escape(text):
-    return re.sub(r"([*?\[])", r"[\1]", text)
-
-
 def usb_printers():
     """USB vendor IDs of the connected printers."""
     vendors = set()
@@ -148,62 +215,7 @@ def usb_printers():
     return vendors
 
 
-def recommendations(devices, cpu_vendor):
-    """Drivers that this computer still needs. Each one is installed by the driver helper."""
-    recs = []
-    ucode = {"GenuineIntel": "intel-ucode", "AuthenticAMD": "amd-ucode"}.get(cpu_vendor)
-    if ucode and not installed(ucode):
-        recs.append({"id": "microcode", "title": "Processor microcode",
-                     "text": "Security and stability fixes for your processor.",
-                     "action": "packages", "args": [ucode], "restart": True})
-    for dev in devices:
-        if dev["class"] == "0280" and dev["vendor"] == "14e4" and dev["device"] in BROADCOM_WL and not dev["driver"]:
-            packages = ["broadcom-wl-dkms"]
-            if installed("linux-lts") and not installed("linux-lts-headers"):
-                packages.append("linux-lts-headers")
-            recs.append({"id": "broadcom-wl", "title": f"Wi-Fi driver for {short_name(dev['name'])}",
-                         "text": "This Broadcom Wi-Fi chip needs the Broadcom wl driver. Connect a network cable "
-                                 "to install it.", "action": "packages", "args": packages, "restart": True})
-        elif dev["class"] in ("0200", "0280", "0300", "0302", "0380", "0403") and not dev["driver"] \
-                and not (dev["vendor"] == "14e4" and dev["device"] in BROADCOM_WL):
-            recs.append({"id": f"help-{dev['vendor']}-{dev['device']}", "title": f"No driver for {short_name(dev['name'])}",
-                         "text": "ChoutesOS has no driver for this device yet. Send a screenshot of this page "
-                                 "on the ChoutesOS Discord server, and we will help.", "action": "help", "args": [],
-                         "restart": False})
-    firmware = missing_firmware()
-    if firmware:
-        shown = ", ".join(Path(f).name for f in firmware[:3]) + (" …" if len(firmware) > 3 else "")
-        recs.append({"id": "firmware", "title": "Missing firmware",
-                     "text": f"A driver could not load {len(firmware)} firmware file(s): {shown}. ChoutesOS "
-                             "looks for the packages that contain them and installs them.",
-                     "action": "firmware", "args": firmware, "restart": True})
-    for vendor in sorted(usb_printers()):
-        if vendor in PRINTER_DRIVERS:
-            maker, package = PRINTER_DRIVERS[vendor]
-            if not installed(package):
-                recs.append({"id": f"printer-{vendor}", "title": f"{maker} printer driver",
-                             "text": f"Drivers for {maker} printers, for printing and scanning.",
-                             "action": "packages", "args": [package], "restart": False})
-    return recs
-
-
-def hardware():
-    """Sections of the Drivers & Hardware page (status: ok, info, or warn) and the drivers
-    that are still needed."""
-    sections = []
-
-    os_name = "ChoutesOS"
-    try:
-        for line in Path("/etc/os-release").read_text().splitlines():
-            if line.startswith("PRETTY_NAME="):
-                os_name = line.split("=", 1)[1].strip('"')
-    except OSError:
-        pass
-    sections.append({"title": "System", "items": [
-        {"title": "Operating system", "value": os_name, "status": "ok"},
-        {"title": "Kernel", "value": os.uname().release, "status": "ok"},
-    ]})
-
+def cpu_info():
     cpu, vendor = "Unknown processor", ""
     try:
         for line in Path("/proc/cpuinfo").read_text().splitlines():
@@ -213,101 +225,276 @@ def hardware():
                 vendor = line.split(":", 1)[1].strip()
     except OSError:
         pass
-    memory = ""
-    try:
-        kib = int(re.search(r"MemTotal:\s+(\d+)", Path("/proc/meminfo").read_text()).group(1))
-        memory = f"{kib / 1048576:.1f} GiB"
-    except (OSError, AttributeError, ValueError):
-        pass
+    return cpu, vendor
+
+
+def option(oid, label, detail, packages=(), firmware=(), have=None, recommended=False, removable=False):
+    """One choice of driver for a device. "installed" is whether the choice is in use now."""
+    return {"id": oid, "label": label, "detail": detail, "packages": list(packages), "firmware": list(firmware),
+            "installed": bool(have), "recommended": recommended, "removable": removable}
+
+
+def driver_devices():
+    """Devices with their driver choices for the Driver Manager, as Linux Mint shows them."""
+    have = installed_set()
+    devices = []
+
+    cpu, vendor = cpu_info()
     ucode = {"GenuineIntel": "intel-ucode", "AuthenticAMD": "amd-ucode"}.get(vendor)
-    items = [{"title": "Processor", "value": f"{cpu} ({os.cpu_count()} threads)", "status": "ok"}]
     if ucode:
-        ok = installed(ucode)
-        items.append({"title": "Processor microcode",
-                      "value": "Installed: security and stability fixes for the processor" if ok
-                      else "Not installed: see Recommended above",
-                      "status": "ok" if ok else "warn"})
-    if memory:
-        items.append({"title": "Memory", "value": memory, "status": "ok"})
-    sections.append({"title": "Processor and memory", "items": items})
+        on = ucode in have
+        devices.append({"id": "cpu", "category": "Processor", "title": cpu, "icon": "cpu", "note": "", "options": [
+            option("ucode", f"Processor microcode ({ucode})",
+                   "Security and stability fixes for the processor, loaded at every start.",
+                   [ucode], have=on, recommended=True, removable=True),
+            option("none", "Do not use the processor microcode", "Not recommended.", have=not on),
+        ]})
 
-    devices = pci_devices()
-    items = []
-    for dev in [d for d in devices if d["class"] in ("0300", "0302", "0380")]:
-        name = short_name(dev["name"])
-        if not dev["driver"]:
-            items.append({"title": name, "value": "No driver in use", "status": "warn"})
-        elif dev["vendor"] == "10de" and dev["driver"] == "nouveau":
-            items.append({"title": name, "value": "Driver: nouveau (open source). Proprietary NVIDIA drivers are "
-                          "not part of ChoutesOS; AMD and Intel graphics give the best gaming support.",
-                          "status": "info"})
+    pci = pci_devices()
+    for dev in [d for d in pci if d["class"] in ("0300", "0302", "0380")]:
+        name, v = short_name(dev["name"]), dev["vendor"]
+        if v == "1002":
+            pkgs = ["mesa", "lib32-mesa", "vulkan-radeon", "lib32-vulkan-radeon"]
+            label, detail = "AMD open-source driver (Mesa, RADV Vulkan)", "The best driver for AMD graphics, for games and the desktop."
+        elif v == "8086":
+            pkgs = ["mesa", "lib32-mesa", "vulkan-intel", "lib32-vulkan-intel", "intel-media-driver", "libva-intel-driver"]
+            label, detail = "Intel open-source driver (Mesa, ANV Vulkan, video decoding)", "The driver for Intel graphics, for games, the desktop, and videos."
+        elif v == "10de":
+            pkgs = ["mesa", "lib32-mesa", "vulkan-nouveau", "lib32-vulkan-nouveau"]
+            label, detail = "NVIDIA open-source driver (Nouveau, NVK Vulkan)", "Proprietary NVIDIA drivers are not part of ChoutesOS."
         else:
-            items.append({"title": name, "value": f"Driver: {dev['driver']}", "status": "ok"})
-    vulkan = run(["vulkaninfo", "--summary"])
-    vk = [m.strip() for m in re.findall(r"deviceName\s*=\s*(.+)", vulkan)]
-    hw = [v for v in vk if "llvmpipe" not in v.lower()]
-    if hw:
-        items.append({"title": "Vulkan (games, Proton)", "value": ", ".join(dict.fromkeys(hw)), "status": "ok"})
-    elif vk:
-        items.append({"title": "Vulkan (games, Proton)",
-                      "value": "Only software rendering is available; games will be slow.", "status": "warn"})
+            pkgs = ["mesa", "lib32-mesa"]
+            label, detail = "Open-source driver (Mesa)", "Virtual machine and other graphics."
+        missing = [p for p in pkgs if p not in have]
+        note = "" if dev["driver"] else "No driver is in use for this device."
+        devices.append({"id": f"gpu-{dev['vendor']}-{dev['device']}", "category": "Graphics",
+                        "title": name, "icon": "video-display", "note": note,
+                        "subtitle": f"Driver in use: {dev['driver']}" if dev["driver"] else "",
+                        "options": [option("mesa", label, detail + (" Some parts are missing and will be installed." if missing else ""),
+                                           pkgs, have=not missing, recommended=True)]})
+
+    for dev in [d for d in pci if d["class"] in ("0280", "0200")]:
+        name = short_name(dev["name"])
+        kind = "Wi-Fi" if dev["class"] == "0280" else "Network"
+        if dev["class"] == "0280" and dev["vendor"] == "14e4" and dev["device"] in BROADCOM_WL:
+            wl = "broadcom-wl-dkms" in have
+            pkgs = ["broadcom-wl-dkms"] + (["linux-lts-headers"] if "linux-lts" in have else [])
+            devices.append({"id": f"wifi-{dev['device']}", "category": kind, "title": name, "icon": "network-wireless",
+                            "subtitle": f"Driver in use: {dev['driver']}" if dev["driver"] else "No driver in use",
+                            "note": "Connect a network cable to install the Broadcom driver." if not wl else "",
+                            "options": [
+                                option("wl", "Broadcom wl driver (broadcom-wl-dkms)",
+                                       "Recommended for this Broadcom Wi-Fi chip. A restart is needed.",
+                                       pkgs, have=wl, recommended=True, removable=True),
+                                option("open", "Open-source driver of the kernel", "May not work with this chip.", have=not wl),
+                            ]})
+        else:
+            devices.append({"id": f"net-{dev['vendor']}-{dev['device']}", "category": kind, "title": name,
+                            "icon": "network-wireless" if kind == "Wi-Fi" else "network-wired",
+                            "subtitle": f"Driver in use: {dev['driver']}" if dev["driver"] else "",
+                            "note": "" if dev["driver"] else "No driver is available for this device yet. Ask for help on the ChoutesOS Discord server.",
+                            "options": [option("kernel", "Open-source driver of the kernel",
+                                               "Included in ChoutesOS.", have=bool(dev["driver"]), recommended=True)]})
+
+    for dev in [d for d in pci if d["class"] == "0403"]:
+        sof = dev["driver"].startswith("sof")
+        pkgs = ["sof-firmware"] if sof else []
+        devices.append({"id": f"audio-{dev['vendor']}-{dev['device']}", "category": "Audio", "title": short_name(dev["name"]),
+                        "icon": "audio-card", "subtitle": f"Driver in use: {dev['driver']}" if dev["driver"] else "",
+                        "note": "" if dev["driver"] else "No driver is in use for this device.",
+                        "options": [option("kernel", "Open-source sound driver" + (" with Sound Open Firmware" if sof else ""),
+                                           "Included in ChoutesOS.", pkgs, have=all(p in have for p in pkgs) and bool(dev["driver"]),
+                                           recommended=True)]})
+
+    for vendor_id in sorted(usb_printers()):
+        if vendor_id in PRINTER_DRIVERS:
+            maker, package = PRINTER_DRIVERS[vendor_id]
+            on = package in have
+            devices.append({"id": f"printer-{vendor_id}", "category": "Printer", "title": f"{maker} printer",
+                            "icon": "printer", "subtitle": "", "note": "", "options": [
+                                option("vendor", f"{maker} printer driver ({package})", "For printing and scanning.",
+                                       [package], have=on, recommended=True, removable=True),
+                                option("generic", "Generic printer driver", "Included in ChoutesOS; fewer features.", have=not on),
+                            ]})
+
+    firmware = missing_firmware()
+    if firmware:
+        shown = ", ".join(Path(f).name for f in firmware[:3]) + (" …" if len(firmware) > 3 else "")
+        devices.append({"id": "firmware", "category": "Firmware", "title": "Missing firmware", "icon": "application-x-firmware",
+                        "subtitle": f"A driver could not load {len(firmware)} file(s): {shown}", "note": "",
+                        "options": [
+                            option("install", "Install the missing firmware",
+                                   "ChoutesOS looks for the packages that contain these files and installs them.",
+                                   firmware=firmware, have=False, recommended=True),
+                            option("skip", "Do not install", "The devices may still work without these files.", have=True),
+                        ]})
+    for d in devices:
+        d.setdefault("subtitle", "")
+        current = next((i for i, o in enumerate(d["options"]) if o["installed"]), -1)
+        recommended = next((i for i, o in enumerate(d["options"]) if o["recommended"]), 0)
+        d["current"] = current
+        d["needsAction"] = current != recommended and bool(d["options"][recommended]["packages"] or d["options"][recommended]["firmware"])
+    return devices
+
+
+# ---------------------------------------------------------------------------------------------
+# Updates
+
+def read_state():
+    try:
+        return json.loads((STATE_DIR / "updates.json").read_text())
+    except (OSError, ValueError):
+        return {}
+
+
+def write_state(state):
+    try:
+        STATE_DIR.mkdir(parents=True, exist_ok=True)
+        tmp = STATE_DIR / "updates.json.new"
+        tmp.write_text(json.dumps(state, indent=1))
+        tmp.replace(STATE_DIR / "updates.json")
+    except OSError:
+        pass
+
+
+def pacman_options():
+    """[options] of /etc/pacman.conf, for a configuration with only the ChoutesOS repository."""
+    keep, inside = [], False
+    try:
+        for line in Path("/etc/pacman.conf").read_text().splitlines():
+            stripped = line.strip()
+            if stripped.startswith("["):
+                inside = stripped == "[options]"
+            if inside:
+                keep.append(line)
+    except OSError:
+        keep = ["[options]", "Architecture = auto", "SigLevel = Required DatabaseOptional"]
+    return "\n".join(keep) + "\n"
+
+
+def check_updates(full):
+    """Pending updates, read from a private copy of the package databases (like checkupdates).
+
+    full: Arch Linux and ChoutesOS; otherwise ChoutesOS only. Returns (updates, error)."""
+    if not shutil.which("fakeroot"):
+        return [], "fakeroot is missing"
+    db = CACHE_DIR / ("db-all" if full else "db-choutesos")
+    try:
+        db.mkdir(parents=True, exist_ok=True)
+        local = db / "local"
+        if not local.is_symlink():
+            if local.exists():
+                shutil.rmtree(local)
+            local.symlink_to("/var/lib/pacman/local")
+    except OSError as error:
+        return [], str(error)
+    conf = "/etc/pacman.conf"
+    tmpconf = None
+    if not full:
+        tmpconf = tempfile.NamedTemporaryFile("w", suffix=".conf", delete=False)
+        tmpconf.write(pacman_options() + "\n[choutesos]\nInclude = /etc/pacman.d/choutesos-mirrorlist\n")
+        tmpconf.close()
+        conf = tmpconf.name
+    try:
+        sync = subprocess.run(["fakeroot", "--", "pacman", "-Sy", "--config", conf, "--dbpath", str(db),
+                               "--logfile", "/dev/null"], capture_output=True, text=True, timeout=300)
+        if sync.returncode != 0:
+            return [], "Could not reach the package repositories. Check the internet connection."
+        pending = run(["pacman", "-Qu", "--config", conf, "--dbpath", str(db)], timeout=60)
+        ours = {line.split()[1] for line in run(["pacman", "-Sl", "--config", conf, "--dbpath", str(db), "choutesos"],
+                                                timeout=60).splitlines() if len(line.split()) > 1}
+    except (OSError, subprocess.SubprocessError) as error:
+        return [], str(error)
+    finally:
+        if tmpconf:
+            os.unlink(tmpconf.name)
+    updates = []
+    for line in pending.splitlines():
+        match = re.match(r"^(\S+)\s+(\S+)\s+->\s+(\S+)", line)
+        if match and "[ignored]" not in line:
+            name = match.group(1)
+            updates.append({"name": name, "old": match.group(2), "new": match.group(3),
+                            "repo": "choutesos" if name in ours else "arch"})
+    return updates, ""
+
+
+def still_pending(updates):
+    """Updates whose old version is still installed."""
+    versions = {}
+    for line in run(["pacman", "-Q"], timeout=20).splitlines():
+        parts = line.split()
+        if len(parts) == 2:
+            versions[parts[0]] = parts[1]
+    return [u for u in updates if versions.get(u["name"]) == u["old"]]
+
+
+def scheduled_check():
+    """For the update timer: what is due, the result, and whether the window should open."""
+    state = read_state()
+    now = time.time()
+    if now < state.get("snooze_until", 0):
+        return state, False
+    full_due = now - state.get("last_full_check", 0) >= FULL_INTERVAL
+    ours_due = now - state.get("last_choutesos_check", 0) >= CHOUTESOS_INTERVAL
+    if not (full_due or ours_due):
+        return state, False
+    updates, error = check_updates(full=full_due)
+    if error:
+        return state, False
+    if full_due:
+        state["updates"] = updates
+        state["last_full_check"] = now
     else:
-        items.append({"title": "Vulkan (games, Proton)", "value": "No Vulkan device found.", "status": "warn"})
-    renderer = re.search(r"OpenGL renderer string:\s*(.+)", run(["glxinfo", "-B"]))
-    if renderer:
-        soft = "llvmpipe" in renderer.group(1).lower()
-        items.append({"title": "OpenGL", "value": renderer.group(1).strip(), "status": "warn" if soft else "ok"})
-    vainfo = re.search(r"Driver version:\s*(.+)", run(["vainfo"]))
-    items.append({"title": "Video decoding", "value": vainfo.group(1).strip() if vainfo
-                  else "Hardware video decoding is not available.", "status": "ok" if vainfo else "info"})
-    sections.append({"title": "Graphics", "items": items})
-
-    items = []
-    for dev in [d for d in devices if d["class"] in ("0200", "0280")]:
-        kind = "Wi-Fi" if dev["class"] == "0280" else "Ethernet"
-        items.append({"title": f"{kind}: {short_name(dev['name'])}",
-                      "value": f"Driver: {dev['driver']}" if dev["driver"] else "No driver in use",
-                      "status": "ok" if dev["driver"] else "warn"})
-    for dev in [d for d in devices if d["class"] == "0403"]:
-        items.append({"title": f"Audio: {short_name(dev['name'])}",
-                      "value": f"Driver: {dev['driver']}" if dev["driver"] else "No driver in use",
-                      "status": "ok" if dev["driver"] else "warn"})
-    if items:
-        sections.append({"title": "Network and audio", "items": items})
-    return sections, recommendations(devices, vendor)
+        # Keep the Arch Linux updates found by the last full check, while they are still pending.
+        arch = [u for u in still_pending(state.get("updates", [])) if u["repo"] == "arch"]
+        state["updates"] = arch + [u for u in updates if u["repo"] == "choutesos"]
+    state["last_choutesos_check"] = now
+    state["checked_at"] = now
+    write_state(state)
+    return state, bool(state["updates"])
 
 
-def apps():
-    out = []
-    for desktop_id, name, comment in APPS:
-        path = desktop_file(desktop_id)
-        if path:
-            out.append({"id": desktop_id, "name": name, "comment": comment, "icon": desktop_icon(path)})
-    return out
+# ---------------------------------------------------------------------------------------------
+# Application
 
-
-def show_at_login():
-    config = configparser.ConfigParser()
-    config.read(CONFIG)
-    return config.getboolean("General", "ShowAtLogin", fallback=True)
+SAMPLE_UPDATES = [
+    {"name": "choutesos-plasma-theme", "old": "0.7.0-5", "new": "0.8.0-1", "repo": "choutesos"},
+    {"name": "choutesos-welcome", "old": "2.0.0-1", "new": "2.0.1-1", "repo": "choutesos"},
+    {"name": "mesa", "old": "1:26.2.1-1", "new": "1:26.2.2-1", "repo": "arch"},
+    {"name": "linux-firmware", "old": "20261020-1", "new": "20261102-1", "repo": "arch"},
+    {"name": "plasma-workspace", "old": "6.8.2-1", "new": "6.8.3-1", "repo": "arch"},
+]
 
 
 def main():
-    parser = argparse.ArgumentParser(description="ChoutesOS Welcome")
+    parser = argparse.ArgumentParser(description="ChoutesOS desktop tools")
+    parser.add_argument("--app", choices=list(APPS_QML), default="welcome")
     parser.add_argument("--page", choices=PAGES, default="welcome")
     parser.add_argument("--autostart", action="store_true")
+    parser.add_argument("--background", action="store_true")
     parser.add_argument("--selftest", metavar="DIR")
     args = parser.parse_args()
 
+    session_user = os.environ.get("USER") == "plasma-setup" or Path("/run/archiso").exists()
     if args.autostart:
         # Not in the installer session, not in the first start wizard, and only while wanted.
-        if Path("/run/archiso").exists() or os.environ.get("USER") == "plasma-setup" or not show_at_login():
+        if session_user or not show_at_login():
+            return 0
+    background_state = None
+    if args.background:
+        if session_user:
+            return 0
+        background_state, show = scheduled_check()
+        if not show:
+            return 0
+        if not (os.environ.get("WAYLAND_DISPLAY") or os.environ.get("DISPLAY")):
             return 0
     if args.selftest:
         os.environ["QT_QPA_PLATFORM"] = "offscreen"
         os.environ["QT_QUICK_BACKEND"] = "software"
 
-    from PyQt6.QtCore import QObject, QProcess, QTimer, QUrl, pyqtProperty, pyqtSignal, pyqtSlot, qInstallMessageHandler
+    from PyQt6.QtCore import (QObject, QProcess, QTimer, QUrl, pyqtProperty, pyqtSignal, pyqtSlot,
+                              qInstallMessageHandler)
     from PyQt6.QtGui import QDesktopServices, QGuiApplication, QIcon
     from PyQt6.QtQml import QQmlApplicationEngine
     from PyQt6 import sip
@@ -317,7 +504,7 @@ def main():
     def handler(mode, context, message):
         text = f"{context.file or ''}:{context.line}: {message}" if context.file else message
         print(text, file=sys.stderr)
-        # Only warnings about the Welcome QML files count as problems.
+        # Only warnings about the ChoutesOS QML files count as problems.
         if str(SHARE) not in (context.file or "") and str(SHARE) not in message:
             return
         # Images of other packages (the ChoutesOS logo from choutesos-branding) may be missing
@@ -329,96 +516,36 @@ def main():
             return
         problems.append(text)
 
-    def close(code):
-        # Remove the window before the backend, so that no binding runs without it.
-        qInstallMessageHandler(None)
-        sip.delete(engine)
-        return code
-
     qInstallMessageHandler(handler)
 
     class Backend(QObject):
         hardwareChanged = pyqtSignal()
         showAtLoginChanged = pyqtSignal()
-        installChanged = pyqtSignal()
+        taskChanged = pyqtSignal()
+        updatesChanged = pyqtSignal()
+        _driversReady = pyqtSignal(str)
+        _updatesReady = pyqtSignal(str, str)
 
-        def __init__(self):
+        def __init__(self, app_name):
             super().__init__()
-            self._hardware = ""
-            self._recs = "[]"
+            self._app = app_name
             self._apps = json.dumps(apps())
-            self._installing = ""
-            self._status = ""
-            self._result = ""
+            self._devices = ""
+            self._driverUpdates = "[]"
+            self._task, self._status, self._log, self._result = "", "", "", ""
             self._restart = False
+            self._updates = "[]"
+            self._checking = False
+            self._checkError = ""
+            self._checkedAt = 0.0
             self._process = None
+            self._driversReady.connect(self._setDevices)
+            self._updatesReady.connect(self._setUpdates)
 
-        @pyqtProperty(str, notify=hardwareChanged)
-        def hardware(self):
-            return self._hardware
-
-        @pyqtProperty(str, notify=hardwareChanged)
-        def recommendations(self):
-            return self._recs
-
-        # Driver installation: the recommendation being installed, its last output line,
-        # and the result of the last installation ("ok: ..." or "error: ...").
-        @pyqtProperty(str, notify=installChanged)
-        def installing(self):
-            return self._installing
-
-        @pyqtProperty(str, notify=installChanged)
-        def installStatus(self):
-            return self._status
-
-        @pyqtProperty(str, notify=installChanged)
-        def installResult(self):
-            return self._result
-
-        @pyqtProperty(bool, notify=installChanged)
-        def restartNeeded(self):
-            return self._restart
-
-        @pyqtSlot(str)
-        def install(self, rec_id):
-            if self._installing:
-                return
-            recs = [r for r in json.loads(self._recs) if r["id"] == rec_id]
-            if not recs or recs[0]["action"] not in ("packages", "firmware"):
-                return
-            rec = recs[0]
-            self._installing, self._status, self._result = rec_id, "Waiting for your password…", ""
-            self.installChanged.emit()
-            process = QProcess(self)
-            process.setProcessChannelMode(QProcess.ProcessChannelMode.MergedChannels)
-            lines = []
-
-            def output():
-                text = bytes(process.readAll()).decode("utf-8", "replace")
-                for line in text.splitlines():
-                    line = line.strip()
-                    if line:
-                        lines.append(line)
-                        self._status = line[:160]
-                self.installChanged.emit()
-
-            def finished(code, _status):
-                last = lines[-1] if lines else ""
-                if code == 0:
-                    self._result = "ok: " + (last if last.startswith("Done") else "Done.")
-                    self._restart = self._restart or rec.get("restart", False)
-                elif code in (126, 127):
-                    self._result = "error: The installation was cancelled."
-                else:
-                    self._result = "error: " + (last or "The installation failed.")
-                self._installing, self._status = "", ""
-                self.installChanged.emit()
-                self.refresh()
-
-            process.readyRead.connect(output)
-            process.finished.connect(finished)
-            self._process = process
-            process.start("pkexec", [HELPER, rec["action"], *rec["args"]])
+        # General ---------------------------------------------------------------------------
+        @pyqtProperty(str, constant=True)
+        def appName(self):
+            return self._app
 
         @pyqtProperty(str, constant=True)
         def applications(self):
@@ -431,6 +558,14 @@ def main():
         @pyqtProperty(str, constant=True)
         def dataDir(self):
             return str(SHARE)
+
+        @pyqtProperty(str, constant=True)
+        def systemInfo(self):
+            info = os_release()
+            version = info.get("VERSION_ID") or info.get("IMAGE_VERSION") or info.get("BUILD_ID", "")
+            return json.dumps({"name": info.get("NAME", "ChoutesOS"), "version": version,
+                               "kernel": os.uname().release,
+                               "plasma": run(["plasmashell", "--version"]).replace("plasmashell", "").strip()})
 
         @pyqtProperty(bool, notify=showAtLoginChanged)
         def showAtLogin(self):
@@ -448,13 +583,6 @@ def main():
                 config.write(f)
             self.showAtLoginChanged.emit()
 
-        @pyqtSlot()
-        def refresh(self):
-            sections, recs = hardware()
-            self._hardware = json.dumps(sections)
-            self._recs = json.dumps(recs)
-            self.hardwareChanged.emit()
-
         @pyqtSlot(str, result=bool)
         def launch(self, desktop_id):
             path = desktop_file(desktop_id)
@@ -464,45 +592,263 @@ def main():
             return bool(ok)
 
         @pyqtSlot(str)
+        def openApp(self, name):
+            QProcess.startDetached(sys.executable, [os.path.abspath(sys.argv[0]), "--app", name])
+
+        @pyqtSlot(str)
         def openUrl(self, url):
             QDesktopServices.openUrl(QUrl(url))
 
+        @pyqtSlot()
+        def restartComputer(self):
+            QProcess.startDetached("systemctl", ["reboot"])
+
+        # Driver Manager --------------------------------------------------------------------
+        @pyqtProperty(str, notify=hardwareChanged)
+        def devices(self):
+            return self._devices
+
+        @pyqtProperty(str, notify=hardwareChanged)
+        def driverUpdates(self):
+            return self._driverUpdates
+
+        @pyqtSlot()
+        def scanDrivers(self):
+            self._devices = ""
+            self.hardwareChanged.emit()
+
+            def work():
+                self._driversReady.emit(json.dumps(driver_devices()))
+            threading.Thread(target=work, daemon=True).start()
+
+        def _setDevices(self, data):
+            self._devices = data
+            state = read_state()
+            pending = still_pending(state.get("updates", []))
+            self._driverUpdates = json.dumps([u for u in pending if DRIVER_PACKAGE.match(u["name"])])
+            self.hardwareChanged.emit()
+
+        @pyqtSlot(str, str, str)
+        def applyDrivers(self, install, remove, firmware):
+            """Space-separated package names to install and remove, and firmware files."""
+            argv = ["apply"]
+            for flag, value in (("--install", install), ("--remove", remove), ("--firmware", firmware)):
+                for item in value.split():
+                    argv += [flag, item]
+            if len(argv) == 1:
+                return
+            self._start("drivers", "pkexec", [DRIVER_HELPER, *argv], restart=True, after=self.scanDrivers)
+
+        # Software Update -------------------------------------------------------------------
+        @pyqtProperty(str, notify=updatesChanged)
+        def updates(self):
+            return self._updates
+
+        @pyqtProperty(bool, notify=updatesChanged)
+        def checking(self):
+            return self._checking
+
+        @pyqtProperty(str, notify=updatesChanged)
+        def checkError(self):
+            return self._checkError
+
+        @pyqtProperty(str, notify=updatesChanged)
+        def checkedAt(self):
+            if not self._checkedAt:
+                return ""
+            return time.strftime("%d %B %Y, %H:%M", time.localtime(self._checkedAt))
+
+        def useState(self, state):
+            self._updates = json.dumps(state.get("updates", []))
+            self._checkedAt = state.get("checked_at", 0)
+            self.updatesChanged.emit()
+
+        @pyqtSlot()
+        def checkNow(self):
+            if self._checking or self._task:
+                return
+            self._checking, self._checkError = True, ""
+            self.updatesChanged.emit()
+
+            def work():
+                updates, error = check_updates(full=True)
+                if not error:
+                    state = read_state()
+                    now = time.time()
+                    state.update({"updates": updates, "last_full_check": now, "last_choutesos_check": now,
+                                  "checked_at": now})
+                    write_state(state)
+                self._updatesReady.emit(json.dumps(updates), error)
+            threading.Thread(target=work, daemon=True).start()
+
+        def _setUpdates(self, data, error):
+            self._checking, self._checkError = False, error
+            if not error:
+                self._updates, self._checkedAt = data, time.time()
+            self.updatesChanged.emit()
+
+        @pyqtSlot(bool)
+        def later(self, snooze):
+            state = read_state()
+            if snooze:
+                state["snooze_until"] = time.time() + SNOOZE
+            write_state(state)
+
+        @pyqtSlot(bool, bool)
+        def updateNow(self, choutesos, arch):
+            items = json.loads(self._updates)
+            ours = [u["name"] for u in items if u["repo"] == "choutesos"]
+            if choutesos and arch:
+                argv = ["all"]
+            elif choutesos and ours:
+                argv = ["choutesos", *ours]
+            elif arch:
+                argv = ["arch", *ours]
+            else:
+                return
+            chosen = [u["name"] for u in items if (u["repo"] == "choutesos" and choutesos) or (u["repo"] == "arch" and arch)]
+            restart = any(RESTART_PACKAGE.match(n) for n in chosen)
+            state = read_state()
+            state.pop("snooze_until", None)
+            write_state(state)
+            self._start("update", "pkexec", [UPDATE_HELPER, *argv], restart=restart, after=self.checkNow)
+
+        # Tasks run as root through pkexec ----------------------------------------------------
+        @pyqtProperty(str, notify=taskChanged)
+        def task(self):
+            return self._task
+
+        @pyqtProperty(str, notify=taskChanged)
+        def taskStatus(self):
+            return self._status
+
+        @pyqtProperty(str, notify=taskChanged)
+        def taskLog(self):
+            return self._log
+
+        @pyqtProperty(str, notify=taskChanged)
+        def taskResult(self):
+            return self._result
+
+        @pyqtProperty(bool, notify=taskChanged)
+        def restartNeeded(self):
+            return self._restart
+
+        def _start(self, name, program, argv, restart, after):
+            if self._task:
+                return
+            self._task, self._status, self._log, self._result = name, "Waiting for your password…", "", ""
+            self.taskChanged.emit()
+            process = QProcess(self)
+            process.setProcessChannelMode(QProcess.ProcessChannelMode.MergedChannels)
+            lines = []
+
+            def output():
+                text = bytes(process.readAll()).decode("utf-8", "replace")
+                for line in text.splitlines():
+                    line = line.strip()
+                    if line:
+                        lines.append(line)
+                        self._status = line[:160]
+                self._log = "\n".join(lines[-12:])
+                self.taskChanged.emit()
+
+            def finished(code, _status):
+                last = lines[-1] if lines else ""
+                if code == 0:
+                    self._result = "ok: " + (last if last.startswith("Done") else "Done.")
+                    self._restart = self._restart or restart
+                elif code in (126, 127):
+                    self._result = "error: Cancelled. Nothing was changed."
+                else:
+                    self._result = "error: " + (last or "The installation failed.")
+                self._task, self._status = "", ""
+                self.taskChanged.emit()
+                after()
+
+            process.readyRead.connect(output)
+            process.finished.connect(finished)
+            self._process = process
+            process.start(program, argv)
+
+    app_name = "welcome" if args.autostart else args.app
+    titles = {"welcome": "Welcome to ChoutesOS", "drivers": "Driver Manager", "update": "Software Update",
+              "about": "About ChoutesOS"}
     app = QGuiApplication(sys.argv)
-    app.setApplicationName("choutesos-welcome")
-    app.setApplicationDisplayName("Welcome to ChoutesOS")
-    app.setDesktopFileName("choutesos-welcome")
+    app.setApplicationName(f"choutesos-{app_name}")
+    app.setApplicationDisplayName(titles[app_name])
+    app.setDesktopFileName({"welcome": "choutesos-welcome", "drivers": "choutesos-drivers",
+                            "update": "choutesos-software-update", "about": "choutesos-about"}[app_name])
     app.setWindowIcon(QIcon.fromTheme("choutesos"))
-    backend = Backend()
-    engine = QQmlApplicationEngine()
-    engine.rootContext().setContextProperty("backend", backend)
-    engine.load(QUrl.fromLocalFile(str(SHARE / "Main.qml")))
-    if not engine.rootObjects():
-        print("error: the Welcome window could not be loaded", file=sys.stderr)
-        return 1
-    window = engine.rootObjects()[0]
+
+    def load(name, backend):
+        engine = QQmlApplicationEngine()
+        engine.rootContext().setContextProperty("backend", backend)
+        engine.load(QUrl.fromLocalFile(str(SHARE / APPS_QML[name])))
+        return engine
+
+    def close(code, engines):
+        # Remove the windows before the backends, so that no binding runs without them.
+        qInstallMessageHandler(None)
+        for engine in engines:
+            sip.delete(engine)
+        return code
 
     if args.selftest:
         from PyQt6.QtQuick import QQuickWindow
-        if not isinstance(window, QQuickWindow):
-            window = sip.cast(window, QQuickWindow)
         out = Path(args.selftest)
         out.mkdir(parents=True, exist_ok=True)
-        backend.refresh()
-        for index, page in enumerate(PAGES):
-            window.setProperty("page", index)
-            for _ in range(20):
+        engines, backends = [], []
+
+        def draw(window, filename):
+            if not isinstance(window, QQuickWindow):
+                window = sip.cast(window, QQuickWindow)
+            for _ in range(30):
                 app.processEvents()
+                time.sleep(0.01)
             image = window.grabWindow()
-            if image.isNull() or not image.save(str(out / f"{index + 1}-{page}.png")):
-                problems.append(f"page {page} could not be drawn")
+            if image.isNull() or not image.save(str(out / filename)):
+                problems.append(f"{filename} could not be drawn")
+
+        for name in APPS_QML:
+            backend = Backend(name)
+            backends.append(backend)    # kept alive as long as its window
+            if name == "drivers":
+                backend._setDevices(json.dumps(driver_devices()))
+            if name == "update":
+                backend.useState({"updates": SAMPLE_UPDATES, "checked_at": time.time()})
+            engine = load(name, backend)
+            engines.append(engine)
+            if not engine.rootObjects():
+                problems.append(f"{APPS_QML[name]} could not be loaded")
+                continue
+            window = engine.rootObjects()[0]
+            if name == "welcome":
+                for index, page in enumerate(PAGES):
+                    window.setProperty("page", index)
+                    draw(window, f"welcome-{index + 1}-{page}.png")
+            else:
+                draw(window, f"{name}.png")
         for text in problems:
             print(f"QML problem: {text}", file=sys.stderr)
         if not problems:
-            print(f"Welcome window: all {len(PAGES)} pages drawn in {out}")
-        return close(1 if problems else 0)
+            print(f"all windows drawn in {out}")
+        return close(1 if problems else 0, engines)
 
-    QTimer.singleShot(200, backend.refresh)
-    return close(app.exec())
+    backend = Backend(app_name)
+    if app_name == "update":
+        if background_state is not None:
+            backend.useState(background_state)
+        else:
+            backend.useState(read_state())
+            QTimer.singleShot(300, backend.checkNow)
+    if app_name == "drivers":
+        QTimer.singleShot(200, backend.scanDrivers)
+    engine = load(app_name, backend)
+    if not engine.rootObjects():
+        print(f"error: {APPS_QML[app_name]} could not be loaded", file=sys.stderr)
+        return 1
+    return close(app.exec(), [engine])
 
 
 if __name__ == "__main__":

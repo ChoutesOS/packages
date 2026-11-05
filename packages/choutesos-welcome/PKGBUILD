@@ -1,12 +1,13 @@
 # Maintainer: ChoutesOS <https://github.com/ChoutesOS>
 pkgname=choutesos-welcome
-pkgver=1.1.0
+pkgver=2.0.0
 pkgrel=1
-pkgdesc='ChoutesOS Welcome: first steps for new users, and Drivers & Hardware with one-click driver installation'
+pkgdesc='ChoutesOS desktop tools: Welcome, Driver Manager, Software Update, and About ChoutesOS'
 arch=('any')
 url='https://github.com/ChoutesOS/choutes-pkgs'
 license=('GPL-3.0-or-later')
 depends=('choutesos-branding'
+         'fakeroot'
          'glib2'
          'kirigami'
          'libva-utils'
@@ -22,28 +23,60 @@ depends=('choutesos-branding'
 optdepends=('kinfocenter: detailed hardware information')
 source=('choutesos-welcome'
         'Main.qml'
+        'DriverManager.qml'
+        'Update.qml'
+        'About.qml'
+        'ChoutesButton.qml'
+        'ChoutesCheck.qml'
         'choutesos-welcome.desktop'
         'choutesos-drivers.desktop'
+        'choutesos-software-update.desktop'
+        'choutesos-about.desktop'
         'choutesos-welcome-autostart.desktop'
         'choutesos-driver-install'
-        'org.choutesos.driver-install.policy')
-sha256sums=('a6ff264e05d397061476fdee2baac911209eea6e519a7c19c5a0ee7c00acffb6'
-            '699871df2d64f4f97d720db33a32b2da5f8d973c5ba5cfadf01a85bc982b97a1'
+        'choutesos-system-update'
+        'org.choutesos.tools.policy'
+        'choutesos-update-check.service'
+        'choutesos-update-check.timer')
+sha256sums=('127f701b56cb0881bc74216f8f2425c7d3332daa95cb9ebc681a6f1e46961d6b'
+            '1d01a740347ab609b08a3685580fbeb9257f5b46d2b6e7f0c6fc5d4e3e79ded5'
+            '59111f88a3acc3a717d5096df5e2473f0c64ed0b12af05fe02d01eea9f598408'
+            '0d3b41ed896e5140005b3a7d613a73bbc3745eb00be8d363c6d8e6b555e17335'
+            'e5d7bbe19087f497ffcaff75fd5687dda788fd5c8e554c9def78869a29c68e38'
+            'dbcfb0752acdb8af4784f2422736e90919f70faf9e8edb5a2327245b5ba4d5d8'
+            'f195bd3fdd02595b98835a38bb85cf2c9d1590790cfc1d88adea38c8fc64e9d6'
             '6163d603b9f5e70aaab454a95be83638eb1a62a7b006890eb2e01444c3b0f595'
-            'e0a1af287c5819aecc9cb04c5e5c0e4ec0fc7ee4566cb2f580537de643d9c231'
+            '5cb47e01bfdbecd8cc733c435ab668e805854e379723da78990db8c1f6cc1d38'
+            'cac93ccab30fdd2786fe8397e8fca64d9190e93bda3ff7d7a36650d459627ad0'
+            '996d785016a7662d2a908a9f7306b1de9f8ee848c86b84068219bbacd239daa5'
             '5b01c9320ce1ac90b96fc4fe5e4d555c1dcb9dc41ee4d5640f33a2c455626d6f'
-            '46cc81bb74abee3073d96b45fbd55548da79d4038e4ba09a790b137921d18cc1'
-            'e5cfd7797e70b6cbaa1b250411b5ed2fa7211fb5c9bcb24e1c11d209595b9c82')
+            '9ad686bcd532291059b96621b11ea70d97f8775e7d283a218ceb021d6ace10e3'
+            '268e3e2e844a46b11175dc090377bbb1bb5a74238a6e4492d36615839c19c8a6'
+            '285a2e27e64026e63bbc24762c42850072c32db00d4311f0c8321b7c45dd2de1'
+            'ddd57e12828eb1b32c550103584aae68743c21cdd30642dd9e2c4380cc99f328'
+            '7cb786bd3023d2c2e281c613c45c08d92dc3fd18f2d3da1830a82b3d626b2d41')
 
 package() {
   install -Dm755 choutesos-welcome "${pkgdir}/usr/bin/choutesos-welcome"
-  install -Dm644 Main.qml "${pkgdir}/usr/share/choutesos/welcome/Main.qml"
-  install -Dm644 choutesos-welcome.desktop "${pkgdir}/usr/share/applications/choutesos-welcome.desktop"
-  install -Dm644 choutesos-drivers.desktop "${pkgdir}/usr/share/applications/choutesos-drivers.desktop"
+  local qml
+  for qml in Main.qml DriverManager.qml Update.qml About.qml ChoutesButton.qml ChoutesCheck.qml; do
+    install -Dm644 "${qml}" "${pkgdir}/usr/share/choutesos/welcome/${qml}"
+  done
+  local desktop
+  for desktop in choutesos-welcome choutesos-drivers choutesos-software-update choutesos-about; do
+    install -Dm644 "${desktop}.desktop" "${pkgdir}/usr/share/applications/${desktop}.desktop"
+  done
   # Opens at each login until "Show this window at login" is turned off.
   install -Dm644 choutesos-welcome-autostart.desktop "${pkgdir}/etc/xdg/autostart/choutesos-welcome.desktop"
-  # Driver installation for Drivers & Hardware, run as root through pkexec.
+
+  # Driver Manager and Software Update install as root through pkexec, with these helpers only.
   install -Dm755 choutesos-driver-install "${pkgdir}/usr/lib/choutesos/driver-install"
-  install -Dm644 org.choutesos.driver-install.policy \
-    "${pkgdir}/usr/share/polkit-1/actions/org.choutesos.driver-install.policy"
+  install -Dm755 choutesos-system-update "${pkgdir}/usr/lib/choutesos/system-update"
+  install -Dm644 org.choutesos.tools.policy "${pkgdir}/usr/share/polkit-1/actions/org.choutesos.tools.policy"
+
+  # Update check: ChoutesOS every day, Arch Linux every 3 days; enabled for every user.
+  install -Dm644 choutesos-update-check.service "${pkgdir}/usr/lib/systemd/user/choutesos-update-check.service"
+  install -Dm644 choutesos-update-check.timer "${pkgdir}/usr/lib/systemd/user/choutesos-update-check.timer"
+  install -d "${pkgdir}/usr/lib/systemd/user/timers.target.wants"
+  ln -s ../choutesos-update-check.timer "${pkgdir}/usr/lib/systemd/user/timers.target.wants/choutesos-update-check.timer"
 }

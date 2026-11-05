@@ -1,0 +1,11 @@
+[Unit]
+Description=Check for updates: ChoutesOS every day, Arch Linux every 3 days
+
+[Timer]
+# The check itself decides what is due; this only wakes it up regularly.
+OnStartupSec=10min
+OnUnitActiveSec=1h
+RandomizedDelaySec=5min
+
+[Install]
+WantedBy=timers.target
