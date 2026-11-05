@@ -1,8 +1,8 @@
 # Maintainer: ChoutesOS <https://github.com/ChoutesOS>
 pkgname=choutesos-settings
-pkgver=0.8.0
+pkgver=0.9.0
 pkgrel=1
-pkgdesc='ChoutesOS system settings: kernel tuning, zram, I/O scheduler, defaults, Fastfetch, Helium first start, diagnostics, and update helper'
+pkgdesc='ChoutesOS system settings: kernel and gaming tuning, zram, I/O scheduler, ntsync, defaults, Fastfetch, Helium first start, diagnostics, and update helper'
 arch=('any')
 url='https://github.com/ChoutesOS/choutes-pkgs'
 license=('GPL-3.0-or-later')
@@ -11,6 +11,7 @@ depends=('flatpak' 'libnotify' 'zram-generator')
 source=('60-choutesos-xdg.conf'
         '69-choutesos-ioscheduler.rules'
         '70-choutesos.conf'
+        '70-choutesos-ntsync.rules'
         'baloofilerc'
         'choutesos-diag'
         'choutesos-flathub.service'
@@ -19,6 +20,7 @@ source=('60-choutesos-xdg.conf'
         'choutesos-helium-setup.hook'
         'choutesos-helium.hook'
         'choutesos-keyring-init.service'
+        'choutesos-ntsync.conf'
         'choutesos-update'
         'choutesos-update.desktop'
         'choutesos-welcome-notify'
@@ -32,7 +34,8 @@ source=('60-choutesos-xdg.conf'
         'zram-generator.conf')
 sha256sums=('435a8529f8ee64d40d95e887286efd2e275f1b57b8e77af9de1b90171c51a82f'
             '04101f05ea2dbc16120270b8ac1f0b223d62119ffb466c9f54ce87ce6c0d4a71'
-            'bb826930c50038c8f5267fee58fee79fa5675f8c5cab7db11adc6b877a525fa0'
+            'cade079277359aa580fc9a902b66c0b3946c3a2017c9032fe1a1241c8b48f46f'
+            '21cfbb1e94bc8696a4fcbf40def47b8078d34a844de1cb753dc79c5e798b9a55'
             '4681b0637aa9acee9b4708950d766efd86f312cfa6d445b08eb445af2d269c1f'
             '8578fe16a6469a80fe400f79be27005c7b72a90d4337b52bdee58b381bbbe44d'
             '47cfd2dae0a985b36588c5d5dc1c6738b92fcbbf84cd25608f54f122ff080844'
@@ -41,6 +44,7 @@ sha256sums=('435a8529f8ee64d40d95e887286efd2e275f1b57b8e77af9de1b90171c51a82f'
             'dbfdebbd28ada8adb38acabd3b78b81893db16590006d9a485f24ab525255276'
             '9bf36ac8594dd0dcc24a8d29f0d075d2a1f9891002f14d03d001f22108f153f5'
             '34e61acda74a581aa3160218fffa91b7526ffb724d5efe9a7fa006c176875442'
+            'aed96e8728ab0eda3a913c411f17db72ddfcdf0f85391fc605d985b4f01950ee'
             '66857ee544c9a59c2f5931e04c30f2dff499c03b288e8638e38b4f8cdcbcdaf2'
             'a6706079b71cd51e105f5d696c6980b25bae0a61a1c69836371a223c0013aac0'
             '52b93dfb998fb0235e7856434dccff0df3aaaf44cd8905c166e3fa9ab84a233d'
@@ -51,12 +55,14 @@ sha256sums=('435a8529f8ee64d40d95e887286efd2e275f1b57b8e77af9de1b90171c51a82f'
             '52f7ba098a79f8d93c53f5a90249fd4a2b09667368ce62aee011aa341bb81db1'
             '10512740e425d40a16d6d3dee52e5b87301b60446649a56c98237be9aeb6bdf7'
             'cebb99758b413387b5226d8cecadeaec922b8fa3d86e5e9554610853af80c1f2'
-            '8a7dc9a34125fc50e4faa722e0b35634974510a2996cfc515a76eb2bc382c534')
+            'e88f7b2adaa9ec01d8cd7a01ebc6e5501058fd1f0b7d38886e098b46e7890a30')
 
 package() {
   install -Dm644 70-choutesos.conf "${pkgdir}/usr/lib/sysctl.d/70-choutesos.conf"
   install -Dm644 zram-generator.conf "${pkgdir}/usr/lib/systemd/zram-generator.conf"
   install -Dm644 69-choutesos-ioscheduler.rules "${pkgdir}/usr/lib/udev/rules.d/69-choutesos-ioscheduler.rules"
+  install -Dm644 choutesos-ntsync.conf "${pkgdir}/usr/lib/modules-load.d/choutesos-ntsync.conf"
+  install -Dm644 70-choutesos-ntsync.rules "${pkgdir}/usr/lib/udev/rules.d/70-choutesos-ntsync.rules"
   install -Dm644 kwalletrc "${pkgdir}/etc/xdg/kwalletrc"
   install -Dm644 mimeapps.list "${pkgdir}/etc/xdg/mimeapps.list"
   install -Dm644 fastfetch-config.jsonc "${pkgdir}/etc/xdg/fastfetch/config.jsonc"

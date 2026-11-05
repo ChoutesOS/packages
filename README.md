@@ -42,7 +42,7 @@ This repository is at its initial setup stage. The package repository is under d
 | `choutesos-release` | ChoutesOS identity (`os-release`), repository mirror list, and the hook that applies the identity |
 | `choutesos-branding` | ChoutesOS logos, application icon, and boot splash |
 | `choutesos-wallpapers` | ChoutesOS wallpaper collection |
-| `choutesos-settings` | Kernel tuning, zram, I/O scheduler, default applications, and the system update helper |
+| `choutesos-settings` | Kernel and gaming tuning, zram, I/O scheduler, ntsync for Wine and Proton, default applications, and the system update helper |
 
 Repository packages are signed with GPG using a dedicated signing subkey. Private keys are never stored in this repository.
 
