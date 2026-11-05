@@ -21,6 +21,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- `choutesos-plasma-theme` 0.7.0-5: the login screen always uses the Bibata cursor: `zz-choutesos-cursor.conf` is read after every other SDDM setting file (also after `kde_settings.conf`), and the greeter account gets Bibata as its default cursor theme and mouse setting through systemd-tmpfiles at every start.
 - `choutesos-welcome` 1.1.0: Drivers & Hardware lists the drivers that the computer still needs (processor microcode, Broadcom Wi-Fi, missing firmware, HP printers) and installs them with one click through a polkit-protected helper that installs only known driver packages; devices without a driver link to help on the ChoutesOS Discord server.
 - `choutesos-plasma-theme` 0.7.0-4: the default cursor of the system (`/usr/share/icons/default`) is no longer replaced, because it belongs to the Arch Linux package `default-cursors` and the two packages could not be installed together; the login screen keeps the Bibata cursor through its own settings.
 - `choutesos-release` 0.2.0-2: the support and bug report addresses of the system (`os-release`) point to the ChoutesOS Discord server.

@@ -1,7 +1,7 @@
 # Maintainer: ChoutesOS <https://github.com/ChoutesOS>
 pkgname=choutesos-plasma-theme
 pkgver=0.7.0
-pkgrel=4
+pkgrel=5
 pkgdesc='ChoutesOS global theme: colours, Plasma style, icons, sounds, fonts, splash, login screen, panel layout, and Konsole profile'
 arch=('any')
 url='https://github.com/ChoutesOS/choutes-pkgs'
@@ -30,11 +30,37 @@ package() {
   grep -q '^\[Wallpaper\]' "${defaults}" || printf '\n[Wallpaper]\nImage=ChoutesOS-Contour-Black\n' >> "${defaults}"
   install -Dm644 LICENSE-ARTWORK "${pkgdir}/usr/share/licenses/${pkgname}/LICENSE-ARTWORK"
 
-  # Bibata Modern Classic on the login screen (SDDM), in addition to CursorTheme in
-  # 10-choutesos.conf. The system-wide default cursor (/usr/share/icons/default) belongs to
-  # the Arch Linux package default-cursors and is left alone; Plasma sessions use kcminputrc.
-  printf '[General]\nGreeterEnvironment=XCURSOR_THEME=Bibata-Modern-Classic,XCURSOR_SIZE=24\n' \
-    > "${pkgdir}/etc/sddm.conf.d/11-choutesos-cursor.conf"
+  # Bibata Modern Classic on the login screen (SDDM), set in every place the greeter reads:
+  # - zz-choutesos-cursor.conf: read after every other file of /etc/sddm.conf.d (also
+  #   after kde_settings.conf of System Settings), so nothing replaces the cursor;
+  # - the environment of the greeter (XCURSOR_THEME, XCURSOR_SIZE);
+  # - the home folder of the greeter account (/var/lib/sddm): the "default" cursor theme
+  #   and the Plasma mouse settings, linked again at every start by systemd-tmpfiles.
+  # The system-wide default cursor (/usr/share/icons/default) belongs to the Arch Linux
+  # package default-cursors and is left alone; Plasma sessions use kcminputrc.
+  cat > "${pkgdir}/etc/sddm.conf.d/zz-choutesos-cursor.conf" <<'EOF'
+# ChoutesOS: Bibata Modern Classic on the login screen.
+[Theme]
+CursorTheme=Bibata-Modern-Classic
+CursorSize=24
+
+[General]
+GreeterEnvironment=XCURSOR_THEME=Bibata-Modern-Classic,XCURSOR_SIZE=24,QT_WAYLAND_SHELL_INTEGRATION=layer-shell
+EOF
+  install -d "${pkgdir}/usr/share/choutesos/sddm"
+  printf '[Icon Theme]\nName=Default\nComment=ChoutesOS login screen cursor\nInherits=Bibata-Modern-Classic\n' \
+    > "${pkgdir}/usr/share/choutesos/sddm/index.theme"
+  printf '[Mouse]\ncursorTheme=Bibata-Modern-Classic\ncursorSize=24\n' \
+    > "${pkgdir}/usr/share/choutesos/sddm/kcminputrc"
+  install -d "${pkgdir}/usr/lib/tmpfiles.d"
+  cat > "${pkgdir}/usr/lib/tmpfiles.d/choutesos-sddm-cursor.conf" <<'EOF'
+# ChoutesOS: Bibata Modern Classic for the login screen (greeter account sddm).
+d  /var/lib/sddm/.icons                    0755 sddm sddm -
+d  /var/lib/sddm/.icons/default            0755 sddm sddm -
+L+ /var/lib/sddm/.icons/default/index.theme -   -    -    - /usr/share/choutesos/sddm/index.theme
+d  /var/lib/sddm/.config                   0755 sddm sddm -
+L+ /var/lib/sddm/.config/kcminputrc        -   -    -    - /usr/share/choutesos/sddm/kcminputrc
+EOF
 
   # Icon theme: WhiteSur (dark) with folders in the ChoutesOS purple.
   # The WhiteSur installer builds the purple variant (ChoutesOS-purple and its dark
