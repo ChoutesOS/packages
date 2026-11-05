@@ -1,0 +1,22 @@
+# Maintainer: ChoutesOS <https://github.com/ChoutesOS>
+pkgname=choutesos-release
+pkgver=0.1.0
+pkgrel=1
+pkgdesc='ChoutesOS system identity, package mirror list and os-release hook'
+arch=('any')
+url='https://github.com/ChoutesOS/choutes-pkgs'
+license=('GPL-3.0-or-later')
+depends=('choutesos-keyring')
+backup=('etc/pacman.d/choutesos-mirrorlist')
+source=('os-release'
+        'choutesos-mirrorlist'
+        'choutesos-os-release.hook')
+sha256sums=('741c972622cf7c34d16ba844b8212d27b26aba9cd37bfd0797b26871a5f8fc39'
+            '18bc1b2b594b3354e049993fe316eb18d88ae27a287950d5c573f326c2eef1a9'
+            'c176efb9970cf13d496a756aa9ba5ad541593c51e02fbbd82b34e08912d26e8e')
+
+package() {
+  install -Dm644 os-release "${pkgdir}/usr/share/choutesos/os-release"
+  install -Dm644 choutesos-mirrorlist "${pkgdir}/etc/pacman.d/choutesos-mirrorlist"
+  install -Dm644 choutesos-os-release.hook "${pkgdir}/usr/share/libalpm/hooks/choutesos-os-release.hook"
+}

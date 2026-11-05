@@ -1,0 +1,3 @@
+# ChoutesOS package repository
+# Served through packages.choutes.com.
+Server = https://packages.choutes.com/$repo/$arch

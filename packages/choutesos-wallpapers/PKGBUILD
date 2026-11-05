@@ -1,0 +1,34 @@
+# Maintainer: ChoutesOS <https://github.com/ChoutesOS>
+pkgname=choutesos-wallpapers
+pkgver=0.2.0
+pkgrel=1
+pkgdesc='ChoutesOS wallpaper collection (3840x2160 and 1920x1080)'
+arch=('any')
+url='https://choutes.com'
+license=('custom:ChoutesOS-Artwork')
+source=("${pkgname}-assets-${pkgver}.tar.gz")
+sha256sums=('fac403a1a99c5ab0a39a392868882f47786214bd9422b0bb96261a11e10a5e5a')
+
+package() {
+  cd "${srcdir}/assets"
+
+  local file id name dir stem small count=0
+  while IFS='|' read -r file id name; do
+    [[ -n "${file}" ]] || continue
+    dir="${pkgdir}/usr/share/wallpapers/${id}"
+    install -Dm644 "wallpapers/${file}" "${dir}/contents/images/3840x2160.jpg"
+
+    # Plasma picks the image that best matches the screen resolution.
+    stem="${file%.*}"
+    small=(wallpapers-1920x1080/"${stem}".*)
+    [[ -f "${small[0]}" ]] || { echo "missing 1920x1080 image for ${file}" >&2; return 1; }
+    install -Dm644 "${small[0]}" "${dir}/contents/images/1920x1080.${small[0]##*.}"
+
+    printf '{\n    "KPlugin": {\n        "Authors": [\n            {\n                "Name": "ChoutesOS"\n            }\n        ],\n        "Id": "%s",\n        "License": "Custom",\n        "Name": "%s"\n    }\n}\n' \
+      "${id}" "${name}" > "${dir}/metadata.json"
+    count=$((count + 1))
+  done < wallpapers.list
+
+  (( count == 31 )) || { echo "expected 31 wallpapers, found ${count}" >&2; return 1; }
+  install -Dm644 LICENSE-ARTWORK "${pkgdir}/usr/share/licenses/${pkgname}/LICENSE-ARTWORK"
+}

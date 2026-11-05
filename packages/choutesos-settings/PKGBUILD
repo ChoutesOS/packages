@@ -1,0 +1,73 @@
+# Maintainer: ChoutesOS <https://github.com/ChoutesOS>
+pkgname=choutesos-settings
+pkgver=0.6.0
+pkgrel=1
+pkgdesc='ChoutesOS system settings: kernel tuning, zram, I/O scheduler, defaults, Fastfetch, Helium first start, diagnostics, and update helper'
+arch=('any')
+url='https://github.com/ChoutesOS/choutes-pkgs'
+license=('GPL-3.0-or-later')
+depends=('flatpak' 'zram-generator')
+source=('60-choutesos-xdg.conf'
+        '69-choutesos-ioscheduler.rules'
+        '70-choutesos.conf'
+        'baloofilerc'
+        'choutesos-diag'
+        'choutesos-flathub.service'
+        'choutesos-helium-desktop'
+        'choutesos-helium-launch'
+        'choutesos-helium-setup.hook'
+        'choutesos-helium.hook'
+        'choutesos-keyring-init.service'
+        'choutesos-update'
+        'choutesos-update.desktop'
+        'fastfetch-config.jsonc'
+        'fastfetch-logo.ansi'
+        'kwalletrc'
+        'mimeapps.list'
+        'zram-generator.conf')
+sha256sums=('435a8529f8ee64d40d95e887286efd2e275f1b57b8e77af9de1b90171c51a82f'
+            '04101f05ea2dbc16120270b8ac1f0b223d62119ffb466c9f54ce87ce6c0d4a71'
+            'bb826930c50038c8f5267fee58fee79fa5675f8c5cab7db11adc6b877a525fa0'
+            '4681b0637aa9acee9b4708950d766efd86f312cfa6d445b08eb445af2d269c1f'
+            '8578fe16a6469a80fe400f79be27005c7b72a90d4337b52bdee58b381bbbe44d'
+            '47cfd2dae0a985b36588c5d5dc1c6738b92fcbbf84cd25608f54f122ff080844'
+            'd78ef7e64d82f58645a127c653253e0b989dc5b11ef1becc356b22d7aca579e2'
+            '8f2dea9fd0ea797437520c6b44113ec2cd8ce543168c790a097d82ffbf68905d'
+            'dbfdebbd28ada8adb38acabd3b78b81893db16590006d9a485f24ab525255276'
+            '9bf36ac8594dd0dcc24a8d29f0d075d2a1f9891002f14d03d001f22108f153f5'
+            '34e61acda74a581aa3160218fffa91b7526ffb724d5efe9a7fa006c176875442'
+            '66857ee544c9a59c2f5931e04c30f2dff499c03b288e8638e38b4f8cdcbcdaf2'
+            'a6706079b71cd51e105f5d696c6980b25bae0a61a1c69836371a223c0013aac0'
+            'f48992652f92af3e5cc5702210e56dbfac9912b7c81f21bb66fd3b6ede45e3fa'
+            '68c54955ccc7dc9d18b33c2cf61917ff1e569fdd0581b104d3857e1eecaadbc2'
+            '10512740e425d40a16d6d3dee52e5b87301b60446649a56c98237be9aeb6bdf7'
+            'cebb99758b413387b5226d8cecadeaec922b8fa3d86e5e9554610853af80c1f2'
+            '8a7dc9a34125fc50e4faa722e0b35634974510a2996cfc515a76eb2bc382c534')
+
+package() {
+  install -Dm644 70-choutesos.conf "${pkgdir}/usr/lib/sysctl.d/70-choutesos.conf"
+  install -Dm644 zram-generator.conf "${pkgdir}/usr/lib/systemd/zram-generator.conf"
+  install -Dm644 69-choutesos-ioscheduler.rules "${pkgdir}/usr/lib/udev/rules.d/69-choutesos-ioscheduler.rules"
+  install -Dm644 kwalletrc "${pkgdir}/etc/xdg/kwalletrc"
+  install -Dm644 mimeapps.list "${pkgdir}/etc/xdg/mimeapps.list"
+  install -Dm644 fastfetch-config.jsonc "${pkgdir}/etc/xdg/fastfetch/config.jsonc"
+  install -Dm644 fastfetch-logo.ansi "${pkgdir}/usr/share/choutesos/fastfetch/logo.ansi"
+  install -Dm644 baloofilerc "${pkgdir}/etc/xdg/baloofilerc"
+  install -Dm755 choutesos-diag "${pkgdir}/usr/bin/choutesos-diag"
+  install -Dm755 choutesos-update "${pkgdir}/usr/bin/choutesos-update"
+  install -Dm644 choutesos-update.desktop "${pkgdir}/usr/share/applications/choutesos-update.desktop"
+
+  # Helium opens https://choutes.com the first time each user starts it.
+  install -Dm755 choutesos-helium-launch "${pkgdir}/usr/lib/choutesos/helium-launch"
+  install -Dm755 choutesos-helium-desktop "${pkgdir}/usr/lib/choutesos/helium-desktop"
+  install -Dm644 choutesos-helium.hook "${pkgdir}/usr/share/libalpm/hooks/choutesos-helium.hook"
+  install -Dm644 choutesos-helium-setup.hook "${pkgdir}/usr/share/libalpm/hooks/choutesos-helium-setup.hook"
+  install -Dm644 60-choutesos-xdg.conf "${pkgdir}/usr/lib/environment.d/60-choutesos-xdg.conf"
+
+  local unit
+  for unit in choutesos-keyring-init.service choutesos-flathub.service; do
+    install -Dm644 "${unit}" "${pkgdir}/usr/lib/systemd/system/${unit}"
+    install -d "${pkgdir}/usr/lib/systemd/system/multi-user.target.wants"
+    ln -s "../${unit}" "${pkgdir}/usr/lib/systemd/system/multi-user.target.wants/${unit}"
+  done
+}

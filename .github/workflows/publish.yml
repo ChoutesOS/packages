@@ -1,0 +1,52 @@
+name: Publish repository
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'packages/**'
+      - 'scripts/**'
+      - '.github/workflows/publish.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: publish-repository
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    name: Build, sign and publish
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    container:
+      image: archlinux:base-devel
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GPG_SIGNING_KEY: ${{ secrets.GPG_SIGNING_KEY }}
+      GPG_FINGERPRINT: ${{ vars.GPG_FINGERPRINT }}
+    steps:
+      - name: Prepare build environment
+        run: |
+          set -euo pipefail
+          [ -n "${GPG_SIGNING_KEY}" ] || { echo "Missing secret GPG_SIGNING_KEY" >&2; exit 1; }
+          [ -n "${GPG_FINGERPRINT}" ] || { echo "Missing variable GPG_FINGERPRINT" >&2; exit 1; }
+          pacman -Syu --noconfirm --needed git github-cli pacman-contrib papirus-icon-theme
+          useradd --create-home builder
+          gh repo clone "${GITHUB_REPOSITORY}" /home/builder/repo -- --depth 1 --branch "${GITHUB_REF_NAME}"
+          printf '%s\n' "${GPG_SIGNING_KEY}" > /home/builder/signing-key.asc
+          chown -R builder:builder /home/builder
+          chmod 600 /home/builder/signing-key.asc
+
+      - name: Build, sign and publish
+        run: |
+          set -euo pipefail
+          runuser -u builder -- env HOME=/home/builder \
+            GH_TOKEN="${GH_TOKEN}" \
+            GITHUB_REPOSITORY="${GITHUB_REPOSITORY}" \
+            GPG_FINGERPRINT="${GPG_FINGERPRINT}" \
+            GPG_KEY_FILE=/home/builder/signing-key.asc \
+            bash -c 'cd /home/builder/repo && bash scripts/release.sh --publish'

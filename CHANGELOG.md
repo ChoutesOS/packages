@@ -1,0 +1,31 @@
+# Changelog
+
+All notable changes to this project will be documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+### Added
+
+- Repository documentation, license, and changelog.
+- Links to the ChoutesOS Discord server and donation page, and a Sponsor button through `FUNDING.yml`.
+- `choutesos-keyring` package with the ChoutesOS package signing key.
+- `choutesos-release` package with the ChoutesOS identity, mirror list, and `os-release` hook.
+- `scripts/release.sh` to build, sign, and publish the repository.
+- GitHub Actions workflow that publishes the signed repository to a release.
+- `choutesos-branding`, `choutesos-wallpapers`, and `choutesos-settings` packages.
+- `choutesos-wallpapers` 0.2.0: 1920x1080 versions of all 31 wallpapers, next to the 3840x2160 versions.
+
+### Changed
+
+- `choutesos-settings` 0.4.0: the Fastfetch logo is the official ChoutesOS icon in its own white and purple colours.
+- `choutesos-plasma-theme` 0.2.0: the application launcher uses a generic menu icon instead of the ChoutesOS logo.
+- `choutesos-plasma-theme` 0.3.0: complete global theme. Refined colour scheme with purple-tinted dark surfaces, white text, and the official purple accent; ChoutesOS Plasma style with translucent, blurred panels; original ChoutesOS sound theme (login, logout, notifications, warnings, errors, devices, power) with login and logout sounds enabled; Inter for the interface and JetBrains Mono for terminals; login splash with a progress line that matches the boot splash; ChoutesOS logo and black wallpaper on the login screen; floating bottom panel; window decorations without title bar separator and with larger shadows.
+- `choutesos-plasma-theme` 0.4.0: the application launcher shows the white one-colour ChoutesOS mark (`choutesos-menu`).
+- `choutesos-settings` 0.6.0: the Fastfetch logo is character art drawn from the official icon, with the white mark on purple.
+- `choutesos-settings` 0.5.0: Helium opens https://choutes.com the first time each user starts it. The Helium package files are not changed; a pacman hook keeps a ChoutesOS copy of its launcher in `/var/lib/choutesos/xdg`, which is listed first in `XDG_DATA_DIRS`.
+
+### Fixed
+
+- `choutesos-plasma-theme` 0.2.0: ordinary folders in Dolphin were blue. The icon theme linked only the explicitly named violet icons, while Papirus defines `folder` and `inode-directory` in its places directories as links to the blue icons. Every default folder name is now linked to its violet counterpart, and the build fails if a generic folder icon is not violet.

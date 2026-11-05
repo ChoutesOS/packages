@@ -1,0 +1,10 @@
+#!/usr/bin/bash
+# Updates all packages of the system with pacman.
+if [[ "$(id -u)" -ne 0 ]]; then
+  exec sudo "$0" "$@"
+fi
+echo "ChoutesOS system update"
+echo
+pacman -Syu
+echo
+read -r -p "Update finished. Press Enter to close this window. " _

@@ -1,0 +1,96 @@
+# Maintainer: ChoutesOS <https://github.com/ChoutesOS>
+pkgname=choutesos-plasma-theme
+pkgver=0.4.0
+pkgrel=1
+pkgdesc='ChoutesOS global theme: colours, Plasma style, icons, sounds, fonts, splash, login screen, panel layout, and Konsole profile'
+arch=('any')
+url='https://github.com/ChoutesOS/choutes-pkgs'
+license=('GPL-3.0-or-later' 'custom:ChoutesOS-Artwork')
+depends=('breeze' 'choutesos-branding' 'choutesos-wallpapers' 'inter-font' 'konsole'
+         'ocean-sound-theme' 'papirus-icon-theme' 'plasma-workspace' 'sddm' 'ttf-jetbrains-mono')
+makedepends=('papirus-icon-theme')
+backup=('etc/xdg/kdeglobals' 'etc/xdg/kcminputrc' 'etc/xdg/kscreenlockerrc'
+        'etc/xdg/ksplashrc' 'etc/xdg/konsolerc' 'etc/xdg/plasmarc' 'etc/xdg/breezerc'
+        'etc/xdg/plasma_workspace.notifyrc' 'etc/sddm.conf.d/10-choutesos.conf')
+source=("${pkgname}-assets-${pkgver}.tar.gz")
+sha256sums=('d877a851a42fb2dfc32dc1d4e9df284ca80b1e49eb820a24af4b260a57958c7a')
+
+package() {
+  cd "${srcdir}/assets"
+  install -d "${pkgdir}/usr" "${pkgdir}/etc"
+  cp -a usr/. "${pkgdir}/usr/"
+  cp -a etc/. "${pkgdir}/etc/"
+  install -Dm644 LICENSE-ARTWORK "${pkgdir}/usr/share/licenses/${pkgname}/LICENSE-ARTWORK"
+
+  # Icon theme: Papirus-Dark with violet folders.
+  # Papirus ships every folder colour as separate files and points the default names
+  # (folder, inode-directory, user-home, folder-documents, ...) at the blue ones through
+  # links. Every such default name in a places directory is linked here to its violet
+  # counterpart, so no generic folder falls back to blue. Names that explicitly ask for
+  # a colour (folder-blue, folder-black, ...) are left alone.
+  local theme="${pkgdir}/usr/share/icons/ChoutesOS"
+  install -d "${theme}"
+  sed -e 's/^Name=.*/Name=ChoutesOS/' \
+      -e 's/^Comment=.*/Comment=ChoutesOS icon theme (Papirus-Dark with violet folders)/' \
+      -e 's/^Inherits=.*/Inherits=Papirus-Dark,hicolor/' \
+      /usr/share/icons/Papirus-Dark/index.theme > "${theme}/index.theme"
+  grep -q '^Inherits=' "${theme}/index.theme" || \
+    sed -i '/^\[Icon Theme\]/a Inherits=Papirus-Dark,hicolor' "${theme}/index.theme"
+
+  local base file rel dir name real target link size count=0
+  for base in Papirus Papirus-Dark; do
+    [[ -d "/usr/share/icons/${base}" ]] || continue
+    while IFS= read -r -d '' file; do
+      rel="${file#/usr/share/icons/${base}/}"
+      dir="$(dirname "${rel}")"
+      name="$(basename "${rel}")"
+      real="$(readlink -f "${file}")"
+      if [[ "${name}" == *-violet* ]]; then
+        target="${real}"
+        name="${name/-violet/}"
+      else
+        target="$(_violet_of "${real}")"
+      fi
+      [[ -n "${target}" && -e "${target}" ]] || continue
+      install -d "${theme}/${dir}"
+      ln -sf "${target}" "${theme}/${dir}/${name}"
+      count=$((count + 1))
+    done < <(find "/usr/share/icons/${base}" -path '*/places/*' -name '*.svg' \
+               ! -name '*-blue*' ! -name '*-black*' -print0)
+
+    # Sizes whose places directory is a link inside Papirus (for example 128x128).
+    for link in "/usr/share/icons/${base}"/*/places; do
+      [[ -L "${link}" ]] || continue
+      size="$(basename "$(dirname "${link}")")"
+      [[ -e "${theme}/${size}/places" ]] && continue
+      install -d "${theme}/${size}"
+      cp -P "${link}" "${theme}/${size}/places"
+    done
+  done
+
+  # Fail the build instead of shipping blue folders.
+  (( count > 0 )) || { echo "no violet folder icons were linked" >&2; return 1; }
+  for size in 16x16 22x22 24x24 32x32 48x48 64x64 96x96; do
+    for name in folder inode-directory; do
+      target="$(readlink -f "${theme}/${size}/places/${name}.svg")"
+      [[ "${target}" == *violet* ]] || { echo "${size}/${name} is not violet: ${target}" >&2; return 1; }
+    done
+  done
+}
+
+# Print the violet counterpart of a resolved Papirus folder icon, if there is one.
+#   folder-blue-documents.svg -> folder-violet-documents.svg
+#   folder.svg                -> folder-violet.svg (16px icons that are not links)
+_violet_of() {
+  local dir stem candidate
+  dir="$(dirname "$1")"
+  stem="$(basename "$1" .svg)"
+  case "${stem}" in
+    *-violet*) printf '%s\n' "$1"; return ;;
+    *-blue-*|*-blue) candidate="${stem/-blue/-violet}" ;;
+    *-*) candidate="${stem%%-*}-violet-${stem#*-}" ;;
+    *) candidate="${stem}-violet" ;;
+  esac
+  [[ -e "${dir}/${candidate}.svg" ]] && printf '%s\n' "${dir}/${candidate}.svg"
+  return 0
+}

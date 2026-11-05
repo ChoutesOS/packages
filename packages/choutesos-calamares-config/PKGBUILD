@@ -1,0 +1,24 @@
+# Maintainer: ChoutesOS <https://github.com/ChoutesOS>
+pkgname=choutesos-calamares-config
+pkgver=0.2.0
+pkgrel=1
+_commit=46c2abc97d3b94335b15c6e700b1798341af0389
+pkgdesc='ChoutesOS configuration, branding, and slideshow for the Calamares installer'
+arch=('any')
+url='https://github.com/ChoutesOS/choutesos-calamares-config'
+license=('GPL-3.0-or-later')
+makedepends=('git')
+backup=('etc/calamares/settings.conf')
+source=("${pkgname}::git+${CHOUTESOS_CALAMARES_CONFIG_URL:-https://github.com/ChoutesOS/choutesos-calamares-config.git}#commit=${_commit}")
+sha256sums=('SKIP')
+
+package() {
+  cd "${srcdir}/${pkgname}"
+  install -Dm644 settings.conf "${pkgdir}/etc/calamares/settings.conf"
+  install -d "${pkgdir}/etc/calamares/modules"
+  install -m644 modules/*.conf "${pkgdir}/etc/calamares/modules/"
+  install -d "${pkgdir}/usr/share/calamares/branding/choutesos"
+  cp -a branding/choutesos/. "${pkgdir}/usr/share/calamares/branding/choutesos/"
+  install -d "${pkgdir}/usr/lib/choutesos/calamares"
+  install -m755 scripts/*.sh "${pkgdir}/usr/lib/choutesos/calamares/"
+}

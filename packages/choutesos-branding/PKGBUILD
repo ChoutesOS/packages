@@ -1,0 +1,32 @@
+# Maintainer: ChoutesOS <https://github.com/ChoutesOS>
+pkgname=choutesos-branding
+pkgver=0.2.0
+pkgrel=1
+pkgdesc='ChoutesOS logos, application icon, and boot splash'
+arch=('any')
+url='https://choutes.com'
+license=('custom:ChoutesOS-Artwork')
+depends=('plymouth')
+source=("${pkgname}-assets-${pkgver}.tar.gz")
+sha256sums=('9be7c73e766080104c08c1d447f663e474fc7346bcea24e2b2b0018bfb59d258')
+
+package() {
+  cd "${srcdir}/assets"
+
+  local size
+  for size in 16 22 24 32 48 64 96 128 256 512; do
+    install -Dm644 "hicolor/${size}x${size}/apps/choutesos.png" \
+      "${pkgdir}/usr/share/icons/hicolor/${size}x${size}/apps/choutesos.png"
+  done
+  install -Dm644 hicolor/scalable/apps/choutesos.svg \
+    "${pkgdir}/usr/share/icons/hicolor/scalable/apps/choutesos.svg"
+  install -Dm644 hicolor/256x256/apps/choutesos.png "${pkgdir}/usr/share/pixmaps/choutesos.png"
+
+  install -d "${pkgdir}/usr/share/choutesos/logo"
+  install -m644 logo/* "${pkgdir}/usr/share/choutesos/logo/"
+
+  install -d "${pkgdir}/usr/share/plymouth/themes/choutesos"
+  install -m644 plymouth/* "${pkgdir}/usr/share/plymouth/themes/choutesos/"
+
+  install -Dm644 LICENSE-ARTWORK "${pkgdir}/usr/share/licenses/${pkgname}/LICENSE-ARTWORK"
+}

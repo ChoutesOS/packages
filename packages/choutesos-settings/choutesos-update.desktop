@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=System Update
+Comment=Update ChoutesOS and all installed packages
+Exec=choutesos-update
+Icon=system-software-update
+Terminal=true
+Categories=System;Settings;

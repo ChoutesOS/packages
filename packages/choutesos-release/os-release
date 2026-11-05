@@ -1,0 +1,10 @@
+NAME="ChoutesOS"
+PRETTY_NAME="ChoutesOS"
+ID=choutesos
+ID_LIKE=arch
+BUILD_ID=rolling
+ANSI_COLOR="38;2;150;96;248"
+HOME_URL="https://choutes.com/"
+SUPPORT_URL="https://github.com/ChoutesOS/choutesos/discussions"
+BUG_REPORT_URL="https://github.com/ChoutesOS/choutesos/issues"
+LOGO=choutesos

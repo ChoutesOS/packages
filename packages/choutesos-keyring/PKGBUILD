@@ -1,0 +1,18 @@
+# Maintainer: ChoutesOS <https://github.com/ChoutesOS>
+pkgname=choutesos-keyring
+pkgver=20261101
+pkgrel=1
+pkgdesc='ChoutesOS package signing keyring'
+arch=('any')
+url='https://github.com/ChoutesOS/choutes-pkgs'
+license=('GPL-3.0-or-later')
+install="${pkgname}.install"
+source=('choutesos.gpg'
+        'choutesos-trusted')
+sha256sums=('6eab47994bbcefbbe87e7a333ace6e12048feef484def54c1969cc0b207e782d'
+            '1cfe2abdcf968381352a557597f0903a3e0765004eff3ec11872891c0d3847d8')
+
+package() {
+  install -Dm644 choutesos.gpg "${pkgdir}/usr/share/pacman/keyrings/choutesos.gpg"
+  install -Dm644 choutesos-trusted "${pkgdir}/usr/share/pacman/keyrings/choutesos-trusted"
+}
