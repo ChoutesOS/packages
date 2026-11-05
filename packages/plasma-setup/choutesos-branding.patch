@@ -1,0 +1,93 @@
+diff --git a/modules/prepare/contents/ui/main.qml b/modules/prepare/contents/ui/main.qml
+index 422088a..9382521 100644
+--- a/modules/prepare/contents/ui/main.qml
++++ b/modules/prepare/contents/ui/main.qml
+@@ -19,6 +19,10 @@ PlasmaSetupComponents.SetupModule {
+ 
+     nextEnabled: true
+ 
++    // ChoutesOS: this page only has the "Dark Theme" switch, which would replace the
++    // ChoutesOS theme with Breeze, so the page is skipped.
++    available: false
++
+     contentItem: ColumnLayout {
+ 
+         ColumnLayout {
+diff --git a/src/initialstartutil.cpp b/src/initialstartutil.cpp
+index 0669cae..0bb9677 100644
+--- a/src/initialstartutil.cpp
++++ b/src/initialstartutil.cpp
+@@ -57,7 +57,8 @@ void InitialStartUtil::doUserCreationSteps()
+     // createNewUserAutostartHook();
+ 
+     DisplayUtil displayUtil;
+-    displayUtil.setGlobalThemeForNewUser(m_window, m_accountController->username());
++    // ChoutesOS: the global theme of the setup session is not copied to the new user. The
++    // new user starts with the ChoutesOS defaults of /etc/xdg, including the panel layout.
+     displayUtil.setScalingForNewUser(m_window, m_accountController->username());
+ }
+ 
+diff --git a/src/qml/LandingComponent.qml b/src/qml/LandingComponent.qml
+index 24d8c89..3b00073 100644
+--- a/src/qml/LandingComponent.qml
++++ b/src/qml/LandingComponent.qml
+@@ -50,11 +50,12 @@ Item {
+         readonly property bool isLandscape: width >= height
+ 
+         source: {
+-            const landscapeFile = "5120x2880.png";
+-            const portraitFile  = "1440x2960.png";
++            // ChoutesOS: the ChoutesOS Contour wallpaper instead of Next.
++            const landscapeFile = "3840x2160.jpg";
++            const portraitFile  = "1920x1080.png";
+ 
+-            const lightFolder = "wallpapers/Next/contents/images/";
+-            const darkFolder  = "wallpapers/Next/contents/images_dark/";
++            const lightFolder = "wallpapers/ChoutesOS-Contour-Black/contents/images/";
++            const darkFolder  = "wallpapers/ChoutesOS-Contour-Black/contents/images/";
+             const themedFolder = Prepare.PrepareUtil.usingDarkTheme ? darkFolder : lightFolder;
+ 
+             function locate(file) {
+@@ -129,11 +130,17 @@ Item {
+             Layout.alignment: Qt.AlignHCenter
+             spacing: Kirigami.Units.largeSpacing
+ 
++            // ChoutesOS: logo and product name.
++            Kirigami.Icon {
++                Layout.alignment: Qt.AlignHCenter
++                Layout.preferredWidth: Kirigami.Units.gridUnit * 6
++                Layout.preferredHeight: Kirigami.Units.gridUnit * 6
++                source: "choutesos"
++            }
++
+             Label {
+                 Layout.fillWidth: true
+-                text: Kirigami.Settings.isMobile
+-                    ? i18n("Welcome to<br/><b>Plasma Mobile</b>")
+-                    : i18n("Welcome to<br/><b>Plasma Desktop</b>")
++                text: i18n("Welcome to<br/><b>ChoutesOS</b>")
+ 
+                 horizontalAlignment: Text.AlignHCenter
+                 wrapMode: Text.Wrap
+@@ -148,7 +155,7 @@ Item {
+ 
+                 opacity: root.contentOpacity
+                 text: i18n("Begin Setup")
+-                icon.name: "plasma-symbolic"
++                icon.name: "choutesos"
+ 
+                 onClicked: {
+                     backgroundImage.scale = scaleSteps;
+diff --git a/src/qml/Main.qml b/src/qml/Main.qml
+index 0b18735..8675399 100644
+--- a/src/qml/Main.qml
++++ b/src/qml/Main.qml
+@@ -10,7 +10,7 @@ import org.kde.plasmasetup
+ Kirigami.AbstractApplicationWindow {
+     id: root
+ 
+-    title: i18n("Plasma Setup")
++    title: i18n("ChoutesOS Setup")
+ 
+     visibility: Window.FullScreen
+ 

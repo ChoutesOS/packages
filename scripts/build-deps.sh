@@ -2,6 +2,7 @@
 # Prints the build dependencies of the packages that are compiled (architecture other than
 # 'any'), one per line. scripts/release.sh builds without dependency checks, so these must
 # be installed first: by the workflow in CI, and with pacman -S --needed on a local system.
+# Packages of this repository (choutesos-*) are not listed; they are not needed to build.
 set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 for pkgbuild in "${ROOT}"/packages/*/PKGBUILD; do
@@ -11,4 +12,4 @@ for pkgbuild in "${ROOT}"/packages/*/PKGBUILD; do
     [[ " ${arch[*]} " == *" any "* ]] && exit 0
     printf '%s\n' "${depends[@]}" "${makedepends[@]}"
   )
-done | sort -u
+done | grep -v '^choutesos-' | sort -u

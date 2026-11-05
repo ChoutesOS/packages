@@ -20,6 +20,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- `plasma-setup` 6.8.2-2: ChoutesOS welcome screen (logo, name, and the ChoutesOS Contour wallpaper instead of the Plasma defaults), no page that would switch the global theme to Breeze, and the theme of the setup session is no longer copied to the new user, who now starts with the ChoutesOS desktop.
+- `choutesos-plasma-theme` 0.7.0-2: the ChoutesOS Contour wallpaper is the default wallpaper of the global theme, so every place where Plasma uses a default wallpaper shows it.
 - `choutesos-plasma-theme` 0.7.0: Bazaar keeps its own application icon instead of the unrelated WhiteSur icon.
 - `choutesos-settings` 0.10.0: the welcome notification is not shown in the first start session of Plasma Setup.
 - `choutesos-settings` 0.9.0: gaming and performance tuning. `ntsync` is loaded at startup and `/dev/ntsync` is usable by Wine and Proton; split lock mitigation and the NMI watchdog are off; dirty pages are written in smaller batches; the zram device is as large as the memory, up to 8 GB.

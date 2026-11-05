@@ -1,7 +1,7 @@
 # Maintainer: ChoutesOS <https://github.com/ChoutesOS>
 pkgname=choutesos-plasma-theme
 pkgver=0.7.0
-pkgrel=1
+pkgrel=2
 pkgdesc='ChoutesOS global theme: colours, Plasma style, icons, sounds, fonts, splash, login screen, panel layout, and Konsole profile'
 arch=('any')
 url='https://github.com/ChoutesOS/choutes-pkgs'
@@ -23,6 +23,11 @@ package() {
   install -d "${pkgdir}/usr" "${pkgdir}/etc"
   cp -a usr/. "${pkgdir}/usr/"
   cp -a etc/. "${pkgdir}/etc/"
+
+  # Default wallpaper of the global theme, used wherever Plasma falls back to a default
+  # (new desktops, the first start wizard, the live session).
+  local defaults="${pkgdir}/usr/share/plasma/look-and-feel/org.choutesos.desktop/contents/defaults"
+  grep -q '^\[Wallpaper\]' "${defaults}" || printf '\n[Wallpaper]\nImage=ChoutesOS-Contour-Black\n' >> "${defaults}"
   install -Dm644 LICENSE-ARTWORK "${pkgdir}/usr/share/licenses/${pkgname}/LICENSE-ARTWORK"
 
   # Icon theme: WhiteSur (dark) with folders in the ChoutesOS purple.
