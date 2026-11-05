@@ -68,3 +68,8 @@ ChoutesOS is an independent project and is not affiliated with Arch Linux.
 Source code and documentation in this repository are licensed under the GNU General Public License, version 3 or (at your option) any later version. See [LICENSE](LICENSE).
 
 The ChoutesOS name, logo and wallpapers are not covered by that license.
+
+---
+
+<sub>ChoutesOS is copyrighted since 2026 by Muhammad Wafiq. The ChoutesOS name, logo, and artwork are trademarks of Muhammad Wafiq. All rights reserved.<br>
+Linux® is the registered trademark of Linus Torvalds in the U.S. and other countries. Arch Linux, KDE, and Plasma are trademarks of their respective owners.</sub>

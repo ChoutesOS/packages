@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [2026.11.05] - 2026-11-05
+
+First release of ChoutesOS.
+
 ### Added
 
 - `choutesos-welcome` 1.0.0: the Welcome to ChoutesOS window, shown at login until it is turned off, with step-by-step guides for drivers, updates, applications, and gaming, and help through the ChoutesOS Discord server; and Drivers & Hardware, which shows the processor, microcode, graphics, Vulkan, OpenGL, video decoding, network, and audio drivers in use.
