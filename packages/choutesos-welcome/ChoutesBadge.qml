@@ -1,6 +1,6 @@
 /*
     Small label of the ChoutesOS applications ("Recommended", "In use").
-    tone: accent, success, warning, or neutral.
+    tone: accent, success, warning, danger, or neutral.
     SPDX-License-Identifier: GPL-3.0-or-later
 */
 import QtQuick
@@ -17,6 +17,7 @@ Rectangle {
     radius: 11
     color: badge.tone === "success" ? theme.c.successSoft
          : badge.tone === "warning" ? theme.c.warningSoft
+         : badge.tone === "danger" ? theme.c.dangerSoft
          : badge.tone === "neutral" ? theme.c.surfaceAlt
          : theme.c.accentSoft
 
@@ -26,6 +27,7 @@ Rectangle {
         text: badge.text
         color: badge.tone === "success" ? theme.c.successText
              : badge.tone === "warning" ? theme.c.warningText
+             : badge.tone === "danger" ? theme.c.dangerText
              : badge.tone === "neutral" ? theme.c.textMuted
              : theme.c.accentText
         font.family: "Inter"

@@ -7,11 +7,13 @@
 set -u
 export LC_ALL=C.UTF-8
 
-ALLOWED=(amd-ucode intel-ucode broadcom-wl-dkms linux-lts-headers hplip
+ALLOWED=(amd-ucode intel-ucode broadcom-wl-dkms linux-headers linux-lts-headers linux-zen-headers hplip
          mesa lib32-mesa vulkan-radeon lib32-vulkan-radeon vulkan-intel lib32-vulkan-intel
          vulkan-nouveau lib32-vulkan-nouveau intel-media-driver libva-intel-driver
-         sof-firmware alsa-firmware)
-REMOVABLE=(amd-ucode intel-ucode broadcom-wl-dkms hplip)
+         sof-firmware alsa-firmware
+         nvidia-open-dkms nvidia-utils lib32-nvidia-utils nvidia-settings nvidia-prime)
+REMOVABLE=(amd-ucode intel-ucode broadcom-wl-dkms hplip
+           nvidia-open-dkms nvidia-utils lib32-nvidia-utils nvidia-settings nvidia-prime)
 
 fail() { echo "$*"; exit 1; }
 in_list() {
@@ -73,13 +75,26 @@ if (( ${#firmware[@]} > 0 )); then
   done
 fi
 
+# The NVIDIA driver replaces Nouveau at the next start: the boot images are made again, so that
+# they contain the blacklist of Nouveau that comes with nvidia-utils.
+nvidia_changed=0
+for p in "${install[@]}" "${remove[@]}"; do [[ "${p}" == nvidia* || "${p}" == lib32-nvidia* ]] && nvidia_changed=1; done
+remake_images() {
+  if (( nvidia_changed )) && command -v mkinitcpio >/dev/null; then
+    echo "Updating the boot images…"
+    mkinitcpio -P >/dev/null 2>&1 || echo "The boot images could not be updated; run 'sudo mkinitcpio -P' before restarting."
+  fi
+}
+
 if (( ${#install[@]} > 0 )); then
   mapfile -t install < <(printf '%s\n' "${install[@]}" | sort -u)
   echo "Installing ${install[*]} and the latest updates…"
   pacman -Su --needed --noconfirm -- "${install[@]}" \
     || fail "The installation failed. Send a screenshot on the ChoutesOS Discord server, and we will help."
+  remake_images
   echo "Done. Installed: ${install[*]}"
 elif (( ${#remove[@]} > 0 )); then
+  remake_images
   echo "Done. Removed: ${remove[*]}"
 else
   echo "Done. No package contains these files; the devices usually work without them."

@@ -1,10 +1,10 @@
 # Maintainer: ChoutesOS <https://github.com/ChoutesOS>
 pkgname=choutesos-release
-pkgver=0.2.0
-pkgrel=2
+pkgver=0.3.0
+pkgrel=1
 pkgdesc='ChoutesOS system identity, package mirror list and os-release hook'
 arch=('any')
-url='https://github.com/ChoutesOS/choutes-pkgs'
+url='https://choutes.com'
 license=('GPL-3.0-or-later')
 depends=('choutesos-keyring')
 backup=('etc/pacman.d/choutesos-mirrorlist')
@@ -12,7 +12,7 @@ source=('os-release'
         'choutesos-mirrorlist'
         'choutesos-os-release.hook')
 sha256sums=('0c7556aedcf4af57497dba7be50c1ac20d291915b80906d9ec044897c93504df'
-            '1b0be1f19624d7f73ef0d920dd2deada4fd2cb321a2c5b96af31b0faa12e54aa'
+            '7e40a794064f3663df2554b0e300a45f9d03d9a306fd866fbb11f81c2fa26ac9'
             'c176efb9970cf13d496a756aa9ba5ad541593c51e02fbbd82b34e08912d26e8e')
 
 package() {

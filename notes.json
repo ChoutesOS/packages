@@ -1,0 +1,8 @@
+{
+  "choutesos-welcome": {
+    "2.2.0-1": "Driver Manager scans every device and shows which drivers are missing or out of date, with Install, Update, and Fix All. NVIDIA graphics get the NVIDIA driver (GeForce 16, RTX 20, and newer) or the 580 legacy driver from the AUR (GeForce 900 and 10). Software Update tells what every update is, what kind of update it is, and its size. Welcome shows an overview of the computer and quick actions. New icons that look right in ChoutesOS Dark and ChoutesOS Light."
+  },
+  "choutesos-release": {
+    "0.3.0-1": "ChoutesOS packages are now downloaded from the new ChoutesOS package repository."
+  }
+}

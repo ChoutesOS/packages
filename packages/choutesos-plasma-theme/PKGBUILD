@@ -4,7 +4,7 @@ pkgver=0.7.0
 pkgrel=8
 pkgdesc='ChoutesOS global themes (Dark and Light): colours, Plasma style, icons, sounds, fonts, splash, login screen, panel layout, and Konsole profile'
 arch=('any')
-url='https://github.com/ChoutesOS/choutes-pkgs'
+url='https://choutes.com'
 license=('GPL-3.0-or-later' 'custom:ChoutesOS-Artwork')
 depends=('breeze' 'choutesos-branding' 'choutesos-wallpapers' 'inter-font' 'konsole'
          'ocean-sound-theme' 'papirus-icon-theme' 'plasma-workspace' 'sddm' 'ttf-jetbrains-mono')

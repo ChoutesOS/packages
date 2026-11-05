@@ -1,6 +1,6 @@
 /*
-    Welcome to ChoutesOS: the first steps for new users.
-    Follows the light or dark colours of the system.
+    Welcome to ChoutesOS: the first steps for new users, an overview of the computer, and
+    quick ways to the ChoutesOS tools. Follows the light or dark colours of the system.
     SPDX-License-Identifier: GPL-3.0-or-later
 */
 import QtQuick
@@ -10,10 +10,10 @@ import org.kde.kirigami as Kirigami
 
 Window {
     id: root
-    width: 1020
-    height: 700
-    minimumWidth: 900
-    minimumHeight: 620
+    width: 1060
+    height: 720
+    minimumWidth: 920
+    minimumHeight: 640
     visible: true
     color: theme.c.bg
     title: qsTr("Welcome to ChoutesOS")
@@ -21,8 +21,11 @@ Window {
     readonly property var pageNames: ["welcome", "drivers", "updates", "apps", "gaming", "help"]
     readonly property var pageTitles: [qsTr("Welcome"), qsTr("Drivers"), qsTr("Updates"),
                                        qsTr("Applications"), qsTr("Gaming"), qsTr("Get help")]
+    readonly property var pageGlyphs: ["home", "cpu", "download", "apps", "gamepad", "help"]
     property int page: Math.max(0, pageNames.indexOf(backend.startPage))
     readonly property var applications: JSON.parse(backend.applications)
+    readonly property var info: JSON.parse(backend.systemInfo)
+    readonly property var summary: JSON.parse(backend.updateSummary)
 
     component Heading: Text {
         width: parent ? parent.width : 0
@@ -51,7 +54,7 @@ Window {
         property string title
         property string text
         property string action
-        property string actionIcon
+        property string actionGlyph
         signal triggered()
         width: parent ? parent.width : 0
         height: Math.max(84, stepColumn.implicitHeight + 36)
@@ -71,6 +74,8 @@ Window {
             height: 36
             radius: 18
             color: theme.c.accentSoft
+            border.width: 1
+            border.color: theme.c.accentSoftBorder
             Text {
                 anchors.centerIn: parent
                 text: step.number
@@ -115,8 +120,127 @@ Window {
             anchors.verticalCenter: parent.verticalCenter
             visible: step.action !== ""
             label: step.action
-            iconName: step.actionIcon
+            glyph: step.actionGlyph
             onActivated: step.triggered()
+        }
+    }
+
+    // A quick action of the Welcome page: icon, name, and one line.
+    component QuickTile: Rectangle {
+        id: tile
+        property string glyph
+        property string title
+        property string text
+        signal triggered()
+        height: 92
+        radius: 16
+        color: tileArea.containsMouse ? theme.c.surfaceHover : theme.c.surface
+        border.width: 1
+        border.color: tileArea.containsMouse ? theme.c.accentSoftBorder : theme.c.border
+        scale: tileArea.pressed ? 0.98 : 1
+        Behavior on color { ColorAnimation { duration: 140 } }
+        Behavior on border.color { ColorAnimation { duration: 140 } }
+        Behavior on scale { NumberAnimation { duration: 90 } }
+        ChoutesIconTile {
+            id: tileIcon
+            x: 16
+            anchors.verticalCenter: parent.verticalCenter
+            size: 46
+            tone: "accent"
+            glyph: tile.glyph
+        }
+        Column {
+            anchors.left: tileIcon.right
+            anchors.leftMargin: 14
+            anchors.right: arrow.left
+            anchors.rightMargin: 8
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: 4
+            Text {
+                width: parent.width
+                text: tile.title
+                color: theme.c.text
+                font.family: "Inter"
+                font.pixelSize: 14
+                font.weight: Font.DemiBold
+                elide: Text.ElideRight
+            }
+            Text {
+                width: parent.width
+                text: tile.text
+                color: theme.c.textMuted
+                font.family: "Inter"
+                font.pixelSize: 12
+                wrapMode: Text.WordWrap
+                maximumLineCount: 2
+                elide: Text.ElideRight
+            }
+        }
+        ChoutesGlyph {
+            id: arrow
+            anchors.right: parent.right
+            anchors.rightMargin: 16
+            anchors.verticalCenter: parent.verticalCenter
+            size: 16
+            name: "chevronRight"
+            color: tileArea.containsMouse ? theme.c.accentText : theme.c.textFaint
+            transform: Translate {
+                x: tileArea.containsMouse ? 4 : 0
+                Behavior on x { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
+            }
+        }
+        MouseArea {
+            id: tileArea
+            anchors.fill: parent
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+            onClicked: tile.triggered()
+        }
+    }
+
+    // A small fact about the computer.
+    component Fact: Rectangle {
+        id: fact
+        property string glyph
+        property string label
+        property string value
+        height: 74
+        radius: 14
+        color: theme.c.surface
+        border.width: 1
+        border.color: theme.c.border
+        ChoutesIconTile {
+            id: factIcon
+            x: 14
+            anchors.verticalCenter: parent.verticalCenter
+            size: 38
+            glyph: fact.glyph
+        }
+        Column {
+            anchors.left: factIcon.right
+            anchors.leftMargin: 12
+            anchors.right: parent.right
+            anchors.rightMargin: 12
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: 3
+            Text {
+                text: fact.label
+                color: theme.c.textFaint
+                font.family: "Inter"
+                font.pixelSize: 11
+                font.weight: Font.Bold
+                font.letterSpacing: 0.8
+                font.capitalization: Font.AllUppercase
+            }
+            Text {
+                width: parent.width
+                text: fact.value
+                color: theme.c.text
+                font.family: "Inter"
+                font.pixelSize: 13
+                font.weight: Font.Medium
+                elide: Text.ElideRight
+            }
         }
     }
 
@@ -156,16 +280,18 @@ Window {
             anchors.right: parent.right
             anchors.leftMargin: 16
             anchors.rightMargin: 16
-            height: root.pageTitles.length * 44
+            height: root.pageTitles.length * 46
 
             // Highlight of the open page; it slides to the page that is chosen.
             Rectangle {
                 width: parent.width
-                height: 40
-                radius: 11
-                y: root.page * 44
+                height: 42
+                radius: 12
+                y: root.page * 46
                 color: theme.c.accentSoft
-                Behavior on y { NumberAnimation { duration: 240; easing.type: Easing.OutCubic } }
+                border.width: 1
+                border.color: theme.c.accentSoftBorder
+                Behavior on y { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
                 Rectangle {
                     x: 0
                     anchors.verticalCenter: parent.verticalCenter
@@ -178,47 +304,71 @@ Window {
             Repeater {
                 model: root.pageTitles
                 Item {
+                    id: navItem
                     required property string modelData
                     required property int index
-                    y: index * 44
+                    readonly property bool current: index === root.page
+                    y: index * 46
                     width: nav.width
-                    height: 40
+                    height: 42
                     Rectangle {
                         anchors.fill: parent
-                        radius: 11
+                        radius: 12
                         color: theme.c.surfaceHover
-                        opacity: navArea.containsMouse && parent.index !== root.page ? 1 : 0
+                        opacity: navArea.containsMouse && !navItem.current ? 1 : 0
                         Behavior on opacity { NumberAnimation { duration: 120 } }
                     }
-                    Text {
-                        anchors.left: parent.left
-                        anchors.leftMargin: 18
+                    ChoutesGlyph {
+                        id: navGlyph
+                        x: 16
                         anchors.verticalCenter: parent.verticalCenter
-                        text: (parent.index + 1) + "   " + parent.modelData
-                        color: parent.index === root.page ? theme.c.accentText : theme.c.textMuted
+                        size: 18
+                        name: root.pageGlyphs[navItem.index]
+                        color: navItem.current ? theme.c.accentText : theme.c.textMuted
+                    }
+                    Text {
+                        anchors.left: navGlyph.right
+                        anchors.leftMargin: 12
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: navItem.modelData
+                        color: navItem.current ? theme.c.accentText : theme.c.textMuted
                         font.family: "Inter"
                         font.pixelSize: 14
-                        font.weight: parent.index === root.page ? Font.DemiBold : Font.Medium
+                        font.weight: navItem.current ? Font.DemiBold : Font.Medium
                     }
                     MouseArea {
                         id: navArea
                         anchors.fill: parent
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
-                        onClicked: root.page = parent.index
+                        onClicked: root.page = navItem.index
                     }
                 }
             }
         }
-        Text {
+        Column {
             anchors.left: parent.left
-            anchors.leftMargin: 34
+            anchors.leftMargin: 32
+            anchors.right: parent.right
+            anchors.rightMargin: 20
             anchors.bottom: parent.bottom
             anchors.bottomMargin: 24
-            text: qsTr("ChoutesOS %1").arg(JSON.parse(backend.systemInfo).version)
-            color: theme.c.textFaint
-            font.family: "Inter"
-            font.pixelSize: 12
+            spacing: 4
+            Text {
+                text: root.info.version !== "" ? qsTr("ChoutesOS %1").arg(root.info.version) : "ChoutesOS"
+                color: theme.c.textMuted
+                font.family: "Inter"
+                font.pixelSize: 12
+                font.weight: Font.DemiBold
+            }
+            Text {
+                width: parent.width
+                text: root.info.plasma !== "" ? qsTr("KDE Plasma %1").arg(root.info.plasma) : qsTr("KDE Plasma")
+                color: theme.c.textFaint
+                font.family: "Inter"
+                font.pixelSize: 11
+                elide: Text.ElideRight
+            }
         }
     }
 
@@ -237,53 +387,212 @@ Window {
 
         Item {
             id: pages
-            x: 44
-            y: 40
-            width: flick.width - 88
+            x: 40
+            y: 36
+            width: flick.width - 80
             height: [welcomePage, driversPage, updatesPage, appsPage, gamingPage, helpPage][root.page].height
             transform: Translate { id: pageShift }
 
-            // 1. Welcome
+            // 1. Welcome: greeting, this computer, and quick actions.
             Column {
                 id: welcomePage
                 width: parent.width
                 visible: root.page === 0
-                spacing: 14
-                Heading { text: qsTr("Welcome to ChoutesOS") }
-                Body {
-                    text: qsTr("Your computer is ready. This window guides you through the first steps: check your drivers, keep the system up to date, find your applications, and get the most out of your games.")
+                spacing: 18
+
+                Rectangle {
+                    id: hero
+                    width: parent.width
+                    height: 184
+                    radius: 20
+                    clip: true
+                    gradient: Gradient {
+                        orientation: Gradient.Horizontal
+                        GradientStop { position: 0.0; color: theme.c.supportStart }
+                        GradientStop { position: 1.0; color: theme.c.supportEnd }
+                    }
+                    border.width: 1
+                    border.color: theme.c.accentSoftBorder
+                    // Soft light behind the logo.
+                    Rectangle {
+                        anchors.verticalCenter: parent.verticalCenter
+                        anchors.right: parent.right
+                        anchors.rightMargin: -40
+                        width: 260
+                        height: 260
+                        radius: 130
+                        color: theme.c.glow
+                    }
+                    Image {
+                        id: heroLogo
+                        anchors.right: parent.right
+                        anchors.rightMargin: 44
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: 116
+                        height: 116
+                        source: "file:///usr/share/icons/hicolor/256x256/apps/choutesos.png"
+                        sourceSize.width: 232
+                        sourceSize.height: 232
+                        smooth: true
+                        mipmap: true
+                        // Floats gently.
+                        transform: Translate { id: floatShift }
+                        SequentialAnimation {
+                            loops: Animation.Infinite
+                            running: welcomePage.visible
+                            NumberAnimation { target: floatShift; property: "y"; from: -4; to: 4; duration: 2600; easing.type: Easing.InOutSine }
+                            NumberAnimation { target: floatShift; property: "y"; from: 4; to: -4; duration: 2600; easing.type: Easing.InOutSine }
+                        }
+                    }
+                    Column {
+                        x: 32
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: parent.width - 32 - heroLogo.width - 80
+                        spacing: 10
+                        ChoutesBadge {
+                            text: root.info.version !== "" ? qsTr("ChoutesOS %1").arg(root.info.version) : qsTr("ChoutesOS")
+                        }
+                        Text {
+                            width: parent.width
+                            text: qsTr("Welcome to ChoutesOS")
+                            color: theme.c.text
+                            font.family: "Inter"
+                            font.pixelSize: 30
+                            font.weight: Font.Bold
+                            wrapMode: Text.WordWrap
+                        }
+                        Text {
+                            width: parent.width
+                            text: qsTr("Your computer is ready for games and everyday work. Start with the drivers and updates, then make it yours.")
+                            color: theme.c.textMuted
+                            font.family: "Inter"
+                            font.pixelSize: 14
+                            lineHeight: 1.3
+                            wrapMode: Text.WordWrap
+                        }
+                    }
                 }
-                Step {
-                    number: 1
-                    title: qsTr("Check your drivers")
-                    text: qsTr("Driver Manager finds and installs the drivers your computer needs.")
-                    action: qsTr("Open")
-                    onTriggered: root.page = 1
+
+                // This computer.
+                Grid {
+                    width: parent.width
+                    columns: 3
+                    columnSpacing: 12
+                    rowSpacing: 12
+                    readonly property real cell: (width - 2 * columnSpacing) / 3
+                    Fact { width: parent.cell; glyph: "cpu"; label: qsTr("Processor"); value: root.info.cpu || qsTr("Unknown") }
+                    Fact { width: parent.cell; glyph: "gpu"; label: qsTr("Graphics"); value: root.info.gpu || qsTr("Unknown") }
+                    Fact { width: parent.cell; glyph: "layers"; label: qsTr("Memory"); value: root.info.memory || qsTr("Unknown") }
                 }
-                Step {
-                    number: 2
-                    title: qsTr("Install updates")
-                    text: qsTr("Get the latest fixes for the system and your applications.")
-                    action: qsTr("Open")
-                    onTriggered: root.page = 2
+
+                // Updates waiting, from the last check.
+                Rectangle {
+                    width: parent.width
+                    height: 64
+                    radius: 14
+                    color: root.summary.count > 0 ? theme.c.accentSoft : theme.c.successSoft
+                    border.width: 1
+                    border.color: root.summary.count > 0 ? theme.c.accentSoftBorder : theme.c.successBorder
+                    ChoutesGlyph {
+                        id: updGlyph
+                        x: 18
+                        anchors.verticalCenter: parent.verticalCenter
+                        size: 22
+                        name: root.summary.count > 0 ? "download" : "check"
+                        color: root.summary.count > 0 ? theme.c.accentText : theme.c.successText
+                    }
+                    Text {
+                        anchors.left: updGlyph.right
+                        anchors.leftMargin: 14
+                        anchors.right: updButton.left
+                        anchors.rightMargin: 14
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: root.summary.count > 0
+                              ? qsTr("%n update(s) are waiting. Installing them keeps ChoutesOS fast and secure.", "", root.summary.count)
+                              : root.summary.checked !== ""
+                                ? qsTr("ChoutesOS is up to date (checked %1).").arg(root.summary.checked)
+                                : qsTr("Check for updates once you are connected to the internet.")
+                        color: root.summary.count > 0 ? theme.c.accentText : theme.c.successText
+                        font.family: "Inter"
+                        font.pixelSize: 13
+                        font.weight: Font.Medium
+                        elide: Text.ElideRight
+                    }
+                    ChoutesButton {
+                        id: updButton
+                        anchors.right: parent.right
+                        anchors.rightMargin: 14
+                        anchors.verticalCenter: parent.verticalCenter
+                        compact: true
+                        primary: root.summary.count > 0
+                        label: root.summary.count > 0 ? qsTr("Update Now") : qsTr("Check")
+                        glyph: root.summary.count > 0 ? "download" : "refresh"
+                        onActivated: backend.openApp("update")
+                    }
                 }
-                Step {
-                    number: 3
-                    title: qsTr("Open your applications")
-                    text: qsTr("Steam, Bazaar, Prism Launcher, Spotify, and more are already installed.")
-                    action: qsTr("Open")
-                    onTriggered: root.page = 3
+
+                Text {
+                    topPadding: 4
+                    text: qsTr("Get started")
+                    color: theme.c.textFaint
+                    font.family: "Inter"
+                    font.pixelSize: 12
+                    font.weight: Font.Bold
+                    font.letterSpacing: 1.0
+                    font.capitalization: Font.AllUppercase
                 }
-                Step {
-                    number: 4
-                    title: qsTr("Set up gaming")
-                    text: qsTr("Proton, GameMode, and MangoHud in a few steps.")
-                    action: qsTr("Open")
-                    onTriggered: root.page = 4
+                Grid {
+                    width: parent.width
+                    columns: 2
+                    columnSpacing: 12
+                    rowSpacing: 12
+                    readonly property real cell: (width - columnSpacing) / 2
+                    QuickTile {
+                        width: parent.cell
+                        glyph: "cpu"
+                        title: qsTr("Driver Manager")
+                        text: qsTr("Find missing and outdated drivers, including NVIDIA.")
+                        onTriggered: backend.openApp("drivers")
+                    }
+                    QuickTile {
+                        width: parent.cell
+                        glyph: "download"
+                        title: qsTr("Software Update")
+                        text: qsTr("See what each update changes and install it.")
+                        onTriggered: backend.openApp("update")
+                    }
+                    QuickTile {
+                        width: parent.cell
+                        glyph: "store"
+                        title: qsTr("Bazaar app store")
+                        text: qsTr("Thousands of applications from Flathub.")
+                        onTriggered: backend.launch("io.github.kolunmi.Bazaar")
+                    }
+                    QuickTile {
+                        width: parent.cell
+                        glyph: "gamepad"
+                        title: qsTr("Set up gaming")
+                        text: qsTr("Steam, Proton, GameMode, and MangoHud.")
+                        onTriggered: root.page = 4
+                    }
+                    QuickTile {
+                        width: parent.cell
+                        glyph: "settings"
+                        title: qsTr("System Settings")
+                        text: qsTr("Display, sound, network, theme, and more.")
+                        onTriggered: backend.launch("systemsettings")
+                    }
+                    QuickTile {
+                        width: parent.cell
+                        glyph: "users"
+                        title: qsTr("Help and community")
+                        text: qsTr("Ask questions on the ChoutesOS Discord server.")
+                        onTriggered: root.page = 5
+                    }
                 }
             }
 
-            // 2. Drivers: the Driver Manager is its own application, as in Linux Mint.
+            // 2. Drivers: Driver Manager is its own application.
             Column {
                 id: driversPage
                 width: parent.width
@@ -291,14 +600,25 @@ Window {
                 spacing: 14
                 Heading { text: qsTr("Drivers") }
                 Body {
-                    text: qsTr("ChoutesOS includes the open-source drivers for AMD, Intel, and NVIDIA graphics and for most network, audio, and printing devices. Driver Manager checks your hardware, shows the driver every device uses, and installs what is still missing.")
+                    text: qsTr("ChoutesOS includes the open-source drivers for AMD, Intel, and NVIDIA graphics and for most network, sound, and printing devices. Driver Manager scans your hardware, shows which drivers are missing or out of date, and installs them in one click. For NVIDIA graphics it offers the NVIDIA driver.")
                 }
                 Step {
                     number: 1
-                    title: qsTr("Driver Manager")
-                    text: qsTr("Detects your hardware and installs missing drivers, firmware, and processor microcode.")
+                    title: qsTr("Scan your hardware")
+                    text: qsTr("Driver Manager checks every device against the newest drivers of ChoutesOS and Arch.")
                     action: qsTr("Open Driver Manager")
+                    actionGlyph: "search"
                     onTriggered: backend.openApp("drivers")
+                }
+                Step {
+                    number: 2
+                    title: qsTr("Install or update")
+                    text: qsTr("<b>Fix All</b> installs every missing driver and the updates. A restart finishes the installation.")
+                }
+                Step {
+                    number: 3
+                    title: qsTr("NVIDIA graphics")
+                    text: qsTr("GeForce 16, RTX 20, and newer cards get the NVIDIA driver. Older GeForce 900 and 10 cards get the 580 legacy driver, built from the AUR in a terminal.")
                 }
             }
 
@@ -315,8 +635,9 @@ Window {
                 Step {
                     number: 1
                     title: qsTr("Update the system")
-                    text: qsTr("Software Update checks ChoutesOS every day and Arch every 3 days, and tells you when updates are waiting.")
+                    text: qsTr("Software Update checks ChoutesOS every day and Arch every 3 days, and tells you what every update changes.")
                     action: qsTr("Software Update")
+                    actionGlyph: "download"
                     onTriggered: backend.openApp("update")
                 }
                 Step {
@@ -324,6 +645,7 @@ Window {
                     title: qsTr("Update your applications")
                     text: qsTr("Bazaar updates the Flatpak applications, such as Spotify and Prism Launcher.")
                     action: qsTr("Open Bazaar")
+                    actionGlyph: "store"
                     onTriggered: backend.launch("io.github.kolunmi.Bazaar")
                 }
                 Step {
@@ -331,6 +653,7 @@ Window {
                     title: qsTr("Undo an update if needed")
                     text: qsTr("On Btrfs, a snapshot is saved before and after every system update. Btrfs Assistant restores an earlier state.")
                     action: qsTr("Snapshots")
+                    actionGlyph: "history"
                     onTriggered: backend.launch("btrfs-assistant")
                 }
             }
@@ -349,6 +672,7 @@ Window {
                     Repeater {
                         model: root.applications
                         Rectangle {
+                            id: appCard
                             required property var modelData
                             width: Math.floor((appsPage.width - 24) / 3)
                             height: 80
@@ -366,7 +690,7 @@ Window {
                                 anchors.verticalCenter: parent.verticalCenter
                                 width: 42
                                 height: 42
-                                source: parent.modelData.icon
+                                source: appCard.modelData.icon
                             }
                             Column {
                                 anchors.left: appIcon.right
@@ -377,7 +701,7 @@ Window {
                                 spacing: 3
                                 Text {
                                     width: parent.width
-                                    text: parent.parent.modelData.name
+                                    text: appCard.modelData.name
                                     color: theme.c.text
                                     font.family: "Inter"
                                     font.pixelSize: 14
@@ -386,7 +710,7 @@ Window {
                                 }
                                 Text {
                                     width: parent.width
-                                    text: parent.parent.modelData.comment
+                                    text: appCard.modelData.comment
                                     color: theme.c.textMuted
                                     font.family: "Inter"
                                     font.pixelSize: 12
@@ -398,7 +722,7 @@ Window {
                                 anchors.fill: parent
                                 hoverEnabled: true
                                 cursorShape: Qt.PointingHandCursor
-                                onClicked: backend.launch(parent.modelData.id)
+                                onClicked: backend.launch(appCard.modelData.id)
                             }
                         }
                     }
@@ -418,6 +742,7 @@ Window {
                     title: qsTr("Play Windows games on Steam")
                     text: qsTr("In Steam, open <b>Steam → Settings → Compatibility</b> and turn on <b>Enable Steam Play for all other titles</b>.")
                     action: qsTr("Open Steam")
+                    actionGlyph: "gamepad"
                     onTriggered: backend.launch("steam")
                 }
                 Step {
@@ -430,6 +755,7 @@ Window {
                     title: qsTr("Newer Proton versions")
                     text: qsTr("ProtonPlus installs GE-Proton and other versions that help with some games.")
                     action: qsTr("Open ProtonPlus")
+                    actionGlyph: "rocket"
                     onTriggered: backend.launch("com.vysp3r.ProtonPlus")
                 }
                 Step {
@@ -437,7 +763,16 @@ Window {
                     title: qsTr("Games outside Steam")
                     text: qsTr("Faugus Launcher runs Windows games from other stores. Prism Launcher is for Minecraft, Sober for Roblox.")
                     action: qsTr("Open Faugus")
+                    actionGlyph: "gamepad"
                     onTriggered: backend.launch("io.github.Faugus.faugus-launcher")
+                }
+                Step {
+                    number: 5
+                    title: qsTr("The best graphics driver")
+                    text: qsTr("With NVIDIA graphics, install the NVIDIA driver in Driver Manager for the full performance in games.")
+                    action: qsTr("Driver Manager")
+                    actionGlyph: "cpu"
+                    onTriggered: backend.openApp("drivers")
                 }
             }
 
@@ -452,15 +787,17 @@ Window {
                 Step {
                     number: 1
                     title: qsTr("ChoutesOS website")
-                    text: qsTr("News, guides, and downloads on choutes.com.")
+                    text: qsTr("Guides and the download of ChoutesOS on choutes.com.")
                     action: qsTr("Visit")
+                    actionGlyph: "globe"
                     onTriggered: backend.openUrl("https://choutes.com")
                 }
                 Step {
                     number: 2
                     title: qsTr("Help and bug reports")
-                    text: qsTr("Ask questions, report problems, and chat with other ChoutesOS users on the ChoutesOS Discord server.")
+                    text: qsTr("Ask questions, report problems, and chat with other ChoutesOS users on the ChoutesOS Discord server. Run <b>choutesos-diag</b> in Konsole and attach the file it creates.")
                     action: qsTr("Join")
+                    actionGlyph: "users"
                     onTriggered: backend.openUrl("https://discord.gg/nYdsKv7Fra")
                 }
                 Step {
@@ -468,6 +805,7 @@ Window {
                     title: qsTr("Support ChoutesOS")
                     text: qsTr("ChoutesOS is free. Donations help its development.")
                     action: qsTr("Donate")
+                    actionGlyph: "heart"
                     onTriggered: backend.openUrl("https://sociabuzz.com/choutesos/donate")
                 }
                 Step {
@@ -475,6 +813,7 @@ Window {
                     title: qsTr("About ChoutesOS")
                     text: qsTr("Why ChoutesOS exists, where it is made, and the version you use.")
                     action: qsTr("About")
+                    actionGlyph: "info"
                     onTriggered: backend.openApp("about")
                 }
             }
@@ -545,6 +884,7 @@ Window {
             }
             ChoutesButton {
                 label: root.page < root.pageTitles.length - 1 ? qsTr("Next") : qsTr("Finish")
+                glyph: root.page < root.pageTitles.length - 1 ? "arrowRight" : "check"
                 primary: true
                 onActivated: {
                     if (root.page < root.pageTitles.length - 1) {

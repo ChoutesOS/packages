@@ -1,31 +1,38 @@
 #!/usr/bin/env bash
 # Build, sign and (optionally) publish the ChoutesOS pacman repository.
 #
-# Usage: scripts/release.sh [--publish]
+# Usage: scripts/release.sh [--publish | --publish-only]
+#   --publish       build, sign, and publish
+#   --publish-only  publish the repository already built in out/x86_64 (after it was checked)
 #
 # Environment:
 #   GPG_FINGERPRINT  Fingerprint of the ChoutesOS signing key (required).
 #   GPG_KEY_FILE     Optional file with the signing subkey to import first (used by CI).
-#   GITHUB_REPOSITORY  Target repository for --publish (default: ChoutesOS/choutes-pkgs).
+#   GITHUB_REPOSITORY  Target repository for --publish (default: ChoutesOS/packages).
 #
 # Output is written to out/x86_64/. With --publish the files are uploaded to the
-# "repo-x86_64" GitHub release, from which pacman downloads them.
+# "repo-x86_64" release of the public ChoutesOS/packages repository, from which pacman
+# downloads them. notes.json (what changed in the ChoutesOS packages, shown by Software
+# Update) is published next to the database as choutesos-notes.json.
 set -euo pipefail
 
 REPO_NAME="choutesos"
 ARCH="x86_64"
 TAG="repo-${ARCH}"
-GH_REPO="${GITHUB_REPOSITORY:-ChoutesOS/choutes-pkgs}"
+GH_REPO="${GITHUB_REPOSITORY:-ChoutesOS/packages}"
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 OUT="${OUT_DIR:-${ROOT}/out/${ARCH}}"
 PUBLISH=0
+BUILD=1
 
 case "${1:-}" in
   "") ;;
   --publish) PUBLISH=1 ;;
-  *) echo "Usage: $0 [--publish]" >&2; exit 2 ;;
+  --publish-only) PUBLISH=1; BUILD=0 ;;
+  *) echo "Usage: $0 [--publish | --publish-only]" >&2; exit 2 ;;
 esac
 
+if (( BUILD )); then
 : "${GPG_FINGERPRINT:?GPG_FINGERPRINT must be set to the signing key fingerprint}"
 
 if [[ -n "${GPG_KEY_FILE:-}" ]]; then
@@ -80,6 +87,13 @@ for kind in db files; do
 done
 rm -f "${OUT}"/*.old "${OUT}"/*.old.sig
 
+# What changed in the ChoutesOS packages, for Software Update.
+if [[ -f "${ROOT}/notes.json" ]]; then
+  python3 -c 'import json, sys; json.load(open(sys.argv[1]))' "${ROOT}/notes.json" \
+    || { echo "error: notes.json is not valid JSON" >&2; exit 1; }
+  cp "${ROOT}/notes.json" "${OUT}/${REPO_NAME}-notes.json"
+fi
+
 echo "==> Checking file names"
 # GitHub rewrites other characters (for example ':' or '+') in asset names,
 # which would break the database. Avoid epochs and '+' in versions and names.
@@ -98,18 +112,29 @@ done
 
 echo "==> Repository contents"
 ls -l "${OUT}"
+else
+  shopt -s nullglob
+  built=("${OUT}"/*.pkg.tar.zst)
+  if (( ${#built[@]} == 0 )) || [[ ! -f "${OUT}/${REPO_NAME}.db" || ! -f "${OUT}/${REPO_NAME}.db.sig" ]]; then
+    echo "error: no built repository in ${OUT}; run scripts/release.sh first" >&2
+    exit 1
+  fi
+fi
 
 if (( PUBLISH )); then
   echo "==> Publishing to ${GH_REPO} (release ${TAG})"
   if ! gh release view "${TAG}" -R "${GH_REPO}" >/dev/null 2>&1; then
     gh release create "${TAG}" -R "${GH_REPO}" \
       --title "ChoutesOS package repository (${ARCH})" \
-      --notes "Automatically generated pacman repository for ChoutesOS. Do not download or edit these files manually." \
+      --notes "Signed pacman repository of ChoutesOS. ChoutesOS downloads these files itself; they are not meant to be downloaded by hand." \
       --latest=false
   fi
   # Upload packages first and the database last, so the database never points to missing files.
   ( cd "${OUT}" && gh release upload "${TAG}" -R "${GH_REPO}" --clobber *.pkg.tar.zst *.pkg.tar.zst.sig )
   ( cd "${OUT}" && gh release upload "${TAG}" -R "${GH_REPO}" --clobber "${REPO_NAME}".db* "${REPO_NAME}".files* )
+  if [[ -f "${OUT}/${REPO_NAME}-notes.json" ]]; then
+    ( cd "${OUT}" && gh release upload "${TAG}" -R "${GH_REPO}" --clobber "${REPO_NAME}-notes.json" )
+  fi
   # Remove assets that are no longer part of the repository.
   gh release view "${TAG}" -R "${GH_REPO}" --json assets --jq '.assets[].name' | while read -r name; do
     if [[ ! -e "${OUT}/${name}" ]]; then

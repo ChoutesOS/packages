@@ -1,24 +1,25 @@
 /*
     Button of the ChoutesOS applications. Follows the light or dark colours of the system
-    (context property "theme"). Primary buttons use the ChoutesOS purple.
+    (context property "theme"). Primary buttons use the ChoutesOS purple. "glyph" names a
+    ChoutesOS line icon (ChoutesGlyph.qml).
     SPDX-License-Identifier: GPL-3.0-or-later
 */
 import QtQuick
-import org.kde.kirigami as Kirigami
 
 Rectangle {
     id: btn
     property string label
-    property string iconName
+    property string glyph
     property bool primary: false
     property bool active: true
+    property bool compact: false
     signal activated()
 
-    implicitWidth: Math.max(88, row.implicitWidth + 32)
-    implicitHeight: 38
+    implicitWidth: Math.max(compact ? 64 : 88, row.implicitWidth + (compact ? 24 : 32))
+    implicitHeight: compact ? 32 : 38
     width: implicitWidth
     height: implicitHeight
-    radius: 10
+    radius: compact ? 9 : 10
     opacity: active ? 1 : 0.45
     scale: area.pressed ? 0.97 : 1
     color: btn.primary
@@ -35,21 +36,20 @@ Rectangle {
         id: row
         anchors.centerIn: parent
         spacing: 8
-        Kirigami.Icon {
+        ChoutesGlyph {
             anchors.verticalCenter: parent.verticalCenter
-            width: 16
-            height: 16
-            source: btn.iconName
-            visible: btn.iconName !== ""
-            isMask: btn.primary
-            color: theme.c.onAccent
+            visible: btn.glyph !== ""
+            name: btn.glyph
+            size: btn.compact ? 14 : 16
+            lineWidth: 2.2
+            color: btn.primary ? theme.c.onAccent : theme.c.text
         }
         Text {
             anchors.verticalCenter: parent.verticalCenter
             text: btn.label
             color: btn.primary ? theme.c.onAccent : theme.c.text
             font.family: "Inter"
-            font.pixelSize: 13
+            font.pixelSize: btn.compact ? 12 : 13
             font.weight: btn.primary ? Font.DemiBold : Font.Medium
         }
     }

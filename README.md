@@ -14,7 +14,7 @@ Package sources and tooling for the signed ChoutesOS pacman repository.
 
 ## Status
 
-ChoutesOS systems use this repository automatically: the `[choutesos]` entry in `pacman.conf` reads its mirror list from `choutesos-release`. It is meant for ChoutesOS only and should not be added to other Arch-based systems.
+ChoutesOS systems use the published repository automatically: the `[choutesos]` entry in `pacman.conf` reads its mirror list from `choutesos-release`. It is meant for ChoutesOS only and should not be added to other Arch-based systems.
 
 ## Repository layout
 
@@ -22,7 +22,7 @@ ChoutesOS systems use this repository automatically: the `[choutesos]` entry in 
 | --- | --- |
 | `packages/` | One directory per package, each with a `PKGBUILD` |
 | `scripts/release.sh` | Builds, signs, and optionally publishes the repository |
-| `.github/workflows/publish.yml` | Automation that publishes the repository from the `main` branch |
+| `notes.json` | What changed in the ChoutesOS packages, shown by Software Update |
 
 ## Packages
 
@@ -33,7 +33,7 @@ ChoutesOS systems use this repository automatically: the `[choutesos]` entry in 
 | `choutesos-branding` | ChoutesOS logos, application icon, and boot splash |
 | `choutesos-wallpapers` | ChoutesOS wallpaper collection |
 | `choutesos-settings` | Kernel and gaming tuning, zram, I/O scheduler, ntsync for Wine and Proton, default applications, and the system update helper |
-| `choutesos-welcome` | ChoutesOS desktop tools: the Welcome window, Driver Manager (detects the hardware and installs missing drivers), Software Update (checks ChoutesOS every day and Arch every 3 days), and About ChoutesOS |
+| `choutesos-welcome` | ChoutesOS desktop tools: the Welcome window, Driver Manager (finds missing and outdated drivers, including NVIDIA), Software Update (checks ChoutesOS every day and Arch every 3 days, and tells what every update changes), and About ChoutesOS |
 | `plasma-setup` | The KDE first start wizard that creates the first user account, built from the KDE release that matches the Plasma version of ChoutesOS (Arch Linux does not package it) |
 
 Repository packages are signed with GPG using a dedicated signing subkey. Private keys are never stored in this repository.
@@ -50,10 +50,15 @@ The repository is written to `out/x86_64/`. Packages are built for `x86_64` only
 
 ## Publishing
 
-On every change to `packages/` or `scripts/` on `main`, the workflow builds all packages in an Arch Linux container, signs them, creates the repository database, and uploads everything to the `repo-x86_64` release of this repository. pacman downloads from that release directly (`https://github.com/ChoutesOS/choutes-pkgs/releases/download/repo-x86_64`).
+This repository is private. The signed repository is published in the public [ChoutesOS/packages](https://github.com/ChoutesOS/packages) repository, from the computer of the maintainer:
+
+```
+GPG_FINGERPRINT=<key fingerprint> scripts/release.sh --publish
+```
+
+The files are uploaded to the `repo-x86_64` release of ChoutesOS/packages; pacman downloads from that release directly (`https://github.com/ChoutesOS/packages/releases/download/repo-x86_64`). Packages are uploaded before the database, and files that are no longer part of the repository are removed afterwards.
 
 Version strings must not contain an epoch (`:`) or `+`, because GitHub changes those characters in file names and the repository database would no longer match.
-
 
 ## Help and bug reports
 
@@ -71,5 +76,5 @@ The ChoutesOS name, logo and wallpapers are not covered by that license.
 
 ---
 
-<sub>ChoutesOS is copyrighted since 2026 by the ChoutesOS project. The ChoutesOS name, logo, and artwork are trademarks of the ChoutesOS project. All rights reserved.<br>
+<sub>© 2026 ChoutesOS. All rights reserved. ChoutesOS and the ChoutesOS logo are trademarks of ChoutesOS.<br>
 Linux® is the registered trademark of Linus Torvalds in the U.S. and other countries. Arch Linux, KDE, and Plasma are trademarks of their respective owners.</sub>

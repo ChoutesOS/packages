@@ -6,10 +6,21 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [2026.11.06] - 2026-11-06
+
+First release of ChoutesOS.
+
+### Added
+
+- `choutesos-welcome` 2.2.0: Driver Manager scans every device and shows whether its driver is installed, missing, or out of date, with Install, Update, and Fix All. NVIDIA graphics get the NVIDIA driver with the open kernel modules (GeForce 16, RTX 20, and newer, built for every installed kernel, with `nvidia-prime` on computers with two graphics chips), or the NVIDIA 580 legacy driver from the AUR for GeForce 900 and 10 cards, built as the user in a terminal. The boot images are made again after the NVIDIA driver is installed or removed.
+- `choutesos-welcome` 2.2.0: Software Update shows for every update what it is, its kind (bug-fix, feature, major update, new release, or rebuild), its category, its download size, whether a restart is needed, and, for ChoutesOS updates, what changed (from `choutesos-notes.json`, published with the repository).
+- `choutesos-welcome` 2.2.0: Welcome shows an overview of the computer (processor, graphics, memory), the waiting updates, and quick actions; the ChoutesOS applications use their own line icons, which look right in ChoutesOS Dark and ChoutesOS Light.
+
 ### Changed
 
+- `choutesos-release` 0.3.0: the packages are downloaded from the public `ChoutesOS/packages` repository. `scripts/release.sh --publish` publishes from the computer of the maintainer; the GitHub workflow was removed.
 - `choutesos-welcome` 2.1.0: new design of Welcome to ChoutesOS, Driver Manager, Software Update, and About ChoutesOS. The windows follow the light or dark colours of the system and change with them, and share one set of buttons, check boxes, labels, and progress bars. Software Update shows its state with an icon (checking, up to date, updates available, problem), opens and closes the package lists with an animation, shows a progress bar and the details on request while it installs, and the result afterwards. Driver Manager marks devices that need action and animates the choices. Welcome moves its page highlight and shows the page with a short fade; page dots show where you are.
-- `choutesos-welcome` 2.1.0: the copyright notice of About ChoutesOS names the ChoutesOS project, and About ChoutesOS describes ChoutesOS as made in Malaysia together with the ChoutesOS community.
+- `choutesos-welcome` 2.1.0: About ChoutesOS describes ChoutesOS as made in Malaysia together with the ChoutesOS community.
 - `choutesos-welcome` 2.0.1: Software Update names its two sources "ChoutesOS updates" and "Arch updates" (from the Arch repositories) and uses a generic package icon for the Arch updates.
 
 ### Fixed
@@ -17,10 +28,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - `choutesos-plasma-theme` 0.7.0-8: with ChoutesOS Light, the panel and system tray icons (network, sound, battery) were white on the light panel. ChoutesOS Light now uses the light companion of the icon theme, with dark panel icons; ChoutesOS Dark keeps the white ones.
 - `choutesos-welcome` 2.0.1: About ChoutesOS could not be scrolled to the end, so the Support ChoutesOS box, the links, and the notice at the bottom were out of reach. The window now scrolls to its end and shows the ChoutesOS copyright and trademark notice. The package check now fails when a page of Welcome, Driver Manager, Software Update, or About ChoutesOS cannot be scrolled to its end.
 - `choutesos-plasma-theme` 0.7.0-7: with ChoutesOS Light, the start menu showed the white ChoutesOS logo on the light panel. The ChoutesOS Light icon theme now has the logo in the dark text colour of the theme; ChoutesOS Dark keeps the white logo.
-
-## [2026.11.05] - 2026-11-05
-
-First release of ChoutesOS.
 
 ### Added
 

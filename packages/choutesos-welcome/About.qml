@@ -6,7 +6,6 @@
 import QtQuick
 import QtQuick.Window
 import QtQuick.Controls as Controls
-import org.kde.kirigami as Kirigami
 
 Window {
     id: root
@@ -172,7 +171,7 @@ Window {
             }
             Section {
                 heading: qsTr("Our goals")
-                body: qsTr("A fast and stable system on new and older computers, drivers and applications that just work, updates that can be undone, and a desktop with its own identity. ChoutesOS stays free, and its source code is open for everyone.")
+                body: qsTr("A fast and stable system on new and older computers, drivers and applications that just work, updates that can be undone, and a desktop with its own identity. ChoutesOS is free to download and use.")
             }
             Section {
                 heading: qsTr("Made in Malaysia")
@@ -226,7 +225,7 @@ Window {
                         anchors.verticalCenter: parent.verticalCenter
                         size: 46
                         tone: "accent"
-                        iconName: "emblem-favorite"
+                        glyph: "heart"
                     }
                     Column {
                         anchors.verticalCenter: parent.verticalCenter
@@ -253,7 +252,7 @@ Window {
                         anchors.verticalCenter: parent.verticalCenter
                         primary: true
                         label: qsTr("Donate")
-                        iconName: "emblem-favorite"
+                        glyph: "heart"
                         onActivated: backend.openUrl("https://sociabuzz.com/choutesos/donate")
                     }
                 }
@@ -264,17 +263,17 @@ Window {
                 spacing: 10
                 ChoutesButton {
                     label: "choutes.com"
-                    iconName: "internet-web-browser"
+                    glyph: "globe"
                     onActivated: backend.openUrl("https://choutes.com")
                 }
                 ChoutesButton {
                     label: qsTr("Discord")
-                    iconName: "user-group-new"
+                    glyph: "users"
                     onActivated: backend.openUrl("https://discord.gg/nYdsKv7Fra")
                 }
                 ChoutesButton {
                     label: "GitHub"
-                    iconName: "vcs-normal"
+                    glyph: "code"
                     onActivated: backend.openUrl("https://github.com/ChoutesOS")
                 }
             }
@@ -282,7 +281,7 @@ Window {
             Text {
                 width: parent.width
                 topPadding: 4
-                text: qsTr("ChoutesOS is copyrighted since 2026 by the ChoutesOS project. The ChoutesOS name, logo, and artwork are trademarks of the ChoutesOS project. All rights reserved.") + "\n"
+                text: qsTr("© 2026 ChoutesOS. All rights reserved. ChoutesOS and the ChoutesOS logo are trademarks of ChoutesOS.") + "\n"
                       + qsTr("Linux® is the registered trademark of Linus Torvalds in the U.S. and other countries. Arch Linux, KDE, and Plasma are trademarks of their respective owners.") + "\n"
                       + qsTr("ChoutesOS is an independent project and is not affiliated with Arch Linux. Its source code is licensed under the GNU General Public License, version 3 or later; the ChoutesOS name, logo, and artwork are not covered by that license.")
                 color: theme.c.textFaint
