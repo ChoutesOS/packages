@@ -1,17 +1,17 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""ChoutesOS desktop tools: Welcome, App Store, Driver Manager, and About ChoutesOS.
+"""ChoutesOS desktop tools: Welcome, ChoutesOS Store, Driver Manager, and About ChoutesOS.
 
 Usage:
   choutesos-welcome                         the Welcome window
   choutesos-welcome --page NAME             the Welcome window on a page (welcome, drivers, ...)
   choutesos-welcome --autostart             at login: the Welcome window while "Show at login" is on
   choutesos-welcome --app drivers           Driver Manager
-  choutesos-welcome --app store             App Store: applications from Flathub and the AUR, and the
+  choutesos-welcome --app store             ChoutesOS Store: applications from Flathub and the AUR, and the
                                             updates of the system
-  choutesos-welcome --app update            the App Store on its Updates page (checks now)
+  choutesos-welcome --app update            the ChoutesOS Store on its Updates page (checks now)
   choutesos-welcome --app update --install  the same, and installs every update after the check
-  choutesos-welcome --background            the App Store in the background (started at login, see
+  choutesos-welcome --background            the ChoutesOS Store in the background (started at login, see
                                             ~/.config/autostart/choutesos-app-store.desktop):
                                             ChoutesOS and Flatpak at every start and every 6 hours,
                                             the system packages and the AUR once a week; a
@@ -42,6 +42,8 @@ PAGES = ["welcome", "drivers", "updates", "apps", "gaming", "help"]
 APPS_QML = {"welcome": "Main.qml", "drivers": "DriverManager.qml", "store": "Store.qml", "about": "About.qml"}
 DRIVER_HELPER = "/usr/lib/choutesos/driver-install"
 UPDATE_HELPER = "/usr/lib/choutesos/system-update"
+STORE_SUDO = "/usr/lib/choutesos/store-sudo"      # what paru calls instead of sudo (see RootSession)
+ROOT_IDLE = 20 * 60                               # one password for 20 minutes
 DISCORD = "https://discord.gg/nYdsKv7Fra"
 # The version of ChoutesOS (YYYY.MM.DD, the date of the release) comes with this package; a
 # newer version of it in the ChoutesOS repository means that a new ChoutesOS release is out.
@@ -77,7 +79,7 @@ NVIDIA_PACKAGES = ["nvidia-open-dkms", "nvidia-utils", "lib32-nvidia-utils", "nv
 NVIDIA_LEGACY_AUR = ["nvidia-580xx-dkms", "nvidia-580xx-utils", "lib32-nvidia-580xx-utils", "nvidia-580xx-settings"]
 NOUVEAU_PACKAGES = ["mesa", "lib32-mesa", "vulkan-nouveau", "lib32-vulkan-nouveau"]
 
-# What an update is, for the Updates page of the App Store: the first matching rule names its kind.
+# What an update is, for the Updates page of the ChoutesOS Store: the first matching rule names its kind.
 CATEGORIES = [
     (re.compile(r"^(linux|linux-lts|linux-zen|linux-xanmod.*)(-headers)?$"), "Kernel", "kernel"),
     (re.compile(r"^(linux-firmware.*|.*-ucode|sof-firmware|alsa-firmware)$"), "Firmware", "firmware"),
@@ -98,7 +100,7 @@ CATEGORIES = [
 # Applications offered on the Applications page, by desktop file ID. Only those that are
 # installed are shown.
 APPS = [
-    ("choutesos-store", "App Store", "Find and install applications and games"),
+    ("choutesos-store", "ChoutesOS Store", "Find and install applications and games"),
     ("steam", "Steam", "Your games and the Steam store"),
     ("io.github.Faugus.faugus-launcher", "Faugus Launcher", "Windows games outside Steam"),
     ("com.vysp3r.ProtonPlus", "ProtonPlus", "Proton and Wine versions"),
@@ -336,6 +338,22 @@ def kernel_headers(have):
 def package_version(package):
     out = run(["pacman", "-Q", package]).split()
     return out[1] if len(out) == 2 else ""
+
+
+def internet_available():
+    """True when this computer is online (NetworkManager, else a connection to GitHub, where
+    the ChoutesOS packages are)."""
+    state = run(["nmcli", "-t", "networking", "connectivity"], timeout=8).strip() if shutil.which("nmcli") else ""
+    if state in ("full", "limited", "portal"):
+        return state == "full"
+    if state == "none":
+        return False
+    import socket
+    try:
+        socket.create_connection(("github.com", 443), timeout=5).close()
+        return True
+    except OSError:
+        return False
 
 
 def driver_devices():
@@ -792,7 +810,38 @@ def flatpak_updates():
                 "category": "Application" if app else "Runtime", "glyph": "apps" if app else "layers",
                 "kind": "Application update" if app else "Runtime update", "restart": False, "notes": ""}
     updates = sorted(found.values(), key=lambda u: (u["category"] != "Application", u["name"].lower()))
+    # What changed: the release notes of the new version on Flathub, when it has them.
+    for u in [u for u in updates if u["category"] == "Application" and u["new"]][:15]:
+        u["notes"] = flathub_release_note(u["id"], u["new"])
     return updates, ""
+
+
+def short_note(html, limit=150):
+    """Release notes as one short line of text."""
+    text = re.sub(r"<li>", " · ", html or "")
+    text = re.sub(r"<[^>]+>", " ", text)
+    text = re.sub(r"&amp;", "&", re.sub(r"&(lt|gt|quot|#39);", "", text))
+    text = re.sub(r"\s+", " ", text).strip(" ·")
+    if len(text) > limit:
+        text = text[:limit].rsplit(" ", 1)[0].rstrip(",.;:") + "…"
+    return text
+
+
+def flathub_release_note(app_id, version):
+    """The release notes of this version of a Flathub application, or "" (also offline)."""
+    if os.environ.get("QT_QPA_PLATFORM") == "offscreen" or not re.match(r"^[A-Za-z0-9._-]+$", app_id):
+        return ""
+    try:
+        data = _get_json(f"https://flathub.org/api/v2/appstream/{app_id}", timeout=6)
+    except Exception:       # offline, or Flathub does not answer: no notes
+        return ""
+    releases = data.get("releases") if isinstance(data, dict) else None
+    if not isinstance(releases, list) or not releases or not isinstance(releases[0], dict):
+        return ""
+    newest = releases[0]
+    if str(newest.get("version", "")).strip() != version.strip():
+        return ""
+    return short_note(str(newest.get("description") or ""))
 
 
 def check_everything():
@@ -818,7 +867,7 @@ def aur_updates():
             found.append({"name": match.group(1), "old": match.group(2), "new": match.group(3), "repo": "aur",
                           "description": "Built from the AUR on this computer", "bytes": 0, "category": "AUR",
                           "glyph": "package", "kind": update_kind(match.group(2), match.group(3)),
-                          "restart": False, "notes": ""})
+                          "restart": bool(RESTART_PACKAGE.match(match.group(1))), "notes": ""})
     return found
 
 
@@ -826,11 +875,11 @@ ARCH_INTERVAL = 7 * DAY             # system packages and the AUR: checked once 
 QUICK_INTERVAL = 6 * 60 * 60        # ChoutesOS and Flatpak: at every start, then every 6 hours
 START_DELAY = 60                    # after login, before the first check (the network comes up)
 RETRY_DELAY = 10 * 60               # after a check that could not reach the repositories
-WAKE_INTERVAL = 15 * 60             # the background App Store looks every 15 minutes what is due
+WAKE_INTERVAL = 15 * 60             # the background ChoutesOS Store looks every 15 minutes what is due
 AUTOSTART_NAME = "choutesos-app-store.desktop"
 AUTOSTART_ENTRY = """[Desktop Entry]
 Type=Application
-Name=App Store
+Name=ChoutesOS Store
 Comment=Checks for updates of ChoutesOS and your applications in the background and tells you about them
 Exec=choutesos-welcome --background
 Icon=choutesos-store
@@ -855,7 +904,7 @@ def update_key(u):
 
 
 def scheduled_check(first):
-    """One check of the background App Store. first: the first check since login, which always
+    """One check of the background ChoutesOS Store. first: the first check since login, which always
     runs. Otherwise ChoutesOS and the Flatpak applications are checked every 6 hours; the
     system packages and the AUR once a week. Returns (checked, state, updates, new): checked is
     False when nothing was due or the repositories could not be reached; new are the updates
@@ -895,11 +944,11 @@ def mark_notified(updates):
 
 
 def notify(title, body, actions, urgency="normal"):
-    """A notification of the App Store with buttons; waits until one is clicked or the
+    """A notification of the ChoutesOS Store with buttons; waits until one is clicked or the
     notification is closed. Returns the key of the button, or ""."""
     if not shutil.which("notify-send"):
         return ""
-    command = ["notify-send", "--app-name=App Store", "--icon=choutesos-store",
+    command = ["notify-send", "--app-name=ChoutesOS Store", "--icon=choutesos-store",
                "--hint=string:desktop-entry:choutesos-store", f"--urgency={urgency}", "--expire-time=0"]
     command += [f"--action={key}={label}" for key, label in actions]
     try:
@@ -944,7 +993,7 @@ def release_message(release, updates):
 
 
 def open_store(install):
-    """Opens the Updates page of the App Store; install: also installs every update."""
+    """Opens the Updates page of the ChoutesOS Store; install: also installs every update."""
     argv = [sys.executable, os.path.abspath(sys.argv[0]), "--app", "update"] + (["--install"] if install else [])
     try:
         subprocess.Popen(argv, start_new_session=True, stdin=subprocess.DEVNULL,
@@ -984,7 +1033,7 @@ def tell(updates):
 
 
 def background_service():
-    """The App Store in the background, started at login: checks at once (after a minute),
+    """The ChoutesOS Store in the background, started at login: checks at once (after a minute),
     then every 15 minutes it looks what is due. Only one runs per user."""
     import fcntl
     runtime = Path(os.environ.get("XDG_RUNTIME_DIR") or tempfile.gettempdir())
@@ -1008,7 +1057,7 @@ def background_service():
 
 
 def ensure_background_autostart():
-    """Puts the App Store into the autostart of the user (System Settings > Autostart), once:
+    """Puts the ChoutesOS Store into the autostart of the user (System Settings > Autostart), once:
     when the user removes it there, it stays removed. Returns True when it was added now."""
     marker = STATE_DIR / "app-store-autostart"
     target = Path(os.environ.get("XDG_CONFIG_HOME", str(Path.home() / ".config"))) / "autostart" / AUTOSTART_NAME
@@ -1028,13 +1077,13 @@ def ensure_background_autostart():
 
 
 # ---------------------------------------------------------------------------------------------
-# App Store: catalogue of applications
+# ChoutesOS Store: catalogue of applications
 #
-# The App Store offers applications from Flathub and the AUR. Flathub applications come from
+# The ChoutesOS Store offers applications from Flathub and the AUR. Flathub applications come from
 # the Flathub list on this computer (downloaded by flatpak) and from the Flathub website (search,
 # popular applications, details); AUR packages are searched on the AUR website. The AppStream
 # list of the system packages (archlinux-appstream-data) only names and draws the applications
-# that are already installed, so that they can be opened and removed in the App Store.
+# that are already installed, so that they can be opened and removed in the ChoutesOS Store.
 
 FLATHUB_CATALOGS = [
     Path("/var/lib/flatpak/appstream/flathub/x86_64/active"),
@@ -1044,7 +1093,7 @@ ARCH_CATALOG_DIRS = [Path("/usr/share/swcatalog"), Path("/usr/share/app-info")]
 STORE_CACHE = CACHE_DIR.parent / "choutesos-store"
 XML_LANG = "{http://www.w3.org/XML/1998/namespace}lang"
 
-# Pages of the App Store and the AppStream categories they show.
+# Pages of the ChoutesOS Store and the AppStream categories they show.
 STORE_CATEGORIES = {
     "games": ("Games", {"Game"}),
     "create": ("Create", {"Graphics", "AudioVideo", "Audio", "Video"}),
@@ -1060,7 +1109,7 @@ FEATURED = ["com.spotify.Client", "com.obsproject.Studio", "com.heroicgameslaunc
             "org.kde.kdenlive", "org.blender.Blender", "com.discordapp.Discord", "md.obsidian.Obsidian",
             "org.prismlauncher.PrismLauncher", "org.kde.krita", "com.github.tchx84.Flatseal", "org.inkscape.Inkscape",
             "io.github.Faugus.faugus-launcher", "com.vysp3r.ProtonPlus", "org.mozilla.firefox", "org.audacityteam.Audacity"]
-# Packages that the App Store never removes: ChoutesOS itself needs them.
+# Packages that the ChoutesOS Store never removes: ChoutesOS itself needs them.
 PROTECTED_PACKAGES = re.compile(r"^(base|base-devel|linux.*|systemd.*|glibc|pacman.*|plasma.*|kwin.*|sddm.*|choutesos-.*|"
                                 r"grub|mkinitcpio.*|networkmanager.*|pipewire.*|wireplumber|sudo|polkit.*|dolphin|"
                                 r"konsole|systemsettings|flatpak|xdg-desktop-portal.*|mesa|lib32-mesa|nvidia.*|"
@@ -1079,7 +1128,7 @@ def _plain(elem):
 
 
 def _component(comp, origin, icon_root):
-    """One application of an AppStream catalogue, as the App Store uses it."""
+    """One application of an AppStream catalogue, as the ChoutesOS Store uses it."""
     kind = comp.get("type", "")
     if kind not in ("desktop-application", "desktop"):
         return None
@@ -1246,7 +1295,7 @@ def installed_state():
 def _get_json(url, body=None, timeout=12):
     import urllib.request
     data = json.dumps(body).encode() if body is not None else None
-    request = urllib.request.Request(url, data=data, headers={"User-Agent": "ChoutesOS-App-Store",
+    request = urllib.request.Request(url, data=data, headers={"User-Agent": "ChoutesOS-Store",
                                                                "Content-Type": "application/json"})
     with urllib.request.urlopen(request, timeout=timeout) as answer:
         return json.loads(answer.read(8 * 1024 * 1024).decode("utf-8"))
@@ -1274,7 +1323,7 @@ def flathub_search(term):
 
 
 def _hit(hit, app_id):
-    """One application of a Flathub list (search or collection), as the App Store uses it."""
+    """One application of a Flathub list (search or collection), as the ChoutesOS Store uses it."""
     categories = hit.get("main_categories") or []
     if isinstance(categories, str):
         categories = [categories]
@@ -1371,7 +1420,7 @@ def aur_search(term):
         return [], ""
     url = "https://aur.archlinux.org/rpc/v5/search/" + urllib.parse.quote(term) + "?by=name-desc"
     try:
-        request = urllib.request.Request(url, headers={"User-Agent": "ChoutesOS-App-Store"})
+        request = urllib.request.Request(url, headers={"User-Agent": "ChoutesOS-Store"})
         with urllib.request.urlopen(request, timeout=12) as answer:
             data = json.loads(answer.read(4 * 1024 * 1024).decode("utf-8"))
     except (OSError, ValueError):
@@ -1392,7 +1441,7 @@ def aur_info(name):
     import urllib.request
     url = "https://aur.archlinux.org/rpc/v5/info?arg[]=" + urllib.parse.quote(name)
     try:
-        request = urllib.request.Request(url, headers={"User-Agent": "ChoutesOS-App-Store"})
+        request = urllib.request.Request(url, headers={"User-Agent": "ChoutesOS-Store"})
         with urllib.request.urlopen(request, timeout=12) as answer:
             data = json.loads(answer.read(2 * 1024 * 1024).decode("utf-8"))
     except (OSError, ValueError):
@@ -1411,7 +1460,7 @@ def aur_info(name):
 
 
 class Store:
-    """The App Store: applications from Flathub and packages from the AUR. Applications that
+    """The ChoutesOS Store: applications from Flathub and packages from the AUR. Applications that
     are already installed from the system repositories (with ChoutesOS, or later) are named and
     drawn from the AppStream list of the system, so that they can be opened and removed; they
     are not offered for installation."""
@@ -1583,7 +1632,7 @@ class Store:
 
     def installed_list(self):
         """Everything installed. "app" is True for applications (with a launcher in the menu);
-        the App Store shows only those until "Everything" is chosen."""
+        the ChoutesOS Store shows only those until "Everything" is chosen."""
         found = []
         for e in self.entries.values():
             if any(self.installed(v) for v in e["variants"]):
@@ -1800,18 +1849,18 @@ def main():
     parser.add_argument("--selftest", metavar="DIR")
     args = parser.parse_args()
 
-    # Software Update is part of the App Store: its Updates page.
+    # Software Update is part of the ChoutesOS Store: its Updates page.
     if args.app == "update":
         args.app, args.page = "store", "updates"
     session_user = os.environ.get("USER") == "plasma-setup" or Path("/run/archiso").exists()
     if args.background:
-        # The App Store in the background: checks for updates and tells about them with a
+        # The ChoutesOS Store in the background: checks for updates and tells about them with a
         # notification. Not in the installer session or the first start wizard.
         return 0 if session_user else background_service()
     if args.autostart:
         if session_user:
             return 0
-        # Every user gets the App Store in the background once (System Settings > Autostart);
+        # Every user gets the ChoutesOS Store in the background once (System Settings > Autostart);
         # when it was added now, it starts at once for this session too.
         if ensure_background_autostart():
             try:
@@ -1892,8 +1941,166 @@ def main():
         def c(self):
             return palette(self._dark, self._accent)
 
+    class RootSession(QObject):
+        """Everything that needs root, with one password for 20 minutes.
+
+        One helper runs as root through pkexec (system-update session) and stays for 20
+        minutes after its last task: the system asks for the password once, and updates,
+        applications, drivers, and AUR packages in that time need no password again. Requests
+        go through the private pipe of this program only (no other program can use it), and
+        the helper accepts only the tasks of the ChoutesOS Store and Driver Manager."""
+
+        def __init__(self, parent):
+            super().__init__(parent)
+            self._proc = None
+            self._queue = []
+            self._current = None
+            self._buffer = b""
+            self._counter = 0
+            self._last = 0.0
+
+        def run(self, tool, args, on_output, on_done):
+            self._counter += 1
+            self._queue.append((self._counter, tool, [str(a) for a in args], on_output, on_done))
+            QTimer.singleShot(0, self._next)
+
+        def _running(self):
+            return self._proc is not None and self._proc.state() != QProcess.ProcessState.NotRunning
+
+        def _ensure(self):
+            if self._running() and time.time() - self._last > ROOT_IDLE - 60:
+                # About to end by itself: start a new one instead of racing it.
+                old, self._proc = self._proc, None
+                old.finished.disconnect()
+                old.closeWriteChannel()
+            if self._running():
+                return
+            process = QProcess(self)
+            process.setProcessChannelMode(QProcess.ProcessChannelMode.MergedChannels)
+            process.readyReadStandardOutput.connect(self._read)
+            process.finished.connect(self._ended)
+            self._proc, self._buffer = process, b""
+            process.start("pkexec", [UPDATE_HELPER, "session"])
+
+        def _next(self):
+            if self._current is not None or not self._queue:
+                return
+            self._ensure()
+            self._current = self._queue.pop(0)
+            ident, tool, args = self._current[:3]
+            if any("\t" in a or "\n" in a for a in args):
+                self._finish(2, "This request cannot be sent.")
+                return
+            self._last = time.time()
+            self._proc.write(("\t".join([str(ident), tool, *args]) + "\n").encode("utf-8"))
+
+        def _finish(self, code, text=""):
+            current, self._current = self._current, None
+            self._last = time.time()
+            if current is not None:
+                if text:
+                    current[3](text)
+                current[4](code)
+            QTimer.singleShot(0, self._next)
+
+        def _read(self):
+            if self._proc is None:
+                return
+            self._buffer += bytes(self._proc.readAllStandardOutput())
+            *complete, self._buffer = self._buffer.split(b"\n")
+            out = []
+            for raw in complete:
+                text = raw.decode("utf-8", "replace").rstrip("\r")
+                done = re.match(r"^\x1eCHOUTESOS-DONE (\d+) (\d+)$", text.strip())
+                if done and self._current is not None and int(done.group(1)) == self._current[0]:
+                    if out:
+                        self._current[3]("\n".join(out))
+                        out = []
+                    self._finish(int(done.group(2)))
+                    continue
+                if text.strip() == "CHOUTESOS-SESSION-READY":
+                    continue
+                out.append(text)
+            if out and self._current is not None:
+                self._current[3]("\n".join(out))
+
+        def _ended(self, code, _status):
+            # The password was not given (126, 127), or the helper ended (after 20 minutes).
+            self._read()
+            self._proc = None
+            if self._current is not None:
+                self._finish(code if code in (126, 127) else 1,
+                             "" if code in (126, 127) else "The task ended unexpectedly.")
+
+        def close(self):
+            if self._running():
+                self._proc.closeWriteChannel()
+
+    class PacmanRelay:
+        """paru builds AUR packages as the user and asks STORE_SUDO to install them; that
+        small program passes the request here (a socket in the private runtime folder of the
+        user, with a random key), and it goes to the RootSession, so no new password is asked."""
+
+        def __init__(self, request_signal):
+            import secrets
+            import socket
+            self.key = secrets.token_hex(32)
+            runtime = os.environ.get("XDG_RUNTIME_DIR") or tempfile.gettempdir()
+            self.path = os.path.join(runtime, f"choutesos-store-{os.getpid()}-{secrets.token_hex(4)}.sock")
+            self._server = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+            old = os.umask(0o177)
+            try:
+                self._server.bind(self.path)
+            finally:
+                os.umask(old)
+            self._server.listen(4)
+            self._signal = request_signal
+            self._open = True
+            threading.Thread(target=self._serve, daemon=True).start()
+
+        def _serve(self):
+            import hmac
+            while self._open:
+                try:
+                    conn, _ = self._server.accept()
+                except OSError:
+                    return
+                try:
+                    data = b""
+                    while not data.endswith(b"\n") and len(data) < 65536:
+                        chunk = conn.recv(4096)
+                        if not chunk:
+                            break
+                        data += chunk
+                    request = json.loads(data.decode("utf-8"))
+                    argv = request.get("argv", [])
+                    if (not hmac.compare_digest(str(request.get("key", "")), self.key)
+                            or not isinstance(argv, list) or not argv
+                            or argv[0] not in ("pacman", "/usr/bin/pacman")):
+                        conn.sendall(b"Not allowed.\n\x1eEXIT 1\n")
+                        conn.close()
+                        continue
+                    self._signal.emit(conn, [str(a) for a in argv[1:]])
+                except (OSError, ValueError):
+                    try:
+                        conn.close()
+                    except OSError:
+                        pass
+
+        def env(self):
+            return {"CHOUTESOS_STORE_SOCKET": self.path, "CHOUTESOS_STORE_KEY": self.key}
+
+        def close(self):
+            self._open = False
+            try:
+                self._server.close()
+                os.unlink(self.path)
+            except OSError:
+                pass
+
     class Backend(QObject):
         hardwareChanged = pyqtSignal()
+        _relayRequest = pyqtSignal(object, object)
         showAtLoginChanged = pyqtSignal()
         taskChanged = pyqtSignal()
         updatesChanged = pyqtSignal()
@@ -1921,6 +2128,10 @@ def main():
             self._checkError = ""
             self._checkedAt = 0.0
             self._process = None
+            self._fullLog = []
+            self._root = RootSession(self)
+            self._relay = None
+            self._relayRequest.connect(self._relayed)
             self._driversReady.connect(self._setDevices)
             self._updatesReady.connect(self._setUpdates)
             self._store = None
@@ -2037,6 +2248,11 @@ def main():
             self.hardwareChanged.emit()
 
             def work():
+                # Drivers are compared with the newest versions online: without the internet
+                # Driver Manager says so and checks nothing.
+                if not internet_available():
+                    self._driversReady.emit("[]", "offline")
+                    return
                 devices = driver_devices()
                 # First what is installed, at once; then what is newer in the repositories.
                 state = read_state()
@@ -2044,7 +2260,7 @@ def main():
                 self._driversReady.emit(json.dumps(annotate(devices, known)), "online")
                 updates, error = check_updates(full=True)
                 if error:
-                    self._driversReady.emit(json.dumps(annotate(devices, known)), "offline")
+                    self._driversReady.emit("[]", "offline")
                     return
                 now = time.time()
                 state.update({"updates": updates, "last_full_check": now, "last_choutesos_check": now,
@@ -2174,8 +2390,8 @@ def main():
             system, apps = system and bool(packages), apps and bool(flatpaks)
             if not (system or apps):
                 return
-            # After a system update, a restart applies every change (kernel, drivers, desktop).
-            restart = system
+            # A restart only when the update changes the system (kernel, drivers, desktop, ...).
+            restart = system and any(u.get("restart") for u in packages)
             state = read_state()
             state.pop("snooze_until", None)
             write_state(state)
@@ -2227,17 +2443,18 @@ def main():
 
         # AUR packages are built with paru in the background; the password is asked by the
         # system (pkexec) when paru installs them. The details show what paru does.
-        PARU = ["--noconfirm", "--skipreview", "--removemake", "--sudo", "pkexec"]
+        PARU = ["--noconfirm", "--skipreview", "--removemake", "--sudo", STORE_SUDO]
 
         def _aurUpdate(self):
             if not shutil.which("paru"):
                 self.checkNow()
                 return
-            self._start("update", "paru", ["-Sua", *self.PARU], restart=True, after=self.checkNow,
+            aur_restart = any(u.get("restart") for u in json.loads(self._updates) if u.get("repo") == "aur")
+            self._start("update", "paru", ["-Sua", *self.PARU], restart=aur_restart, after=self.checkNow,
                         done="Done. ChoutesOS and your applications are up to date.",
                         status="Building and installing the AUR updates…")
 
-        # App Store -------------------------------------------------------------------------
+        # ChoutesOS Store -------------------------------------------------------------------------
         def loadStore(self, sample=False):
             """Reads the catalogues in the background; storeState becomes ready (or empty)."""
             def work():
@@ -2493,31 +2710,65 @@ def main():
         def restartNeeded(self):
             return self._restart
 
+        @pyqtProperty(bool, notify=taskChanged)
+        def hasLog(self):
+            return bool(self._fullLog)
+
+        @pyqtSlot()
+        def copyLog(self):
+            """The whole log of the last task, for a report on the ChoutesOS Discord server."""
+            head = [f"ChoutesOS {current_version() or 'unknown version'}",
+                    f"Task: {self._lastTask or 'unknown'}",
+                    f"Result: {self._result.replace('ok: ', '').replace('error: ', '') or 'unknown'}",
+                    time.strftime("Time: %Y-%m-%d %H:%M %Z"), ""]
+            QGuiApplication.clipboard().setText("\n".join(head + self._fullLog[-400:]))
+
+        def _relayed(self, conn, args):
+            """A request of paru (through STORE_SUDO), run by the RootSession."""
+            def output(text):
+                try:
+                    conn.sendall((text + "\n").encode("utf-8"))
+                except OSError:
+                    pass
+
+            def done(code):
+                try:
+                    conn.sendall(f"\x1eEXIT {code}\n".encode())
+                    conn.close()
+                except OSError:
+                    pass
+            self._root.run("update", ["pacman", *args], output, done)
+
+        _lastTask = ""
+
         def _start(self, name, program, argv, restart, after, done="Done.", status="Waiting for your password…"):
             if self._task:
                 return
             self._task, self._status, self._log, self._result = name, status, "", ""
+            self._lastTask = " ".join([os.path.basename(str(program)), *[os.path.basename(str(a)) for a in argv]])[:200]
+            self._fullLog = []
             self.taskChanged.emit()
-            process = QProcess(self)
-            process.setProcessChannelMode(QProcess.ProcessChannelMode.MergedChannels)
-            lines = []
+            lines = self._fullLog
 
-            def output():
-                text = bytes(process.readAll()).decode("utf-8", "replace")
+            def output(text):
                 for line in text.splitlines():
                     line = line.strip()
                     if line:
                         lines.append(line)
                         self._status = line[:160]
+                del lines[:-2000]
                 self._log = "\n".join(lines[-12:])
                 self.taskChanged.emit()
 
-            def finished(code, _status):
+            def finished(code):
+                if self._relay is not None:
+                    self._relay.close()
+                    self._relay = None
                 last = lines[-1] if lines else ""
                 if code == 0:
                     self._result = "ok: " + (last if last.startswith("Done") else done)
                     self._restart = self._restart or restart
-                elif code in (126, 127):
+                elif code in (126, 127) and program == "pkexec":
                     self._result = "error: Cancelled. Nothing was changed."
                 else:
                     self._result = "error: " + (last or "The installation failed.")
@@ -2525,13 +2776,38 @@ def main():
                 self.taskChanged.emit()
                 after()
 
-            process.readyRead.connect(output)
-            process.finished.connect(finished)
+            if program == "pkexec":
+                # Root tasks share one password for 20 minutes (RootSession).
+                tool = "driver" if argv and argv[0] == DRIVER_HELPER else "update"
+                self._root.run(tool, list(argv[1:]), output, finished)
+                return
+
+            process = QProcess(self)
+            process.setProcessChannelMode(QProcess.ProcessChannelMode.MergedChannels)
+            if program == "paru":
+                # paru installs through STORE_SUDO, which asks the RootSession (no new password).
+                try:
+                    self._relay = PacmanRelay(self._relayRequest)
+                except OSError as error:
+                    lines.append(f"Could not prepare the installation: {error}")
+                    QTimer.singleShot(0, lambda: finished(1))
+                    return
+                from PyQt6.QtCore import QProcessEnvironment
+                env = QProcessEnvironment.systemEnvironment()
+                for key, value in self._relay.env().items():
+                    env.insert(key, value)
+                process.setProcessEnvironment(env)
+
+            def read():
+                output(bytes(process.readAll()).decode("utf-8", "replace"))
+
+            process.readyRead.connect(read)
+            process.finished.connect(lambda code, _status: finished(code))
             self._process = process
             process.start(program, argv)
 
     app_name = "welcome" if args.autostart else args.app
-    titles = {"welcome": "Welcome to ChoutesOS", "drivers": "Driver Manager", "store": "App Store",
+    titles = {"welcome": "Welcome to ChoutesOS", "drivers": "Driver Manager", "store": "ChoutesOS Store",
               "about": "About ChoutesOS"}
     app = QGuiApplication(sys.argv)
     app.setApplicationName(f"choutesos-{app_name}")
@@ -2676,7 +2952,7 @@ def main():
                     draw(window, f"{mode}/drivers-scanning.png")
                     backend._setDevices(real, "done")
                 if name == "store":
-                    # Every page of the App Store; then installing, an update, and its result.
+                    # Every page of the ChoutesOS Store; then installing, an update, and its result.
                     for view, prop, value in (("category", "categoryId", "games"), ("search", "query", "sober"),
                                               ("details", "detailKey", "flathub:org.mozilla.firefox"),
                                               ("aur", "detailKey", "aur:sober-bin"), ("installed", "", ""),

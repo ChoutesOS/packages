@@ -28,7 +28,7 @@ index 0669cae..0bb9677 100644
  }
  
 diff --git a/src/qml/LandingComponent.qml b/src/qml/LandingComponent.qml
-index 24d8c89..f8b478a 100644
+index 24d8c89..c70d5ed 100644
 --- a/src/qml/LandingComponent.qml
 +++ b/src/qml/LandingComponent.qml
 @@ -50,11 +50,12 @@ Item {
@@ -68,6 +68,18 @@ index 24d8c89..f8b478a 100644
  
                  onClicked: {
                      backgroundImage.scale = scaleSteps;
+@@ -191,8 +190,11 @@ Item {
+                 color: "white"
+             }
+ 
++            // ChoutesOS: no Restart and Shut Down on the welcome screen of the first start.
+             SessionMenu {
+                 id: sessionMenu
++                visible: false
++                enabled: false
+                 x: root.isNarrow ? (parent.width - width) / 2 : parent.width - width
+                 y: root.isNarrow ? poweredBy.height + Kirigami.Units.smallSpacing : (parent.height - height) / 2
+             }
 diff --git a/src/qml/Main.qml b/src/qml/Main.qml
 index 0b18735..8675399 100644
 --- a/src/qml/Main.qml

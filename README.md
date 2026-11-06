@@ -22,7 +22,7 @@ ChoutesOS systems use the published repository automatically: the `[choutesos]` 
 | --- | --- |
 | `packages/` | One directory per package, each with a `PKGBUILD` |
 | `scripts/release.sh` | Builds, signs, and optionally publishes the repository |
-| `notes.json` | What changed in the ChoutesOS packages, shown by the App Store |
+| `notes.json` | What changed in the ChoutesOS packages, shown by the ChoutesOS Store |
 
 ## Packages
 
@@ -33,7 +33,7 @@ ChoutesOS systems use the published repository automatically: the `[choutesos]` 
 | `choutesos-branding` | ChoutesOS logos, application icon, and boot splash |
 | `choutesos-wallpapers` | ChoutesOS wallpaper collection |
 | `choutesos-settings` | Kernel and gaming tuning, zram, I/O scheduler, ntsync for Wine and Proton, default applications, and the system update helper |
-| `choutesos-welcome` | ChoutesOS desktop tools: the Welcome window, the App Store (Flathub and the AUR, and the updates of the system, checked in the background with notifications), Driver Manager (finds missing and outdated drivers, including NVIDIA), and About ChoutesOS |
+| `choutesos-welcome` | ChoutesOS desktop tools: the Welcome window, the ChoutesOS Store (Flathub and the AUR, and the updates of the system, checked in the background with notifications), Driver Manager (finds missing and outdated drivers, including NVIDIA), and About ChoutesOS |
 | `plasma-setup` | The KDE first start wizard that creates the first user account, built from the KDE release that matches the Plasma version of ChoutesOS (Arch Linux does not package it) |
 
 Repository packages are signed with GPG using a dedicated signing subkey. Private keys are never stored in this repository.
@@ -76,5 +76,4 @@ The ChoutesOS name, logo and wallpapers are not covered by that license.
 
 ---
 
-<sub>© 2026 ChoutesOS. All rights reserved. ChoutesOS and the ChoutesOS logo are trademarks of ChoutesOS.<br>
-Linux® is the registered trademark of Linus Torvalds in the U.S. and other countries. Arch Linux, KDE, and Plasma are trademarks of their respective owners.</sub>
+<sub>© 2026 ChoutesOS. All rights reserved. ChoutesOS and the ChoutesOS logo are trademarks of ChoutesOS.</sub>

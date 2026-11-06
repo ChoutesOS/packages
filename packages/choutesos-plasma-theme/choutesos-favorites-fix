@@ -2,10 +2,13 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """ChoutesOS: runs once for every user, before Plasma starts (plasma-workspace/env).
 
-The favourites of the application menu named the browser and the file manager as
-"preferred://browser" and "preferred://filemanager". Some systems showed both as Helium, so
-Helium was there twice and Dolphin was missing. They are replaced by the launchers of Helium
-and Dolphin themselves, in the same place of the list. Nothing else is changed."""
+1. The favourites of the application menu named the browser and the file manager as
+   "preferred://browser" and "preferred://filemanager". Some systems showed both as Helium, so
+   Helium was there twice and Dolphin was missing. They are replaced by the launchers of
+   Helium and Dolphin themselves, in the same place of the list.
+2. ChoutesOS 2026.11.07: fewer favourites, only what is used every day. A menu that still has
+   only the favourites of ChoutesOS 2026.11.06 gets the new list; a menu that the user changed
+   keeps everything except Konsole and Welcome to ChoutesOS. Nothing else is changed."""
 import os
 import sqlite3
 from pathlib import Path
@@ -15,9 +18,73 @@ STATE = Path(os.environ.get("XDG_STATE_HOME", str(HOME / ".local/state"))) / "ch
 CONFIG = Path(os.environ.get("XDG_CONFIG_HOME", str(HOME / ".config")))
 DATA = Path(os.environ.get("XDG_DATA_HOME", str(HOME / ".local/share")))
 MARKER = STATE / "favorites-fixed"
+MARKER2 = STATE / "favorites-2026.11.07"
 AGENT = "org.kde.plasma.favorites.applications"
 REPLACE = {"preferred://browser": "applications:helium.desktop",
            "preferred://filemanager": "applications:org.kde.dolphin.desktop"}
+APP = "applications:"
+OLD = {APP + d for d in (
+    "helium.desktop org.kde.dolphin.desktop steam.desktop choutesos-store.desktop choutesos-welcome.desktop "
+    "systemsettings.desktop org.kde.konsole.desktop org.kde.kate.desktop com.spotify.Client.desktop "
+    "vesktop.desktop com.rtosta.zapzap.desktop org.kde.spectacle.desktop org.kde.gwenview.desktop "
+    "org.kde.okular.desktop org.kde.kcalc.desktop choutesos-drivers.desktop").split()} | set(REPLACE)
+NEW = [APP + d for d in (
+    "helium.desktop org.kde.dolphin.desktop choutesos-store.desktop steam.desktop vesktop.desktop "
+    "com.spotify.Client.desktop org.kde.kate.desktop systemsettings.desktop").split()]
+DROP = {APP + "org.kde.konsole.desktop", APP + "choutesos-welcome.desktop"}
+
+
+def wanted(current):
+    """The new favourites for a list of favourites (in order)."""
+    if current and set(current) <= OLD:
+        return list(NEW)
+    return [item for item in current if item not in DROP]
+
+
+def trim_links(database):
+    """The favourites of every activity (links of the activity manager)."""
+    if not database.is_file():
+        return
+    con = sqlite3.connect(str(database), timeout=10)
+    try:
+        rows = con.execute("SELECT usedActivity, targettedResource FROM ResourceLink WHERE initiatingAgent = ?",
+                           (AGENT,)).fetchall()
+        by_activity = {}
+        for activity, resource in rows:
+            by_activity.setdefault(activity, []).append(resource)
+        for activity, current in by_activity.items():
+            keep = wanted(current)
+            for resource in set(current) - set(keep):
+                con.execute("DELETE FROM ResourceLink WHERE usedActivity = ? AND initiatingAgent = ? "
+                            "AND targettedResource = ?", (activity, AGENT, resource))
+            for resource in set(keep) - set(current):
+                con.execute("INSERT OR IGNORE INTO ResourceLink (usedActivity, initiatingAgent, targettedResource) "
+                            "VALUES (?, ?, ?)", (activity, AGENT, resource))
+        con.commit()
+    finally:
+        con.close()
+
+
+def trim_order(rc):
+    """The order of the favourites (kactivitymanagerd-statsrc)."""
+    if not rc.is_file():
+        return
+    lines = rc.read_text(encoding="utf-8", errors="replace").splitlines()
+    changed = False
+    for i, line in enumerate(lines):
+        if not line.startswith("ordering="):
+            continue
+        current = [item for item in line[len("ordering="):].split(",") if item]
+        if not any(item.startswith(APP) or item.startswith("preferred://") for item in current):
+            continue
+        new = "ordering=" + ",".join(wanted(current))
+        if new != line:
+            lines[i] = new
+            changed = True
+    if changed:
+        tmp = rc.with_name(rc.name + ".choutesos")
+        tmp.write_text("\n".join(lines) + "\n", encoding="utf-8")
+        tmp.replace(rc)
 
 
 def fix_links(database):
@@ -64,21 +131,30 @@ def fix_order(rc):
         tmp.replace(rc)
 
 
-def main():
-    if MARKER.exists():
+def run_once(marker, steps):
+    if marker.exists():
         return 0
     try:
-        fix_links(DATA / "kactivitymanagerd/resources/database")
-        fix_order(CONFIG / "kactivitymanagerd-statsrc")
+        for step, path in steps:
+            step(path)
     except (OSError, sqlite3.Error) as error:
         print(f"choutesos-favorites-fix: {error}")
         return 1        # tried again at the next login
     try:
         STATE.mkdir(parents=True, exist_ok=True)
-        MARKER.write_text("done\n")
+        marker.write_text("done\n")
     except OSError:
         pass
     return 0
+
+
+def main():
+    database = DATA / "kactivitymanagerd/resources/database"
+    rc = CONFIG / "kactivitymanagerd-statsrc"
+    status = run_once(MARKER, [(fix_links, database), (fix_order, rc)])
+    if status == 0:
+        status = run_once(MARKER2, [(trim_links, database), (trim_order, rc)])
+    return status
 
 
 if __name__ == "__main__":

@@ -1,0 +1,56 @@
+#!/usr/bin/bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# ChoutesOS pacman guard, run by pacman before every change (choutesos-guard-*.hook):
+#   pacman-guard update    stops every update, reinstall, or downgrade of installed packages
+#                          that does not come from the ChoutesOS Store (or the ChoutesOS
+#                          installer): ChoutesOS is updated as a whole, tested, with snapshots,
+#                          never in parts from a terminal (pacman -Syu, paru, yay, pacman -U).
+#   pacman-guard desktop   stops the installation of another desktop environment or window
+#                          manager, which would break the ChoutesOS desktop, from anywhere.
+# Installing new applications with pacman stays possible.
+# The ChoutesOS Store and installer allow their own updates with a one-time key: a random
+# name of a file in /run/choutesos/pacman-tokens (a folder only root can read) that they
+# also give to pacman as CHOUTESOS_PACMAN_TOKEN (see /usr/lib/choutesos/pacman-token.sh).
+set -u
+DISCORD="https://discord.gg/nYdsKv7Fra"
+
+allowed() {
+  local key="${CHOUTESOS_PACMAN_TOKEN:-}" dir=/run/choutesos/pacman-tokens
+  [[ "${key}" =~ ^[0-9a-f]{64}$ ]] || return 1
+  [[ "$(stat -c '%u %a' "${dir}" 2>/dev/null)" == "0 700" ]] || return 1
+  [[ -f "${dir}/${key}" && ! -L "${dir}/${key}" ]] || return 1
+  [[ "$(stat -c '%u %a' "${dir}/${key}" 2>/dev/null)" == "0 600" ]]
+}
+
+mapfile -t targets
+case "${1:-}" in
+  update)
+    allowed && exit 0
+    cat <<TEXT
+
+  ChoutesOS updates are installed in the ChoutesOS Store, not with pacman, paru, or yay.
+
+  The ChoutesOS Store installs every update of ChoutesOS together, the tested way, with a
+  snapshot before and after on Btrfs. Updating a part of the system from a terminal can
+  break ChoutesOS, so it is stopped here. Nothing was changed.
+
+  Open the ChoutesOS Store and choose Updates. If an update fails there, choose Copy Log
+  and send it on the ChoutesOS Discord server: ${DISCORD}
+
+TEXT
+    printf '  Stopped: %s\n\n' "${targets[*]:0:12}"
+    exit 1
+    ;;
+  desktop)
+    cat <<TEXT
+
+  ChoutesOS uses its own KDE Plasma desktop. Another desktop environment or window manager
+  (${targets[*]}) would break it, so it cannot be installed. Nothing was changed.
+
+  Questions? Ask on the ChoutesOS Discord server: ${DISCORD}
+
+TEXT
+    exit 1
+    ;;
+esac
+exit 0

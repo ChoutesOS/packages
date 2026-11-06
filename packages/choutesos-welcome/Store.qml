@@ -1,9 +1,9 @@
 /*
-    ChoutesOS App Store: applications from Flathub and packages from the AUR, with their
+    ChoutesOS Store: applications from Flathub and packages from the AUR, with their
     official icons, screenshots, and developers; install, open, and remove them; and the
     updates of the whole system (one ChoutesOS system update, the Flatpak applications, and the
-    AUR packages). After a system update, a restart is recommended so that every change is
-    applied. Follows the colours and the accent colour of the system.
+    AUR packages). A restart is asked for only when an update changes the system (kernel,
+    drivers, desktop). Follows the colours and the accent colour of the system.
     SPDX-License-Identifier: GPL-3.0-or-later
 */
 import QtQuick
@@ -18,7 +18,7 @@ Window {
     minimumHeight: 640
     visible: true
     color: theme.c.bg
-    title: qsTr("App Store")
+    title: qsTr("ChoutesOS Store")
 
     // home, category, search, details, installed, updates
     property string view: backend.startPage === "updates" ? "updates" : "home"
@@ -28,6 +28,13 @@ Window {
     property string detailKey: ""
     property int variantIndex: 0
     property bool showLog: false
+    // "Copy Log" shows "Copied" for two seconds.
+    property bool logCopied: false
+    Timer {
+        id: copiedTimer
+        interval: 2000
+        onTriggered: root.logCopied = false
+    }
     // Installed: only applications, or everything (also libraries and tools from the AUR).
     property bool showEverything: false
 
@@ -291,7 +298,11 @@ Window {
             }
             Text {
                 width: parent.width
-                text: (line.item.notes || "") !== "" ? line.item.notes : (line.item.description || line.item.category || "")
+                // What changed, when the update says so; otherwise nothing.
+                visible: text !== ""
+                text: line.item.notes || ""
+                maximumLineCount: 2
+                wrapMode: Text.WordWrap
                 color: theme.c.textMuted
                 font.family: "Inter"
                 font.pixelSize: 11
@@ -483,18 +494,18 @@ Window {
             Column {
                 anchors.verticalCenter: parent.verticalCenter
                 Text {
-                    text: qsTr("App Store")
-                    color: theme.c.text
-                    font.family: "Inter"
-                    font.pixelSize: 17
-                    font.weight: Font.Bold
-                }
-                Text {
                     text: "ChoutesOS"
                     color: theme.c.textFaint
                     font.family: "Inter"
                     font.pixelSize: 11
                     font.weight: Font.DemiBold
+                }
+                Text {
+                    text: qsTr("Store")
+                    color: theme.c.text
+                    font.family: "Inter"
+                    font.pixelSize: 17
+                    font.weight: Font.Bold
                 }
             }
         }
@@ -590,7 +601,7 @@ Window {
                 }
             }
         }
-        // The sources of the App Store.
+        // The sources of the ChoutesOS Store.
         Column {
             anchors.left: parent.left
             anchors.right: parent.right
@@ -1453,11 +1464,15 @@ Window {
                         x: 24
                         anchors.verticalCenter: parent.verticalCenter
                         size: 58
-                        tone: backend.checkError !== "" || root.failed ? "warning"
-                            : root.updates.length === 0 && !backend.checking ? "success" : "accent"
-                        glyph: backend.checkError !== "" || root.failed ? "alert" : backend.checking ? "refresh"
+                        // Checking: the refresh icon turns. A problem: the warning sign, which
+                        // never turns. Otherwise a check mark or the download arrow.
+                        tone: backend.checking ? "accent"
+                            : backend.checkError !== "" || root.failed ? "warning"
+                            : root.updates.length === 0 ? "success" : "accent"
+                        glyph: backend.checking ? "refresh"
+                             : backend.checkError !== "" || root.failed ? "alert"
                              : root.updates.length === 0 ? "check" : "download"
-                        spinning: backend.checking
+                        spinning: backend.checking && glyph === "refresh"
                     }
                     Column {
                         anchors.left: stateTile.right
@@ -1483,7 +1498,7 @@ Window {
                             width: parent.width
                             text: backend.checkError !== "" ? backend.checkError
                                 : (backend.checkedAt !== "" ? qsTr("Last checked: %1").arg(backend.checkedAt)
-                                                            : qsTr("The App Store checks for updates in the background and tells you about new ones."))
+                                                            : qsTr("The ChoutesOS Store checks for updates in the background and tells you about new ones."))
                                   + (root.totalBytes(root.updates) > 0 ? "  ·  " + qsTr("%1 to download").arg(backend.sizeText(root.totalBytes(root.updates))) : "")
                             color: backend.checkError !== "" ? theme.c.warningText : theme.c.textMuted
                             font.family: "Inter"
@@ -1546,6 +1561,33 @@ Window {
                                 font.pixelSize: 12
                                 wrapMode: Text.WordWrap
                             }
+                            // A failed update: copy what happened and ask on Discord.
+                            Text {
+                                width: parent.width
+                                visible: !root.done && backend.hasLog
+                                text: qsTr("Copy the log and send it on the ChoutesOS Discord server, and we will help.")
+                                color: theme.c.warningText
+                                font.family: "Inter"
+                                font.pixelSize: 12
+                                wrapMode: Text.WordWrap
+                            }
+                            Row {
+                                visible: !root.done && backend.hasLog
+                                spacing: 10
+                                topPadding: 6
+                                ChoutesButton {
+                                    compact: true
+                                    label: root.logCopied ? qsTr("Copied") : qsTr("Copy Log")
+                                    glyph: root.logCopied ? "check" : "layers"
+                                    onActivated: { backend.copyLog(); root.logCopied = true; copiedTimer.restart(); }
+                                }
+                                ChoutesButton {
+                                    compact: true
+                                    label: qsTr("ChoutesOS Discord")
+                                    glyph: "users"
+                                    onActivated: backend.openUrl("https://discord.gg/nYdsKv7Fra")
+                                }
+                            }
                         }
                         ChoutesButton {
                             id: restartButton
@@ -1590,7 +1632,7 @@ Window {
                     }
                     Text {
                         width: parent.width - 26
-                        text: qsTr("ChoutesOS and its system packages are always updated together, the safe way. On Btrfs, a snapshot is saved before and after the update, so it can be undone with Btrfs Assistant. A restart is recommended afterwards.")
+                        text: qsTr("ChoutesOS and its system packages are always updated together, the safe way. On Btrfs, a snapshot is saved before and after the update, so it can be undone with Btrfs Assistant. A restart is asked for only when an update changes the system, such as the kernel, the drivers, or the desktop.")
                         color: theme.c.textFaint
                         font.family: "Inter"
                         font.pixelSize: 12

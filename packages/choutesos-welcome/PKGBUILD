@@ -1,8 +1,8 @@
 # Maintainer: ChoutesOS <https://github.com/ChoutesOS>
 pkgname=choutesos-welcome
-pkgver=2.6.0
+pkgver=2.7.0
 pkgrel=1
-pkgdesc='ChoutesOS desktop tools: Welcome, App Store, Driver Manager, and About ChoutesOS'
+pkgdesc='ChoutesOS desktop tools: Welcome, ChoutesOS Store, Driver Manager, and About ChoutesOS'
 arch=('any')
 url='https://choutes.com'
 license=('GPL-3.0-or-later')
@@ -25,7 +25,7 @@ depends=('archlinux-appstream-data'
          'vulkan-tools')
 optdepends=('kinfocenter: detailed hardware information'
             'konsole: terminal in which Driver Manager builds the NVIDIA 580 legacy driver'
-            'paru: AUR packages in the App Store and the NVIDIA 580 legacy driver')
+            'paru: AUR packages in the ChoutesOS Store and the NVIDIA 580 legacy driver')
 source=('choutesos-welcome'
         'Main.qml'
         'DriverManager.qml'
@@ -42,16 +42,19 @@ source=('choutesos-welcome'
         'choutesos-store.desktop'
         'choutesos-store.svg'
         'choutesos-drivers.svg'
+        'choutesos-drivers-art.svg'
         'choutesos-about.desktop'
         'choutesos-welcome-autostart.desktop'
         'choutesos-driver-install'
         'choutesos-system-update'
-        'org.choutesos.tools.policy')
-sha256sums=('c638a520f63818ef3a0e3e75c4d9cc5c8243cfd30bd6409e652468fd62cbd410'
-            'e860c84875c98cdaa00bc1ec742a334073dafeb500fd5d3f561cb461b4e1024d'
-            'c5091e0f1b8faf0e97ef4de71b612b2f9a774bf13a2381e35a7d6aa4ef5901ce'
-            '7a7280d2eed27b1172316aceb86fa22bce3cc2d6e84965abca18562b5a339e51'
-            'c1e675e818212368fa10542bd7c38efcec6b5b930170b7ebf3d39fdfc694e7ec'
+        'org.choutesos.tools.policy'
+        'choutesos-store-sudo'
+        'choutesos-pacman-token.sh')
+sha256sums=('42632ed8dd53842615772e56feab18375e209e95e0c4e239ecd274df7bcc4bfa'
+            'b9d76890d6a66245870b99847c732ff7f2e3bba0575372d4dff9226834583798'
+            'd9ed0c53fe3bcd3f13ff78e505d71e61550776ef8967692a7737b80ffa5731ee'
+            '3732925bb6fa48b3c5344bfc313328179690d98b89ca93160f9757c1c9184236'
+            'f2d49bb865056608cfe80ba7a82fbf0b7b38e4cdcb12e5cd65f579dbb005dc8d'
             '9852275f1b2713f7e82beb2ed98bb23ee65a271f3636481a6d0e96502696b54d'
             '8d981bdff00921299e142531eb227fdca5b4103434325369486523c893565073'
             '72ea8a58ec78f22a19b218b1c7b379da9cf354aee09eb74bc9b6f9288ebbfab2'
@@ -60,14 +63,17 @@ sha256sums=('c638a520f63818ef3a0e3e75c4d9cc5c8243cfd30bd6409e652468fd62cbd410'
             '8e9fda627a654015d254bdb22708d96e51799687c0999b01281bcfb38f62f101'
             '6163d603b9f5e70aaab454a95be83638eb1a62a7b006890eb2e01444c3b0f595'
             '5f71f97ba55cd6f911bf61363d397cb6d9a1dc0a621e86b5db198bff67f28113'
-            '60cf0661830ea8f12f48d0515cdec7d542853f7f69673720b9058f9e4fccb7f6'
+            '8e3eeaa7429a701becb406b33623620503171c854f8891fd57d33b396cc8946c'
             '51bb5c1541f88a2c697bd40f410f8707651fff0b16bd73cd699fd413ec57e42f'
             '25c054c0eb4194b6daee777a0150dbd5bdc3c6ca54d3a66a108ec8796b3a508a'
+            '1d0c4cda01afe13f3109be425f53fa22f039b1181029741e51115012d1085753'
             '996d785016a7662d2a908a9f7306b1de9f8ee848c86b84068219bbacd239daa5'
             '5b01c9320ce1ac90b96fc4fe5e4d555c1dcb9dc41ee4d5640f33a2c455626d6f'
-            '29a59e12b0f87901fda74a49f947acfaa9e5860d865060ed0e857cf259a1f20a'
-            'ca5b6ef2b3491efa3db27a74b2f27e5585a5f3ba288ec0a34e92bbf35f7d00f0'
-            '7ecc190260e8c22402413594a9b147c55ae20191ea88e2c2094a6c673effe52e')
+            '485e076321dddaf02c023647681dd03845a3456ff76953cd246cf2b830731b43'
+            '69a93233200866df349a21fc364ef1f57e4d7df79a920ce69caa4b8c27d6899e'
+            'ee4933731e87f71d4d7214ca6fb74afd3a67a397509b14f13311bf7c8bf462e0'
+            'e315c964f04618f5082fe1c8a5ace89b02b5551b1ec616a2afa8300c7daefab5'
+            '9f6a49211c60c78ccabd039edd1d479805fc285ad0d7e33874a1954d5b08c26e')
 
 package() {
   install -Dm755 choutesos-welcome "${pkgdir}/usr/bin/choutesos-welcome"
@@ -81,17 +87,22 @@ package() {
     install -Dm644 "${desktop}.desktop" "${pkgdir}/usr/share/applications/${desktop}.desktop"
   done
   local icon
+  install -Dm644 choutesos-drivers-art.svg "${pkgdir}/usr/share/choutesos/welcome/choutesos-drivers-art.svg"
   for icon in choutesos-store choutesos-drivers; do
     install -Dm644 "${icon}.svg" "${pkgdir}/usr/share/icons/hicolor/scalable/apps/${icon}.svg"
   done
   # Opens at each login until "Show this window at login" is turned off. At the first login of
-  # every user it also adds the App Store to the autostart of that user (System Settings >
+  # every user it also adds the ChoutesOS Store to the autostart of that user (System Settings >
   # Autostart), which runs it in the background: it checks for updates of ChoutesOS and the
   # applications at every start and tells about them with a notification.
   install -Dm644 choutesos-welcome-autostart.desktop "${pkgdir}/etc/xdg/autostart/choutesos-welcome.desktop"
 
-  # Driver Manager and the App Store install as root through pkexec, with these helpers only.
+  # Driver Manager and the ChoutesOS Store install as root through pkexec, with these helpers only.
   install -Dm755 choutesos-driver-install "${pkgdir}/usr/lib/choutesos/driver-install"
   install -Dm755 choutesos-system-update "${pkgdir}/usr/lib/choutesos/system-update"
+  # One password for 20 minutes: AUR packages that paru builds are installed through the
+  # ChoutesOS Store (store-sudo), and pacman gets the key of the ChoutesOS pacman guard.
+  install -Dm755 choutesos-store-sudo "${pkgdir}/usr/lib/choutesos/store-sudo"
+  install -Dm644 choutesos-pacman-token.sh "${pkgdir}/usr/lib/choutesos/pacman-token.sh"
   install -Dm644 org.choutesos.tools.policy "${pkgdir}/usr/share/polkit-1/actions/org.choutesos.tools.policy"
 }

@@ -1,18 +1,10 @@
 #!/usr/bin/bash
-# ChoutesOS system update in a terminal: ChoutesOS and Arch together (pacman -Syyu), then
-# the Flatpak applications. The App Store (Updates, in the application menu) does the same with a
-# window and is the recommended way.
-if [[ "$(id -u)" -ne 0 ]]; then
-  exec sudo "$0" "$@"
+# ChoutesOS system update: opens the Updates page of the ChoutesOS Store, which installs every
+# update of ChoutesOS together (the tested way, with snapshots on Btrfs). Updates are not
+# installed from a terminal on ChoutesOS (see /usr/lib/choutesos/pacman-guard).
+if [[ -n "${WAYLAND_DISPLAY:-}${DISPLAY:-}" ]] && command -v choutesos-welcome >/dev/null; then
+  exec choutesos-welcome --app update
 fi
-echo "ChoutesOS system update"
-echo "Tip: the App Store (Updates) shows what every update changes and recommends a restart."
-echo
-pacman -Syyu
-if command -v flatpak >/dev/null 2>&1; then
-  echo
-  echo "Applications (Flatpak)"
-  flatpak update -y --noninteractive
-fi
-echo
-read -r -p "Update finished. Press Enter to close this window. " _
+echo "ChoutesOS updates are installed in the ChoutesOS Store: open it from the application menu"
+echo "and choose Updates."
+exit 1

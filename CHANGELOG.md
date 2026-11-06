@@ -6,6 +6,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### ChoutesOS 2026.11.07
+
+- `choutesos-welcome` 2.7.0: the App Store is renamed the ChoutesOS Store. Everything that needs the administrator password (updates, applications, drivers, AUR packages) goes through one helper (`system-update session`), so the password is asked once and remembered for 20 minutes; paru installs the AUR packages it builds through `store-sudo`. A restart is asked for only when an update changes the system. A failed task offers Copy Log and the ChoutesOS Discord server. Every update shows its short release notes (ChoutesOS notes, Flathub release notes), or nothing. The status icon turns only while checking. Driver Manager has a picture and checks drivers only when the computer is online.
+- `choutesos-plasma-theme` 0.10.0: a ChoutesOS lock screen, made from the Breeze lock screen of the installed Plasma (`lockscreen-build`, run again after every Plasma update) with the clock, logo, and background of the ChoutesOS login screen. The login screen clock follows the time format of Plasma (12 or 24 hours, AM/PM in the language of the user, for example PG/PTG). Fewer favourites in the menu (also on installed systems), and Konsole is no longer pinned. Larger login splash logo.
+- `choutesos-settings` 0.12.0: the ChoutesOS pacman guard: updates of installed packages are allowed only from the ChoutesOS Store and installer, and other desktop environments cannot be installed. `choutesos-update` opens the ChoutesOS Store.
+- `choutesos-branding` 0.8.0: the boot splash logo is larger and follows the size of the screen.
+- `choutesos-release` 2026.11.07: ChoutesOS 2026.11.07.
+- `plasma-setup` 6.8.2-4: no Restart and Shut Down buttons on the welcome screen of the first start wizard.
+- README: the trademark notice of other projects is removed.
+
 ### Added
 
 - `choutesos-welcome` 2.6.0: the App Store runs in the background (`choutesos-welcome --background`), started at login through `~/.config/autostart/choutesos-app-store.desktop`, which is added once for every user and shows in System Settings > Autostart. It checks ChoutesOS and Flatpak one minute after login and every 6 hours, the system packages and the AUR once a week, and tells about waiting updates at every login and about new ones later, with "Update Now" (opens the App Store and installs everything) and "View Updates". The systemd timer of 2.5.0 is removed.

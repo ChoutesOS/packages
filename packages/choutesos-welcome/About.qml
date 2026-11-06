@@ -327,7 +327,7 @@ Window {
                     }
                     Text {
                         width: parent.width
-                        text: qsTr("ChoutesOS is updated through the App Store. A new version of ChoutesOS arrives as a normal update; you never need to install it again.")
+                        text: qsTr("ChoutesOS is updated through the ChoutesOS Store. A new version of ChoutesOS arrives as a normal update; you never need to install it again.")
                         color: theme.c.textMuted
                         font.family: "Inter"
                         font.pixelSize: 13
@@ -337,7 +337,7 @@ Window {
                     Row {
                         spacing: 10
                         ChoutesButton {
-                            label: qsTr("App Store")
+                            label: qsTr("ChoutesOS Store")
                             glyph: "store"
                             onActivated: backend.openApp("store")
                         }
@@ -478,8 +478,8 @@ Window {
                         body: qsTr("The source code of ChoutesOS is licensed under the GNU General Public License, version 3 or later. The ChoutesOS name, logo, and artwork are not covered by that license. Every other part of the system keeps the license of its own project.")
                     }
                     Section {
-                        heading: qsTr("Trademarks")
-                        body: qsTr("Linux® is the registered trademark of Linus Torvalds in the U.S. and other countries. Arch Linux, KDE, and Plasma are trademarks of their respective owners. ChoutesOS is an independent project and is not affiliated with Arch Linux.")
+                        heading: qsTr("Independent project")
+                        body: qsTr("ChoutesOS is an independent project and is not affiliated with Arch Linux.")
                     }
                 }
             }

@@ -556,7 +556,7 @@ Window {
                     QuickTile {
                         width: parent.cell
                         glyph: "store"
-                        title: qsTr("App Store")
+                        title: qsTr("ChoutesOS Store")
                         text: qsTr("Applications and games from Flathub and the AUR.")
                         onTriggered: backend.openApp("store")
                     }
@@ -627,7 +627,7 @@ Window {
                 Step {
                     number: 1
                     title: qsTr("Update the system")
-                    text: qsTr("The App Store runs in the background: it checks ChoutesOS and your applications at every start, notifies you when updates or a new ChoutesOS version are ready, installs everything with one click, and recommends a restart afterwards.")
+                    text: qsTr("The ChoutesOS Store runs in the background: it checks ChoutesOS and your applications at every start, notifies you when updates or a new ChoutesOS version are ready, installs everything with one click, and asks for a restart only when an update changes the system.")
                     action: qsTr("Updates")
                     actionGlyph: "download"
                     onTriggered: backend.openApp("update")
@@ -635,8 +635,8 @@ Window {
                 Step {
                     number: 2
                     title: qsTr("Find new applications")
-                    text: qsTr("The App Store installs applications and games from Flathub and the AUR, with their pictures, descriptions, and developers.")
-                    action: qsTr("Open the App Store")
+                    text: qsTr("The ChoutesOS Store installs applications and games from Flathub and the AUR, with their pictures, descriptions, and developers.")
+                    action: qsTr("Open the ChoutesOS Store")
                     actionGlyph: "store"
                     onTriggered: backend.openApp("store")
                 }
@@ -657,7 +657,7 @@ Window {
                 visible: root.page === 3
                 spacing: 14
                 Heading { text: qsTr("Your applications") }
-                Body { text: qsTr("These applications are installed. Click one to open it. Find more in the App Store.") }
+                Body { text: qsTr("These applications are installed. Click one to open it. Find more in the ChoutesOS Store.") }
                 Flow {
                     width: parent.width
                     spacing: 12

@@ -1,7 +1,7 @@
 # Maintainer: ChoutesOS <https://github.com/ChoutesOS>
 pkgname=choutesos-settings
-pkgver=0.11.0
-pkgrel=4
+pkgver=0.12.0
+pkgrel=1
 pkgdesc='ChoutesOS system settings: kernel and gaming tuning, zram, I/O scheduler, ntsync, defaults, Fastfetch, Helium first start, diagnostics, and update helper'
 arch=('any')
 url='https://choutes.com'
@@ -25,6 +25,9 @@ source=('60-choutesos-xdg.conf'
         'choutesos-ntsync.conf'
         'choutesos-update'
         'choutesos-update.desktop'
+        'choutesos-pacman-guard'
+        'choutesos-guard-update.hook'
+        'choutesos-guard-desktop.hook'
         'fastfetch-config.jsonc'
         'fastfetch-logo.ansi'
         'flatpak-overrides-global'
@@ -47,8 +50,11 @@ sha256sums=('435a8529f8ee64d40d95e887286efd2e275f1b57b8e77af9de1b90171c51a82f'
             '9bf36ac8594dd0dcc24a8d29f0d075d2a1f9891002f14d03d001f22108f153f5'
             '34e61acda74a581aa3160218fffa91b7526ffb724d5efe9a7fa006c176875442'
             'aed96e8728ab0eda3a913c411f17db72ddfcdf0f85391fc605d985b4f01950ee'
-            '82f3d9a3f976e43b911872368337c99f36b68dab750b2dc0e46bf2c7539fe055'
-            '12c6cc6a89cca7590ccbed25b780aa43ced648bf2824db2a676f952fde21bf95'
+            '94593af7085b88140ee5be6d336050c246c9e9bba7b955985dc0cdf127f55178'
+            'c9958e65742b7c3bfcd1f71fd268c9e7f77959e204abab9b0808b806577c965e'
+            'c8f0a1af9a45031d3b5643c6f30ee2e5ee6fbadce04a7ccff4d9045c2aa88e79'
+            '1f69f344c90c479e52867579875abadf85783d20f13104a08d8ebd9dd403adf8'
+            'f712faa8d3db1a8bef3657dd368b8cfd88a1fbab8c7e558cbc4686e96cb6bac9'
             'f48992652f92af3e5cc5702210e56dbfac9912b7c81f21bb66fd3b6ede45e3fa'
             '68c54955ccc7dc9d18b33c2cf61917ff1e569fdd0581b104d3857e1eecaadbc2'
             'd38025a0ec814c40cd74aff886b424ed34f71ea29752a8611cc109c126a3e16a'
@@ -71,6 +77,11 @@ package() {
   install -Dm755 choutesos-diag "${pkgdir}/usr/bin/choutesos-diag"
   install -Dm755 choutesos-update "${pkgdir}/usr/bin/choutesos-update"
   install -Dm644 choutesos-update.desktop "${pkgdir}/usr/share/applications/choutesos-update.desktop"
+  # pacman guard: updates only from the ChoutesOS Store and installer; no other desktop
+  # environment. Installing new applications with pacman stays possible.
+  install -Dm755 choutesos-pacman-guard "${pkgdir}/usr/lib/choutesos/pacman-guard"
+  install -Dm644 choutesos-guard-update.hook "${pkgdir}/usr/share/libalpm/hooks/00-choutesos-guard-update.hook"
+  install -Dm644 choutesos-guard-desktop.hook "${pkgdir}/usr/share/libalpm/hooks/00-choutesos-guard-desktop.hook"
 
   # Flatpak applications read the GTK settings that Plasma writes (window buttons, colours),
   # so GTK and GNOME applications use the same window buttons as the rest of the desktop.

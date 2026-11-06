@@ -17,11 +17,8 @@ for (var i = 0; i < all.length; i++) {
         desktop.writeConfig("Image", wallpaper);
 }
 
-var favorites = "helium.desktop,org.kde.dolphin.desktop,steam.desktop,"
-    + "choutesos-store.desktop,choutesos-welcome.desktop,systemsettings.desktop,"
-    + "org.kde.konsole.desktop,org.kde.kate.desktop,com.spotify.Client.desktop,vesktop.desktop,"
-    + "com.rtosta.zapzap.desktop,org.kde.spectacle.desktop,org.kde.gwenview.desktop,"
-    + "org.kde.okular.desktop,org.kde.kcalc.desktop,choutesos-drivers.desktop";
+var favorites = "helium.desktop,org.kde.dolphin.desktop,choutesos-store.desktop,steam.desktop,"
+    + "vesktop.desktop,com.spotify.Client.desktop,org.kde.kate.desktop,systemsettings.desktop";
 var bars = panels();
 for (var p = 0; p < bars.length; p++) {
     var menus = bars[p].widgets("org.kde.plasma.kickoff");

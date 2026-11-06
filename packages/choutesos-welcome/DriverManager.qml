@@ -141,6 +141,7 @@ Window {
             width: 116
             height: 116
             readonly property color tone: root.scanning || root.online ? theme.c.accent
+                                        : root.offline ? theme.c.textFaint
                                         : root.missingCount > 0 ? theme.c.danger
                                         : root.outdatedCount > 0 ? theme.c.warning
                                         : theme.c.success
@@ -195,7 +196,7 @@ Window {
                 ChoutesGlyph {
                     anchors.horizontalCenter: parent.horizontalCenter
                     visible: root.issueCount === 0
-                    name: root.online ? "search" : "check"
+                    name: root.offline ? "wifi" : root.online ? "search" : "check"
                     size: 38
                     lineWidth: 2.4
                     color: gauge.tone
@@ -228,11 +229,27 @@ Window {
             }
         }
 
+        // Picture: a graphics card on circuit lines (on wide enough windows).
+        Image {
+            id: art
+            visible: root.width >= 960
+            anchors.right: actions.left
+            anchors.rightMargin: -40
+            anchors.verticalCenter: parent.verticalCenter
+            width: 420
+            height: 132
+            source: "choutesos-drivers-art.svg"     // next to this file
+            sourceSize.width: 840
+            sourceSize.height: 264
+            smooth: true
+            opacity: root.offline ? 0.45 : 1
+        }
+
         Column {
             anchors.left: gauge.right
             anchors.leftMargin: 26
-            anchors.right: actions.left
-            anchors.rightMargin: 20
+            anchors.right: art.visible ? art.left : actions.left
+            anchors.rightMargin: art.visible ? -150 : 20
             anchors.verticalCenter: parent.verticalCenter
             spacing: 8
             Text {
@@ -247,6 +264,7 @@ Window {
             Text {
                 width: parent.width
                 text: root.scanning ? qsTr("Scanning your hardware…")
+                      : root.offline ? qsTr("No internet connection")
                       : root.busy ? qsTr("Installing drivers…")
                       : root.missingCount > 0 ? qsTr("%n driver(s) missing", "", root.missingCount)
                       : root.outdatedCount > 0 ? qsTr("%n driver(s) can be updated", "", root.outdatedCount)
@@ -261,7 +279,7 @@ Window {
             Text {
                 width: parent.width
                 text: root.scanning ? qsTr("Detecting the processor, graphics, network, sound, and other devices.")
-                      : root.offline ? qsTr("%n device(s) checked. Newer drivers could not be checked without an internet connection.", "", root.devices.length)
+                      : root.offline ? qsTr("Driver Manager compares your drivers with the newest versions online. Connect to the internet, then try again.")
                       : root.online ? qsTr("%n device(s) checked. Comparing your drivers with the newest versions…", "", root.devices.length)
                       : qsTr("%n device(s) checked against the newest drivers of ChoutesOS and Arch.", "", root.devices.length)
                 color: theme.c.textMuted
@@ -274,7 +292,7 @@ Window {
             // Counters of the scan.
             Row {
                 spacing: 8
-                visible: !root.scanning
+                visible: !root.scanning && !root.offline
                 topPadding: 2
                 ChoutesBadge { text: qsTr("%1 missing").arg(root.missingCount); tone: root.missingCount > 0 ? "danger" : "neutral" }
                 ChoutesBadge { text: qsTr("%1 outdated").arg(root.outdatedCount); tone: root.outdatedCount > 0 ? "warning" : "neutral" }
@@ -310,8 +328,57 @@ Window {
     }
 
     // Devices ----------------------------------------------------------------------------
+    // Without the internet nothing is checked: a picture, what to do, and Try Again.
+    Item {
+        id: offlinePanel
+        visible: root.offline
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.top: header.bottom
+        anchors.bottom: footer.top
+        Column {
+            anchors.centerIn: parent
+            width: Math.min(parent.width - 64, 520)
+            spacing: 14
+            ChoutesIconTile {
+                anchors.horizontalCenter: parent.horizontalCenter
+                size: 88
+                glyph: "wifi"
+                tone: "accent"
+            }
+            Text {
+                width: parent.width
+                horizontalAlignment: Text.AlignHCenter
+                text: qsTr("Connect to the internet to check your drivers")
+                color: theme.c.text
+                font.family: "Inter"
+                font.pixelSize: 20
+                font.weight: Font.Bold
+                wrapMode: Text.WordWrap
+            }
+            Text {
+                width: parent.width
+                horizontalAlignment: Text.AlignHCenter
+                text: qsTr("Missing and newer drivers are found by comparing this computer with the ChoutesOS and Arch repositories. Your installed drivers keep working in the meantime.")
+                color: theme.c.textMuted
+                font.family: "Inter"
+                font.pixelSize: 13
+                wrapMode: Text.WordWrap
+            }
+            ChoutesButton {
+                anchors.horizontalCenter: parent.horizontalCenter
+                primary: true
+                label: qsTr("Try Again")
+                glyph: "refresh"
+                active: !root.busy
+                onActivated: backend.scanDrivers()
+            }
+        }
+    }
+
     Flickable {
         id: flick
+        visible: !root.offline
         objectName: "page"    // found by the package check
         anchors.left: parent.left
         anchors.right: parent.right

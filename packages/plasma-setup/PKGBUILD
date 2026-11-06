@@ -6,7 +6,7 @@
 # Update pkgver and _commit together with Plasma (see the Plasma update policy).
 pkgname=plasma-setup
 pkgver=6.8.2
-pkgrel=3
+pkgrel=4
 _commit=1f7fee06103f2b0207a851da9b258c7c241bbb1e  # tag v6.8.2
 pkgdesc='Plasma first start wizard: language, keyboard, time zone, network, and the first user account'
 arch=('x86_64')
@@ -36,12 +36,13 @@ backup=('etc/xdg/plasmasetuprc')
 source=("${pkgname}::git+https://invent.kde.org/plasma/plasma-setup.git#commit=${_commit}"
         'choutesos-branding.patch')
 sha256sums=('SKIP'
-            '8cd1bcb6c0d5d79b45af6218822608afec09005f3601f9b53d6cfb430850e2f3')
+            '359f0997ab0445124dd76c795ca9d63db2347160c8755651b02e64e1fad214e3')
 
 prepare() {
   # Welcome screen with the ChoutesOS logo, name, and wallpaper; no page that switches
   # the global theme to Breeze; the theme of the setup session is not copied to the new
-  # user, who starts with the ChoutesOS defaults.
+  # user, who starts with the ChoutesOS defaults; no Restart and Shut Down buttons on the
+  # welcome screen.
   patch -d "${pkgname}" -Np1 < choutesos-branding.patch
 }
 

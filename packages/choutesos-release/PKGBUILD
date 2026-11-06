@@ -1,6 +1,6 @@
 # Maintainer: ChoutesOS <https://github.com/ChoutesOS>
 pkgname=choutesos-release
-pkgver=2026.11.06
+pkgver=2026.11.07
 pkgrel=1
 pkgdesc='ChoutesOS system identity and version (os-release), package mirror list and os-release hook'
 arch=('any')
@@ -11,7 +11,7 @@ backup=('etc/pacman.d/choutesos-mirrorlist')
 source=('os-release'
         'choutesos-mirrorlist'
         'choutesos-os-release.hook')
-sha256sums=('7d45c995e218371015a07a7e38d28116aa3dbeae3191504f578a1278c52cf81b'
+sha256sums=('901f47868dfaadb8a6648efecd45ffde786d09edae2641b7a19a633d7fb3158b'
             '7e40a794064f3663df2554b0e300a45f9d03d9a306fd866fbb11f81c2fa26ac9'
             'c176efb9970cf13d496a756aa9ba5ad541593c51e02fbbd82b34e08912d26e8e')
 

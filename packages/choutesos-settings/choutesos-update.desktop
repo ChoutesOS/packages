@@ -1,9 +1,9 @@
 [Desktop Entry]
 Type=Application
-Name=System Update (terminal)
-Comment=Update ChoutesOS, all installed packages, and the Flatpak applications
+Name=System Update
+Comment=Install the ChoutesOS updates in the ChoutesOS Store
 Exec=choutesos-update
 Icon=system-software-update
-Terminal=true
+Terminal=false
 Categories=System;Settings;
 NoDisplay=true

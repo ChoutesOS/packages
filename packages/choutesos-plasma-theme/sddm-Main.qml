@@ -58,12 +58,35 @@ Rectangle {
         var a = userSetting("accent", "#9660F8");
         return /^#[0-9A-Fa-f]{6}$/.test(a) ? a : "#9660F8";
     }
+    // The time format of Plasma for the chosen user (locale_USER: LC_TIME of Region &
+    // Language, written by choutesos-greeter-sync), so that AM/PM is written as in Plasma
+    // (for example PG and PTG in Bahasa Melayu).
+    readonly property var timeLocale: {
+        var name = userSetting("locale", "");
+        return /^[A-Za-z]{2,3}(_[A-Za-z]{2})?([.@][A-Za-z0-9_.@-]+)?$/.test(name) ? Qt.locale(name.split(".")[0].split("@")[0]) : Qt.locale();
+    }
     readonly property bool twelveHours: {
         var own = userSetting("clock", "");
         if (own === "12") return true;
         if (own === "24") return false;
-        var f = Qt.locale().timeFormat(Locale.ShortFormat);
+        var f = root.timeLocale.timeFormat(Locale.ShortFormat);
         return f.indexOf("AP") >= 0 || f.indexOf("ap") >= 0 || f.indexOf("A") >= 0 || f.indexOf("a") >= 0;
+    }
+    // 12 hours: 6:38 (and PTG beside it); 24 hours: 18:38. Qt.formatTime gives 0 to 23 for
+    // "h" when the same format has no AP, so the hour is worked out here.
+    function clockText(now) {
+        var m = now.getMinutes();
+        var mm = (m < 10 ? "0" : "") + m;
+        if (!root.twelveHours) {
+            var h24 = now.getHours();
+            return (h24 < 10 ? "0" : "") + h24 + ":" + mm;
+        }
+        var h = now.getHours() % 12;
+        return (h === 0 ? 12 : h) + ":" + mm;
+    }
+    function dayPart(now) {
+        var text = now.getHours() < 12 ? root.timeLocale.amText : root.timeLocale.pmText;
+        return text !== "" ? text : (now.getHours() < 12 ? "AM" : "PM");
     }
 
     // --- Colours (ChoutesOS Dark or Light, with the accent of the user) --------------------
@@ -245,7 +268,7 @@ Rectangle {
                 spacing: root.px(10)
                 Text {
                     id: time
-                    text: Qt.formatTime(clock.now, root.twelveHours ? "h:mm" : "HH:mm")
+                    text: root.clockText(clock.now)
                     color: root.text
                     font.family: "Inter"
                     font.pixelSize: root.px(104)
@@ -255,7 +278,7 @@ Rectangle {
                 Text {
                     anchors.baseline: time.baseline
                     visible: root.twelveHours
-                    text: Qt.formatTime(clock.now, "AP")
+                    text: root.dayPart(clock.now)
                     color: root.textMuted
                     font.family: "Inter"
                     font.pixelSize: root.px(28)
@@ -264,7 +287,7 @@ Rectangle {
             }
             Text {
                 anchors.horizontalCenter: parent.horizontalCenter
-                text: clock.now.toLocaleDateString(Qt.locale(), "dddd, d MMMM yyyy")
+                text: clock.now.toLocaleDateString(root.timeLocale, "dddd, d MMMM yyyy")
                 color: root.textMuted
                 font.family: "Inter"
                 font.pixelSize: root.px(19)

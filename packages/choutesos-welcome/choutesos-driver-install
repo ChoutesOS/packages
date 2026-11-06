@@ -24,6 +24,9 @@ in_list() {
 allowed() { [[ "$1" =~ ^linux-firmware(-[a-z0-9]+)*$ ]] || in_list "$1" "${ALLOWED[@]}"; }
 
 (( EUID == 0 )) || fail "This helper must run as root."
+# shellcheck source=/dev/null
+. /usr/lib/choutesos/pacman-token.sh
+choutesos_pacman_token      # the ChoutesOS pacman guard allows the drivers and their updates
 [[ "${1:-}" == apply ]] || fail "Usage: driver-install apply [--install P] [--remove P] [--firmware F]"
 shift
 install=() remove=() firmware=()

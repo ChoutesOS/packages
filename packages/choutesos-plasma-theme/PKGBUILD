@@ -1,22 +1,23 @@
 # Maintainer: ChoutesOS <https://github.com/ChoutesOS>
 pkgname=choutesos-plasma-theme
-pkgver=0.9.0
+pkgver=0.10.0
 pkgrel=1
 _assets=0.7.0
+_extras=0.9.0
 pkgdesc='ChoutesOS global themes (Dark and Light): colours, Plasma style, icons, sounds, fonts, splash, ChoutesOS login screen, panel layout, and Konsole profile'
 arch=('any')
 url='https://choutes.com'
 license=('GPL-3.0-or-later' 'custom:ChoutesOS-Artwork')
 install=choutesos-plasma-theme.install
 depends=('breeze' 'choutesos-branding' 'choutesos-wallpapers>=0.2.0-2' 'inter-font' 'konsole'
-         'ocean-sound-theme' 'papirus-icon-theme' 'plasma-workspace' 'sddm' 'ttf-jetbrains-mono')
+         'ocean-sound-theme' 'papirus-icon-theme' 'plasma-workspace' 'python' 'sddm' 'ttf-jetbrains-mono')
 makedepends=('git' 'gtk-update-icon-cache')
 backup=('etc/xdg/kdeglobals' 'etc/xdg/kcminputrc' 'etc/xdg/kscreenlockerrc'
         'etc/xdg/ksplashrc' 'etc/xdg/konsolerc' 'etc/xdg/plasmarc' 'etc/xdg/breezerc'
         'etc/xdg/plasma_workspace.notifyrc' 'etc/sddm.conf.d/10-choutesos.conf')
 _whitesur_commit=73d8040da51a9ed74e47c7366e7e9ff437601a5c  # WhiteSur-icon-theme 2026-09-10
 source=("${pkgname}-assets-${_assets}.tar.gz"
-        "${pkgname}-extras-${pkgver}.tar.gz"
+        "${pkgname}-extras-${_extras}.tar.gz"
         "WhiteSur-icon-theme::git+https://github.com/vinceliuice/WhiteSur-icon-theme.git#commit=${_whitesur_commit}"
         'ChoutesOSLight.colors'
         'light-preview.png'
@@ -35,6 +36,12 @@ source=("${pkgname}-assets-${_assets}.tar.gz"
         'plasma-update.js'
         'plasma-update-0.8.1.js'
         'plasma-update-0.9.0.js'
+        'plasma-update-0.10.0.js'
+        'choutesos-lockscreen-build'
+        'lockscreen-Clock.qml'
+        'lockscreen-ChoutesDecor.qml'
+        'choutesos-lockscreen.hook'
+        'choutesos-lockscreen-remove.hook'
         'choutesos-favorites-fix'
         'choutesos-favorites.sh'
         'choutesos-greeter-sync'
@@ -48,7 +55,7 @@ sha256sums=('a5b0a29e67d1b8c6203ba99898b17543d5a14add74f9960b0a9ea6b20a16c2c1'
             'd5b56c3a77960b1e4a283f7e17e9d9db4d2c71c3c36082822a85f92f393dc0cd'
             'c51ab607da5561ec0b1af50a98fa491b8610e183053bfd01d4da09271e0adbef'
             '36b723f86342ddd3df8579c9cc4a9429237e9ce4053a65558a4af52b61bfb96d'
-            '5de0cb6bf9bfe35d0432af8742749648ce30d3f353e5c72fe1c9143b4956e507'
+            '495893cbdbda9a4c8eea0af72d803ccf269a4620d0f544c01992d507b3c753e4'
             'd8ebb9a1f33aaa115a3659fca40b5e06cdd18aaebb2ac93d5e6535ef5c3aa029'
             'ae39bd26823dd84dd1ed162d81c31022a5237cb813d553a92affd0f9782f921e'
             '0ce2083762971a4f3564b94860615a36e710010ce60cd8c1ec869739d1f7e56a'
@@ -57,14 +64,20 @@ sha256sums=('a5b0a29e67d1b8c6203ba99898b17543d5a14add74f9960b0a9ea6b20a16c2c1'
             '55bc84690e34b0d62200e4f65291ccb735052edc60445ce515c5dbdea9ab1921'
             'a8a8a9156be0aaa15dba9b0fa363b4d46be22fa29d66943541fb549f6d4433f4'
             '54c378fd8b00a81fdc5998fdba411ed458f36f9201f1cb1a52b54e3f9ca2a3af'
-            '1989ed1907ed254e9173cc8bba60ff9816d0630869b44f197ec36a4700081be8'
-            '0e9131be9b6f696f899f1c8b7c18d7268ff818382b6c81ded3a266400e31387c'
-            'fb5c13bc18f2474b05cd3fa398664fe8b6d7443dd1824f1683bd7ef125855846'
+            '4132a13161458b590c4223e0b7996da9ce54c72ed25af2d30a8cc4ab392d0024'
+            'b1cbe74a308076d60b8ed46c46cef723f85d2bd753f439c6192843c1c1f2773b'
+            'c363574e459b64f3105f4cf9854c2d22d387f87c514164f11d9d00fc54f6ba4e'
             '68f5a2c67741344e9c21a608452447446418765f34cb23f08ccfa33d11569560'
             '1cc546ba4bd91411e4cbd7074433ddd93380abd9b2b35b4f778ba9b7838a8c29'
-            'be2b3d56f8ec3b19e9dca1329c603a0c74e7b231996ab6486bf45259da01f263'
+            'aac53f515bca0c67650283fb0d866c65f311718415ade1f2038167fd7b888e4d'
+            '691af1cd573654b014156fd61b8c9ad16ea9bc5151760d3573751071609fe871'
+            '4e3c0ae0ef4b57430f1dbc76f4c56659cc9253e958d0926e7a2a9cd923ba5a89'
+            'b661f1330ab204ad16894477b19500b96fa79f4ab1455a9a7a921294875a5257'
+            '4e0b3e4bbfaa8a9924fd727feebfe0047796018fd6d13233feb3a0b0144bdb36'
+            '58a3c7696c73e2dcc03bd6e1b9c6d1b19d338e6129bc2175c6025fe596ab4ec0'
+            '0cc45ae6432210c2c2dd86c02fd1daa3b9b24a9ab56a8dd23eafdab8de0a1043'
             '85f86a1adf7e7488fa47237ce92e8a9a3c3810c7df061b034599b39a042e2523'
-            'e9a083f79b244cbcb3cfc84f607b293e4235219e87b5ead37a0ea182e1a4dc88'
+            '768f075ca322646be8f0d72763e5531a2f09c70df030cff1e6e992e1fe4f00c4'
             'e146bb6eb1bf6ae43486f9bd8c2bb84c8cab8708d647b27c8c6611ed938ea2da'
             '39de5fd6863144848b00a6794e408b1296109d42fbd1c4e2e9f3f603db3f241d'
             'a22952581c7eca85aaa8c23cceadc7e914151eb141dd7867af00d1409aa3f192'
@@ -88,6 +101,24 @@ package() {
   printf '\n[Wallpaper]\nImage=ChoutesOS\n' >> "${defaults}"
   sed -i 's|^Image=file:///usr/share/wallpapers/ChoutesOS-Contour-Black/.*|Image=file:///usr/share/wallpapers/ChoutesOS/|' \
     "${defaults}" "${pkgdir}/etc/xdg/kscreenlockerrc"
+  # The lock screen has the background of the ChoutesOS login screen (the contour lines with
+  # the soft purple light, without the logo).
+  python - "${defaults}" "${pkgdir}/etc/xdg/kscreenlockerrc" <<'PY'
+import sys
+image = "Image=file:///usr/share/sddm/themes/choutesos/background.jpg"
+for path in sys.argv[1:]:
+    lines = open(path, encoding="utf-8").read().splitlines()
+    out, inside = [], False
+    for line in lines:
+        if line.startswith("["):
+            inside = "[Greeter][Wallpaper][org.kde.image][General]" in line
+        if inside and line.startswith("Image="):
+            line = image
+        out.append(line)
+    open(path, "w", encoding="utf-8").write("\n".join(out) + "\n")
+PY
+  grep -qx 'Image=file:///usr/share/sddm/themes/choutesos/background.jpg' "${pkgdir}/etc/xdg/kscreenlockerrc" \
+    || { echo "the lock screen has not the background of the login screen" >&2; return 1; }
   install -m644 "${srcdir}/layout.js" "${lnf_dark}/contents/layouts/org.kde.plasma.desktop-layout.js"
   # Plasma runs this once for every user after the update: desktops with the ChoutesOS Contour
   # wallpaper get the wallpaper that follows light and dark, and the menu more favourites.
@@ -100,6 +131,22 @@ package() {
   # Version 0.9.0: the bottom panel follows the size of the screen (smaller on small screens).
   install -Dm644 "${srcdir}/plasma-update-0.9.0.js" \
     "${pkgdir}/usr/share/plasma/shells/org.kde.plasma.desktop/contents/updates/choutesos-0.9.0.js"
+  # Version 0.10.0 (ChoutesOS 2026.11.07): Konsole is no longer pinned to the panel; the
+  # favourites of the menu are fewer (favorites-fix, before Plasma starts).
+  install -Dm644 "${srcdir}/plasma-update-0.10.0.js" \
+    "${pkgdir}/usr/share/plasma/shells/org.kde.plasma.desktop/contents/updates/choutesos-0.10.0.js"
+  grep -q 'konsole' "${lnf_dark}/contents/layouts/org.kde.plasma.desktop-layout.js" \
+    && { echo "Konsole is still pinned or a favourite" >&2; return 1; }
+
+  # Lock screen: made from the Breeze lock screen of the installed Plasma with the ChoutesOS
+  # clock, logo, and version (lockscreen-build, run by choutesos-lockscreen.hook after every
+  # update of Plasma), on the contour lines of the ChoutesOS login screen.
+  install -Dm755 "${srcdir}/choutesos-lockscreen-build" "${pkgdir}/usr/lib/choutesos/lockscreen-build"
+  install -Dm644 "${srcdir}/lockscreen-Clock.qml" "${pkgdir}/usr/share/choutesos/lockscreen/Clock.qml"
+  install -Dm644 "${srcdir}/lockscreen-ChoutesDecor.qml" "${pkgdir}/usr/share/choutesos/lockscreen/ChoutesDecor.qml"
+  install -Dm644 "${srcdir}/choutesos-lockscreen.hook" "${pkgdir}/usr/share/libalpm/hooks/choutesos-lockscreen.hook"
+  install -Dm644 "${srcdir}/choutesos-lockscreen-remove.hook" "${pkgdir}/usr/share/libalpm/hooks/choutesos-lockscreen-remove.hook"
+  grep -q '@PLASMA_PROPERTIES@' "${pkgdir}/usr/share/choutesos/lockscreen/Clock.qml" || { echo "the lock screen clock has no place for Plasma" >&2; return 1; }
   # Once for every user, before Plasma starts: the favourites of the menu name Helium and
   # Dolphin by their own launchers instead of "preferred://", which showed Helium twice.
   install -Dm755 "${srcdir}/choutesos-favorites-fix" "${pkgdir}/usr/lib/choutesos/favorites-fix"

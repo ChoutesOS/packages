@@ -3,7 +3,7 @@
     horizontal ChoutesOS logo with a soft purple light that breathes, a gentle sheen of light
     that glides across the logo every few seconds, and a thin rounded progress bar that fills
     with each step of the start, with a glowing end and a faint shine running along it.
-    Nothing turns. ChoutesOS Light uses the light variant. Sizes follow the screen height, so
+    Nothing turns. ChoutesOS Light uses the light variant. Sizes follow the screen size, so
     it looks the same on every resolution.
     SPDX-License-Identifier: GPL-3.0-or-later
 */
@@ -19,7 +19,7 @@ Rectangle {
 
     color: light ? "#f5f4f9" : "#0b0a12"
 
-    readonly property int logoWidth: Math.min(Math.round(height * 0.40), Math.round(width * 0.8))
+    readonly property int logoWidth: Math.min(Math.round(width * 0.34), Math.round(height * 0.62), Math.round(width * 0.8))
     readonly property int frames: 28
     property int sheenFrame: -1
 
@@ -75,7 +75,7 @@ Rectangle {
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.top: logo.bottom
             anchors.topMargin: Math.round(root.height * 0.075)
-            width: Math.round(root.logoWidth * 0.55)
+            width: Math.round(root.logoWidth * 0.45)
             height: Math.max(3, Math.round(root.height * 4 / 1080))
             radius: height / 2
             color: root.light ? "#1f1e1b2a" : "#24ffffff"

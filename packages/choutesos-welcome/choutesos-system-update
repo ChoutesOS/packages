@@ -1,6 +1,6 @@
 #!/usr/bin/bash
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Installs updates and applications for the ChoutesOS App Store. Runs as root through pkexec
+# Installs updates and applications for the ChoutesOS Store. Runs as root through pkexec
 # (polkit action org.choutesos.system-update):
 #   system-update all                  the ChoutesOS system update: ChoutesOS and Arch together
 #                                      (pacman -Syyu; the only mode Software Update uses)
@@ -9,7 +9,18 @@
 #   system-update install PACKAGE      install an application from the Arch or ChoutesOS
 #                                      repositories (with the updates it needs)
 #   system-update remove PACKAGE       remove an application (never a part of ChoutesOS)
+#   system-update pacman ARGUMENTS...  what paru asks for while it builds AUR packages in the
+#                                      ChoutesOS Store: install the packages it built (-U),
+#                                      their dependencies (-S without -y/-u), mark (-D), or
+#                                      remove what was only needed to build (-R)
+#   system-update session              one password for 20 minutes: reads requests from the
+#                                      ChoutesOS Store (one per line: ID, tool, arguments,
+#                                      separated by tabs; tool "update" is this helper,
+#                                      "driver" is driver-install) and ends 20 minutes after
+#                                      the last one, or when the ChoutesOS Store closes
 # Btrfs snapshots are taken before and after by snap-pac, as for every update.
+# pacman runs with the key of the ChoutesOS pacman guard (/usr/lib/choutesos/pacman-guard),
+# so that the updates of the ChoutesOS Store are allowed.
 set -u
 export LC_ALL=C.UTF-8
 
@@ -17,14 +28,94 @@ fail() { echo "$*"; exit 1; }
 name_ok() { [[ "$1" =~ ^[a-z0-9@._+-]+$ ]]; }
 
 (( EUID == 0 )) || fail "This helper must run as root."
+# shellcheck source=/dev/null
+. /usr/lib/choutesos/pacman-token.sh
 mode="${1:-}"; shift || true
+
+case "${mode}" in
+  session)
+    choutesos_pacman_token
+    idle=1200
+    echo "CHOUTESOS-SESSION-READY"
+    while IFS= read -r -t "${idle}" line; do
+      IFS=$'\t' read -r -a parts <<<"${line}"
+      id="${parts[0]:-}"
+      [[ "${id}" =~ ^[0-9]{1,9}$ ]] || continue
+      tool="${parts[1]:-}"
+      case "${tool}" in
+        update) /usr/lib/choutesos/system-update "${parts[@]:2}" </dev/null 2>&1; code=$? ;;
+        driver) /usr/lib/choutesos/driver-install "${parts[@]:2}" </dev/null 2>&1; code=$? ;;
+        *) echo "Unknown request."; code=2 ;;
+      esac
+      printf '\036CHOUTESOS-DONE %s %s\n' "${id}" "${code}"
+    done
+    exit 0
+    ;;
+  pacman)
+    # Only what paru needs while it builds AUR packages; never a system update.
+    op=""; args=(); files=()
+    while (( $# > 0 )); do
+      a="$1"; shift
+      case "${a}" in
+        -U|--upgrade) op=U ;;
+        -S|--sync) op=S ;;
+        -D|--database) op=D ;;
+        --remove) op=R ;;
+        -R*)
+          op=R
+          rest="${a#-R}"
+          [[ "${rest}" =~ ^[snu]*$ ]] || fail "Not allowed for AUR packages: ${a}"
+          [[ "${rest}" == *s* ]] && args+=(--recursive)
+          [[ "${rest}" == *n* ]] && args+=(--nosave)
+          [[ "${rest}" == *u* ]] && args+=(--unneeded) ;;
+        --noconfirm|--needed|--asdeps|--asexplicit|--nodeps|-dd|--recursive|--nosave|--unneeded) args+=("${a}") ;;
+        --color=*|--ask=*) args+=("${a}") ;;
+        --color|--ask) args+=("${a}" "${1:-}"); shift || true ;;
+        --config) [[ "${1:-}" == /etc/pacman.conf ]] || fail "Not allowed: --config ${1:-}"; shift ;;
+        --) ;;
+        -*) fail "Not allowed for AUR packages: ${a}" ;;
+        *) files+=("${a}") ;;
+      esac
+    done
+    (( ${#files[@]} > 0 )) || fail "Nothing to do."
+    uid="${PKEXEC_UID:-}"
+    [[ "${uid}" =~ ^[0-9]+$ ]] || fail "The ChoutesOS Store must ask for this."
+    case "${op}" in
+      U)
+        for f in "${files[@]}"; do
+          [[ "${f}" == /* && -f "${f}" && ! -L "${f}" && "${f}" =~ \.pkg\.tar\.(zst|xz|gz)$ ]] || fail "Not a package that was built here: ${f}"
+          [[ "$(stat -c %u "${f}")" == "${uid}" ]] || fail "Not a package that was built here: ${f}"
+        done
+        choutesos_pacman_token
+        pacman -U "${args[@]}" -- "${files[@]}" ;;
+      S)
+        for p in "${files[@]}"; do name_ok "${p}" || fail "Not a package name: ${p}"; done
+        choutesos_pacman_token
+        pacman -S "${args[@]}" -- "${files[@]}" ;;
+      D)
+        for p in "${files[@]}"; do name_ok "${p}" || fail "Not a package name: ${p}"; done
+        pacman -D "${args[@]}" -- "${files[@]}" ;;
+      R)
+        for p in "${files[@]}"; do
+          name_ok "${p}" || fail "Not a package name: ${p}"
+          [[ "${p}" =~ ^(base|base-devel|linux.*|systemd.*|glibc|pacman.*|plasma.*|kwin.*|sddm.*|choutesos-.*|grub|mkinitcpio.*|networkmanager.*|sudo|polkit.*|mesa|lib32-mesa|nvidia.*|paru.*|steam)$ ]] \
+            && fail "${p} is a part of ChoutesOS and is not removed."
+        done
+        pacman -R "${args[@]}" -- "${files[@]}" ;;
+      *) fail "Not allowed for AUR packages." ;;
+    esac
+    exit $?
+    ;;
+esac
+
 for p in "$@"; do name_ok "${p}" || fail "Not a package name: ${p}"; done
+choutesos_pacman_token
 
 if pgrep -x pacman >/dev/null; then
   fail "Another installation or update is running. Wait until it ends, then try again."
 fi
 
-# Applications of the App Store: no new package lists first (that would be a partial update);
+# Applications of the ChoutesOS Store: no new package lists first (that would be a partial update);
 # when the package lists are too old to download the package, the whole system is updated with it.
 case "${mode}" in
   install)

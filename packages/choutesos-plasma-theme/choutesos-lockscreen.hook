@@ -1,0 +1,12 @@
+[Trigger]
+Type = Package
+Operation = Install
+Operation = Upgrade
+Target = plasma-workspace
+Target = choutesos-plasma-theme
+Target = choutesos-release
+
+[Action]
+Description = Preparing the ChoutesOS lock screen...
+When = PostTransaction
+Exec = /usr/lib/choutesos/lockscreen-build
