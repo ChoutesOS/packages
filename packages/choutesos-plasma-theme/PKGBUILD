@@ -1,55 +1,66 @@
 # Maintainer: ChoutesOS <https://github.com/ChoutesOS>
 pkgname=choutesos-plasma-theme
-pkgver=0.7.0
-pkgrel=10
-pkgdesc='ChoutesOS global themes (Dark and Light): colours, Plasma style, icons, sounds, fonts, splash, ChoutesOS login screen, panel layout, and Konsole profile'
+pkgver=0.8.0
+pkgrel=1
+_assets=0.7.0
+pkgdesc='ChoutesOS global themes (Dark and Light): colours, Plasma style, window decorations, icons, sounds, fonts, splash, ChoutesOS login screen, panel layout, and Konsole profile'
 arch=('any')
 url='https://choutes.com'
 license=('GPL-3.0-or-later' 'custom:ChoutesOS-Artwork')
 install=choutesos-plasma-theme.install
-depends=('breeze' 'choutesos-branding' 'choutesos-wallpapers' 'inter-font' 'konsole'
+depends=('aurorae' 'breeze' 'choutesos-branding' 'choutesos-wallpapers>=0.2.0-2' 'inter-font' 'konsole'
          'ocean-sound-theme' 'papirus-icon-theme' 'plasma-workspace' 'sddm' 'ttf-jetbrains-mono')
 makedepends=('git' 'gtk-update-icon-cache')
 backup=('etc/xdg/kdeglobals' 'etc/xdg/kcminputrc' 'etc/xdg/kscreenlockerrc'
         'etc/xdg/ksplashrc' 'etc/xdg/konsolerc' 'etc/xdg/plasmarc' 'etc/xdg/breezerc'
         'etc/xdg/plasma_workspace.notifyrc' 'etc/sddm.conf.d/10-choutesos.conf')
 _whitesur_commit=73d8040da51a9ed74e47c7366e7e9ff437601a5c  # WhiteSur-icon-theme 2026-09-10
-source=("${pkgname}-assets-${pkgver}.tar.gz"
+source=("${pkgname}-assets-${_assets}.tar.gz"
+        "${pkgname}-extras-${pkgver}.tar.gz"
         "WhiteSur-icon-theme::git+https://github.com/vinceliuice/WhiteSur-icon-theme.git#commit=${_whitesur_commit}"
         'ChoutesOSLight.colors'
         'light-preview.png'
         'light-fullscreenpreview.jpg'
         'sddm-Main.qml'
+        'sddm-Avatar.qml'
+        'sddm-Tip.qml'
         'sddm-Glyph.qml'
         'sddm-metadata.desktop'
         'sddm-theme.conf'
         'sddm-preview.png'
         'sddm-background.jpg'
         'sddm-background-blur.jpg'
-        'sddm-glow.png'
+        'splash-Splash.qml'
+        'layout.js'
+        'plasma-update.js'
         'choutesos-greeter-sync'
         'choutesos-greeter-sync.service'
         'choutesos-greeter-notify.service'
         'choutesos-greeter-notify.path'
         '49-choutesos-greeter-sync.rules')
 sha256sums=('a5b0a29e67d1b8c6203ba99898b17543d5a14add74f9960b0a9ea6b20a16c2c1'
+            'e4f06327e6052151c646e4ed435bf12c13d69e2b36560df4ab6f90f6a088ff3a'
             'SKIP'
             'd5b56c3a77960b1e4a283f7e17e9d9db4d2c71c3c36082822a85f92f393dc0cd'
             'c51ab607da5561ec0b1af50a98fa491b8610e183053bfd01d4da09271e0adbef'
             '36b723f86342ddd3df8579c9cc4a9429237e9ce4053a65558a4af52b61bfb96d'
-            '68b29063bb228cd24c8e938de943cd746a14aba38d340f84df0a0f110e6eca6e'
-            'c197a25b0ed15e17e94b4ba06d90ccc501799ddc058cafd9a5a7a1773da277a4'
-            '9631fc327936a494d2c7168ae6e22aca32845f2211a733837fcd62c5eda3f01b'
-            'dbf38275c6ca39797584959e4de0dc9abc5b9045d969e45c10efd7525a61af2c'
-            'a445519e1b03707c7e33e139243ec0672bba4613039232c6e3c2a417488fc69d'
+            '5de0cb6bf9bfe35d0432af8742749648ce30d3f353e5c72fe1c9143b4956e507'
+            'd8ebb9a1f33aaa115a3659fca40b5e06cdd18aaebb2ac93d5e6535ef5c3aa029'
+            'ae39bd26823dd84dd1ed162d81c31022a5237cb813d553a92affd0f9782f921e'
+            '0ce2083762971a4f3564b94860615a36e710010ce60cd8c1ec869739d1f7e56a'
+            '87b4c755b65f9f19991193c5fb7c2dd9558487b88f09561f901ceae1b92f5c58'
+            '8cb19884832861953ad0c5badc5503ed12a5a4f23c0d759f70a686e89d5b4931'
+            '55bc84690e34b0d62200e4f65291ccb735052edc60445ce515c5dbdea9ab1921'
             'a8a8a9156be0aaa15dba9b0fa363b4d46be22fa29d66943541fb549f6d4433f4'
             '54c378fd8b00a81fdc5998fdba411ed458f36f9201f1cb1a52b54e3f9ca2a3af'
-            'c273260b075bfae98d085c57ed74ea7d681d4b08d325cbab2b3b06e58880f5c4'
-            '70c199e06dbb77ccf3622517347233cfdf5f9b78cf3285e3a80081f86a8bb168'
-            '6d8bdbc22342b97698507e26452a374a211e26dcfeadf047df5a9e2537803098'
-            '1f93717ed51f259b378973d0cc0320be8874e9ba2ad965236c8928618475f9d5'
-            'e01961218a6bbe38e1797c4846ad63db42d3d391f682df95b85bd3bd454141af'
-            'def030d268f6dadbb20a03197ce583f834a62a5b2b17cf85e4cc86057ea6a144')
+            '87695918eb4bb2e194cca7fd1800956e5be2295fa2afd00eb396536e1a7a8d5e'
+            '4cfdf7b9660b8d2fb3421351f343c9178bd816e265bf579a28cd92cda8563d79'
+            '9a51dfc17a5fdbe2bf828bd03e1dac22cc5d273de70054c68f3df18ae764ddbc'
+            'e9a083f79b244cbcb3cfc84f607b293e4235219e87b5ead37a0ea182e1a4dc88'
+            'e146bb6eb1bf6ae43486f9bd8c2bb84c8cab8708d647b27c8c6611ed938ea2da'
+            '39de5fd6863144848b00a6794e408b1296109d42fbd1c4e2e9f3f603db3f241d'
+            'a22952581c7eca85aaa8c23cceadc7e914151eb141dd7867af00d1409aa3f192'
+            'dd203a95d6c1428aa24eb92e21bfeea5cc90fc80d884bc3004ad24fffd7f2e65')
 
 package() {
   cd "${srcdir}/assets"
@@ -57,10 +68,47 @@ package() {
   cp -a usr/. "${pkgdir}/usr/"
   cp -a etc/. "${pkgdir}/etc/"
 
-  # Default wallpaper of the global theme, used wherever Plasma falls back to a default
-  # (new desktops, the first start wizard, the live session).
-  local defaults="${pkgdir}/usr/share/plasma/look-and-feel/org.choutesos.desktop/contents/defaults"
-  grep -q '^\[Wallpaper\]' "${defaults}" || printf '\n[Wallpaper]\nImage=ChoutesOS-Contour-Black\n' >> "${defaults}"
+  local extras="${srcdir}/extras"
+  local lnf_dark="${pkgdir}/usr/share/plasma/look-and-feel/org.choutesos.desktop"
+
+  # Default wallpaper of the global themes, used wherever Plasma falls back to a default (new
+  # desktops, the first start wizard, the live session, the lock screen): "ChoutesOS" of
+  # choutesos-wallpapers, white contour lines with a light colour scheme and black ones with
+  # a dark colour scheme, so the wallpaper changes together with ChoutesOS Light and Dark.
+  local defaults="${lnf_dark}/contents/defaults"
+  sed -i '/^\[Wallpaper\]/,/^$/d' "${defaults}"
+  printf '\n[Wallpaper]\nImage=ChoutesOS\n' >> "${defaults}"
+  sed -i 's|^Image=file:///usr/share/wallpapers/ChoutesOS-Contour-Black/.*|Image=file:///usr/share/wallpapers/ChoutesOS/|' \
+    "${defaults}" "${pkgdir}/etc/xdg/kscreenlockerrc"
+  install -m644 "${srcdir}/layout.js" "${lnf_dark}/contents/layouts/org.kde.plasma.desktop-layout.js"
+  # Plasma runs this once for every user after the update: desktops with the ChoutesOS Contour
+  # wallpaper get the wallpaper that follows light and dark, and the menu more favourites.
+  install -Dm644 "${srcdir}/plasma-update.js" \
+    "${pkgdir}/usr/share/plasma/shells/org.kde.plasma.desktop/contents/updates/choutesos-0.8.0.js"
+
+  # Window decorations "ChoutesOS" and "ChoutesOS Light" (Aurorae): title bar in the header
+  # colour of ChoutesOS, rounded top corners, a soft shadow, and minimise, maximise, and close
+  # on the right as on Windows (close turns red). Chosen by the global themes.
+  install -d "${pkgdir}/usr/share/aurorae/themes"
+  cp -a "${extras}/aurorae/." "${pkgdir}/usr/share/aurorae/themes/"
+  sed -i -e '/^\[kwinrc\]\[org.kde.kdecoration2\]/,/^$/ s/^library=.*/library=org.kde.kwin.aurorae/' \
+         -e '/^\[kwinrc\]\[org.kde.kdecoration2\]/,/^$/ s/^theme=.*/theme=__aurorae__svg__ChoutesOS/' "${defaults}"
+
+  # Sounds: a complete modern ChoutesOS set for every event of KDE (the names of the
+  # freedesktop sound theme), including the sample of System Settings (theme-demo). Nothing
+  # falls back to Ocean any more.
+  local sounds="${pkgdir}/usr/share/sounds/choutesos"
+  rm -f "${sounds}"/stereo/*
+  install -m644 "${extras}"/sounds/*.oga "${sounds}/stereo/"
+  printf '[Sound Theme]\nName=ChoutesOS\nComment=Modern ChoutesOS system sounds\nInherits=freedesktop\nDirectories=stereo\n\n[stereo]\nOutputProfile=stereo\n' \
+    > "${sounds}/index.theme"
+
+  # Login splash: the ChoutesOS mark with a soft light and a spinner, as the boot splash, with
+  # its picture for System Settings (previews/splash.png).
+  rm -rf "${lnf_dark}/contents/splash"
+  install -Dm644 "${srcdir}/splash-Splash.qml" "${lnf_dark}/contents/splash/Splash.qml"
+  install -m644 "${extras}"/splash/{logo.png,logo-light.png,glow-dark.png,glow-light.png} -Dt "${lnf_dark}/contents/splash/images"
+  install -m644 "${extras}/splash/splash-dark.png" "${lnf_dark}/contents/previews/splash.png"
   install -Dm644 LICENSE-ARTWORK "${pkgdir}/usr/share/licenses/${pkgname}/LICENSE-ARTWORK"
 
   # Login screen: the ChoutesOS theme of SDDM (/usr/share/sddm/themes/choutesos) instead of
@@ -69,12 +117,15 @@ package() {
   # can still choose another theme.
   local sddm_theme="${pkgdir}/usr/share/sddm/themes/choutesos" file
   install -d "${sddm_theme}"
-  for file in Main.qml Glyph.qml metadata.desktop theme.conf preview.png background.jpg background-blur.jpg glow.png; do
+  for file in Main.qml Avatar.qml Tip.qml Glyph.qml metadata.desktop theme.conf preview.png background.jpg background-blur.jpg; do
     install -m644 "${srcdir}/sddm-${file}" "${sddm_theme}/${file}"
   done
-  # The login screen shows the time as each user set it in Plasma (12 or 24 hours): copied
-  # at boot and whenever a user changes the clock format (a rule of polkit allows a user to
-  # start only this service).
+  # Light and dark: the login screen uses the colours, the accent colour, and the clock
+  # format of the chosen user (copied by choutesos-greeter-sync).
+  install -m644 "${extras}/sddm/background-light.jpg" "${extras}/sddm/background-light-blur.jpg" "${sddm_theme}/"
+  # The login screen follows the Plasma settings of each user (12 or 24 hours, light or dark,
+  # accent colour): copied at boot and whenever a user changes them (a rule of polkit allows
+  # a user to start only this service).
   install -Dm755 "${srcdir}/choutesos-greeter-sync" "${pkgdir}/usr/lib/choutesos/greeter-sync"
   install -Dm644 "${srcdir}/choutesos-greeter-sync.service" "${pkgdir}/usr/lib/systemd/system/choutesos-greeter-sync.service"
   install -d "${pkgdir}/usr/lib/systemd/system/multi-user.target.wants"
@@ -209,11 +260,13 @@ EOF
   sed -i -e 's/^ColorScheme=ChoutesOSDark$/ColorScheme=ChoutesOSLight/' \
          -e 's/^Theme=ChoutesOS$/Theme=ChoutesOS-Light/' \
          -e '/^\[plasmarc\]\[Theme\]/,/^$/ s/^name=choutesos$/name=default/' \
-         -e 's/ChoutesOS-Contour-Black/ChoutesOS-Contour-White/g' \
+         -e 's/^theme=__aurorae__svg__ChoutesOS$/theme=__aurorae__svg__ChoutesOS-Light/' \
+         -e '/^\[ksplashrc\]\[KSplash\]/,/^$/ s/^Theme=org.choutesos.desktop$/Theme=org.choutesos.light.desktop/' \
     "${light}/contents/defaults"
-  sed -i 's/ChoutesOS-Contour-Black/ChoutesOS-Contour-White/g' "${light}/contents/layouts/org.kde.plasma.desktop-layout.js"
-  # The light theme uses the splash screen of ChoutesOS Dark (ksplashrc Theme=org.choutesos.desktop).
-  rm -rf "${light}/contents/splash"
+  # Its own login splash: light background and the purple ChoutesOS mark.
+  sed -i 's/^    readonly property bool light: false$/    readonly property bool light: true/' "${light}/contents/splash/Splash.qml"
+  grep -qx '    readonly property bool light: true' "${light}/contents/splash/Splash.qml" || { echo "the light splash is not light" >&2; return 1; }
+  install -m644 "${extras}/splash/splash-light.png" "${light}/contents/previews/splash.png"
   install -m644 "${srcdir}/light-preview.png" "${light}/contents/previews/preview.png"
   install -m644 "${srcdir}/light-fullscreenpreview.jpg" "${light}/contents/previews/fullscreenpreview.jpg"
   install -Dm644 "${srcdir}/ChoutesOSLight.colors" "${pkgdir}/usr/share/color-schemes/ChoutesOSLight.colors"
@@ -223,6 +276,26 @@ EOF
   grep -qx 'ColorScheme=ChoutesOSLight' "${light}/contents/defaults" || { echo "light colours not set" >&2; return 1; }
   grep -qx 'Theme=ChoutesOS-Light' "${light}/contents/defaults" || { echo "light icons not set" >&2; return 1; }
   grep -q '"Name": "ChoutesOS Light"' "${light}/metadata.json" || { echo "light name not set" >&2; return 1; }
+  grep -qx 'theme=__aurorae__svg__ChoutesOS-Light' "${light}/contents/defaults" || { echo "light window decoration not set" >&2; return 1; }
+  grep -qx 'Theme=org.choutesos.light.desktop' "${light}/contents/defaults" || { echo "light splash not set" >&2; return 1; }
+
+  # Fail the build when a part of the new design is missing.
+  grep -qx 'library=org.kde.kwin.aurorae' "${dark}/contents/defaults" || { echo "the window decoration is not set" >&2; return 1; }
+  grep -qx 'theme=__aurorae__svg__ChoutesOS' "${dark}/contents/defaults" || { echo "the ChoutesOS window decoration is not set" >&2; return 1; }
+  grep -qx 'Image=ChoutesOS' "${dark}/contents/defaults" || { echo "the wallpaper is not set" >&2; return 1; }
+  local theme_dir
+  for theme_dir in ChoutesOS ChoutesOS-Light; do
+    for file in decoration.svg close.svg maximize.svg minimize.svg restore.svg metadata.desktop "${theme_dir}rc"; do
+      [[ -f "${pkgdir}/usr/share/aurorae/themes/${theme_dir}/${file}" ]] || { echo "missing ${theme_dir}/${file}" >&2; return 1; }
+    done
+  done
+  local sound
+  for sound in theme-demo bell dialog-information dialog-warning dialog-error message-new-instant \
+               device-added device-removed battery-low complete desktop-login desktop-logout; do
+    [[ -f "${pkgdir}/usr/share/sounds/choutesos/stereo/${sound}.oga" ]] || { echo "missing sound ${sound}" >&2; return 1; }
+  done
+  grep -q ocean "${pkgdir}/usr/share/sounds/choutesos/index.theme" && { echo "the sounds still fall back to Ocean" >&2; return 1; }
+  [[ -f "${dark}/contents/previews/splash.png" && -f "${light}/contents/previews/splash.png" ]] || { echo "missing splash preview" >&2; return 1; }
 
   # Fail the build instead of shipping blue folders.
   local dark="${icons}/ChoutesOS-purple-dark/places/scalable" target

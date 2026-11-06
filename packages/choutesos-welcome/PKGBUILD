@@ -1,6 +1,6 @@
 # Maintainer: ChoutesOS <https://github.com/ChoutesOS>
 pkgname=choutesos-welcome
-pkgver=2.2.2
+pkgver=2.3.0
 pkgrel=1
 pkgdesc='ChoutesOS desktop tools: Welcome, Driver Manager, Software Update, and About ChoutesOS'
 arch=('any')
@@ -44,10 +44,10 @@ source=('choutesos-welcome'
         'org.choutesos.tools.policy'
         'choutesos-update-check.service'
         'choutesos-update-check.timer')
-sha256sums=('b6cee5cf3dc30f24f9274172f1f15a3c3b69bfd58e42bc3143dbd9f313b09486'
-            '542efc418f5a853b6109abf90065fad7b1e1d14115a29b547b1efb2b0080fb0c'
+sha256sums=('aa81667367eee28045f98fc5f0b40fa0d22ac0e80d2102297063920e80643b7a'
+            'c8985307a4498bf0e3f3f02b960eb8b60db3cad0d4ea7b9c5c1d0d76ecd97f6b'
             'df8f721697c6d8eb161923f49e09d47d278254775a4dd26ae70090b1abeea485'
-            'ff72cec2728cc8cb601cf3f18b693a2e5f5f39d33d1d3f45c63d14a131c8ad1a'
+            '44bead6bd1050909ac50268a7daecdb85ef4681172c29284920098d9f8040141'
             '620cc7b4d914ba467a08ebb0158da46a27c646026718d60bb600961fb508eaf8'
             '9852275f1b2713f7e82beb2ed98bb23ee65a271f3636481a6d0e96502696b54d'
             '8d981bdff00921299e142531eb227fdca5b4103434325369486523c893565073'
@@ -57,14 +57,14 @@ sha256sums=('b6cee5cf3dc30f24f9274172f1f15a3c3b69bfd58e42bc3143dbd9f313b09486'
             '8e9fda627a654015d254bdb22708d96e51799687c0999b01281bcfb38f62f101'
             '6163d603b9f5e70aaab454a95be83638eb1a62a7b006890eb2e01444c3b0f595'
             '5cb47e01bfdbecd8cc733c435ab668e805854e379723da78990db8c1f6cc1d38'
-            '86b8701e5ce1626d7b1a156c6cbb88513aedf37ad0563a6931ef598a9ee89256'
+            'ce0e3f8ff85ffc85738384d69d2e367a0a2a08b3de551295fc9847d4291a4cd2'
             '996d785016a7662d2a908a9f7306b1de9f8ee848c86b84068219bbacd239daa5'
             '5b01c9320ce1ac90b96fc4fe5e4d555c1dcb9dc41ee4d5640f33a2c455626d6f'
             '29a59e12b0f87901fda74a49f947acfaa9e5860d865060ed0e857cf259a1f20a'
-            '98cc90620b423713eaf0c177100ac71923d091f2350e767f7b3aeeff05dea625'
+            '33ec56efc6be2371146bb0b75f245cea0eb5ed37290b41aeea2e060f4331a2f5'
             '285a2e27e64026e63bbc24762c42850072c32db00d4311f0c8321b7c45dd2de1'
-            'd96603f863791607a8b2189609c1d4731ab1b58235bbc0370c9a6d46ec6a9d0e'
-            'e80dc6b5048ec84d52ce5fa4f660e109d10b34da54732c27ed5da91b49e91b16')
+            '471e509a296540ca4c92524f9dafdac28b753a55b34695ab0d12d6dbca9930df'
+            '348b5dd161ca7bee9e689fa71e68015defdcebc2f467cb11556f02d053b637d7')
 
 package() {
   install -Dm755 choutesos-welcome "${pkgdir}/usr/bin/choutesos-welcome"

@@ -9,9 +9,10 @@ Usage:
   choutesos-welcome --app drivers           Driver Manager
   choutesos-welcome --app update            Software Update: checks now and shows the updates
   choutesos-welcome --app update --background
-                                            run by the update timer: checks ChoutesOS every day and
-                                            Arch every 3 days, and opens the window only when
-                                            updates are waiting
+                                            run by the update timer: checks after every login and
+                                            every 12 hours (one system update of ChoutesOS and Arch,
+                                            plus the Flatpak applications), and opens the window
+                                            only when updates are waiting
   choutesos-welcome --app about             About ChoutesOS
   choutesos-welcome --selftest DIR          draw every window to DIR without a display and fail on
                                             any QML warning (used when the package is checked)
@@ -40,8 +41,9 @@ UPDATE_HELPER = "/usr/lib/choutesos/system-update"
 DISCORD = "https://discord.gg/nYdsKv7Fra"
 
 DAY = 24 * 3600
-CHOUTESOS_INTERVAL = 1 * DAY       # ChoutesOS packages: checked every day
-FULL_INTERVAL = 3 * DAY            # Arch and ChoutesOS: checked every 3 days
+CHECK_INTERVAL = DAY // 2          # the system and the Flatpak applications: after every login
+                                   # and then every 12 hours
+DEFAULT_ACCENT = "#9660F8"         # accent colour of ChoutesOS Dark and Light (the logo purple)
 SNOOZE = 7 * DAY                   # "Remind me in 7 days"
 
 # Firmware files that drivers ask for but do not need (debug files, optional databases).
@@ -721,33 +723,86 @@ def still_pending(updates):
         parts = line.split()
         if len(parts) == 2:
             versions[parts[0]] = parts[1]
-    return [u for u in updates if versions.get(u["name"]) == u["old"]]
+    return [u for u in updates if u.get("repo") == "flatpak" or versions.get(u["name"]) == u["old"]]
+
+
+SIZE_UNITS = {"B": 1, "kB": 1000, "KB": 1000, "MB": 1000 ** 2, "GB": 1000 ** 3}
+
+
+def flatpak_updates():
+    """Waiting updates of the Flatpak applications and runtimes (both installations).
+    Returns (updates, error)."""
+    if not shutil.which("flatpak"):
+        return [], ""
+    installed, apps_ids = {}, set()
+    for line in run(["flatpak", "list", "--columns=application,version,branch,name"], timeout=30).splitlines():
+        parts = line.split("\t")
+        if len(parts) >= 3 and "." in parts[0]:
+            installed[(parts[0], parts[2])] = parts[1]
+    for line in run(["flatpak", "list", "--app", "--columns=application"], timeout=30).splitlines():
+        apps_ids.add(line.strip())
+    found = {}
+    for scope in ("--system", "--user"):
+        text = run(["flatpak", "remote-ls", "--updates", scope,
+                    "--columns=application,name,version,branch,download-size,description"], timeout=120)
+        for line in text.splitlines():
+            parts = line.split("\t")
+            if len(parts) < 5 or "." not in parts[0]:
+                continue        # the title line, or nothing useful
+            app_id, name, version, branch, size = (p.strip() for p in parts[:5])
+            description = parts[5].strip() if len(parts) > 5 else ""
+            size_match = re.match(r"([\d.,]+)\W*([kKMG]?B)", size.replace("\u00a0", " "))
+            amount = 0
+            if size_match:
+                try:
+                    amount = int(float(size_match.group(1).replace(",", ".")) * SIZE_UNITS.get(size_match.group(2), 1))
+                except ValueError:
+                    amount = 0
+            app = app_id in apps_ids
+            old = installed.get((app_id, branch), "")
+            found[(app_id, branch)] = {
+                "name": name or app_id, "id": app_id, "repo": "flatpak",
+                "old": old, "new": version if version and version != old else (branch if not app else ""),
+                "description": description, "bytes": amount,
+                "category": "Application" if app else "Runtime", "glyph": "apps" if app else "layers",
+                "kind": "Application update" if app else "Runtime update", "restart": False, "notes": ""}
+    updates = sorted(found.values(), key=lambda u: (u["category"] != "Application", u["name"].lower()))
+    return updates, ""
+
+
+def check_everything():
+    """One check of the whole system: the ChoutesOS and Arch packages together (installed
+    together by one system update, as pacman -Syyu), then the Flatpak applications."""
+    updates, error = check_updates(full=True)
+    if error:
+        return [], error
+    # ChoutesOS first, then the rest by kind
+    updates.sort(key=lambda u: (u["repo"] != "choutesos", u["category"], u["name"]))
+    apps, _ = flatpak_updates()
+    return updates + apps, ""
 
 
 def scheduled_check():
-    """For the update timer: what is due, the result, and whether the window should open."""
+    """For the update timer: after every login, then every 12 hours. Returns the state and
+    whether the window should open (updates are waiting)."""
     state = read_state()
     now = time.time()
     if now < state.get("snooze_until", 0):
         return state, False
-    full_due = now - state.get("last_full_check", 0) >= FULL_INTERVAL
-    ours_due = now - state.get("last_choutesos_check", 0) >= CHOUTESOS_INTERVAL
-    if not (full_due or ours_due):
+    marker = Path(os.environ.get("XDG_RUNTIME_DIR", "/tmp")) / "choutesos-update-checked"
+    first_in_session = not marker.exists()
+    if not first_in_session and now - state.get("last_check", 0) < CHECK_INTERVAL:
         return state, False
-    updates, error = check_updates(full=full_due)
+    updates, error = check_everything()
     if error:
         return state, False
-    if full_due:
-        state["updates"] = updates
-        state["last_full_check"] = now
-    else:
-        # Keep the Arch updates found by the last full check, while they are still pending.
-        arch = [u for u in still_pending(state.get("updates", [])) if u["repo"] == "arch"]
-        state["updates"] = arch + [u for u in updates if u["repo"] == "choutesos"]
-    state["last_choutesos_check"] = now
-    state["checked_at"] = now
+    try:
+        marker.touch()
+    except OSError:
+        pass
+    state.update({"updates": updates, "last_check": now, "checked_at": now})
     write_state(state)
-    return state, bool(state["updates"])
+    return state, bool(updates)
 
 
 # ---------------------------------------------------------------------------------------------
@@ -788,6 +843,69 @@ PALETTES = {
     },
 }
 
+def _rgb(color):
+    return tuple(int(color[i:i + 2], 16) for i in (1, 3, 5))
+
+
+def _mix(a, b, t):
+    """Colour between a (t = 0) and b (t = 1), as #RRGGBB."""
+    ca, cb = _rgb(a), _rgb(b)
+    return "#%02X%02X%02X" % tuple(round(x + (y - x) * t) for x, y in zip(ca, cb))
+
+
+def _to_hex(value):
+    value = value.strip().replace(" ", "")
+    match = re.fullmatch(r"#?([0-9A-Fa-f]{6})", value)
+    if match:
+        return "#" + match.group(1).upper()
+    match = re.fullmatch(r"(\d{1,3}),(\d{1,3}),(\d{1,3})(,\d{1,3})?", value)
+    if match and all(int(match.group(i)) <= 255 for i in (1, 2, 3)):
+        return "#%02X%02X%02X" % tuple(int(match.group(i)) for i in (1, 2, 3))
+    return ""
+
+
+def system_accent():
+    """The accent colour chosen in System Settings > Colours (kdeglobals), as #RRGGBB."""
+    path = Path(os.environ.get("XDG_CONFIG_HOME", str(Path.home() / ".config"))) / "kdeglobals"
+    group, accent, selection = "", "", ""
+    try:
+        for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
+            line = line.strip()
+            if line.startswith("["):
+                group = line
+            elif "=" in line:
+                key, value = line.split("=", 1)
+                if group == "[General]" and key.strip() == "AccentColor":
+                    accent = _to_hex(value)
+                elif group == "[Colors:Selection]" and key.strip() == "BackgroundNormal":
+                    selection = _to_hex(value)
+    except OSError:
+        pass
+    return accent or selection or DEFAULT_ACCENT
+
+
+def palette(dark, accent):
+    """Colours of the ChoutesOS applications, with the accent colour of the user. With the
+    ChoutesOS purple, exactly the colours of PALETTES."""
+    colours = dict(PALETTES["dark" if dark else "light"])
+    if not accent or accent.upper() == DEFAULT_ACCENT:
+        return colours
+    a, white, black, bg = accent.upper(), "#FFFFFF", "#000000", colours["bg"]
+    if dark:
+        colours.update({
+            "accent": a, "accentHover": _mix(a, white, 0.12), "accentPressed": _mix(a, black, 0.14),
+            "accentSoft": _mix(bg, a, 0.2), "accentSoftBorder": _mix(bg, a, 0.5),
+            "accentText": _mix(a, white, 0.45), "heroTop": _mix(bg, a, 0.3),
+            "glow": "#33" + a[1:], "supportStart": _mix(bg, a, 0.45)})
+    else:
+        colours.update({
+            "accent": a, "accentHover": _mix(a, white, 0.1), "accentPressed": _mix(a, black, 0.12),
+            "accentSoft": _mix(white, a, 0.1), "accentSoftBorder": _mix(white, a, 0.35),
+            "accentText": _mix(a, black, 0.3), "heroTop": _mix(white, a, 0.18),
+            "glow": "#29" + a[1:], "supportStart": _mix(white, a, 0.1)})
+    return colours
+
+
 # Data for the package check (--selftest): every kind of update and every state of a device.
 SAMPLE_UPDATES = enrich([
     {"name": "choutesos-plasma-theme", "old": "0.7.0-5", "new": "0.8.0-1", "repo": "choutesos"},
@@ -803,7 +921,14 @@ SAMPLE_UPDATES = enrich([
     "linux-firmware": {"description": "Firmware files for Linux", "bytes": 250_000_000},
     "plasma-workspace": {"description": "KDE Plasma Workspace", "bytes": 9_800_000},
     "steam": {"description": "Valve's digital software delivery system", "bytes": 3_400_000},
-}, {"choutesos-welcome": {"2.0.1-1": "Driver Manager detects NVIDIA graphics and tells you when a driver is missing or out of date."}})
+}, {"choutesos-welcome": {"2.0.1-1": "Driver Manager detects NVIDIA graphics and tells you when a driver is missing or out of date."}}) + [
+    {"name": "Spotify", "id": "com.spotify.Client", "repo": "flatpak", "old": "1.2.74", "new": "1.2.76",
+     "description": "Online music streaming service", "bytes": 98_000_000, "category": "Application",
+     "glyph": "apps", "kind": "Application update", "restart": False, "notes": ""},
+    {"name": "Freedesktop Platform", "id": "org.freedesktop.Platform", "repo": "flatpak", "old": "", "new": "25.08",
+     "description": "", "bytes": 210_000_000, "category": "Runtime", "glyph": "layers",
+     "kind": "Runtime update", "restart": False, "notes": ""},
+]
 
 SAMPLE_DEVICES = annotate([
     {"id": "gpu-10de-2684", "category": "Graphics", "title": "GeForce RTX 4090", "glyph": "gpu", "note": "",
@@ -896,22 +1021,26 @@ def main():
             self._app = app
             self._forced = None
             self._dark = self._detect()
+            self._accent = system_accent()
             app.installEventFilter(self)
 
         def _detect(self):
             return self._app.palette().color(QPalette.ColorRole.Window).lightness() < 128
 
         def eventFilter(self, obj, event):
-            if self._forced is None and event.type() == QEvent.Type.ApplicationPaletteChange:
-                dark = self._detect()
-                if dark != self._dark:
-                    self._dark = dark
+            # A new colour scheme or accent colour in System Settings changes the palette.
+            if event.type() == QEvent.Type.ApplicationPaletteChange:
+                dark = self._detect() if self._forced is None else self._dark
+                accent = system_accent() if self._forced is None else self._accent
+                if dark != self._dark or accent != self._accent:
+                    self._dark, self._accent = dark, accent
                     self.changed.emit()
             return False
 
-        def force(self, dark):
+        def force(self, dark, accent=DEFAULT_ACCENT):
             self._forced = dark
             self._dark = dark
+            self._accent = accent
             self.changed.emit()
 
         @pyqtProperty(bool, notify=changed)
@@ -920,7 +1049,7 @@ def main():
 
         @pyqtProperty("QVariantMap", notify=changed)
         def c(self):
-            return PALETTES["dark" if self._dark else "light"]
+            return palette(self._dark, self._accent)
 
     class Backend(QObject):
         hardwareChanged = pyqtSignal()
@@ -1135,12 +1264,11 @@ def main():
             self.updatesChanged.emit()
 
             def work():
-                updates, error = check_updates(full=True)
+                updates, error = check_everything()
                 if not error:
                     state = read_state()
                     now = time.time()
-                    state.update({"updates": updates, "last_full_check": now, "last_choutesos_check": now,
-                                  "checked_at": now})
+                    state.update({"updates": updates, "last_check": now, "checked_at": now})
                     write_state(state)
                 self._updatesReady.emit(json.dumps(updates), error)
             threading.Thread(target=work, daemon=True).start()
@@ -1159,23 +1287,36 @@ def main():
             write_state(state)
 
         @pyqtSlot(bool, bool)
-        def updateNow(self, choutesos, arch):
+        def updateNow(self, system, apps):
+            """system: the ChoutesOS system update (ChoutesOS and Arch together, pacman -Syyu);
+            apps: the Flatpak applications (flatpak update), after the system update."""
             items = json.loads(self._updates)
-            ours = [u["name"] for u in items if u["repo"] == "choutesos"]
-            if choutesos and arch:
-                argv = ["all"]
-            elif choutesos and ours:
-                argv = ["choutesos", *ours]
-            elif arch:
-                argv = ["arch", *ours]
-            else:
+            packages = [u for u in items if u.get("repo") != "flatpak"]
+            flatpaks = [u for u in items if u.get("repo") == "flatpak"]
+            system, apps = system and bool(packages), apps and bool(flatpaks)
+            if not (system or apps):
                 return
-            chosen = [u["name"] for u in items if (u["repo"] == "choutesos" and choutesos) or (u["repo"] == "arch" and arch)]
-            restart = any(RESTART_PACKAGE.match(n) for n in chosen)
+            restart = system and any(RESTART_PACKAGE.match(u["name"]) for u in packages)
             state = read_state()
             state.pop("snooze_until", None)
             write_state(state)
-            self._start("update", "pkexec", [UPDATE_HELPER, *argv], restart=restart, after=self.checkNow)
+
+            def update_apps():
+                done = ("Done. ChoutesOS and your applications are up to date." if system
+                        else "Done. Your applications are up to date.")
+                self._start("update", "flatpak", ["update", "-y", "--noninteractive"], restart=False,
+                            after=self.checkNow, done=done, status="Updating the applications…")
+
+            def after_system():
+                if apps and self._result.startswith("ok: "):
+                    update_apps()
+                else:
+                    self.checkNow()
+
+            if system:
+                self._start("update", "pkexec", [UPDATE_HELPER, "all"], restart=restart, after=after_system)
+            else:
+                update_apps()
 
         # Tasks run as root through pkexec ----------------------------------------------------
         @pyqtProperty(str, notify=taskChanged)
@@ -1198,10 +1339,10 @@ def main():
         def restartNeeded(self):
             return self._restart
 
-        def _start(self, name, program, argv, restart, after):
+        def _start(self, name, program, argv, restart, after, done="Done.", status="Waiting for your password…"):
             if self._task:
                 return
-            self._task, self._status, self._log, self._result = name, "Waiting for your password…", "", ""
+            self._task, self._status, self._log, self._result = name, status, "", ""
             self.taskChanged.emit()
             process = QProcess(self)
             process.setProcessChannelMode(QProcess.ProcessChannelMode.MergedChannels)
@@ -1220,7 +1361,7 @@ def main():
             def finished(code, _status):
                 last = lines[-1] if lines else ""
                 if code == 0:
-                    self._result = "ok: " + (last if last.startswith("Done") else "Done.")
+                    self._result = "ok: " + (last if last.startswith("Done") else done)
                     self._restart = self._restart or restart
                 elif code in (126, 127):
                     self._result = "error: Cancelled. Nothing was changed."
@@ -1366,7 +1507,7 @@ def main():
                 if name == "update":
                     # Installing, with the details open; then done and up to date.
                     backend._task, backend._status = "update", "Installing mesa (3/5)…"
-                    backend._log = "\n".join(["Installing the ChoutesOS and Arch updates…",
+                    backend._log = "\n".join(["Installing the ChoutesOS system update…",
                                               ":: Synchronizing package databases...",
                                               "(3/5) upgrading mesa"])
                     backend.taskChanged.emit()
@@ -1374,7 +1515,7 @@ def main():
                     draw(window, f"{mode}/update-installing.png")
                     check_scroll(window, f"{mode}/update-installing.png")
                     backend._task, backend._status = "", ""
-                    backend._result = "ok: Done. The ChoutesOS and Arch updates are installed."
+                    backend._result = "ok: Done. ChoutesOS and your applications are up to date."
                     backend._restart = True
                     backend.taskChanged.emit()
                     backend.useState({"updates": [], "checked_at": time.time()})
@@ -1384,6 +1525,11 @@ def main():
                     backend._result, backend._restart, backend._log = "", False, ""
                     backend.taskChanged.emit()
                     backend.useState({"updates": SAMPLE_UPDATES, "checked_at": time.time()})
+        # Another accent colour chosen in System Settings: the windows follow it.
+        theme.force(True, "#3DAEE9")
+        (out / "accent").mkdir(exist_ok=True)
+        for name, (window, backend) in windows.items():
+            draw(window, f"accent/{name}.png")
         for text in problems:
             print(f"QML problem: {text}", file=sys.stderr)
         if not problems:

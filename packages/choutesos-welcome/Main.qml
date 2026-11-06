@@ -1,6 +1,6 @@
 /*
     Welcome to ChoutesOS: the first steps for new users, an overview of the computer, and
-    quick ways to the ChoutesOS tools. Follows the light or dark colours of the system.
+    quick ways to the ChoutesOS tools. Follows the colours and the accent colour of the system.
     SPDX-License-Identifier: GPL-3.0-or-later
 */
 import QtQuick
@@ -624,15 +624,15 @@ Window {
                 Step {
                     number: 1
                     title: qsTr("Update the system")
-                    text: qsTr("Software Update checks ChoutesOS every day and Arch every 3 days, and tells you what every update changes.")
+                    text: qsTr("Software Update checks after you log in and every 12 hours, installs ChoutesOS and Arch together as one system update, updates your Flatpak applications, and tells you what every update changes.")
                     action: qsTr("Software Update")
                     actionGlyph: "download"
                     onTriggered: backend.openApp("update")
                 }
                 Step {
                     number: 2
-                    title: qsTr("Update your applications")
-                    text: qsTr("Bazaar updates the Flatpak applications, such as Spotify and Prism Launcher.")
+                    title: qsTr("Find new applications")
+                    text: qsTr("Bazaar installs new Flatpak applications, such as Spotify and Prism Launcher. Their updates come with Software Update.")
                     action: qsTr("Open Bazaar")
                     actionGlyph: "store"
                     onTriggered: backend.launch("io.github.kolunmi.Bazaar")

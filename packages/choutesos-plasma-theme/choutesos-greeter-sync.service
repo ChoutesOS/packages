@@ -1,5 +1,5 @@
 [Unit]
-Description=Copy the clock format of the users to the ChoutesOS login screen
+Description=Copy the Plasma settings of the users to the ChoutesOS login screen
 Before=display-manager.service
 
 [Service]

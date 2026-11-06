@@ -1,10 +1,18 @@
 /*
     ChoutesOS login screen (SDDM greeter theme, Qt 6).
-    Clock and date in the time format of the chosen user (12 or 24 hours, as set in Plasma),
-    a greeting, a frosted glass login card with the user picture, password, Caps Lock and
-    wrong-password warnings, user and session choice, keyboard layout, and Sleep, Restart,
-    and Shut Down. Short animations show what happens: the screen appears, the login is
-    checked, a wrong password, the session starts.
+
+    - Follows each user's own Plasma settings, copied by ChoutesOS into theme.conf.user:
+      light or dark (scheme_USER), accent colour (accent_USER), and 12 or 24 hours (clock_USER).
+    - Clock and date, a login card with the user picture, password, Caps Lock and
+      wrong-password warnings.
+    - Bottom left: the accounts of this computer, as on Windows, and "Other user" to type a
+      user name.
+    - Bottom right: session, keyboard layout (click to change), larger text, Sleep, Restart,
+      and Shut Down.
+    - Top: ChoutesOS logo, computer name, and ChoutesOS version.
+    - Every size follows the screen size (from 1024x600 to 4K and portrait screens).
+    - The background does not move. Animations only answer what the user does: buttons,
+      typing the password (each dot appears), checking the password, a wrong password.
     SPDX-License-Identifier: GPL-3.0-or-later
 */
 import QtQuick
@@ -14,17 +22,7 @@ Rectangle {
     id: root
     width: 1920
     height: 1080
-    color: "#0B0912"
-
-    // Colours of ChoutesOS Dark.
-    readonly property color accent: "#7C46F3"
-    readonly property color accentHover: "#8A5AF6"
-    readonly property color accentText: "#C4ABFF"
-    readonly property color text: "#F4F2FA"
-    readonly property color textMuted: "#CDC8DE"
-    readonly property color textFaint: "#948EAB"
-    readonly property color danger: "#FF8A99"
-    readonly property color warning: "#F6CC77"
+    color: root.light ? "#F5F4F9" : "#0B0A12"
 
     function setting(key, fallback) {
         var value = "";
@@ -37,37 +35,84 @@ Rectangle {
         return value ? String(value) : fallback;
     }
 
-    readonly property string background: setting("background", "background.jpg")
-    readonly property bool ownBackground: background === "background.jpg"
-
+    // --- Accounts and sessions ------------------------------------------------------------
     property int userIndex: userModel.lastIndex >= 0 ? userModel.lastIndex : 0
     property int sessionIndex: sessionModel.lastIndex >= 0 ? sessionModel.lastIndex : 0
-    readonly property var currentUser: users.count > 0 && userIndex < users.count ? users.itemAt(userIndex) : null
-    readonly property string userName: currentUser ? currentUser.userName : ""
+    property bool otherUser: users.count === 0
+    readonly property var currentUser: !otherUser && users.count > 0 && userIndex < users.count ? users.itemAt(userIndex) : null
+    readonly property string userName: otherUser ? typedName.text.trim() : (currentUser ? currentUser.userName : "")
     readonly property string sessionName: sessions.count > 0 && sessionIndex < sessions.count && sessions.itemAt(sessionIndex)
                                           ? sessions.itemAt(sessionIndex).sessionName : ""
     property bool failed: false
     property bool busy: false
+    property bool largeText: false
 
-    // 12 or 24 hours: the setting of the chosen user in Plasma, copied by ChoutesOS into the
-    // configuration of this theme (clock_USER); otherwise the format of the system language.
+    // --- Settings of the chosen user ------------------------------------------------------
+    // The key of the chosen user, or the defaults of this computer (the first user).
+    function userSetting(key, fallback) {
+        var own = root.otherUser || root.userName === "" ? "" : root.setting(key + "_" + root.userName, "");
+        return own !== "" ? own : root.setting(key, fallback);
+    }
+    readonly property bool light: userSetting("scheme", "dark") === "light"
+    readonly property color accent: {
+        var a = userSetting("accent", "#9660F8");
+        return /^#[0-9A-Fa-f]{6}$/.test(a) ? a : "#9660F8";
+    }
     readonly property bool twelveHours: {
-        var own = root.setting("clock_" + root.userName, root.setting("clockFormat", ""));
+        var own = userSetting("clock", "");
         if (own === "12") return true;
         if (own === "24") return false;
         var f = Qt.locale().timeFormat(Locale.ShortFormat);
         return f.indexOf("AP") >= 0 || f.indexOf("ap") >= 0 || f.indexOf("A") >= 0 || f.indexOf("a") >= 0;
     }
 
+    // --- Colours (ChoutesOS Dark or Light, with the accent of the user) --------------------
+    readonly property color accentHover: Qt.lighter(accent, 1.12)
+    readonly property color accentPressed: Qt.darker(accent, 1.15)
+    readonly property color accentText: light ? Qt.darker(accent, 1.3) : Qt.lighter(accent, 1.45)
+    readonly property color text: light ? "#1E1B2A" : "#F4F2FA"
+    readonly property color textMuted: light ? "#4A4560" : "#CDC8DE"
+    readonly property color textFaint: light ? "#77728C" : "#948EAB"
+    readonly property color danger: light ? "#C42B3C" : "#FF8A99"
+    readonly property color warning: light ? "#9A6200" : "#F6CC77"
+    readonly property color surface: light ? "#B3FFFFFF" : "#1AFFFFFF"
+    readonly property color surfaceHover: light ? "#E6FFFFFF" : "#2EFFFFFF"
+    readonly property color surfacePressed: light ? "#FFFFFFFF" : "#40FFFFFF"
+    readonly property color line: light ? "#261E1B2A" : "#26FFFFFF"
+    readonly property color lineStrong: light ? "#401E1B2A" : "#4DFFFFFF"
+    readonly property color popup: light ? "#F7FFFFFF" : "#F2161320"
+    readonly property color field: light ? "#CCFFFFFF" : "#73100D18"
+    readonly property color fieldFocus: light ? "#FFFFFFFF" : "#99100D18"
+    Behavior on color { ColorAnimation { duration: 250 } }
+
+    // Every size: u pixels for each pixel of a 1920x1080 design; larger with "Larger text".
+    readonly property real fit: Math.max(0.62, Math.min(width / 1920, height / 1080))
+    readonly property real u: fit * (largeText ? 1.22 : 1)
+    function px(n) { return Math.round(n * root.u); }
+    readonly property real margin: Math.round(36 * root.fit)
+
     function login() {
-        if (root.busy || root.userName === "")
+        if (root.busy)
             return;
+        if (root.userName === "") {
+            typedName.forceActiveFocus();
+            return;
+        }
         root.busy = true;
         root.failed = false;
         sddm.login(root.userName, password.text, root.sessionIndex);
     }
 
-    // Users and sessions, read from the models of SDDM.
+    function chooseUser(index) {
+        root.otherUser = index < 0;
+        if (index >= 0)
+            root.userIndex = index;
+        root.failed = false;
+        password.text = "";
+        popups.close();
+        if (root.otherUser) typedName.forceActiveFocus(); else password.forceActiveFocus();
+    }
+
     Repeater {
         id: users
         model: userModel
@@ -103,98 +148,92 @@ Rectangle {
         }
     }
 
-    // Background: the ChoutesOS contour lines without the logo, or the picture chosen in
-    // System Settings. Two soft purple lights drift slowly behind everything.
+    // --- Background: the ChoutesOS contour lines, dark or light; never moves --------------
+    readonly property string background: setting("background", "background.jpg")
+    readonly property bool ownBackground: background === "background.jpg"
     Image {
-        id: wallpaper
+        id: darkBackground
         anchors.fill: parent
-        source: root.background
+        source: root.ownBackground ? "background.jpg" : root.background
         sourceSize.width: root.width
         sourceSize.height: root.height
         fillMode: Image.PreserveAspectCrop
         smooth: true
+        opacity: root.ownBackground && root.light ? 0 : 1
+        Behavior on opacity { NumberAnimation { duration: 300 } }
     }
     Image {
-        id: lightA
-        source: "glow.png"
-        width: root.width * 0.55
-        height: width
-        x: -width * 0.25
-        y: -height * 0.3
-        opacity: 0.9
-        SequentialAnimation on x {
-            loops: Animation.Infinite
-            NumberAnimation { to: -lightA.width * 0.05; duration: 18000; easing.type: Easing.InOutSine }
-            NumberAnimation { to: -lightA.width * 0.25; duration: 18000; easing.type: Easing.InOutSine }
-        }
+        id: lightBackground
+        anchors.fill: parent
+        visible: root.ownBackground
+        source: root.ownBackground ? "background-light.jpg" : ""
+        sourceSize.width: root.width
+        sourceSize.height: root.height
+        fillMode: Image.PreserveAspectCrop
+        smooth: true
+        opacity: root.light ? 1 : 0
+        Behavior on opacity { NumberAnimation { duration: 300 } }
     }
-    Image {
-        id: lightB
-        source: "glow.png"
-        width: root.width * 0.6
-        height: width
-        x: root.width - width * 0.7
-        y: root.height - height * 0.6
-        opacity: 0.7
-        SequentialAnimation on y {
-            loops: Animation.Infinite
-            NumberAnimation { to: root.height - lightB.height * 0.75; duration: 22000; easing.type: Easing.InOutSine }
-            NumberAnimation { to: root.height - lightB.height * 0.6; duration: 22000; easing.type: Easing.InOutSine }
-        }
-    }
+    // Keeps text readable at the bottom.
     Rectangle {
         anchors.fill: parent
         gradient: Gradient {
-            GradientStop { position: 0.0; color: "#260B0912" }
-            GradientStop { position: 0.6; color: "#4D0B0912" }
-            GradientStop { position: 1.0; color: "#B30B0912" }
+            GradientStop { position: 0.0; color: root.light ? "#00F5F4F9" : "#1A0B0A12" }
+            GradientStop { position: 0.65; color: root.light ? "#00F5F4F9" : "#330B0A12" }
+            GradientStop { position: 1.0; color: root.light ? "#66F5F4F9" : "#990B0A12" }
         }
     }
 
-    // Everything below appears with a short animation.
     Item {
         id: stage
         anchors.fill: parent
+        opacity: 0
 
-        // Top bar: ChoutesOS logo and host name.
-        Item {
-            id: topBar
-            x: 48
-            y: 36
-            width: parent.width - 96
-            height: 40
-            opacity: 0
-            Image {
-                id: logo
-                anchors.verticalCenter: parent.verticalCenter
-                height: 32
-                width: 170
-                source: root.setting("logo", "/usr/share/choutesos/logo/choutesos-horizontal-white.svg")
-                sourceSize.height: 64
-                fillMode: Image.PreserveAspectFit
-                horizontalAlignment: Image.AlignLeft
-                smooth: true
+        // --- Top: logo, computer name, version -----------------------------------------
+        Image {
+            id: logo
+            x: root.margin
+            y: root.margin
+            height: root.px(30)
+            width: root.px(170)
+            source: root.light ? root.setting("logoLight", "/usr/share/choutesos/logo/choutesos-horizontal.svg")
+                               : root.setting("logo", "/usr/share/choutesos/logo/choutesos-horizontal-white.svg")
+            sourceSize.height: 128
+            fillMode: Image.PreserveAspectFit
+            horizontalAlignment: Image.AlignLeft
+            smooth: true
+        }
+        Column {
+            anchors.right: parent.right
+            anchors.rightMargin: root.margin
+            y: root.margin
+            spacing: root.px(2)
+            Text {
+                anchors.right: parent.right
+                text: typeof sddm !== "undefined" && sddm.hostName ? sddm.hostName : ""
+                color: root.textMuted
+                font.family: "Inter"
+                font.pixelSize: root.px(14)
+                font.weight: Font.Medium
             }
             Text {
                 anchors.right: parent.right
-                anchors.verticalCenter: parent.verticalCenter
-                text: typeof sddm !== "undefined" && sddm.hostName ? sddm.hostName : ""
+                readonly property string version: root.setting("osVersion", "")
+                text: version !== "" ? root.setting("osName", "ChoutesOS") + " " + version : ""
+                visible: text !== ""
                 color: root.textFaint
                 font.family: "Inter"
-                font.pixelSize: 13
-                font.letterSpacing: 0.4
+                font.pixelSize: root.px(12)
             }
         }
 
-        // Clock and date.
+        // --- Clock and date --------------------------------------------------------------
         Column {
             id: clock
             anchors.horizontalCenter: parent.horizontalCenter
-            y: Math.round(parent.height * 0.13)
-            spacing: 2
-            opacity: 0
+            y: Math.round(parent.height * 0.1)
+            spacing: root.px(2)
             property date now: new Date()
-            transform: Translate { id: clockShift; y: -18 }
             Timer {
                 interval: 1000
                 running: true
@@ -203,15 +242,15 @@ Rectangle {
             }
             Row {
                 anchors.horizontalCenter: parent.horizontalCenter
-                spacing: 10
+                spacing: root.px(10)
                 Text {
                     id: time
                     text: Qt.formatTime(clock.now, root.twelveHours ? "h:mm" : "HH:mm")
                     color: root.text
                     font.family: "Inter"
-                    font.pixelSize: 112
+                    font.pixelSize: root.px(104)
                     font.weight: Font.Light
-                    font.letterSpacing: -2
+                    font.letterSpacing: -root.px(2)
                 }
                 Text {
                     anchors.baseline: time.baseline
@@ -219,7 +258,7 @@ Rectangle {
                     text: Qt.formatTime(clock.now, "AP")
                     color: root.textMuted
                     font.family: "Inter"
-                    font.pixelSize: 30
+                    font.pixelSize: root.px(28)
                     font.weight: Font.Medium
                 }
             }
@@ -228,29 +267,30 @@ Rectangle {
                 text: clock.now.toLocaleDateString(Qt.locale(), "dddd, d MMMM yyyy")
                 color: root.textMuted
                 font.family: "Inter"
-                font.pixelSize: 19
+                font.pixelSize: root.px(19)
                 font.letterSpacing: 0.3
             }
         }
 
-        // Login card: frosted glass over the background.
+        // --- Login card ------------------------------------------------------------------
         Item {
             id: loginCard
             anchors.horizontalCenter: parent.horizontalCenter
-            y: Math.round(clock.y + clock.height + Math.max(40, parent.height * 0.05))
-            width: 440
-            height: cardColumn.implicitHeight + 72
-            opacity: 0
-            scale: 0.96
+            y: Math.round(clock.y + clock.height + Math.max(root.px(28), parent.height * 0.045))
+            width: Math.min(root.px(430), parent.width - 2 * root.margin)
+            height: cardColumn.implicitHeight + root.px(64)
             transform: Translate { id: shakeShift }
 
-            // The blurred background behind the card, cut to its rounded corners. With a
-            // background chosen in System Settings, the card is a plain dark glass.
-            Image { id: blurSource; source: "background-blur.jpg"; visible: false }
+            // Frosted glass: the blurred background behind the card, cut to its corners.
+            Image { id: blurDark; source: "background-blur.jpg"; visible: false }
+            Image { id: blurLight; source: "background-light-blur.jpg"; visible: false }
             Canvas {
                 id: glass
                 anchors.fill: parent
-                readonly property string picture: Qt.resolvedUrl("background-blur.jpg")
+                readonly property string picture: Qt.resolvedUrl(root.light ? "background-light-blur.jpg" : "background-blur.jpg")
+                readonly property var source: root.light ? blurLight : blurDark
+                readonly property real corner: root.px(26)
+                onPictureChanged: { if (isImageLoaded(picture)) requestPaint(); else loadImage(picture); }
                 Component.onCompleted: loadImage(picture)
                 onImageLoaded: requestPaint()
                 onWidthChanged: requestPaint()
@@ -259,166 +299,79 @@ Rectangle {
                     var c = getContext("2d");
                     c.reset();
                     c.beginPath();
-                    c.roundedRect(0, 0, width, height, 28, 28);
+                    c.roundedRect(0, 0, width, height, corner, corner);
                     c.closePath();
                     c.clip();
-                    var iw = blurSource.implicitWidth, ih = blurSource.implicitHeight;
+                    var iw = source.implicitWidth, ih = source.implicitHeight;
                     if (root.ownBackground && isImageLoaded(picture) && iw > 0 && ih > 0) {
                         var s = Math.max(root.width / iw, root.height / ih);
                         var ox = (root.width - iw * s) / 2, oy = (root.height - ih * s) / 2;
                         c.drawImage(picture, (loginCard.x - ox) / s, (loginCard.y - oy) / s, width / s, height / s,
                                     0, 0, width, height);
-                        c.fillStyle = "rgba(19, 17, 27, 0.55)";
+                        c.fillStyle = root.light ? "rgba(255, 255, 255, 0.55)" : "rgba(19, 17, 27, 0.55)";
                     } else {
-                        c.fillStyle = "rgba(19, 17, 27, 0.88)";
+                        c.fillStyle = root.light ? "rgba(255, 255, 255, 0.85)" : "rgba(19, 17, 27, 0.88)";
                     }
                     c.fillRect(0, 0, width, height);
-                    // A light from the top: the glass catches the light of the room.
                     var g = c.createLinearGradient(0, 0, 0, height);
-                    g.addColorStop(0, "rgba(255, 255, 255, 0.07)");
+                    g.addColorStop(0, root.light ? "rgba(255, 255, 255, 0.35)" : "rgba(255, 255, 255, 0.06)");
                     g.addColorStop(0.4, "rgba(255, 255, 255, 0.0)");
                     c.fillStyle = g;
                     c.fillRect(0, 0, width, height);
                 }
                 Connections {
-                    target: blurSource
-                    function onStatusChanged() { glass.requestPaint(); }
+                    target: root
+                    function onLightChanged() { glass.requestPaint(); }
+                    function onWidthChanged() { glass.requestPaint(); }
+                    function onHeightChanged() { glass.requestPaint(); }
                 }
                 Connections {
                     target: loginCard
                     function onXChanged() { glass.requestPaint(); }
                     function onYChanged() { glass.requestPaint(); }
                 }
-                Connections {
-                    target: root
-                    function onWidthChanged() { glass.requestPaint(); }
-                    function onHeightChanged() { glass.requestPaint(); }
-                }
             }
             Rectangle {
                 anchors.fill: parent
-                radius: 28
+                radius: glass.corner
                 color: "transparent"
                 border.width: 1
-                border.color: root.failed ? "#80FF8A99" : "#33FFFFFF"
+                border.color: root.failed ? Qt.rgba(root.danger.r, root.danger.g, root.danger.b, 0.5) : root.line
                 Behavior on border.color { ColorAnimation { duration: 200 } }
             }
 
             SequentialAnimation {
                 id: shake
-                NumberAnimation { target: shakeShift; property: "x"; to: -14; duration: 50 }
-                NumberAnimation { target: shakeShift; property: "x"; to: 12; duration: 70 }
-                NumberAnimation { target: shakeShift; property: "x"; to: -8; duration: 60 }
-                NumberAnimation { target: shakeShift; property: "x"; to: 5; duration: 60 }
+                NumberAnimation { target: shakeShift; property: "x"; to: -root.px(14); duration: 50 }
+                NumberAnimation { target: shakeShift; property: "x"; to: root.px(12); duration: 70 }
+                NumberAnimation { target: shakeShift; property: "x"; to: -root.px(8); duration: 60 }
+                NumberAnimation { target: shakeShift; property: "x"; to: root.px(5); duration: 60 }
                 NumberAnimation { target: shakeShift; property: "x"; to: 0; duration: 50 }
             }
 
             Column {
                 id: cardColumn
                 anchors.horizontalCenter: parent.horizontalCenter
-                y: 36
-                width: parent.width - 72
-                spacing: 16
+                y: root.px(32)
+                width: parent.width - root.px(64)
+                spacing: root.px(14)
 
-                // User picture with a ring in the ChoutesOS colours; it turns while the
+                // User picture with a ring in the accent colour; it turns while the
                 // password is checked.
-                Item {
+                Avatar {
                     anchors.horizontalCenter: parent.horizontalCenter
-                    width: 108
-                    height: 108
-                    Shape {
-                        id: ring
-                        anchors.fill: parent
-                        preferredRendererType: Shape.CurveRenderer
-                        ShapePath {
-                            strokeColor: "transparent"
-                            strokeWidth: -1
-                            fillRule: ShapePath.OddEvenFill
-                            fillGradient: ConicalGradient {
-                                centerX: 54
-                                centerY: 54
-                                angle: 90
-                                GradientStop { position: 0.0; color: "#C4ABFF" }
-                                GradientStop { position: 0.35; color: "#7C46F3" }
-                                GradientStop { position: 0.7; color: "#3B2A8F" }
-                                GradientStop { position: 1.0; color: "#C4ABFF" }
-                            }
-                            PathSvg { path: "M 54 0 A 54 54 0 1 1 53.99 0 Z M 54 4 A 50 50 0 1 0 54.01 4 Z" }
-                        }
-                        RotationAnimator on rotation {
-                            from: 0
-                            to: 360
-                            duration: 1200
-                            loops: Animation.Infinite
-                            running: root.busy
-                        }
-                    }
-                    Rectangle {
-                        anchors.fill: parent
-                        anchors.margins: 7
-                        radius: width / 2
-                        gradient: Gradient {
-                            GradientStop { position: 0.0; color: "#8A5AF6" }
-                            GradientStop { position: 1.0; color: "#4A1FB8" }
-                        }
-                    }
-                    Text {
-                        anchors.centerIn: parent
-                        visible: !avatar.loaded
-                        text: root.currentUser ? root.currentUser.displayName.charAt(0).toUpperCase() : ""
-                        color: "#FFFFFF"
-                        font.family: "Inter"
-                        font.pixelSize: 40
-                        font.weight: Font.DemiBold
-                    }
-                    // The picture of the account, drawn in a circle. The stock face of SDDM is
-                    // not used; the first letter of the name is shown instead.
-                    Canvas {
-                        id: avatar
-                        anchors.fill: parent
-                        anchors.margins: 7
-                        readonly property string picture: {
-                            var p = root.currentUser ? root.currentUser.picture : "";
-                            if (p === "" || p.indexOf("/usr/share/sddm/faces/") === 0) return "";
-                            return p.indexOf("file://") === 0 ? p : "file://" + p;
-                        }
-                        property bool loaded: false
-                        onPictureChanged: {
-                            loaded = false;
-                            if (picture !== "") {
-                                if (isImageLoaded(picture)) { loaded = true; requestPaint(); }
-                                else loadImage(picture);
-                            } else {
-                                requestPaint();
-                            }
-                        }
-                        onImageLoaded: {
-                            loaded = picture !== "" && isImageLoaded(picture) && !isImageError(picture);
-                            requestPaint();
-                        }
-                        onPaint: {
-                            var c = getContext("2d");
-                            c.reset();
-                            if (!loaded) return;
-                            c.save();
-                            c.beginPath();
-                            c.arc(width / 2, height / 2, width / 2, 0, Math.PI * 2);
-                            c.closePath();
-                            c.clip();
-                            c.drawImage(picture, 0, 0, width, height);
-                            c.restore();
-                        }
-                        Component.onCompleted: {
-                            if (picture === "") return;
-                            if (isImageLoaded(picture)) { loaded = true; requestPaint(); }
-                            else loadImage(picture);
-                        }
-                    }
+                    size: root.px(104)
+                    name: root.currentUser ? root.currentUser.displayName : ""
+                    picture: root.currentUser ? root.currentUser.picture : ""
+                    accent: root.accent
+                    accentLight: root.accentText
+                    ringed: true
+                    turning: root.busy
                 }
 
                 Column {
                     width: parent.width
-                    spacing: 4
+                    spacing: root.px(4)
                     Text {
                         width: parent.width
                         horizontalAlignment: Text.AlignHCenter
@@ -429,7 +382,7 @@ Rectangle {
                         }
                         color: root.accentText
                         font.family: "Inter"
-                        font.pixelSize: 13
+                        font.pixelSize: root.px(13)
                         font.weight: Font.DemiBold
                         font.letterSpacing: 1.2
                         font.capitalization: Font.AllUppercase
@@ -437,51 +390,127 @@ Rectangle {
                     Text {
                         width: parent.width
                         horizontalAlignment: Text.AlignHCenter
-                        text: root.currentUser ? root.currentUser.displayName : qsTr("Welcome")
+                        text: root.otherUser ? qsTr("Other user") : root.currentUser ? root.currentUser.displayName : ""
                         color: root.text
                         font.family: "Inter"
-                        font.pixelSize: 26
+                        font.pixelSize: root.px(25)
                         font.weight: Font.DemiBold
                         elide: Text.ElideRight
                     }
                 }
 
-                // Password field with the login button.
+                // User name, only for "Other user".
+                Rectangle {
+                    width: parent.width
+                    height: root.otherUser ? root.px(50) : 0
+                    visible: root.otherUser
+                    radius: root.px(14)
+                    color: typedName.activeFocus ? root.fieldFocus : root.field
+                    border.width: typedName.activeFocus ? 2 : 1
+                    border.color: typedName.activeFocus ? root.accent : root.line
+                    Behavior on border.color { ColorAnimation { duration: 160 } }
+                    TextInput {
+                        id: typedName
+                        anchors.left: parent.left
+                        anchors.leftMargin: root.px(18)
+                        anchors.right: parent.right
+                        anchors.rightMargin: root.px(18)
+                        anchors.verticalCenter: parent.verticalCenter
+                        color: root.text
+                        selectionColor: root.accent
+                        selectedTextColor: "#FFFFFF"
+                        font.family: "Inter"
+                        font.pixelSize: root.px(16)
+                        clip: true
+                        enabled: !root.busy
+                        KeyNavigation.tab: password
+                        Keys.onReturnPressed: password.forceActiveFocus()
+                        Keys.onEnterPressed: password.forceActiveFocus()
+                        Text {
+                            anchors.verticalCenter: parent.verticalCenter
+                            visible: typedName.text === ""
+                            text: qsTr("User name")
+                            color: root.textFaint
+                            font: typedName.font
+                        }
+                    }
+                }
+
+                // Password: each typed character appears as a dot that pops in.
                 Rectangle {
                     id: field
                     width: parent.width
-                    height: 54
-                    radius: 16
-                    color: password.activeFocus ? "#99100D18" : "#73100D18"
+                    height: root.px(52)
+                    radius: root.px(14)
+                    color: password.activeFocus ? root.fieldFocus : root.field
                     border.width: password.activeFocus || root.failed ? 2 : 1
-                    border.color: root.failed ? root.danger : password.activeFocus ? root.accent : "#33FFFFFF"
+                    border.color: root.failed ? root.danger : password.activeFocus ? root.accent : root.line
                     Behavior on border.color { ColorAnimation { duration: 160 } }
                     Behavior on color { ColorAnimation { duration: 160 } }
 
-                    TextInput {
-                        id: password
+                    Item {
+                        id: entryArea
                         anchors.left: parent.left
-                        anchors.leftMargin: 18
+                        anchors.leftMargin: root.px(18)
                         anchors.right: reveal.left
-                        anchors.rightMargin: 8
-                        anchors.verticalCenter: parent.verticalCenter
-                        echoMode: reveal.shown ? TextInput.Normal : TextInput.Password
-                        passwordCharacter: "●"
-                        color: root.text
-                        selectionColor: root.accent
-                        font.family: "Inter"
-                        font.pixelSize: 16
-                        focus: true
+                        anchors.rightMargin: root.px(6)
+                        anchors.top: parent.top
+                        anchors.bottom: parent.bottom
                         clip: true
-                        enabled: !root.busy
-                        onTextChanged: if (text !== "") root.failed = false
-                        Keys.onReturnPressed: root.login()
-                        Keys.onEnterPressed: root.login()
-                        Keys.onEscapePressed: text = ""
+
+                        TextInput {
+                            id: password
+                            anchors.left: parent.left
+                            anchors.right: parent.right
+                            anchors.verticalCenter: parent.verticalCenter
+                            echoMode: reveal.shown ? TextInput.Normal : TextInput.Password
+                            // While hidden, the dots below are shown instead of the text.
+                            color: reveal.shown ? root.text : "transparent"
+                            selectionColor: reveal.shown ? root.accent : "transparent"
+                            selectedTextColor: "#FFFFFF"
+                            // The cursor only where letters are shown (not over the dots).
+                            cursorDelegate: Rectangle {
+                                width: 2
+                                color: root.accent
+                                opacity: reveal.shown || password.text === "" ? 1 : 0
+                            }
+                            font.family: "Inter"
+                            font.pixelSize: root.px(16)
+                            focus: true
+                            enabled: !root.busy
+                            onTextChanged: if (text !== "") root.failed = false
+                            Keys.onReturnPressed: root.login()
+                            Keys.onEnterPressed: root.login()
+                            Keys.onEscapePressed: text = ""
+                        }
+                        Row {
+                            id: dots
+                            visible: !reveal.shown
+                            anchors.verticalCenter: parent.verticalCenter
+                            // Keeps the newest dots in view when the password is long.
+                            x: Math.min(0, entryArea.width - implicitWidth)
+                            spacing: root.px(7)
+                            Repeater {
+                                model: password.text.length
+                                Rectangle {
+                                    width: root.px(9)
+                                    height: width
+                                    radius: width / 2
+                                    color: root.text
+                                    NumberAnimation on scale {
+                                        from: 0
+                                        to: 1
+                                        duration: 160
+                                        easing.type: Easing.OutBack
+                                        easing.overshoot: 2.2
+                                    }
+                                }
+                            }
+                        }
                         Text {
                             anchors.verticalCenter: parent.verticalCenter
                             visible: password.text === ""
-                            text: root.busy ? qsTr("Signing in…") : qsTr("Enter your password")
+                            text: root.busy ? qsTr("Signing in…") : qsTr("Password")
                             color: root.textFaint
                             font: password.font
                         }
@@ -491,17 +520,17 @@ Rectangle {
                         id: reveal
                         property bool shown: false
                         anchors.right: go.left
-                        anchors.rightMargin: 4
+                        anchors.rightMargin: root.px(4)
                         anchors.verticalCenter: parent.verticalCenter
-                        width: 34
-                        height: 34
+                        width: root.px(34)
+                        height: width
                         opacity: password.text !== "" ? 1 : 0
                         visible: opacity > 0
                         Behavior on opacity { NumberAnimation { duration: 150 } }
                         Glyph {
                             anchors.centerIn: parent
                             name: reveal.shown ? "eyeOff" : "eye"
-                            size: 18
+                            size: root.px(18)
                             color: revealArea.containsMouse ? root.text : root.textFaint
                         }
                         MouseArea {
@@ -515,21 +544,23 @@ Rectangle {
                     Rectangle {
                         id: go
                         anchors.right: parent.right
-                        anchors.rightMargin: 7
+                        anchors.rightMargin: root.px(6)
                         anchors.verticalCenter: parent.verticalCenter
-                        width: 40
-                        height: 40
-                        radius: 12
-                        color: goArea.pressed ? "#6A33E0" : goArea.containsMouse ? root.accentHover : root.accent
-                        scale: goArea.pressed ? 0.94 : 1
+                        width: root.px(40)
+                        height: width
+                        radius: root.px(11)
+                        color: goArea.pressed ? root.accentPressed : goArea.containsMouse ? root.accentHover : root.accent
+                        scale: goArea.pressed ? 0.92 : 1
                         Behavior on color { ColorAnimation { duration: 120 } }
                         Behavior on scale { NumberAnimation { duration: 90 } }
                         Glyph {
                             anchors.centerIn: parent
+                            anchors.horizontalCenterOffset: goArea.containsMouse ? root.px(2) : 0
                             name: "arrowRight"
-                            size: 18
+                            size: root.px(18)
                             lineWidth: 2.4
                             color: "#FFFFFF"
+                            Behavior on anchors.horizontalCenterOffset { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
                         }
                         MouseArea {
                             id: goArea
@@ -544,17 +575,17 @@ Rectangle {
                 // Wrong password or Caps Lock.
                 Item {
                     width: parent.width
-                    height: 20
+                    height: root.px(20)
                     readonly property bool capsOn: typeof keyboard !== "undefined" && keyboard && keyboard.capsLock
                     opacity: root.failed || capsOn ? 1 : 0
                     Behavior on opacity { NumberAnimation { duration: 180 } }
                     Row {
                         anchors.centerIn: parent
-                        spacing: 8
+                        spacing: root.px(8)
                         Glyph {
                             anchors.verticalCenter: parent.verticalCenter
                             name: "alert"
-                            size: 15
+                            size: root.px(15)
                             color: root.failed ? root.danger : root.warning
                         }
                         Text {
@@ -562,154 +593,196 @@ Rectangle {
                             text: root.failed ? qsTr("Wrong password. Try again.") : qsTr("Caps Lock is on")
                             color: root.failed ? root.danger : root.warning
                             font.family: "Inter"
-                            font.pixelSize: 13
+                            font.pixelSize: root.px(13)
                             font.weight: Font.Medium
                         }
                     }
                 }
-
-                // Other accounts.
-                Row {
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    spacing: 10
-                    visible: users.count > 1
-                    Repeater {
-                        model: users.count
-                        Rectangle {
-                            id: chip
-                            required property int index
-                            readonly property var account: users.itemAt(index)
-                            width: 38
-                            height: 38
-                            radius: 19
-                            color: index === root.userIndex ? root.accent : "#26FFFFFF"
-                            border.width: 2
-                            border.color: chipArea.containsMouse ? root.accentText : "transparent"
-                            scale: chipArea.containsMouse ? 1.08 : 1
-                            Behavior on scale { NumberAnimation { duration: 120 } }
-                            Behavior on color { ColorAnimation { duration: 160 } }
-                            Text {
-                                anchors.centerIn: parent
-                                text: chip.account ? chip.account.displayName.charAt(0).toUpperCase() : ""
-                                color: "#FFFFFF"
-                                font.family: "Inter"
-                                font.pixelSize: 14
-                                font.weight: Font.DemiBold
-                            }
-                            MouseArea {
-                                id: chipArea
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: {
-                                    root.userIndex = chip.index;
-                                    root.failed = false;
-                                    password.text = "";
-                                    password.forceActiveFocus();
-                                }
-                            }
-                        }
-                    }
-                }
             }
         }
 
-        // Bottom left: session and keyboard layout.
-        Row {
-            id: bottomLeft
-            x: 40
-            y: parent.height - height - 36
-            spacing: 10
-            opacity: 0
-            Pill {
-                id: sessionPill
-                glyph: "monitor"
-                label: root.sessionName
-                chevron: sessions.count > 1
-                visible: sessions.count > 0
-                onClicked: if (sessions.count > 1) sessionList.visible = !sessionList.visible
-            }
-            Pill {
-                glyph: "keyboard"
-                label: {
-                    if (typeof keyboard === "undefined" || !keyboard || !keyboard.layouts || keyboard.layouts.length < 1)
-                        return "";
-                    var layout = keyboard.layouts[keyboard.currentLayout];
-                    return layout && layout.shortName ? String(layout.shortName).toUpperCase() : "";
-                }
-                visible: label !== ""
-                chevron: false
-            }
-        }
+        // --- Bottom left: accounts, as on Windows ----------------------------------------
+        Column {
+            id: accountList
+            x: root.margin
+            anchors.bottom: parent.bottom
+            anchors.bottomMargin: root.margin
+            width: Math.min(root.px(270), (parent.width - loginCard.width) / 2 - root.margin - root.px(16))
+            spacing: root.px(4)
+            visible: width > root.px(150)
 
-        // Bottom right: Sleep, Restart, Shut Down.
-        Row {
-            id: bottomRight
-            x: parent.width - width - 40
-            y: parent.height - height - 36
-            spacing: 12
-            opacity: 0
             Repeater {
-                model: [
-                    { glyph: "moon", label: qsTr("Sleep"), action: "suspend" },
-                    { glyph: "restart", label: qsTr("Restart"), action: "reboot" },
-                    { glyph: "power", label: qsTr("Shut Down"), action: "powerOff" }
-                ]
-                Item {
-                    id: powerButton
-                    required property var modelData
-                    readonly property bool allowed: modelData.action === "suspend" ? sddm.canSuspend
-                                                  : modelData.action === "reboot" ? sddm.canReboot : sddm.canPowerOff
-                    visible: allowed
-                    width: 52
-                    height: 52
-                    // Name of the button, shown above it while the pointer is on it.
-                    Rectangle {
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        y: powerArea.containsMouse ? -40 : -32
-                        width: tipText.implicitWidth + 20
-                        height: 28
-                        radius: 8
-                        color: "#E6161320"
-                        border.width: 1
-                        border.color: "#33FFFFFF"
-                        opacity: powerArea.containsMouse ? 1 : 0
-                        Behavior on opacity { NumberAnimation { duration: 140 } }
-                        Behavior on y { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
-                        Text {
-                            id: tipText
-                            anchors.centerIn: parent
-                            text: powerButton.modelData.label
-                            color: root.text
-                            font.family: "Inter"
-                            font.pixelSize: 12
-                            font.weight: Font.Medium
-                        }
+                // At most six accounts are listed; others can be typed with "Other user",
+                // the last row.
+                model: Math.min(users.count, 6) + 1
+                Rectangle {
+                    id: accountRow
+                    required property int index
+                    readonly property bool other: index === Math.min(users.count, 6)
+                    readonly property var account: other ? null : users.itemAt(index)
+                    readonly property bool chosen: other ? root.otherUser : (!root.otherUser && index === root.userIndex)
+                    width: accountList.width
+                    height: root.px(52)
+                    radius: root.px(12)
+                    color: chosen ? root.surfaceHover : rowArea.containsMouse ? root.surface : "transparent"
+                    border.width: chosen ? 1 : 0
+                    border.color: root.line
+                    Behavior on color { ColorAnimation { duration: 140 } }
+                    Avatar {
+                        id: rowAvatar
+                        x: root.px(8)
+                        anchors.verticalCenter: parent.verticalCenter
+                        size: root.px(36)
+                        name: accountRow.account ? accountRow.account.displayName : ""
+                        picture: accountRow.account ? accountRow.account.picture : ""
+                        accent: root.accent
+                        accentLight: root.accentText
                     }
-                    Rectangle {
-                        anchors.fill: parent
-                        radius: width / 2
-                        color: powerArea.pressed ? "#40FFFFFF" : powerArea.containsMouse ? "#2EFFFFFF" : "#17FFFFFF"
-                        border.width: 1
-                        border.color: powerArea.containsMouse ? "#59FFFFFF" : "#26FFFFFF"
-                        scale: powerArea.pressed ? 0.94 : 1
-                        Behavior on color { ColorAnimation { duration: 120 } }
-                        Behavior on scale { NumberAnimation { duration: 90 } }
-                        Glyph {
-                            anchors.centerIn: parent
-                            name: powerButton.modelData.glyph
-                            size: 21
-                            color: root.text
-                        }
+                    Text {
+                        anchors.left: rowAvatar.right
+                        anchors.leftMargin: root.px(12)
+                        anchors.right: parent.right
+                        anchors.rightMargin: root.px(10)
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: accountRow.other ? qsTr("Other user") : accountRow.account ? accountRow.account.displayName : ""
+                        color: accountRow.chosen ? root.text : root.textMuted
+                        font.family: "Inter"
+                        font.pixelSize: root.px(14)
+                        font.weight: accountRow.chosen ? Font.DemiBold : Font.Normal
+                        elide: Text.ElideRight
                     }
                     MouseArea {
-                        id: powerArea
+                        id: rowArea
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: root.chooseUser(accountRow.other ? -1 : accountRow.index)
+                    }
+                }
+            }
+        }
+
+        // --- Bottom right: session, keyboard, larger text, power -------------------------
+        readonly property var layouts: typeof keyboard !== "undefined" && keyboard && keyboard.layouts ? keyboard.layouts : []
+        readonly property string layoutName: {
+            if (stage.layouts.length < 1) return "";
+            var layout = stage.layouts[keyboard.currentLayout];
+            return layout && layout.shortName ? String(layout.shortName).toUpperCase() : "";
+        }
+        Row {
+            id: bottomRight
+            anchors.right: parent.right
+            anchors.rightMargin: root.margin
+            anchors.bottom: parent.bottom
+            anchors.bottomMargin: root.margin
+            spacing: root.px(8)
+
+            // Pills that open a list: session and keyboard layout.
+            Repeater {
+                model: [
+                    { kind: "sessions", glyph: "monitor", tip: qsTr("Session") },
+                    { kind: "layouts", glyph: "keyboard", tip: qsTr("Keyboard layout") }
+                ]
+                Rectangle {
+                    id: pill
+                    required property var modelData
+                    readonly property string label: modelData.kind === "sessions" ? root.sessionName : stage.layoutName
+                    readonly property bool opens: modelData.kind === "sessions" ? sessions.count > 1 : stage.layouts.length > 1
+                    anchors.verticalCenter: parent.verticalCenter
+                    visible: label !== ""
+                    width: pillRow.implicitWidth + root.px(28)
+                    height: root.px(40)
+                    radius: height / 2
+                    color: pillArea.pressed ? root.surfacePressed : pillArea.containsMouse ? root.surfaceHover : root.surface
+                    border.width: 1
+                    border.color: pillArea.containsMouse ? root.lineStrong : root.line
+                    scale: pillArea.pressed ? 0.96 : 1
+                    Behavior on color { ColorAnimation { duration: 120 } }
+                    Behavior on scale { NumberAnimation { duration: 90 } }
+                    Row {
+                        id: pillRow
+                        anchors.centerIn: parent
+                        spacing: root.px(8)
+                        Glyph { anchors.verticalCenter: parent.verticalCenter; name: pill.modelData.glyph; size: root.px(16); color: root.textMuted }
+                        Text {
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: pill.label
+                            color: root.textMuted
+                            font.family: "Inter"
+                            font.pixelSize: root.px(13)
+                            font.weight: Font.Medium
+                        }
+                        Glyph { anchors.verticalCenter: parent.verticalCenter; name: "chevronDown"; size: root.px(13); color: root.textMuted; visible: pill.opens }
+                    }
+                    Tip {
+                        text: pill.modelData.tip
+                        shown: pillArea.containsMouse && popups.kind === ""
+                        unit: root.u
+                        ink: root.text
+                        fill: root.popup
+                        edge: root.line
+                    }
+                    MouseArea {
+                        id: pillArea
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: pill.opens ? Qt.PointingHandCursor : Qt.ArrowCursor
+                        onClicked: if (pill.opens) popups.toggle(pill.modelData.kind, pill)
+                    }
+                }
+            }
+
+            // Round buttons: larger text, then Sleep, Restart, Shut Down.
+            Repeater {
+                model: [
+                    { action: "text", glyph: "accessibility" },
+                    { action: "suspend", glyph: "moon" },
+                    { action: "reboot", glyph: "restart" },
+                    { action: "powerOff", glyph: "power" }
+                ]
+                Rectangle {
+                    id: button
+                    required property var modelData
+                    readonly property string action: modelData.action
+                    readonly property bool active: action === "text" && root.largeText
+                    anchors.verticalCenter: parent.verticalCenter
+                    visible: action === "suspend" ? sddm.canSuspend : action === "reboot" ? sddm.canReboot
+                           : action === "powerOff" ? sddm.canPowerOff : true
+                    width: root.px(44)
+                    height: width
+                    radius: width / 2
+                    color: active ? root.accent
+                         : buttonArea.pressed ? root.surfacePressed : buttonArea.containsMouse ? root.surfaceHover : root.surface
+                    border.width: 1
+                    border.color: active ? root.accent : buttonArea.containsMouse ? root.lineStrong : root.line
+                    scale: buttonArea.pressed ? 0.92 : 1
+                    Behavior on color { ColorAnimation { duration: 120 } }
+                    Behavior on scale { NumberAnimation { duration: 90 } }
+                    Glyph {
+                        anchors.centerIn: parent
+                        name: button.modelData.glyph
+                        size: root.px(19)
+                        color: button.active ? "#FFFFFF" : root.text
+                    }
+                    Tip {
+                        text: button.action === "text" ? (root.largeText ? qsTr("Normal text size") : qsTr("Larger text"))
+                            : button.action === "suspend" ? qsTr("Sleep")
+                            : button.action === "reboot" ? qsTr("Restart") : qsTr("Shut Down")
+                        shown: buttonArea.containsMouse
+                        unit: root.u
+                        ink: root.text
+                        fill: root.popup
+                        edge: root.line
+                    }
+                    MouseArea {
+                        id: buttonArea
                         anchors.fill: parent
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
                         onClicked: {
-                            if (powerButton.modelData.action === "suspend") sddm.suspend();
-                            else if (powerButton.modelData.action === "reboot") sddm.reboot();
+                            if (button.action === "text") root.largeText = !root.largeText;
+                            else if (button.action === "suspend") sddm.suspend();
+                            else if (button.action === "reboot") sddm.reboot();
                             else sddm.powerOff();
                         }
                     }
@@ -717,51 +790,72 @@ Rectangle {
             }
         }
 
-        // List of sessions, above the session button.
+        // --- Lists that open above the session and keyboard buttons ----------------------
         Rectangle {
-            id: sessionList
-            visible: false
-            x: bottomLeft.x
-            y: bottomLeft.y - height - 10
-            width: 300
-            height: sessionColumn.implicitHeight + 12
-            radius: 14
-            color: "#F2161320"
-            border.width: 1
-            border.color: "#33FFFFFF"
+            id: popups
+            property string kind: ""
+            property Item anchorItem: null
+            function toggle(what, item) {
+                if (kind === what) { close(); return; }
+                kind = what;
+                anchorItem = item;
+            }
+            function close() { kind = ""; }
+            visible: kind !== ""
             z: 10
+            width: root.px(280)
+            height: popupColumn.implicitHeight + root.px(12)
+            x: anchorItem ? Math.max(root.margin, Math.min(root.width - width - root.margin,
+                            anchorItem.mapToItem(stage, 0, 0).x + anchorItem.width - width)) : 0
+            y: bottomRight.y - height - root.px(10)
+            radius: root.px(14)
+            color: root.popup
+            border.width: 1
+            border.color: root.line
             Column {
-                id: sessionColumn
-                x: 6
-                y: 6
-                width: parent.width - 12
+                id: popupColumn
+                x: root.px(6)
+                y: root.px(6)
+                width: parent.width - root.px(12)
                 Repeater {
-                    model: sessions.count
+                    model: popups.kind === "sessions" ? sessions.count
+                         : popups.kind === "layouts" ? stage.layouts.length : 0
                     Rectangle {
-                        id: sessionItem
+                        id: choice
                         required property int index
-                        width: sessionColumn.width
-                        height: 38
-                        radius: 10
-                        color: index === root.sessionIndex ? "#337C46F3" : itemArea.containsMouse ? "#1AFFFFFF" : "transparent"
+                        readonly property bool current: popups.kind === "sessions" ? index === root.sessionIndex
+                                                        : index === keyboard.currentLayout
+                        width: popupColumn.width
+                        height: root.px(38)
+                        radius: root.px(10)
+                        color: current ? Qt.rgba(root.accent.r, root.accent.g, root.accent.b, 0.22)
+                             : choiceArea.containsMouse ? root.surface : "transparent"
                         Text {
-                            x: 12
+                            x: root.px(12)
                             anchors.verticalCenter: parent.verticalCenter
-                            width: parent.width - 24
-                            text: sessions.itemAt(sessionItem.index) ? sessions.itemAt(sessionItem.index).sessionName : ""
+                            width: parent.width - root.px(24)
+                            text: {
+                                if (popups.kind === "sessions")
+                                    return sessions.itemAt(choice.index) ? sessions.itemAt(choice.index).sessionName : "";
+                                var l = stage.layouts[choice.index];
+                                return l ? (l.longName ? l.longName : String(l.shortName).toUpperCase()) : "";
+                            }
                             color: root.text
                             font.family: "Inter"
-                            font.pixelSize: 13
+                            font.pixelSize: root.px(13)
                             elide: Text.ElideRight
                         }
                         MouseArea {
-                            id: itemArea
+                            id: choiceArea
                             anchors.fill: parent
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
                             onClicked: {
-                                root.sessionIndex = sessionItem.index;
-                                sessionList.visible = false;
+                                if (popups.kind === "sessions")
+                                    root.sessionIndex = choice.index;
+                                else
+                                    keyboard.currentLayout = choice.index;
+                                popups.close();
                                 password.forceActiveFocus();
                             }
                         }
@@ -771,72 +865,21 @@ Rectangle {
         }
     }
 
-    // A pill button at the bottom: icon, text, and a small arrow when it opens a list.
-    component Pill: Rectangle {
-        id: pill
-        property string glyph
-        property string label
-        property bool chevron: false
-        signal clicked()
-        width: pillRow.implicitWidth + 28
-        height: 38
-        radius: 19
-        color: pillArea.containsMouse ? "#2EFFFFFF" : "#17FFFFFF"
-        border.width: 1
-        border.color: "#26FFFFFF"
-        Behavior on color { ColorAnimation { duration: 120 } }
-        Row {
-            id: pillRow
-            anchors.centerIn: parent
-            spacing: 8
-            Glyph { anchors.verticalCenter: parent.verticalCenter; name: pill.glyph; size: 15; color: "#CDC8DE" }
-            Text {
-                anchors.verticalCenter: parent.verticalCenter
-                text: pill.label
-                color: "#CDC8DE"
-                font.family: "Inter"
-                font.pixelSize: 13
-                font.weight: Font.Medium
-            }
-            Glyph { anchors.verticalCenter: parent.verticalCenter; name: "chevronDown"; size: 13; color: "#CDC8DE"; visible: pill.chevron }
-        }
-        MouseArea {
-            id: pillArea
-            anchors.fill: parent
-            hoverEnabled: true
-            cursorShape: pill.chevron ? Qt.PointingHandCursor : Qt.ArrowCursor
-            onClicked: pill.clicked()
-        }
-    }
-
-    // The screen appears: the clock comes down, the card grows in, the bars fade in.
-    ParallelAnimation {
+    // The screen appears with a short fade; nothing moves afterwards on its own.
+    NumberAnimation {
         id: enter
-        NumberAnimation { target: topBar; property: "opacity"; to: 1; duration: 500; easing.type: Easing.OutCubic }
-        NumberAnimation { target: clock; property: "opacity"; to: 1; duration: 600; easing.type: Easing.OutCubic }
-        NumberAnimation { target: clockShift; property: "y"; to: 0; duration: 700; easing.type: Easing.OutCubic }
-        SequentialAnimation {
-            PauseAnimation { duration: 120 }
-            ParallelAnimation {
-                NumberAnimation { target: loginCard; property: "opacity"; to: 1; duration: 500; easing.type: Easing.OutCubic }
-                NumberAnimation { target: loginCard; property: "scale"; to: 1; duration: 600; easing.type: Easing.OutBack }
-            }
-        }
-        SequentialAnimation {
-            PauseAnimation { duration: 300 }
-            ParallelAnimation {
-                NumberAnimation { target: bottomLeft; property: "opacity"; to: 1; duration: 500 }
-                NumberAnimation { target: bottomRight; property: "opacity"; to: 1; duration: 500 }
-            }
-        }
+        target: stage
+        property: "opacity"
+        to: 1
+        duration: 450
+        easing.type: Easing.OutCubic
     }
 
-    // The session starts: the card shrinks away and the screen fades to black.
+    // The session starts: the screen fades to black.
     ParallelAnimation {
         id: leave
-        NumberAnimation { target: loginCard; property: "scale"; to: 0.92; duration: 350; easing.type: Easing.InCubic }
-        NumberAnimation { target: stage; property: "opacity"; to: 0; duration: 350 }
-        NumberAnimation { target: curtain; property: "opacity"; to: 1; duration: 500 }
+        NumberAnimation { target: stage; property: "opacity"; to: 0; duration: 300 }
+        NumberAnimation { target: curtain; property: "opacity"; to: 1; duration: 450 }
     }
     Rectangle {
         id: curtain
@@ -845,15 +888,18 @@ Rectangle {
         opacity: 0
     }
 
-    // A click outside the session list closes it.
+    // A click outside a list closes it.
     MouseArea {
         anchors.fill: parent
         z: -1
-        onClicked: { sessionList.visible = false; password.forceActiveFocus(); }
+        onClicked: {
+            popups.close();
+            if (root.otherUser && typedName.text === "") typedName.forceActiveFocus(); else password.forceActiveFocus();
+        }
     }
 
     Component.onCompleted: {
-        password.forceActiveFocus();
+        if (root.otherUser) typedName.forceActiveFocus(); else password.forceActiveFocus();
         enter.start();
     }
 }

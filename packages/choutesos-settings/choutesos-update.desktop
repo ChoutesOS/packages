@@ -1,7 +1,7 @@
 [Desktop Entry]
 Type=Application
 Name=System Update (terminal)
-Comment=Update ChoutesOS and all installed packages
+Comment=Update ChoutesOS, all installed packages, and the Flatpak applications
 Exec=choutesos-update
 Icon=system-software-update
 Terminal=true

@@ -2,9 +2,9 @@
 Type=Application
 Name=Software Update
 GenericName=System updates
-Comment=Install the ChoutesOS updates and the Arch updates
+Comment=Update ChoutesOS and your applications
 Exec=choutesos-welcome --app update
 Icon=system-software-update
 Terminal=false
 Categories=System;Settings;
-Keywords=update;upgrade;updates;pacman;choutesos;arch;
+Keywords=update;upgrade;updates;pacman;choutesos;arch;flatpak;system;

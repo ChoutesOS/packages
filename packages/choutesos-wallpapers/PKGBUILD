@@ -1,8 +1,8 @@
 # Maintainer: ChoutesOS <https://github.com/ChoutesOS>
 pkgname=choutesos-wallpapers
 pkgver=0.2.0
-pkgrel=1
-pkgdesc='ChoutesOS wallpaper collection (3840x2160 and 1920x1080)'
+pkgrel=2
+pkgdesc='ChoutesOS wallpaper collection (3840x2160 and 1920x1080), with the default ChoutesOS wallpaper that follows light and dark'
 arch=('any')
 url='https://choutes.com'
 license=('custom:ChoutesOS-Artwork')
@@ -30,5 +30,35 @@ package() {
   done < wallpapers.list
 
   (( count == 31 )) || { echo "expected 31 wallpapers, found ${count}" >&2; return 1; }
+
+  # "ChoutesOS": the default wallpaper. Plasma shows the white contour lines with a light
+  # colour scheme (ChoutesOS Light) and the black ones with a dark colour scheme (ChoutesOS
+  # Dark), and switches with the colour scheme.
+  local auto="${pkgdir}/usr/share/wallpapers/ChoutesOS" variant image
+  for variant in images:10-kontur-putih images_dark:10-kontur-hitam; do
+    image="${variant#*:}"
+    install -Dm644 "wallpapers/${image}.jpg" "${auto}/contents/${variant%%:*}/3840x2160.jpg"
+    small=(wallpapers-1920x1080/"${image}".*)
+    [[ -f "${small[0]}" ]] || { echo "missing 1920x1080 image for ${image}" >&2; return 1; }
+    install -Dm644 "${small[0]}" "${auto}/contents/${variant%%:*}/1920x1080.${small[0]##*.}"
+  done
+  cat > "${auto}/metadata.json" <<'JSON'
+{
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "ChoutesOS"
+            }
+        ],
+        "Id": "ChoutesOS",
+        "License": "Custom",
+        "Name": "ChoutesOS (light and dark)"
+    },
+    "X-KDE-PlasmaImageWallpaper-AccentColor": {
+        "Light": "#9660F8",
+        "Dark": "#9660F8"
+    }
+}
+JSON
   install -Dm644 LICENSE-ARTWORK "${pkgdir}/usr/share/licenses/${pkgname}/LICENSE-ARTWORK"
 }

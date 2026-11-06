@@ -1,11 +1,15 @@
 #!/usr/bin/bash
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Copies the clock format of every user (12 or 24 hours), as set in Plasma, into the
-# configuration of the ChoutesOS login screen, so that the login screen shows the time as the
-# rest of the system does. Read for each user:
-#   1. Digital Clock of the panel: Time display "12-Hour" or "24-Hour";
-#   2. otherwise ("Use region defaults"): the time format of Region & Language (LC_TIME);
-#   3. otherwise the language of the system.
+# Copies the Plasma settings of every user that the ChoutesOS login screen follows into its
+# configuration (theme.conf.user), so that the login screen looks like the rest of the system
+# for the chosen user:
+#   clock_USER   12 or 24 hours: the Digital Clock of the panel ("12-Hour" or "24-Hour"),
+#                otherwise ("Use region defaults") the time format of Region & Language
+#                (LC_TIME), otherwise the language of the system;
+#   scheme_USER  light or dark: the colours of the user (ChoutesOS Light or Dark, or any
+#                other colour scheme, judged by its window background);
+#   accent_USER  the accent colour chosen in System Settings > Colours (#RRGGBB);
+# plus clockFormat, scheme, and accent of the first user as defaults, and osVersion.
 # Runs as root at boot and when a user changes one of these settings
 # (choutesos-greeter-sync.service, started by choutesos-greeter-notify.path of the user).
 set -u
@@ -55,8 +59,50 @@ clock_setting() {
     }' "$1" 2>/dev/null
 }
 
+# "r,g,b" or "#rrggbb" (as in kdeglobals) as #RRGGBB; nothing for anything else.
+to_hex() {
+  local v="${1// /}" r g b
+  if [[ "${v}" =~ ^#?([0-9A-Fa-f]{6})$ ]]; then
+    printf '#%s\n' "${BASH_REMATCH[1]^^}"
+  elif [[ "${v}" =~ ^([0-9]{1,3}),([0-9]{1,3}),([0-9]{1,3})(,[0-9]{1,3})?$ ]]; then
+    r="${BASH_REMATCH[1]}"; g="${BASH_REMATCH[2]}"; b="${BASH_REMATCH[3]}"
+    (( r <= 255 && g <= 255 && b <= 255 )) && printf '#%02X%02X%02X\n' "${r}" "${g}" "${b}"
+  fi
+}
+
+# light or dark, from the window background of a kdeglobals file (empty when unknown).
+scheme_of() {
+  local bg r g b
+  bg="$(ini_value "$1" Colors:Window BackgroundNormal)"
+  bg="${bg// /}"
+  if [[ "${bg}" =~ ^([0-9]{1,3}),([0-9]{1,3}),([0-9]{1,3}) ]]; then
+    r="${BASH_REMATCH[1]}"; g="${BASH_REMATCH[2]}"; b="${BASH_REMATCH[3]}"
+    if (( r * 299 + g * 587 + b * 114 >= 128000 )); then echo light; else echo dark; fi
+    return
+  fi
+  case "$(ini_value "$1" General ColorScheme)" in
+    *Light*|*light*) echo light ;;
+    ?*) echo dark ;;
+  esac
+}
+
+accent_of() {
+  local a
+  a="$(to_hex "$(ini_value "$1" General AccentColor)")"
+  [[ -n "${a}" ]] || a="$(to_hex "$(ini_value "$1" Colors:Selection BackgroundNormal)")"
+  echo "${a}"
+}
+
+# Defaults of the system (ChoutesOS Dark with the ChoutesOS purple).
+system_scheme="$(scheme_of /etc/xdg/kdeglobals)"
+[[ -n "${system_scheme}" ]] || system_scheme=dark
+system_accent="$(accent_of /etc/xdg/kdeglobals)"
+[[ -n "${system_accent}" ]] || system_accent="#9660F8"
+
 lines=""
 first=""
+first_scheme=""
+first_accent=""
 while IFS=: read -r user _ uid _ _ home _; do
   (( uid >= 1000 && uid < 60000 )) || continue
   [[ "${user}" =~ ^[a-z_][a-z0-9_.-]*$ && -d "${home}" ]] || continue
@@ -71,17 +117,25 @@ while IFS=: read -r user _ uid _ _ home _; do
     [[ -n "${loc}" ]] || loc="$(system_locale)"
     hours="$(region_hours "${loc}")"
   fi
-  lines+="clock_${user}=${hours}"$'\n'
-  [[ -n "${first}" ]] || first="${hours}"
+  scheme="$(scheme_of "${home}/.config/kdeglobals")"
+  [[ -n "${scheme}" ]] || scheme="${system_scheme}"
+  accent="$(accent_of "${home}/.config/kdeglobals")"
+  [[ -n "${accent}" ]] || accent="${system_accent}"
+  lines+="clock_${user}=${hours}"$'\n'"scheme_${user}=${scheme}"$'\n'"accent_${user}=${accent}"$'\n'
+  if [[ -z "${first}" ]]; then
+    first="${hours}"; first_scheme="${scheme}"; first_accent="${accent}"
+  fi
 done < <(if [[ -n "${CHOUTESOS_PASSWD:-}" ]]; then cat "${CHOUTESOS_PASSWD}"; else getent passwd; fi)
 [[ -n "${first}" ]] || first="$(region_hours "$(system_locale)")"
-lines+="clockFormat=${first}"$'\n'
+lines+="clockFormat=${first}"$'\n'"scheme=${first_scheme:-${system_scheme}}"$'\n'"accent=${first_accent:-${system_accent}}"$'\n'
+version="$(sed -n 's/^VERSION_ID=//p' /etc/os-release 2>/dev/null | tr -d '"' | head -n 1)"
+[[ "${version}" =~ ^[0-9A-Za-z._-]+$ ]] && lines+="osVersion=${version}"$'\n'
 
 # Keep everything else of theme.conf.user (for example a background chosen in System Settings).
 tmp="$(mktemp)"
 trap 'rm -f "${tmp}" "${tmp}.new"' EXIT
 if [[ -f "${CONF}" ]]; then
-  grep -v -E '^(clock_[^=]*|clockFormat)=' "${CONF}" > "${tmp}" || true
+  grep -v -E '^(clock_[^=]*|clockFormat|scheme_[^=]*|scheme|accent_[^=]*|accent|osVersion)=' "${CONF}" > "${tmp}" || true
 fi
 if ! grep -qx '\[General\]' "${tmp}"; then
   { printf '[General]\n'; cat "${tmp}"; } > "${tmp}.new"

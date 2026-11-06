@@ -1,5 +1,5 @@
 [Unit]
-Description=Show the clock format of Plasma on the ChoutesOS login screen
+Description=Show the Plasma settings of the users on the ChoutesOS login screen
 
 [Service]
 Type=oneshot

@@ -1,5 +1,6 @@
 post_install() {
-  # The clock format of the users for the ChoutesOS login screen (12 or 24 hours).
+  # The Plasma settings of the users for the ChoutesOS login screen: 12 or 24 hours, light or
+  # dark, and the accent colour.
   /usr/lib/choutesos/greeter-sync || true
 }
 

@@ -1,10 +1,18 @@
 #!/usr/bin/bash
-# Updates all packages of the system with pacman.
+# ChoutesOS system update in a terminal: ChoutesOS and Arch together (pacman -Syyu), then
+# the Flatpak applications. Software Update (in the application menu) does the same with a
+# window and is the recommended way.
 if [[ "$(id -u)" -ne 0 ]]; then
   exec sudo "$0" "$@"
 fi
 echo "ChoutesOS system update"
+echo "Tip: Software Update in the application menu shows what every update changes."
 echo
-pacman -Syu
+pacman -Syyu
+if command -v flatpak >/dev/null 2>&1; then
+  echo
+  echo "Applications (Flatpak)"
+  flatpak update -y --noninteractive
+fi
 echo
 read -r -p "Update finished. Press Enter to close this window. " _

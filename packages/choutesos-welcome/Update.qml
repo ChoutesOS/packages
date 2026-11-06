@@ -1,9 +1,10 @@
 /*
-    ChoutesOS Software Update: the ChoutesOS updates and the Arch updates, each with its
-    source, installed together (recommended) or separately. Every update says what it is, what
-    kind of update it is, its old and new version, and its download size; ChoutesOS updates
-    also say what changed. Opened by the update timer when updates are waiting (ChoutesOS is
-    checked every day, Arch every 3 days). Follows the light or dark colours of the system.
+    ChoutesOS Software Update: one ChoutesOS system update (the ChoutesOS and Arch packages
+    together, as pacman -Syyu) and the updates of the Flatpak applications. Every update says
+    what it is, what kind of update it is, its old and new version, and its download size;
+    ChoutesOS updates also say what changed. Checked after every login and every 12 hours;
+    the window opens when updates are waiting. Follows the colours and the accent colour of
+    the system.
     SPDX-License-Identifier: GPL-3.0-or-later
 */
 import QtQuick
@@ -21,20 +22,20 @@ Window {
     title: qsTr("Software Update")
 
     readonly property var updates: JSON.parse(backend.updates)
-    readonly property var ours: updates.filter(function(u) { return u.repo === "choutesos"; })
-    readonly property var arch: updates.filter(function(u) { return u.repo === "arch"; })
+    readonly property var system: updates.filter(function(u) { return u.repo !== "flatpak"; })
+    readonly property var apps: updates.filter(function(u) { return u.repo === "flatpak"; })
     readonly property bool busy: backend.task !== ""
     readonly property bool done: backend.taskResult.indexOf("ok: ") === 0
     readonly property bool failed: backend.taskResult.indexOf("error: ") === 0
     readonly property bool upToDate: !backend.checking && !busy && updates.length === 0 && backend.checkError === ""
-    property bool useOurs: true
-    property bool useArch: true
+    property bool useSystem: true
+    property bool useApps: true
     property bool showLog: false
-    readonly property int chosenCount: (useOurs ? ours.length : 0) + (useArch ? arch.length : 0)
+    readonly property int chosenCount: (useSystem ? system.length : 0) + (useApps ? apps.length : 0)
     readonly property bool canUpdate: !busy && !backend.checking && chosenCount > 0
     readonly property bool restartAfter: {
         for (var i = 0; i < updates.length; i++)
-            if (updates[i].restart && ((updates[i].repo === "choutesos" && useOurs) || (updates[i].repo === "arch" && useArch)))
+            if (updates[i].restart && updates[i].repo !== "flatpak" && useSystem)
                 return true;
         return false;
     }
@@ -44,7 +45,7 @@ Window {
         for (var i = 0; i < list.length; i++) n += list[i].bytes || 0;
         return n;
     }
-    readonly property real chosenBytes: (useOurs ? totalBytes(ours) : 0) + (useArch ? totalBytes(arch) : 0)
+    readonly property real chosenBytes: (useSystem ? totalBytes(system) : 0) + (useApps ? totalBytes(apps) : 0)
 
     // One update: what it is, its kind, versions, size, and what changed.
     component UpdateRow: Rectangle {
@@ -138,21 +139,24 @@ Window {
             spacing: 4
             Row {
                 anchors.right: parent.right
+                visible: (row.item.old || "") !== "" || (row.item.new || "") !== ""
                 spacing: 6
                 Text {
-                    text: row.item.old
+                    visible: text !== ""
+                    text: row.item.old || ""
                     color: theme.c.textFaint
                     font.family: "JetBrains Mono"
                     font.pixelSize: 12
                 }
                 ChoutesGlyph {
                     anchors.verticalCenter: parent.verticalCenter
+                    visible: (row.item.old || "") !== "" && (row.item.new || "") !== ""
                     size: 12
                     name: "arrowRight"
                     color: theme.c.textFaint
                 }
                 Text {
-                    text: row.item.new
+                    text: row.item.new || ""
                     color: theme.c.accentText
                     font.family: "JetBrains Mono"
                     font.pixelSize: 12
@@ -363,7 +367,7 @@ Window {
             Text {
                 width: parent.width
                 text: (backend.checkedAt !== "" ? qsTr("Last checked: %1").arg(backend.checkedAt)
-                                                : qsTr("ChoutesOS is checked every day, Arch every 3 days."))
+                                                : qsTr("Updates are checked after you log in and every 12 hours."))
                       + (root.updates.length > 0 && root.chosenBytes > 0 ? "  ·  " + qsTr("%1 to download").arg(backend.sizeText(root.chosenBytes)) : "")
                 color: theme.c.textMuted
                 font.family: "Inter"
@@ -420,7 +424,7 @@ Window {
                 Text {
                     width: parent.width
                     horizontalAlignment: Text.AlignHCenter
-                    text: qsTr("Looking for ChoutesOS and Arch updates…")
+                    text: qsTr("Looking for system and application updates…")
                     color: theme.c.textMuted
                     font.family: "Inter"
                     font.pixelSize: 14
@@ -466,7 +470,7 @@ Window {
                 Text {
                     width: parent.width
                     horizontalAlignment: Text.AlignHCenter
-                    text: qsTr("All ChoutesOS and Arch packages are current. Software Update tells you when new updates arrive.")
+                    text: qsTr("ChoutesOS and your applications are current. Software Update tells you when new updates arrive.")
                     color: theme.c.textMuted
                     font.family: "Inter"
                     font.pixelSize: 13
@@ -654,59 +658,30 @@ Window {
                 font.capitalization: Font.AllUppercase
             }
             SourceCard {
-                name: qsTr("ChoutesOS updates")
-                origin: qsTr("the ChoutesOS package repository")
+                name: qsTr("ChoutesOS system update")
+                origin: qsTr("ChoutesOS and Arch Linux, installed together")
                 badge: qsTr("Recommended")
                 glyph: "sparkles"
-                items: root.ours
-                bytes: root.totalBytes(root.ours)
-                chosen: root.useOurs
+                items: root.system
+                bytes: root.totalBytes(root.system)
+                expanded: root.system.length <= 12
+                chosen: root.useSystem
                 locked: root.busy
-                onChoose: (value) => root.useOurs = value
+                onChoose: (value) => root.useSystem = value
             }
             SourceCard {
-                name: qsTr("Arch updates")
-                origin: qsTr("the Arch repositories")
+                name: qsTr("Applications")
+                origin: qsTr("Flathub")
                 badge: ""
-                glyph: "package"
-                items: root.arch
-                bytes: root.totalBytes(root.arch)
-                expanded: root.arch.length <= 12
-                chosen: root.useArch
+                glyph: "apps"
+                items: root.apps
+                bytes: root.totalBytes(root.apps)
+                expanded: root.apps.length <= 8
+                chosen: root.useApps
                 locked: root.busy
-                onChoose: (value) => root.useArch = value
+                onChoose: (value) => root.useApps = value
             }
 
-            // Only one source chosen.
-            Rectangle {
-                width: parent.width
-                visible: root.ours.length > 0 && root.arch.length > 0 && !(root.useOurs && root.useArch)
-                height: bothText.implicitHeight + 24
-                radius: 12
-                color: theme.c.warningSoft
-                Row {
-                    x: 14
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: parent.width - 28
-                    spacing: 10
-                    ChoutesGlyph {
-                        anchors.verticalCenter: parent.verticalCenter
-                        size: 18
-                        name: "alert"
-                        color: theme.c.warningText
-                    }
-                    Text {
-                        id: bothText
-                        anchors.verticalCenter: parent.verticalCenter
-                        width: parent.width - 28
-                        text: qsTr("Installing both together is the safest choice: some ChoutesOS updates expect the newest Arch packages.")
-                        color: theme.c.warningText
-                        font.family: "Inter"
-                        font.pixelSize: 12
-                        wrapMode: Text.WordWrap
-                    }
-                }
-            }
             Row {
                 width: parent.width
                 visible: root.updates.length > 0
@@ -718,7 +693,7 @@ Window {
                 }
                 Text {
                     width: parent.width - 26
-                    text: qsTr("On Btrfs, a snapshot is saved before and after the update, so it can be undone with Btrfs Assistant. Flatpak applications are updated in Bazaar.")
+                    text: qsTr("The system update installs the ChoutesOS and Arch packages together, the safe way. On Btrfs, a snapshot is saved before and after it, so it can be undone with Btrfs Assistant.")
                     color: theme.c.textFaint
                     font.family: "Inter"
                     font.pixelSize: 12
@@ -774,7 +749,7 @@ Window {
                 active: root.canUpdate
                 onActivated: {
                     root.showLog = false;
-                    backend.updateNow(root.useOurs, root.useArch);
+                    backend.updateNow(root.useSystem, root.useApps);
                 }
             }
         }

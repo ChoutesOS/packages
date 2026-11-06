@@ -1,11 +1,11 @@
 [Unit]
-Description=Check for updates: ChoutesOS every day, Arch every 3 days
+Description=Check for updates after login and every 12 hours (ChoutesOS system update and Flatpak applications)
 
 [Timer]
 # The check itself decides what is due; this only wakes it up regularly.
-OnStartupSec=10min
+OnStartupSec=90s
 OnUnitActiveSec=1h
-RandomizedDelaySec=5min
+RandomizedDelaySec=60
 
 [Install]
 WantedBy=timers.target

@@ -2,7 +2,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Installs updates for ChoutesOS Software Update. Runs as root through pkexec (polkit action
 # org.choutesos.system-update):
-#   system-update all                  Arch and ChoutesOS updates (pacman -Syu, recommended)
+#   system-update all                  the ChoutesOS system update: ChoutesOS and Arch together
+#                                      (pacman -Syyu; the only mode Software Update uses)
 #   system-update choutesos PACKAGE... only these ChoutesOS packages, with what they need
 #   system-update arch PACKAGE...      Arch updates; these ChoutesOS packages wait
 # Btrfs snapshots are taken before and after by snap-pac, as for every update.
@@ -21,13 +22,14 @@ if pgrep -x pacman >/dev/null; then
 fi
 
 echo "Connecting to the package repositories…"
-pacman -Sy --noconfirm >/dev/null 2>&1 || fail "Could not reach the package repositories. Connect to the internet and try again."
+# -Syy: fresh package lists from every repository (ChoutesOS and Arch), as pacman -Syyu.
+pacman -Syy --noconfirm >/dev/null 2>&1 || fail "Could not reach the package repositories. Connect to the internet and try again."
 # New signing keys first, so that the updates can be verified.
 pacman -S --needed --noconfirm archlinux-keyring choutesos-keyring >/dev/null 2>&1 || true
 
 case "${mode}" in
   all)
-    echo "Installing all updates…"
+    echo "Installing the ChoutesOS system update…"
     pacman -Su --noconfirm || fail "The update failed. Send a screenshot on the ChoutesOS Discord server, and we will help."
     done_text="Done. Your system is up to date."
     ;;

@@ -6,15 +6,29 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- `choutesos-plasma-theme` 0.8.0: window decorations "ChoutesOS" and "ChoutesOS Light" (Aurorae): the title bar in the header colour of ChoutesOS, rounded top corners, a thin outline, a soft shadow, and minimise, maximise, and close on the right as on Windows (close turns red). ChoutesOS Dark and ChoutesOS Light choose them; `aurorae` is a new dependency.
+- `choutesos-plasma-theme` 0.8.0: a complete modern ChoutesOS sound theme (46 sounds, every event name of the freedesktop sound theme that KDE uses, including the sample `theme-demo` played by System Settings). Nothing falls back to Ocean any more.
+- `choutesos-plasma-theme` 0.8.0: the login screen lists the accounts of the computer at the bottom left (with their pictures, as on Windows) and "Other user" to type a user name; a "Larger text" button; the keyboard layout can be changed with a click; the computer name and the ChoutesOS version at the top right.
+- `choutesos-wallpapers` 0.2.0-2: the default wallpaper "ChoutesOS (light and dark)": white contour lines with a light colour scheme, black ones with a dark colour scheme.
+- `choutesos-welcome` 2.3.0: Software Update updates the Flatpak applications too ("Applications", from Flathub), after the system update.
+- `choutesos-plasma-theme` 0.7.0-9: the ChoutesOS login screen (SDDM theme `choutesos`, Qt 6), now the default instead of Breeze: clock and date, a login card with the picture or first letter of the account, a password field that can show the password, Caps Lock and wrong-password warnings, user and session choice, and Sleep, Restart, and Shut Down, on the ChoutesOS contour lines without the logo. Another theme can still be chosen in System Settings.
+
 ### Changed
 
+- `choutesos-plasma-theme` 0.8.0: new login splash for ChoutesOS Dark and ChoutesOS Light: the ChoutesOS mark with a soft purple light and a five-dot spinner, as the boot splash; System Settings shows its preview.
+- `choutesos-plasma-theme` 0.8.0: the login screen no longer moves in the background; animations only answer what the user does (buttons, each dot of the password, checking the password, a wrong password). Every size follows the screen size, from 1024x600 to 4K and portrait screens.
+- `choutesos-plasma-theme` 0.8.0: the login screen follows the colours of the chosen user: light (ChoutesOS Light) or dark, and the accent colour chosen in System Settings. `choutesos-greeter-sync` copies them with the clock format; the user path unit also watches `kdeglobals`.
+- `choutesos-plasma-theme` 0.8.0: ChoutesOS Light changes the wallpaper and the lock screen to the white contour lines (the global themes use "ChoutesOS (light and dark)"). Plasma updates desktops with the ChoutesOS Contour wallpaper once for every user.
+- `choutesos-plasma-theme` 0.8.0: the application menu has 16 favourites (browser, files, Steam, Bazaar, Software Update, System Settings, Konsole, Kate, Spotify, Vesktop, ZapZap, Spectacle, Gwenview, Okular, KCalc, Driver Manager).
+- `choutesos-branding` 0.4.0: new boot splash (Plymouth): the ChoutesOS mark with a soft purple light and a spinner, sized for every screen; "Shutting down" and "Restarting" at the end; a rounded field for the passphrase of an encrypted disk. A pacman hook makes the boot images again after an update of the boot splash, so the new splash shows at the next start.
+- `choutesos-welcome` 2.3.0: Software Update installs one ChoutesOS system update: the ChoutesOS and Arch packages together (`pacman -Syyu`); the separate ChoutesOS and Arch choices are gone. Updates are checked after every login and every 12 hours.
+- `choutesos-welcome` 2.3.0: Welcome, Driver Manager, Software Update, and About ChoutesOS follow the accent colour chosen in System Settings (the ChoutesOS purple by default) and change with it.
+- `choutesos-settings` 0.11.0-3: the terminal update runs `pacman -Syyu` and then `flatpak update`, and points to Software Update.
 - `choutesos-plasma-theme` 0.7.0-10: new design of the ChoutesOS login screen: a frosted glass card over the blurred contour lines, a greeting by the time of day, a ring around the user picture that turns while the password is checked, two soft purple lights that drift slowly, session and keyboard layout at the bottom left, round Sleep, Restart, and Shut Down buttons with their names at the bottom right, and short animations when the screen appears, after a wrong password, and when the session starts.
 - `choutesos-plasma-theme` 0.7.0-10: the clock of the login screen follows the time format of each user in Plasma (Digital Clock 12-Hour or 24-Hour, otherwise the time format of Region & Language). `choutesos-greeter-sync.service` copies it to the theme at boot and whenever a user changes it (a user path unit starts it; a polkit rule allows only this service).
 - `choutesos-welcome` 2.2.2: Software Update shows the time of the last check in the 12 or 24 hour format of Plasma.
-
-### Added
-
-- `choutesos-plasma-theme` 0.7.0-9: the ChoutesOS login screen (SDDM theme `choutesos`, Qt 6), now the default instead of Breeze: clock and date, a login card with the picture or first letter of the account, a password field that can show the password, Caps Lock and wrong-password warnings, user and session choice, and Sleep, Restart, and Shut Down, on the ChoutesOS contour lines without the logo. Another theme can still be chosen in System Settings.
 
 ### Fixed
 

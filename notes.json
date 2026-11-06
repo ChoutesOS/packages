@@ -2,13 +2,24 @@
   "choutesos-welcome": {
     "2.2.0-1": "Driver Manager scans every device and shows which drivers are missing or out of date, with Install, Update, and Fix All. NVIDIA graphics get the NVIDIA driver (GeForce 16, RTX 20, and newer) or the 580 legacy driver from the AUR (GeForce 900 and 10). Software Update tells what every update is, what kind of update it is, and its size. Welcome shows an overview of the computer and quick actions. New icons that look right in ChoutesOS Dark and ChoutesOS Light.",
     "2.2.1-1": "The check mark of Software Update and the other icons stay upright after a check. The ChoutesOS logo on the Welcome page no longer moves, and the Welcome card has clean rounded corners.",
-    "2.2.2-1": "Software Update shows the time of the last check in the 12 or 24 hour format chosen in Plasma."
+    "2.2.2-1": "Software Update shows the time of the last check in the 12 or 24 hour format chosen in Plasma.",
+    "2.3.0-1": "Software Update is now one ChoutesOS system update: ChoutesOS and Arch are installed together (pacman -Syyu), and your Flatpak applications are updated in the same window. Updates are checked after you log in and every 12 hours. The ChoutesOS applications follow the accent colour chosen in System Settings."
   },
   "choutesos-release": {
     "0.3.0-1": "ChoutesOS packages are now downloaded from the new ChoutesOS package repository."
   },
   "choutesos-plasma-theme": {
     "0.7.0-9": "New ChoutesOS login screen: a large clock, a login card with your picture, the password field with a Caps Lock warning, user and session choice, and Sleep, Restart, and Shut Down, on the ChoutesOS contour lines. It replaces the Breeze login screen.",
-    "0.7.0-10": "A more modern ChoutesOS login screen: frosted glass card, a greeting, soft moving light, round power buttons, and short animations when it appears, while it checks the password, and when the session starts. The clock follows the 12 or 24 hour setting of each user in Plasma."
+    "0.7.0-10": "A more modern ChoutesOS login screen: frosted glass card, a greeting, soft moving light, round power buttons, and short animations when it appears, while it checks the password, and when the session starts. The clock follows the 12 or 24 hour setting of each user in Plasma.",
+    "0.8.0-1": "New ChoutesOS window decorations (ChoutesOS and ChoutesOS Light) with Windows-style minimise, maximise, and close buttons. A complete set of modern ChoutesOS system sounds. A new login splash with the ChoutesOS mark and a spinner, with its preview in System Settings. The default wallpaper now follows light and dark, so ChoutesOS Light shows the white contour lines. The login screen follows the light or dark colours and the accent colour of each user, lists the accounts at the bottom left with Other user, offers larger text and a keyboard layout switch, fits every screen size, and no longer moves in the background. More favourites in the application menu."
+  },
+  "choutesos-branding": {
+    "0.4.0-1": "New boot splash: the ChoutesOS mark with a soft purple light and a spinner, sized for every screen, with \"Shutting down\" and \"Restarting\" at the end and a rounded field for the passphrase of an encrypted disk."
+  },
+  "choutesos-wallpapers": {
+    "0.2.0-2": "New default wallpaper \"ChoutesOS (light and dark)\": white contour lines with ChoutesOS Light, black ones with ChoutesOS Dark."
+  },
+  "choutesos-settings": {
+    "0.11.0-3": "The terminal update (System Update) runs pacman -Syyu and then updates the Flatpak applications."
   }
 }
