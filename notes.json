@@ -22,7 +22,8 @@
     "0.8.2-1": "Login splash: the ChoutesOS logo with a thin progress bar; nothing turns any more.",
     "0.9.0-1": "The login splash has a soft sheen of light across the logo and a progress bar with a glowing end. The panel size follows your screen (smaller on small screens), and Helium and Dolphin each appear once in the favourites of the menu.",
     "0.10.0-1": "New ChoutesOS lock screen. The login screen clock follows Plasma (12 or 24 hours, PG/PTG). Fewer favourites, Konsole unpinned, larger splash logo.",
-    "0.10.0-2": "New ChoutesOS lock screen. The login screen clock follows Plasma (12 or 24 hours, PG/PTG). Fewer favourites, Konsole unpinned, larger splash logo."
+    "0.10.0-2": "New ChoutesOS lock screen. The login screen clock follows Plasma (12 or 24 hours, PG/PTG). Fewer favourites, Konsole unpinned, larger splash logo.",
+    "0.10.0-3": "New lock screen that looks exactly like the login screen. The login screen clock and date follow Plasma (12 or 24 hours, PG/PTG). Fewer favourites, Konsole unpinned, larger splash logo."
   },
   "choutesos-branding": {
     "0.4.0-1": "New boot splash: the ChoutesOS mark with a soft purple light and a spinner, sized for every screen, with \"Shutting down\" and \"Restarting\" at the end and a rounded field for the passphrase of an encrypted disk.",

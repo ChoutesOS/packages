@@ -1,7 +1,7 @@
 # Maintainer: ChoutesOS <https://github.com/ChoutesOS>
 pkgname=choutesos-plasma-theme
 pkgver=0.10.0
-pkgrel=2
+pkgrel=3
 _assets=0.7.0
 _extras=0.9.0
 pkgdesc='ChoutesOS global themes (Dark and Light): colours, Plasma style, icons, sounds, fonts, splash, ChoutesOS login screen, panel layout, and Konsole profile'
@@ -38,17 +38,17 @@ source=("${pkgname}-assets-${_assets}.tar.gz"
         'plasma-update-0.9.0.js'
         'plasma-update-0.10.0.js'
         'choutesos-lockscreen-build'
-        'lockscreen-Clock.qml'
-        'lockscreen-ChoutesDecor.qml'
+        'lockscreen-ChoutesLock.qml'
+        'lockscreen-ChoutesCaps.qml'
         'choutesos-lockscreen.hook'
         'choutesos-lockscreen-remove.hook'
         'choutesos-favorites-fix'
         'choutesos-favorites.sh'
         'choutesos-greeter-sync'
         'choutesos-greeter-sync.service'
+        'choutesos-greeter-sync.path'
         'choutesos-greeter-notify.service'
-        'choutesos-greeter-notify.path'
-        '49-choutesos-greeter-sync.rules')
+        'choutesos-greeter-notify.path')
 sha256sums=('a5b0a29e67d1b8c6203ba99898b17543d5a14add74f9960b0a9ea6b20a16c2c1'
             '7020d07d29cfce2db816b850a85342924c6566dca28f06a8386f71350cb82bed'
             'SKIP'
@@ -70,18 +70,18 @@ sha256sums=('a5b0a29e67d1b8c6203ba99898b17543d5a14add74f9960b0a9ea6b20a16c2c1'
             '68f5a2c67741344e9c21a608452447446418765f34cb23f08ccfa33d11569560'
             '1cc546ba4bd91411e4cbd7074433ddd93380abd9b2b35b4f778ba9b7838a8c29'
             'aac53f515bca0c67650283fb0d866c65f311718415ade1f2038167fd7b888e4d'
-            '60b30ee47c5b609cc2b94016da7203a69ee7a6e52175bbc348c362765a5d860a'
-            '4e3c0ae0ef4b57430f1dbc76f4c56659cc9253e958d0926e7a2a9cd923ba5a89'
-            'b661f1330ab204ad16894477b19500b96fa79f4ab1455a9a7a921294875a5257'
+            'e07b5aafdc796b4b4e2c13021aba52296bae9c565af0a6dde1564da1017389a2'
+            '6ccd4ff469502d120c851ead26671ccd228d350ae0114400f3359c2bc7b0d4d6'
+            '3e87d486311535159319b6d83c420fd5812fe02ca0b09082da7d07b5051d6434'
             '46f5c145b48f47ebc968267db18b21130efdc1adeb898ebf4614ee56f29dedd6'
             '58a3c7696c73e2dcc03bd6e1b9c6d1b19d338e6129bc2175c6025fe596ab4ec0'
             '0cc45ae6432210c2c2dd86c02fd1daa3b9b24a9ab56a8dd23eafdab8de0a1043'
             '85f86a1adf7e7488fa47237ce92e8a9a3c3810c7df061b034599b39a042e2523'
-            '768f075ca322646be8f0d72763e5531a2f09c70df030cff1e6e992e1fe4f00c4'
+            '81fc6bae00e4785f44e6925d81d77e15bdd711584c1760e8fc79fb376cb842fe'
             'e146bb6eb1bf6ae43486f9bd8c2bb84c8cab8708d647b27c8c6611ed938ea2da'
-            '39de5fd6863144848b00a6794e408b1296109d42fbd1c4e2e9f3f603db3f241d'
-            'a22952581c7eca85aaa8c23cceadc7e914151eb141dd7867af00d1409aa3f192'
-            'dd203a95d6c1428aa24eb92e21bfeea5cc90fc80d884bc3004ad24fffd7f2e65')
+            '9b8c31fa92a3de1b9c61eed0f44a86502f8c0d9dfc5af5d12bd378d4493ea705'
+            'eb417c4c490391b292a61f9b755d7db2b04e71cbbafb2d6b2df32b50a0439aa1'
+            'a22952581c7eca85aaa8c23cceadc7e914151eb141dd7867af00d1409aa3f192')
 
 package() {
   cd "${srcdir}/assets"
@@ -138,15 +138,17 @@ PY
   grep -q 'konsole' "${lnf_dark}/contents/layouts/org.kde.plasma.desktop-layout.js" \
     && { echo "Konsole is still pinned or a favourite" >&2; return 1; }
 
-  # Lock screen: made from the Breeze lock screen of the installed Plasma with the ChoutesOS
-  # clock, logo, and version (lockscreen-build, run by choutesos-lockscreen.hook after every
-  # update of Plasma), on the contour lines of the ChoutesOS login screen.
+  # Lock screen: the screen of the ChoutesOS login screen, laid over the lock screen of the
+  # installed Plasma, which still checks the password (lockscreen-build, run by
+  # choutesos-lockscreen.hook after every update of Plasma). Its settings, the computer name,
+  # and the version come from greeter-sync (/var/lib/choutesos/lockscreen).
   install -Dm755 "${srcdir}/choutesos-lockscreen-build" "${pkgdir}/usr/lib/choutesos/lockscreen-build"
-  install -Dm644 "${srcdir}/lockscreen-Clock.qml" "${pkgdir}/usr/share/choutesos/lockscreen/Clock.qml"
-  install -Dm644 "${srcdir}/lockscreen-ChoutesDecor.qml" "${pkgdir}/usr/share/choutesos/lockscreen/ChoutesDecor.qml"
+  install -Dm644 "${srcdir}/lockscreen-ChoutesLock.qml" "${pkgdir}/usr/share/choutesos/lockscreen/ChoutesLock.qml"
+  install -Dm644 "${srcdir}/lockscreen-ChoutesCaps.qml" "${pkgdir}/usr/share/choutesos/lockscreen/ChoutesCaps.qml"
+  install -d -m755 "${pkgdir}/var/lib/choutesos/lockscreen"
   install -Dm644 "${srcdir}/choutesos-lockscreen.hook" "${pkgdir}/usr/share/libalpm/hooks/choutesos-lockscreen.hook"
   install -Dm644 "${srcdir}/choutesos-lockscreen-remove.hook" "${pkgdir}/usr/share/libalpm/hooks/choutesos-lockscreen-remove.hook"
-  grep -q '@PLASMA_PROPERTIES@' "${pkgdir}/usr/share/choutesos/lockscreen/Clock.qml" || { echo "the lock screen clock has no place for Plasma" >&2; return 1; }
+  grep -q '@INFO@' "${pkgdir}/usr/share/choutesos/lockscreen/ChoutesLock.qml" || { echo "the lock screen has no place for its settings" >&2; return 1; }
   # Once for every user, before Plasma starts: the favourites of the menu name Helium and
   # Dolphin by their own launchers instead of "preferred://", which showed Helium twice.
   install -Dm755 "${srcdir}/choutesos-favorites-fix" "${pkgdir}/usr/lib/choutesos/favorites-fix"
@@ -188,20 +190,22 @@ PY
   # Light and dark: the login screen uses the colours, the accent colour, and the clock
   # format of the chosen user (copied by choutesos-greeter-sync).
   install -m644 "${extras}/sddm/background-light.jpg" "${extras}/sddm/background-light-blur.jpg" "${sddm_theme}/"
-  # The login screen follows the Plasma settings of each user (12 or 24 hours, light or dark,
-  # accent colour): copied at boot and whenever a user changes them (a rule of polkit allows
-  # a user to start only this service).
+  # The login and lock screens follow the Plasma settings of each user (12 or 24 hours, the
+  # time format of Region & Language, light or dark, accent colour): copied as root at boot,
+  # and by choutesos-greeter-sync.path when a user logs in or changes them (a note of the
+  # user in /run/choutesos-greeter), when an account is added, and when the language or the
+  # name of the computer change.
   install -Dm755 "${srcdir}/choutesos-greeter-sync" "${pkgdir}/usr/lib/choutesos/greeter-sync"
   install -Dm644 "${srcdir}/choutesos-greeter-sync.service" "${pkgdir}/usr/lib/systemd/system/choutesos-greeter-sync.service"
   install -d "${pkgdir}/usr/lib/systemd/system/multi-user.target.wants"
   ln -s ../choutesos-greeter-sync.service "${pkgdir}/usr/lib/systemd/system/multi-user.target.wants/choutesos-greeter-sync.service"
+  install -Dm644 "${srcdir}/choutesos-greeter-sync.path" "${pkgdir}/usr/lib/systemd/system/choutesos-greeter-sync.path"
+  ln -s ../choutesos-greeter-sync.path "${pkgdir}/usr/lib/systemd/system/multi-user.target.wants/choutesos-greeter-sync.path"
   install -Dm644 "${srcdir}/choutesos-greeter-notify.service" "${pkgdir}/usr/lib/systemd/user/choutesos-greeter-notify.service"
   install -Dm644 "${srcdir}/choutesos-greeter-notify.path" "${pkgdir}/usr/lib/systemd/user/choutesos-greeter-notify.path"
   install -d "${pkgdir}/usr/lib/systemd/user/default.target.wants"
   ln -s ../choutesos-greeter-notify.path "${pkgdir}/usr/lib/systemd/user/default.target.wants/choutesos-greeter-notify.path"
   ln -s ../choutesos-greeter-notify.service "${pkgdir}/usr/lib/systemd/user/default.target.wants/choutesos-greeter-notify.service"
-  install -d -m750 -o root -g 102 "${pkgdir}/usr/share/polkit-1/rules.d"
-  install -m644 "${srcdir}/49-choutesos-greeter-sync.rules" "${pkgdir}/usr/share/polkit-1/rules.d/49-choutesos-greeter-sync.rules"
   sed -i 's/^Current=.*/Current=choutesos/' "${pkgdir}/etc/sddm.conf.d/10-choutesos.conf"
   grep -qx 'Current=choutesos' "${pkgdir}/etc/sddm.conf.d/10-choutesos.conf" || { echo "the login screen theme is not set" >&2; return 1; }
 

@@ -4,24 +4,21 @@
 
 Since Plasma 6 the lock screen is part of the Plasma desktop shell
 (/usr/share/plasma/shells/org.kde.plasma.desktop/contents/lockscreen), not of the global
-theme. Its password handling is kept exactly as Plasma ships it; only the look changes:
-  - the clock of the ChoutesOS login screen (large light digits, PG/PTG or AM/PM as chosen in
-    Region & Language, the date below), in place of the clock of the shell;
-  - the ChoutesOS logo at the top left and the version of ChoutesOS at the top right
-    (ChoutesDecor.qml, laid over the lock screen; it takes no clicks or keys).
-The background (the ChoutesOS contour lines of the login screen) is set in kscreenlockerrc.
+theme. The ChoutesOS lock screen (ChoutesLock.qml) is the screen of the ChoutesOS login screen:
+background, logo, computer name, version, clock, the card with the user picture, and the
+password field. It is laid over Plasma's own lock screen (one Loader added at the end of
+LockScreenUi.qml). The password is still checked by Plasma, and Plasma's own lock screen stays
+underneath: it takes over whenever ChoutesLock.qml cannot be loaded or Plasma does not answer.
 
-The original files of Plasma are kept next to them (*.choutesos-orig). After every update of
-Plasma the lock screen is made again from the new files (choutesos-lockscreen.hook), so it
-always matches the installed Plasma. When the files of Plasma are not as expected, the Plasma
-files are left (or put back) as they are: the screen can always be unlocked.
+The original file of Plasma is kept next to it (LockScreenUi.qml.choutesos-orig). After every
+update of Plasma the lock screen is made again from the new file (choutesos-lockscreen.hook).
+When the file of Plasma is not as expected, Plasma's lock screen is left (or put back) as it is.
 
   lockscreen-build           make it (as root)
   lockscreen-build --remove  put the files of Plasma back (before ChoutesOS Plasma Theme is removed)
   lockscreen-build --check   only check that it can be made (prints the problems)
 """
 import os
-import re
 import shutil
 import sys
 from pathlib import Path
@@ -32,34 +29,36 @@ LOCK = SHELL / "lockscreen"
 OURS = ROOT / "usr/share/choutesos/lockscreen"
 LNF = ROOT / "usr/share/plasma/look-and-feel"
 ORIG = ".choutesos-orig"
-CLOCK_MARK = "ChoutesOS lock screen clock"
-DECOR_LINE = "    ChoutesDecor {\n        anchors.fill: parent\n    }\n"
+MARK = "choutesLockLoader"
+OUR_FILES = ("ChoutesLock.qml", "ChoutesCaps.qml")
+# What ChoutesLock.qml uses of Plasma's lock screen: the authenticator with the signals that
+# Plasma's own lock screen handles, its password field, and its "uiVisible" state.
+NEEDED = ("id: lockScreenRoot", "uiVisible", "id: mainBlock", "mainPasswordBox",
+          "function onPromptForSecretChanged", "function onFailed", "function onSucceeded",
+          "authenticator.respond(")
+LOADER = """
+    // ChoutesOS lock screen (made by /usr/lib/choutesos/lockscreen-build; Plasma's own file:
+    // LockScreenUi.qml.choutesos-orig). Plasma's lock screen stays underneath.
+    Loader {
+        id: choutesLockLoader
+        anchors.fill: parent
+        z: 1000
+        focus: true
+        source: Qt.resolvedUrl("ChoutesLock.qml")
+        onLoaded: {
+            try { item.plasmaRoot = lockScreenRoot; } catch (error) {}
+            try { item.plasmaPassword = mainBlock.mainPasswordBox; } catch (error) {}
+        }
+    }
+"""
 
 
-def version():
-    try:
-        for line in (ROOT / "etc/os-release").read_text(encoding="utf-8").splitlines():
-            if line.startswith("PRETTY_NAME="):
-                value = line.split("=", 1)[1].strip().strip('"')
-                if re.fullmatch(r"[A-Za-z0-9 ._-]{1,40}", value):
-                    return value
-    except OSError:
-        pass
-    return "ChoutesOS"
+def url(path):
+    return "file://" + str(path)
 
 
-def declared(text):
-    """Top level properties of a QML component: {name: type}."""
-    props = {}
-    depth = 0
-    for line in text.splitlines():
-        stripped = line.strip()
-        if depth == 1:
-            m = re.match(r"(?:required\s+)?(?:readonly\s+)?property\s+([\w.<>]+)\s+(\w+)", stripped)
-            if m:
-                props[m.group(2)] = m.group(1)
-        depth += line.count("{") - line.count("}")
-    return props
+def ours_in(text):
+    return MARK in text or "ChoutesDecor {" in text
 
 
 def original(path):
@@ -67,8 +66,7 @@ def original(path):
     fresh backup of it, also after Plasma replaced it with a newer version)."""
     backup = path.with_name(path.name + ORIG)
     text = path.read_text(encoding="utf-8", errors="replace")
-    ours = CLOCK_MARK in text or "ChoutesDecor {" in text
-    if not ours:
+    if not ours_in(text):
         shutil.copy2(path, backup)
         return text
     if backup.is_file():
@@ -76,23 +74,17 @@ def original(path):
     return None
 
 
-def clock_file():
-    """The Clock.qml that the lock screen uses (one of the folders it imports)."""
-    names = set()
-    for qml in LOCK.glob("*.qml"):
-        names.update(re.findall(r'"\.\./([A-Za-z][A-Za-z0-9_-]*)"', qml.read_text(encoding="utf-8", errors="replace")))
-    for name in sorted(names):
-        if (SHELL / name / "Clock.qml").is_file():
-            return SHELL / name / "Clock.qml"
-    return None
-
-
-def restore():
-    for path in list(LOCK.glob("*" + ORIG)) + list(SHELL.glob("*/Clock.qml" + ORIG)):
-        target = path.with_name(path.name[: -len(ORIG)])
-        shutil.copy2(path, target)
+def restore_files(lockscreen_too):
+    """Plasma's files back. The clock of ChoutesOS 2026.11.07 test images is always removed."""
+    for path in list(SHELL.glob("*/Clock.qml" + ORIG)):
+        shutil.copy2(path, path.with_name(path.name[: -len(ORIG)]))
         path.unlink()
-    (LOCK / "ChoutesDecor.qml").unlink(missing_ok=True)
+    for name in ("ChoutesDecor.qml",) + (OUR_FILES if lockscreen_too else ()):
+        (LOCK / name).unlink(missing_ok=True)
+    if lockscreen_too:
+        for path in list(LOCK.glob("*" + ORIG)):
+            shutil.copy2(path, path.with_name(path.name[: -len(ORIG)]))
+            path.unlink()
     # Earlier attempts put a lock screen into the global themes; it is never used by Plasma 6.
     for theme in ("org.choutesos.desktop", "org.choutesos.light.desktop"):
         for name in ("lockscreen", "components", "osd"):
@@ -102,48 +94,37 @@ def restore():
 
 
 def build(check_only):
-    problems = []
     ui = LOCK / "LockScreenUi.qml"
     if not ui.is_file() or not (LOCK / "LockScreen.qml").is_file():
         return ["the lock screen of the Plasma shell was not found"]
-    ui_text = original(ui)
-    if ui_text is None or ui_text.count("{") != ui_text.count("}") or ui_text.rstrip().rfind("}") < 0:
+    for name in OUR_FILES:
+        if not (OURS / name).is_file():
+            return [f"{OURS / name} is missing"]
+    text = original(ui)
+    if text is None:
+        return ["the original lock screen of Plasma is missing"]
+    end = text.rstrip().rfind("}")
+    if end < 0 or text.count("{") != text.count("}"):
         return ["the lock screen of Plasma has an unexpected form"]
-    new_ui = ui_text[: ui_text.rstrip().rfind("}")] + "\n" + DECOR_LINE + "}\n"
-    decor = (OURS / "ChoutesDecor.qml").read_text(encoding="utf-8").replace("@VERSION@", version())
-
-    clock = clock_file()
-    new_clock = None
-    if clock is None:
-        problems.append("note: the clock of the lock screen was not found; the Plasma clock is kept")
-    else:
-        theirs_text = original(clock)
-        if theirs_text is None:
-            problems.append("note: the original clock of Plasma is missing; the Plasma clock is kept")
-        else:
-            theirs = declared(theirs_text)
-            mine_text = (OURS / "Clock.qml").read_text(encoding="utf-8")
-            mine = declared(mine_text)
-            if any(t == "alias" for n, t in theirs.items() if n not in mine):
-                problems.append("note: the Plasma clock has properties that cannot be copied; it is kept")
-            elif "    // @PLASMA_PROPERTIES@\n" not in mine_text:
-                return ["the ChoutesOS clock has no place for the properties of Plasma"]
-            else:
-                extra = "".join(f"    property {t} {n}\n" for n, t in sorted(theirs.items()) if n not in mine)
-                new_clock = mine_text.replace("    // @PLASMA_PROPERTIES@\n", extra)
-                new_clock = f"// {CLOCK_MARK} (made by /usr/lib/choutesos/lockscreen-build; Plasma's file: Clock.qml{ORIG})\n" + new_clock
+    missing = [n for n in NEEDED if n not in text]
+    if missing:
+        return ["the lock screen of Plasma has changed (not found: " + ", ".join(missing) + ")"]
+    new_ui = text[:end] + LOADER + "}\n"
+    lock = (OURS / "ChoutesLock.qml").read_text(encoding="utf-8")
+    lock = (lock.replace("@INFO@", url(ROOT / "var/lib/choutesos/lockscreen/ChoutesInfo.qml"))
+                .replace("@SDDM@", url(ROOT / "usr/share/sddm/themes/choutesos") + "/")
+                .replace("@LOGO@", url(ROOT / "usr/share/choutesos/logo") + "/"))
+    if "@INFO@" in lock or "@SDDM@" in lock or "@LOGO@" in lock:
+        return ["ChoutesLock.qml could not be completed"]
     if check_only:
-        return problems
-    (LOCK / "ChoutesDecor.qml").write_text(decor, encoding="utf-8")
-    os.chmod(LOCK / "ChoutesDecor.qml", 0o644)
+        return []
+    restore_files(lockscreen_too=False)
+    (LOCK / "ChoutesLock.qml").write_text(lock, encoding="utf-8")
+    shutil.copyfile(OURS / "ChoutesCaps.qml", LOCK / "ChoutesCaps.qml")
+    for name in OUR_FILES:
+        os.chmod(LOCK / name, 0o644)
     ui.write_text(new_ui, encoding="utf-8")
-    if new_clock is not None:
-        clock.write_text(new_clock, encoding="utf-8")
-    elif clock is not None:
-        backup = clock.with_name(clock.name + ORIG)
-        if backup.is_file():
-            shutil.copy2(backup, clock)
-    return problems
+    return []
 
 
 def main():
@@ -155,7 +136,7 @@ def main():
         print("lockscreen-build: run as root")
         return 1
     if mode == "--remove":
-        restore()
+        restore_files(lockscreen_too=True)
         return 0
     try:
         problems = build(mode == "--check")
@@ -163,9 +144,10 @@ def main():
         problems = [f"the lock screen could not be made: {error}"]
     for p in problems:
         print(f"ChoutesOS lock screen: {p}")
-    if any(not p.startswith("note:") for p in problems):
+    if problems:
         if mode != "--check":
-            restore()           # Plasma's own lock screen, as shipped
+            restore_files(lockscreen_too=True)      # Plasma's own lock screen, as shipped
+            print("ChoutesOS lock screen: Plasma's own lock screen is used")
         return 1
     if mode != "--check":
         print("ChoutesOS lock screen: ready")

@@ -12,12 +12,20 @@
 #   locale_USER  the time format of Region & Language (LC_TIME), so that AM and PM are
 #                written as in Plasma (for example PG and PTG in Bahasa Melayu);
 # plus clockFormat, scheme, and accent of the first user as defaults, and osVersion.
-# Runs as root at boot and when a user changes one of these settings
-# (choutesos-greeter-sync.service, started by choutesos-greeter-notify.path of the user).
+# The same settings, the computer name, and the version go to the ChoutesOS lock screen
+# (/var/lib/choutesos/lockscreen/ChoutesInfo.qml, read by ChoutesLock.qml).
+# Runs as root (choutesos-greeter-sync.service): at boot, and through
+# choutesos-greeter-sync.path when a user logs in or changes one of these settings (the user
+# service choutesos-greeter-notify leaves a note in /run/choutesos-greeter), when an account
+# is added, and when the language, region, or name of the computer change.
 set -u
 export LC_ALL=C
 THEME="${CHOUTESOS_SDDM_THEME:-/usr/share/sddm/themes/choutesos}"   # changed only by tests
 CONF="${THEME}/theme.conf.user"
+INFO="${CHOUTESOS_LOCK_INFO:-/var/lib/choutesos/lockscreen/ChoutesInfo.qml}"   # changed only by tests
+REQUESTS="${CHOUTESOS_GREETER_REQUESTS:-/run/choutesos-greeter}"
+# The notes of the users are read now; changes from now on start this again.
+find "${REQUESTS}" -mindepth 1 -maxdepth 1 -type f -delete 2>/dev/null || true
 [[ -d "${THEME}" ]] || exit 0
 
 # Value of KEY in [GROUP] of an INI file.
@@ -102,6 +110,9 @@ system_accent="$(accent_of /etc/xdg/kdeglobals)"
 [[ -n "${system_accent}" ]] || system_accent="#9660F8"
 
 lines=""
+info_clocks=""
+info_schemes=""
+info_accents=""
 first=""
 first_scheme=""
 first_accent=""
@@ -128,6 +139,9 @@ while IFS=: read -r user _ uid _ _ home _; do
   accent="$(accent_of "${home}/.config/kdeglobals")"
   [[ -n "${accent}" ]] || accent="${system_accent}"
   lines+="clock_${user}=${hours}"$'\n'"scheme_${user}=${scheme}"$'\n'"accent_${user}=${accent}"$'\n'
+  info_clocks+="\"${user}\": \"${hours}\", "
+  info_schemes+="\"${user}\": \"${scheme}\", "
+  info_accents+="\"${user}\": \"${accent}\", "
   [[ -n "${loc}" ]] && lines+="locale_${user}=${loc}"$'\n'
   if [[ -z "${first}" ]]; then
     first="${hours}"; first_scheme="${scheme}"; first_accent="${accent}"; first_locale="${loc}"
@@ -153,4 +167,26 @@ fi
 awk -v add="${lines}" '{ print } $0 == "[General]" && !done { printf "%s", add; done = 1 }' "${tmp}" > "${tmp}.new"
 if ! cmp -s "${tmp}.new" "${CONF}"; then
   install -m644 "${tmp}.new" "${CONF}"
+fi
+
+# The ChoutesOS lock screen: the same settings for the user who locked the screen, the name
+# of the computer, and the version (only checked values: the file is QML).
+host="$(head -n 1 /etc/hostname 2>/dev/null | tr -d '[:space:]')"
+[[ -n "${host}" ]] || host="$(uname -n)"
+[[ "${host}" =~ ^[A-Za-z0-9][A-Za-z0-9.-]{0,62}$ ]] || host=""
+[[ "${version}" =~ ^[0-9A-Za-z._-]+$ ]] || version=""
+{
+  printf '// Made by /usr/lib/choutesos/greeter-sync for the ChoutesOS lock screen; do not edit.\n'
+  printf 'import QtQuick\n\nItem {\n    visible: false\n'
+  printf '    readonly property string hostName: "%s"\n' "${host}"
+  printf '    readonly property string osName: "ChoutesOS"\n'
+  printf '    readonly property string osVersion: "%s"\n' "${version}"
+  printf '    readonly property var clocks: ({ %s })\n' "${info_clocks%, }"
+  printf '    readonly property var schemes: ({ %s })\n' "${info_schemes%, }"
+  printf '    readonly property var accents: ({ %s })\n' "${info_accents%, }"
+  printf '}\n'
+} > "${tmp}.new"
+install -d -m755 "$(dirname "${INFO}")"
+if ! cmp -s "${tmp}.new" "${INFO}"; then
+  install -m644 "${tmp}.new" "${INFO}"
 fi

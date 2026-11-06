@@ -1,9 +1,10 @@
 [Unit]
-Description=Show the Plasma settings of the users on the ChoutesOS login screen
+Description=Show the Plasma settings of the user on the ChoutesOS login and lock screens
 
 [Service]
 Type=oneshot
-ExecStart=/usr/bin/systemctl start --no-block choutesos-greeter-sync.service
+# A note for choutesos-greeter-sync.path (system), which copies the settings as root.
+ExecStart=-/usr/bin/touch /run/choutesos-greeter/%u
 
 [Install]
 WantedBy=default.target
