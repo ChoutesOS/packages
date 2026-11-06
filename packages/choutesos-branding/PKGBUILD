@@ -1,15 +1,15 @@
 # Maintainer: ChoutesOS <https://github.com/ChoutesOS>
 pkgname=choutesos-branding
-pkgver=0.5.0
+pkgver=0.6.0
 pkgrel=1
-pkgdesc='ChoutesOS logos, application icon, boot splash (ChoutesOS logo with the ChoutesOS orbit), and first start background'
+pkgdesc='ChoutesOS logos, application icon, boot splash (ChoutesOS logo with a progress bar), and first start background'
 arch=('any')
 url='https://choutes.com'
 license=('custom:ChoutesOS-Artwork')
 depends=('plymouth')
 source=("${pkgname}-assets-${pkgver}.tar.gz"
         'choutesos-plymouth.hook')
-sha256sums=('2a43b0c611c042c82c9d54cdf15437d7e6fdd0b84f9bf8e66153a695740adc7c'
+sha256sums=('08bc2c948ab58c7cb47b7d63a1e72f0c487bf6781143a52a540c503028a82f92'
             '734db0bade89afa168d1ee3a71da7e77bd30d3576ccf4eb8dd8f505338263590')
 
 package() {
@@ -30,16 +30,17 @@ package() {
   # Background of the first start wizard (Plasma Setup).
   install -Dm644 setup/setup-background.jpg "${pkgdir}/usr/share/choutesos/setup-background.jpg"
 
-  # Boot splash: the horizontal ChoutesOS logo with a soft purple light and the ChoutesOS
-  # orbit below it (a light travelling around a ring, 72 frames); "Shutting down" or
+  # Boot splash: the horizontal ChoutesOS logo with a soft purple light and a thin rounded
+  # progress bar below it that fills smoothly while the computer starts; "Shutting down" or
   # "Restarting" at the end; a rounded field for the passphrase of an encrypted disk. Sizes
   # follow the screen height.
   install -d "${pkgdir}/usr/share/plymouth/themes/choutesos"
   install -m644 plymouth/* "${pkgdir}/usr/share/plymouth/themes/choutesos/"
   install -Dm644 "${srcdir}/choutesos-plymouth.hook" "${pkgdir}/usr/share/libalpm/hooks/90-choutesos-plymouth.hook"
   local frames
-  frames=$(find "${pkgdir}/usr/share/plymouth/themes/choutesos" -name 'orbit-*.png' | wc -l)
-  (( frames == 72 )) || { echo "the boot splash needs 72 orbit frames, found ${frames}" >&2; return 1; }
+  for frames in logo.png glow.png track.png fill.png choutesos.script choutesos.plymouth; do
+    [[ -f "${pkgdir}/usr/share/plymouth/themes/choutesos/${frames}" ]] || { echo "the boot splash has no ${frames}" >&2; return 1; }
+  done
 
   install -Dm644 LICENSE-ARTWORK "${pkgdir}/usr/share/licenses/${pkgname}/LICENSE-ARTWORK"
 }

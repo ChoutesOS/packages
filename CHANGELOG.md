@@ -8,6 +8,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- `choutesos-welcome` 2.5.0: the App Store searches Flathub online (`flathub.org/api/v2/search`) and reads missing descriptions and screenshots from `flathub.org/api/v2/appstream`; it downloads the Flathub list (`flatpak update --appstream`) when it is missing. The shop shows Flathub applications; the same application from the Arch or ChoutesOS repositories is another source on its page.
+- `choutesos-welcome` 2.5.0: background update check with notifications (`notify-send`, "Open App Store"): ChoutesOS and Flatpak at every start and every 6 hours, Arch Linux and the AUR once a week; only new updates are notified. `libnotify` is a new dependency.
 - `choutesos-welcome` 2.4.0: the ChoutesOS App Store (`choutesos-welcome --app store`): applications and games from Flathub, the Arch and ChoutesOS repositories (AppStream data of `archlinux-appstream-data`), and the AUR (searched online, built with `paru` in a terminal), with their official icons, screenshots, descriptions, versions, and licences; install, open, and remove them (parts of ChoutesOS cannot be removed). Its Updates page installs the ChoutesOS system update, the Flatpak applications, and the AUR packages, and recommends a restart after a system update. It replaces Bazaar and Software Update; `--app update` opens its Updates page.
 - `choutesos-plasma-theme` 0.8.0: window decorations "ChoutesOS" and "ChoutesOS Light" (Aurorae): the title bar in the header colour of ChoutesOS, rounded top corners, a thin outline, a soft shadow, and minimise, maximise, and close on the right as on Windows (close turns red). ChoutesOS Dark and ChoutesOS Light choose them; `aurorae` is a new dependency.
 - `choutesos-plasma-theme` 0.8.0: a complete modern ChoutesOS sound theme (46 sounds, every event name of the freedesktop sound theme that KDE uses, including the sample `theme-demo` played by System Settings). Nothing falls back to Ocean any more.
@@ -18,6 +20,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- `choutesos-welcome` 2.5.0: AUR packages are built and installed by the App Store itself (`paru --noconfirm --skipreview --removemake --sudo pkexec`), without a terminal; the details of the build are hidden until shown. The Updates page no longer opens on its own; a notification tells about new updates.
+- `choutesos-branding` 0.6.0 and `choutesos-plasma-theme` 0.8.2: the boot and login splash show a thin rounded progress bar under the ChoutesOS logo instead of the orbit; nothing turns.
 - `choutesos-plasma-theme` 0.8.1: the window decoration is Breeze again (the ChoutesOS Aurorae decorations of 0.8.0 are removed; users who had them get Breeze at the next login). The App Store replaces Bazaar and Software Update on the panel and in the favourites.
 - `choutesos-plasma-theme` 0.8.1 and `choutesos-branding` 0.5.0: new login splash and boot splash: the horizontal ChoutesOS logo, larger, with the ChoutesOS orbit below it, a light that travels around a ring like the one of the ChoutesOS mark.
 - `choutesos-welcome` 2.4.0: `system-update` also installs (`install`) and removes (`remove`) single applications for the App Store; without fresh package lists it installs the application together with a full system update, never as a partial update.

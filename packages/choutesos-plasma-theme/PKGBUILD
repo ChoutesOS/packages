@@ -1,6 +1,6 @@
 # Maintainer: ChoutesOS <https://github.com/ChoutesOS>
 pkgname=choutesos-plasma-theme
-pkgver=0.8.1
+pkgver=0.8.2
 pkgrel=1
 _assets=0.7.0
 pkgdesc='ChoutesOS global themes (Dark and Light): colours, Plasma style, icons, sounds, fonts, splash, ChoutesOS login screen, panel layout, and Konsole profile'
@@ -40,7 +40,7 @@ source=("${pkgname}-assets-${_assets}.tar.gz"
         'choutesos-greeter-notify.path'
         '49-choutesos-greeter-sync.rules')
 sha256sums=('a5b0a29e67d1b8c6203ba99898b17543d5a14add74f9960b0a9ea6b20a16c2c1'
-            'f660d54f5ee388062e178aea486b2730fde1bec087538de21a3bcc9532afabf9'
+            'e706560a0bdee6b85b13e110a266560ca404bf2ba106bc80342a0db73a8b05af'
             'SKIP'
             'd5b56c3a77960b1e4a283f7e17e9d9db4d2c71c3c36082822a85f92f393dc0cd'
             'c51ab607da5561ec0b1af50a98fa491b8610e183053bfd01d4da09271e0adbef'
@@ -54,7 +54,7 @@ sha256sums=('a5b0a29e67d1b8c6203ba99898b17543d5a14add74f9960b0a9ea6b20a16c2c1'
             '55bc84690e34b0d62200e4f65291ccb735052edc60445ce515c5dbdea9ab1921'
             'a8a8a9156be0aaa15dba9b0fa363b4d46be22fa29d66943541fb549f6d4433f4'
             '54c378fd8b00a81fdc5998fdba411ed458f36f9201f1cb1a52b54e3f9ca2a3af'
-            'beee7e03900698f556119c3c6adafdc233a15b6ef4657e410e6d97ad2352445e'
+            '0337bf1010bae7de998961a7b0d5a03868f144450da9074c47a41b938a964287'
             'fe09cb9d661da17dcbbc1bb4dd486fd760087c97ffa74aa08a57fd1a860f4e30'
             'f4ec8edf20bbac3ada0db9d1bffc00b899aa35779a7e350237f39a6f02405530'
             '68f5a2c67741344e9c21a608452447446418765f34cb23f08ccfa33d11569560'
@@ -103,13 +103,11 @@ package() {
   printf '[Sound Theme]\nName=ChoutesOS\nComment=Modern ChoutesOS system sounds\nInherits=freedesktop\nDirectories=stereo\n\n[stereo]\nOutputProfile=stereo\n' \
     > "${sounds}/index.theme"
 
-  # Login splash: the horizontal ChoutesOS logo with a soft light and the ChoutesOS orbit, as
+  # Login splash: the horizontal ChoutesOS logo with a soft light and a thin progress bar, as
   # the boot splash, with its picture for System Settings (previews/splash.png).
   rm -rf "${lnf_dark}/contents/splash"
   install -Dm644 "${srcdir}/splash-Splash.qml" "${lnf_dark}/contents/splash/Splash.qml"
   install -m644 "${extras}"/splash/{logo.png,logo-light.png,glow-dark.png,glow-light.png} -Dt "${lnf_dark}/contents/splash/images"
-  install -m644 "${extras}"/splash/dark/orbit-*.png -Dt "${lnf_dark}/contents/splash/images/dark"
-  install -m644 "${extras}"/splash/light/orbit-*.png -Dt "${lnf_dark}/contents/splash/images/light"
   install -m644 "${extras}/splash/splash-dark.png" "${lnf_dark}/contents/previews/splash.png"
   install -Dm644 LICENSE-ARTWORK "${pkgdir}/usr/share/licenses/${pkgname}/LICENSE-ARTWORK"
 
@@ -282,8 +280,8 @@ EOF
   # Fail the build when a part of the new design is missing.
   grep -qx 'library=org.kde.breeze' "${dark}/contents/defaults" || { echo "the window decoration is not Breeze" >&2; return 1; }
   grep -qx 'Image=ChoutesOS' "${dark}/contents/defaults" || { echo "the wallpaper is not set" >&2; return 1; }
-  [[ -f "${dark}/contents/splash/images/dark/orbit-71.png" && -f "${dark}/contents/splash/images/light/orbit-71.png" ]] \
-    || { echo "the login splash has no orbit" >&2; return 1; }
+  [[ -f "${dark}/contents/splash/images/logo.png" && -f "${light}/contents/splash/images/logo-light.png" ]] \
+    || { echo "the login splash has no logo" >&2; return 1; }
   local sound
   for sound in theme-demo bell dialog-information dialog-warning dialog-error message-new-instant \
                device-added device-removed battery-low complete desktop-login desktop-logout; do

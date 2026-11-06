@@ -11,11 +11,10 @@ Usage:
                                             and the updates of the system
   choutesos-welcome --app update            the App Store on its Updates page (checks now)
   choutesos-welcome --app update --background
-                                            run by the update timer: checks after every login and
-                                            every 12 hours (one system update of ChoutesOS and Arch,
-                                            plus the Flatpak applications), and opens the window
-                                            (on the Updates page of the App Store) only when
-                                            updates are waiting
+                                            run by the update timer: ChoutesOS and Flatpak at every
+                                            start and every 6 hours, Arch and the AUR once a week;
+                                            a notification tells about new updates, and opens the
+                                            Updates page of the App Store when clicked
   choutesos-welcome --app about             About ChoutesOS
   choutesos-welcome --selftest DIR          draw every window to DIR without a display and fail on
                                             any QML warning (used when the package is checked)
@@ -44,8 +43,7 @@ UPDATE_HELPER = "/usr/lib/choutesos/system-update"
 DISCORD = "https://discord.gg/nYdsKv7Fra"
 
 DAY = 24 * 3600
-CHECK_INTERVAL = DAY // 2          # the system and the Flatpak applications: after every login
-                                   # and then every 12 hours
+CHECK_INTERVAL = DAY // 2          # not used by the background check any more (see QUICK_INTERVAL)
 DEFAULT_ACCENT = "#9660F8"         # accent colour of ChoutesOS Dark and Light (the logo purple)
 SNOOZE = 7 * DAY                   # "Remind me in 7 days"
 
@@ -800,27 +798,78 @@ def aur_updates():
     return found
 
 
+ARCH_INTERVAL = 7 * DAY             # Arch Linux and the AUR: checked once a week in the background
+QUICK_INTERVAL = 6 * 60 * 60        # ChoutesOS and Flatpak: at every start, then every 6 hours
+
+
+def refresh_flathub_catalog():
+    """Downloads the list of Flathub applications again when it is missing or older than two
+    days (no password: flatpak allows every user to update it)."""
+    if not shutil.which("flatpak"):
+        return
+    files = [p / n for p in FLATHUB_CATALOGS for n in ("appstream.xml.gz", "appstream.xml") if (p / n).is_file()]
+    if files and time.time() - max(f.stat().st_mtime for f in files) < 2 * DAY:
+        return
+    run(["flatpak", "update", "--appstream", "--noninteractive", "flathub"], timeout=300)
+
+
 def scheduled_check():
-    """For the update timer: after every login, then every 12 hours. Returns the state and
-    whether the window should open (updates are waiting)."""
+    """For the update timer, in the background: at every start (and every 6 hours) ChoutesOS
+    and the Flatpak applications; once a week also Arch Linux and the AUR. Returns the state
+    and the updates that are new since the last notification."""
     state = read_state()
     now = time.time()
-    if now < state.get("snooze_until", 0):
-        return state, False
     marker = Path(os.environ.get("XDG_RUNTIME_DIR", "/tmp")) / "choutesos-update-checked"
     first_in_session = not marker.exists()
-    if not first_in_session and now - state.get("last_check", 0) < CHECK_INTERVAL:
-        return state, False
-    updates, error = check_everything()
+    if not first_in_session and now - state.get("last_check", 0) < QUICK_INTERVAL:
+        return state, []
+    full = now - state.get("last_arch_check", 0) >= ARCH_INTERVAL
+    updates, error = check_updates(full=full)
     if error:
-        return state, False
+        return state, []
     try:
         marker.touch()
     except OSError:
         pass
-    state.update({"updates": updates, "last_check": now, "checked_at": now})
+    if not full:
+        # Arch and AUR updates of the last weekly check that are still waiting.
+        known = [u for u in still_pending(state.get("updates", [])) if u.get("repo") in ("arch", "aur")]
+        names = {u["name"] for u in updates}
+        updates += [u for u in known if u["name"] not in names]
+    apps, _ = flatpak_updates()
+    updates += apps
+    if full:
+        updates += aur_updates()
+        state["last_arch_check"] = now
+    updates.sort(key=lambda u: ({"choutesos": 0, "arch": 1, "flatpak": 2, "aur": 3}.get(u.get("repo"), 9),
+                                u.get("category", ""), u["name"]))
+    notified = set(state.get("notified", []))
+    current = {f"{u['repo']}:{u['name']}:{u['new']}" for u in updates}
+    new = [u for u in updates if f"{u['repo']}:{u['name']}:{u['new']}" not in notified]
+    state.update({"updates": updates, "last_check": now, "checked_at": now, "notified": sorted(current)})
     write_state(state)
-    return state, bool(updates)
+    refresh_flathub_catalog()
+    return state, new
+
+
+def notify_updates(updates):
+    """A notification about waiting updates; "Open App Store" opens its Updates page."""
+    if not shutil.which("notify-send"):
+        return False
+    counts = {}
+    for u in updates:
+        group = {"choutesos": "ChoutesOS", "arch": "Arch Linux", "flatpak": "applications", "aur": "AUR"}.get(u.get("repo"), "other")
+        counts[group] = counts.get(group, 0) + 1
+    parts = [f"{n} from {g}" if g != "applications" else f"{n} for applications" for g, n in counts.items()]
+    title = "1 update is available" if len(updates) == 1 else f"{len(updates)} updates are available"
+    body = ", ".join(parts) + ". Install them in the App Store; a restart is recommended afterwards."
+    try:
+        answer = subprocess.run(["notify-send", "--app-name=App Store", "--icon=choutesos-store",
+                                 "--action=open=Open App Store", "--expire-time=0", title, body],
+                                capture_output=True, text=True, timeout=6 * 60 * 60)
+    except (OSError, subprocess.SubprocessError):
+        return False
+    return answer.stdout.strip() == "open"
 
 
 # ---------------------------------------------------------------------------------------------
@@ -1028,6 +1077,97 @@ def installed_state():
     return {"flatpak": flatpaks, "packages": packages, "foreign": foreign - ours, "choutesos": ours}
 
 
+def _get_json(url, body=None, timeout=12):
+    import urllib.request
+    data = json.dumps(body).encode() if body is not None else None
+    request = urllib.request.Request(url, data=data, headers={"User-Agent": "ChoutesOS-App-Store",
+                                                               "Content-Type": "application/json"})
+    with urllib.request.urlopen(request, timeout=timeout) as answer:
+        return json.loads(answer.read(8 * 1024 * 1024).decode("utf-8"))
+
+
+def flathub_search(term):
+    """Applications of Flathub for a search, from the Flathub website (online), ranked by
+    Flathub. Returns (applications, error)."""
+    term = term.strip()
+    if len(term) < 2:
+        return [], ""
+    try:
+        data = _get_json("https://flathub.org/api/v2/search", {"query": term})
+    except (OSError, ValueError):
+        return [], "Flathub cannot be reached. Check the internet connection."
+    hits = data.get("hits", []) if isinstance(data, dict) else []
+    found = []
+    for hit in hits[:40]:
+        app_id = hit.get("app_id") or hit.get("id") or ""
+        app_id = app_id.replace("_", ".") if "." not in app_id else app_id
+        if not FLATPAK_ID.match(app_id) or hit.get("type") not in (None, "desktop-application", "desktop", "console-application"):
+            continue
+        found.append({"id": app_id, "origin": "flathub", "name": hit.get("name") or app_id,
+                      "summary": hit.get("summary") or "", "icon": hit.get("icon") or "",
+                      "verified": bool(hit.get("verification_verified")),
+                      "categories": hit.get("main_categories") or []})
+    return found, ""
+
+
+def _html_text(html):
+    """Plain text of an AppStream description in HTML (paragraphs and list items)."""
+    import html as html_lib
+    text = re.sub(r"<li[^>]*>", "\n• ", html or "")
+    text = re.sub(r"</p>|<br\s*/?>|</ul>|</ol>", "\n\n", text)
+    text = re.sub(r"<[^>]+>", "", text)
+    text = html_lib.unescape(text)
+    lines = [" ".join(l.split()) for l in text.split("\n")]
+    out = re.sub(r"\n{3,}", "\n\n", "\n".join(lines)).strip()
+    return out.replace("\n\n• ", "\n• ").replace("\n\n\n", "\n\n")
+
+
+def flathub_details(app_id):
+    """Everything about one Flathub application, from the Flathub website (online)."""
+    try:
+        data = _get_json("https://flathub.org/api/v2/appstream/" + app_id)
+    except (OSError, ValueError):
+        return None
+    if not isinstance(data, dict) or not data.get("name"):
+        return None
+    shots = []
+    for shot in data.get("screenshots") or []:
+        sizes = shot.get("sizes") if isinstance(shot, dict) else None
+        options = []
+        if isinstance(sizes, dict):
+            for size, url in sizes.items():
+                try:
+                    options.append((int(str(size).split("x")[0]), url))
+                except ValueError:
+                    pass
+        elif isinstance(sizes, list):
+            for item in sizes:
+                try:
+                    options.append((int(item.get("width", 0)), item.get("src", "")))
+                except (ValueError, AttributeError):
+                    pass
+        options = [o for o in options if str(o[1]).startswith("https://")]
+        fitting = [o for o in options if 0 < o[0] <= 1300]
+        if fitting:
+            shots.append(max(fitting)[1])
+        elif options:
+            shots.append(min(options)[1])
+        if len(shots) >= 6:
+            break
+    releases = data.get("releases") or []
+    urls = data.get("urls") or {}
+    developer = data.get("developer_name") or ""
+    if not developer and isinstance(data.get("developer"), dict):
+        developer = data["developer"].get("name", "")
+    return {"id": app_id, "origin": "flathub", "name": data.get("name", app_id), "summary": data.get("summary", ""),
+            "description": _html_text(data.get("description", "")), "icon": data.get("icon") or "",
+            "screenshots": shots, "categories": data.get("categories") or [], "keywords": "",
+            "developer": developer, "license": data.get("project_license") or "",
+            "homepage": urls.get("homepage", "") if isinstance(urls, dict) else "",
+            "version": releases[0].get("version", "") if releases and isinstance(releases[0], dict) else "",
+            "package": "", "verified": bool((data.get("metadata") or {}).get("flathub::verification::verified"))}
+
+
 def aur_search(term):
     """AUR packages for a search (online). Returns (packages, error)."""
     import urllib.parse
@@ -1042,7 +1182,10 @@ def aur_search(term):
             data = json.loads(answer.read(4 * 1024 * 1024).decode("utf-8"))
     except (OSError, ValueError):
         return [], "The AUR cannot be reached. Check the internet connection."
-    results = sorted(data.get("results", []), key=lambda r: -(r.get("Popularity") or 0))[:24]
+    low = term.lower()
+    # Names with the search first, then the most popular ones.
+    results = sorted(data.get("results", []),
+                     key=lambda r: (low not in (r.get("Name") or "").lower(), -(r.get("Popularity") or 0)))[:24]
     return [{"name": r.get("Name", ""), "summary": r.get("Description") or "", "version": r.get("Version", ""),
              "homepage": r.get("URL") or "", "votes": r.get("NumVotes", 0),
              "outOfDate": bool(r.get("OutOfDate")), "maintainer": r.get("Maintainer") or ""}
@@ -1050,30 +1193,41 @@ def aur_search(term):
 
 
 class Store:
-    """Applications grouped by name: one entry per application, with every source it is
-    available from (Flathub, the Arch repositories, ChoutesOS)."""
+    """The App Store: Flathub applications first; the same application from the Arch or
+    ChoutesOS repositories is offered as another source on its page. Applications that are only
+    in the Arch repositories are listed among the installed ones, not in the shop."""
+
+    ORDER = {"flatpak": 1, "choutesos": 2, "arch": 3, "aur": 4}
 
     def __init__(self, apps_list, state):
         self.state = state
         self.entries = {}
+        self.online = {}            # Flathub applications read from the website
+        by_name = {}
         for app in apps_list:
-            if app["origin"] == "arch":
-                if not app["package"] or not PACKAGE_NAME.match(app["package"]):
-                    continue
-                source = "choutesos" if app["package"] in state["choutesos"] else "arch"
-                ident = app["package"]
+            if app["origin"] == "flathub" and FLATPAK_ID.match(app["id"]):
+                key = "flathub:" + app["id"]
+                if key not in self.entries:
+                    self.entries[key] = {"key": key, "meta": app, "shop": True,
+                                         "variants": [{"source": "flatpak", "id": app["id"], "version": app["version"]}]}
+                    by_name.setdefault(self.norm(app["name"]), key)
+        self.by_name = by_name
+        for app in apps_list:
+            if app["origin"] != "arch" or not app["package"] or not PACKAGE_NAME.match(app["package"]):
+                continue
+            source = "choutesos" if app["package"] in state["choutesos"] else "arch"
+            variant = {"source": source, "id": app["package"], "version": app["version"]}
+            key = by_name.get(self.norm(app["name"]))
+            if key:
+                if not any(v["id"] == app["package"] and v["source"] != "flatpak" for v in self.entries[key]["variants"]):
+                    self.entries[key]["variants"].append(variant)
             else:
-                if not FLATPAK_ID.match(app["id"]):
-                    continue
-                source, ident = "flatpak", app["id"]
-            key = re.sub(r"[^a-z0-9]+", "", app["name"].lower()) or ident
-            entry = self.entries.setdefault(key, {"key": key, "variants": [], "meta": None})
-            variant = {"source": source, "id": ident, "version": app["version"]}
-            if not any(v["source"] == source and v["id"] == ident for v in entry["variants"]):
-                entry["variants"].append(variant)
-            # Metadata of the best described source (Flathub first: it has the newest pictures).
-            if entry["meta"] is None or (app["origin"] == "flathub" and entry["meta"]["origin"] != "flathub"):
-                entry["meta"] = app
+                key = "pacman:" + app["package"]
+                self.entries.setdefault(key, {"key": key, "meta": app, "shop": False, "variants": [variant]})
+
+    @staticmethod
+    def norm(name):
+        return re.sub(r"[^a-z0-9]+", "", name.lower())
 
     def installed(self, variant):
         s = self.state
@@ -1083,46 +1237,67 @@ class Store:
             return variant["id"] in s["foreign"]
         return variant["id"] in s["packages"]
 
-    def card(self, entry):
-        meta = entry["meta"]
-        variants = [dict(v, installed=self.installed(v)) for v in entry["variants"]]
-        # The source shown first: the installed one, then Flathub, ChoutesOS, Arch.
-        order = {"flatpak": 1, "choutesos": 2, "arch": 3, "aur": 4}
-        variants.sort(key=lambda v: (not v["installed"], order.get(v["source"], 9)))
-        return {"key": entry["key"], "name": meta["name"], "summary": meta["summary"], "icon": meta["icon"],
+    def _card(self, key, meta, variants):
+        variants = [dict(v, installed=self.installed(v)) for v in variants]
+        variants.sort(key=lambda v: (not v["installed"], self.ORDER.get(v["source"], 9)))
+        return {"key": key, "name": meta["name"], "summary": meta.get("summary", ""), "icon": meta.get("icon", ""),
                 "verified": meta.get("verified", False), "variants": variants,
                 "installed": any(v["installed"] for v in variants)}
 
+    def card(self, entry):
+        return self._card(entry["key"], entry["meta"], entry["variants"])
+
+    def online_card(self, hit):
+        """A Flathub search result; the Arch package of the same application as another source."""
+        key = "flathub:" + hit["id"]
+        if key in self.entries:
+            return self.card(self.entries[key])
+        variants = [{"source": "flatpak", "id": hit["id"], "version": ""}]
+        local = self.entries.get(self.by_name.get(self.norm(hit["name"]), ""))
+        if local:
+            variants += [v for v in local["variants"] if v["source"] != "flatpak"]
+        self.online.setdefault(key, {"key": key, "meta": dict(hit, description="", screenshots=[], developer="",
+                                                             license="", homepage="", version="", keywords="",
+                                                             package=""), "shop": True, "variants": variants})
+        return self._card(key, hit, variants)
+
     def details(self, key):
-        entry = self.entries.get(key)
+        entry = self.entries.get(key) or self.online.get(key)
         if not entry:
             return {}
         out = self.card(entry)
         meta = entry["meta"]
         out.update({k: meta.get(k, "") for k in ("description", "screenshots", "developer", "license",
                                                  "homepage", "version", "categories")})
+        out["complete"] = bool(meta.get("description") or meta.get("screenshots"))
         return out
+
+    def add_details(self, key, meta):
+        """Details of an application read from the Flathub website."""
+        entry = self.entries.get(key) or self.online.get(key)
+        if entry and meta:
+            entry["meta"] = dict(entry["meta"], **{k: v for k, v in meta.items() if v})
+
+    def shop(self):
+        return [e for e in self.entries.values() if e["shop"]]
 
     def _sorted(self, entries):
         featured = {fid: i for i, fid in enumerate(FEATURED)}
 
         def rank(entry):
             meta = entry["meta"]
-            return (featured.get(meta["id"], 999), not meta.get("verified"), not meta["screenshots"],
+            return (featured.get(meta["id"], 999), not meta.get("verified"), not meta.get("screenshots"),
                     meta["name"].lower())
         return sorted(entries, key=rank)
 
     def category(self, name, limit=120):
         _title, cats = STORE_CATEGORIES.get(name, ("", set()))
-        found = [e for e in self.entries.values() if cats & set(e["meta"]["categories"])]
+        found = [e for e in self.shop() if cats & set(e["meta"].get("categories", []))]
         return [self.card(e) for e in self._sorted(found)[:limit]]
 
     def featured(self):
-        by_id = {}
-        for e in self.entries.values():
-            for v in e["variants"]:
-                by_id.setdefault(v["id"], e)
-        return [self.card(by_id[f]) for f in FEATURED if f in by_id]
+        found = [self.entries["flathub:" + f] for f in FEATURED if "flathub:" + f in self.entries]
+        return [self.card(e) for e in found]
 
     def home(self):
         sections = [{"id": "featured", "title": "Editor's picks", "apps": self.featured()[:12]}]
@@ -1130,28 +1305,22 @@ class Store:
             apps_list = self.category(cid, 8)
             if apps_list:
                 sections.append({"id": cid, "title": STORE_CATEGORIES[cid][0], "apps": apps_list})
-        return sections
+        return sections if sections[0]["apps"] or len(sections) > 1 else []
 
     def search(self, term, limit=60):
+        """Search in the Flathub list on this computer (when Flathub cannot be reached)."""
         words = [w for w in term.lower().split() if w]
         if not words:
             return []
         scored = []
-        for e in self.entries.values():
+        for e in self.shop():
             meta = e["meta"]
             name = meta["name"].lower()
-            hay = " ".join((name, meta["summary"].lower(), meta["keywords"].lower(), meta["id"].lower(),
-                            " ".join(v["id"] for v in e["variants"])))
+            hay = " ".join((name, meta.get("summary", "").lower(), meta.get("keywords", "").lower(), meta["id"].lower()))
             if not all(w in hay for w in words):
                 continue
-            score = 0
-            if name == term.lower().strip():
-                score += 300
-            if name.startswith(words[0]):
-                score += 150
-            score += sum(40 for w in words if w in name)
-            score += 10 if meta.get("verified") else 0
-            score += 5 if meta["screenshots"] else 0
+            score = (300 if name == term.lower().strip() else 0) + (150 if name.startswith(words[0]) else 0)
+            score += sum(40 for w in words if w in name) + (10 if meta.get("verified") else 0)
             scored.append((-score, name, e))
         scored.sort(key=lambda s: (s[0], s[1]))
         return [self.card(e) for _s, _n, e in scored[:limit]]
@@ -1159,6 +1328,11 @@ class Store:
     def installed_list(self):
         found = [self.card(e) for e in self.entries.values() if any(self.installed(v) for v in e["variants"])]
         known = {v["id"] for e in self.entries.values() for v in e["variants"]}
+        # Flatpak applications that are not in the list on this computer.
+        for app_id in sorted(self.state["flatpak"] - known):
+            found.append({"key": "flathub:" + app_id, "name": app_id.split(".")[-1], "summary": app_id, "icon": "",
+                          "verified": False, "installed": True,
+                          "variants": [{"source": "flatpak", "id": app_id, "version": "", "installed": True}]})
         # AUR packages have no catalogue entry; they are listed by their package name.
         for name in sorted(self.state["foreign"] - known):
             if not name.endswith(("-debug", "-headers")):
@@ -1369,12 +1543,14 @@ def main():
             return 0
     background_state = None
     if args.background:
+        # In the background: check, and tell about new updates with a notification. The App
+        # Store opens only when the notification is clicked.
         if session_user:
             return 0
-        background_state, show = scheduled_check()
-        if not show:
+        background_state, new = scheduled_check()
+        if not new or not (os.environ.get("WAYLAND_DISPLAY") or os.environ.get("DISPLAY")):
             return 0
-        if not (os.environ.get("WAYLAND_DISPLAY") or os.environ.get("DISPLAY")):
+        if not notify_updates(new):
             return 0
     if args.selftest:
         os.environ["QT_QPA_PLATFORM"] = "offscreen"
@@ -1455,7 +1631,8 @@ def main():
         storeChanged = pyqtSignal()
         aurChanged = pyqtSignal()
         _storeReady = pyqtSignal()
-        _aurReady = pyqtSignal(str, str, str)
+        _aurReady = pyqtSignal(str, str, str, str, str)
+        _detailsReady = pyqtSignal(str, str)
 
         def __init__(self, app_name):
             super().__init__()
@@ -1479,6 +1656,9 @@ def main():
             self._storeRevision = 0
             self._storeBusy = ""
             self._aur, self._aurTerm, self._aurError, self._aurSearching = "[]", "", "", False
+            self._flathub, self._flathubError, self._flathubHits = "[]", "", []
+            self._fetching = set()
+            self._detailsReady.connect(self._detailsLoaded)
             self._storeReady.connect(self._storeLoaded)
             self._aurReady.connect(self._aurLoaded)
 
@@ -1673,7 +1853,8 @@ def main():
                 if not error:
                     state = read_state()
                     now = time.time()
-                    state.update({"updates": updates, "last_check": now, "checked_at": now})
+                    state.update({"updates": updates, "last_check": now, "checked_at": now, "last_arch_check": now,
+                                  "notified": sorted(f"{u['repo']}:{u['name']}:{u['new']}" for u in updates)})
                     write_state(state)
                 self._updatesReady.emit(json.dumps(updates), error)
             threading.Thread(target=work, daemon=True).start()
@@ -1752,18 +1933,17 @@ def main():
 
         _afterUpdate = None
 
-        def _aurUpdate(self):
-            script = ("paru -Sua && echo && echo 'Done. The AUR packages are up to date.' "
-                      "|| echo 'The AUR packages were not updated.'; echo; read -r -p 'Press Enter to close.' _")
-            self._terminalTask(script, "Updating the AUR packages in the terminal window…", self.checkNow)
+        # AUR packages are built with paru in the background; the password is asked by the
+        # system (pkexec) when paru installs them. The details show what paru does.
+        PARU = ["--noconfirm", "--skipreview", "--removemake", "--sudo", "pkexec"]
 
-        def _terminalTask(self, script, status, after):
-            if not shutil.which("konsole"):
-                self._result = "error: Konsole is needed for AUR packages."
-                self.taskChanged.emit()
+        def _aurUpdate(self):
+            if not shutil.which("paru"):
+                self.checkNow()
                 return
-            self._start("store", "konsole", ["--nofork", "-e", "bash", "-c", script], restart=False, after=after,
-                        done="Done.", status=status)
+            self._start("update", "paru", ["-Sua", *self.PARU], restart=True, after=self.checkNow,
+                        done="Done. ChoutesOS and your applications are up to date.",
+                        status="Building and installing the AUR updates…")
 
         # App Store -------------------------------------------------------------------------
         def loadStore(self, sample=False):
@@ -1779,10 +1959,17 @@ def main():
             else:
                 threading.Thread(target=work, daemon=True).start()
 
+        _autoRefreshed = False
+
         def _storeLoaded(self):
-            self._storeState = "ready" if self._store and self._store.entries else "empty"
+            self._storeState = "ready" if self._store and self._store.shop() else "empty"
             self._storeRevision += 1
             self.storeChanged.emit()
+            # No Flathub list on this computer yet: download it once, without a question.
+            if self._storeState == "empty" and not self._autoRefreshed and self._app == "store" \
+                    and not os.environ.get("QT_QPA_PLATFORM") == "offscreen":
+                self._autoRefreshed = True
+                QTimer.singleShot(500, self.refreshCatalog)
 
         def _refreshInstalled(self):
             def work():
@@ -1825,7 +2012,12 @@ def main():
                                    "installed": bool(self._store and name in self._store.state["foreign"]),
                                    "variants": [{"source": "aur", "id": name, "version": "",
                                                  "installed": bool(self._store and name in self._store.state["foreign"])}]})
-            return json.dumps(self._store.details(key) if self._store else {})
+            found = self._store.details(key) if self._store else {}
+            # Screenshots and description from the Flathub website when the list on this
+            # computer has none (or the application is not in it).
+            if key.startswith("flathub:") and not found.get("complete"):
+                self._fetchDetails(key)
+            return json.dumps(found)
 
         @pyqtSlot(result=str)
         def storeInstalled(self):
@@ -1836,26 +2028,55 @@ def main():
             return [{"id": cid, "title": title} for cid, (title, _cats) in STORE_CATEGORIES.items()]
 
         @pyqtSlot(str)
-        def searchAur(self, term):
+        def searchOnline(self, term):
+            """Searches Flathub and the AUR on the internet (in the background)."""
             term = term.strip()
             self._aurTerm = term
             if len(term) < 2:
-                self._aur, self._aurError, self._aurSearching = "[]", "", False
+                self._aur, self._aurError, self._flathub, self._flathubError = "[]", "", "[]", ""
+                self._aurSearching = False
                 self.aurChanged.emit()
                 return
             self._aurSearching = True
             self.aurChanged.emit()
 
             def work():
+                hits, flathub_error = flathub_search(term)
                 found, error = aur_search(term)
-                self._aurReady.emit(term, json.dumps(found), error)
+                self._aurReady.emit(term, json.dumps(hits), flathub_error, json.dumps(found), error)
             threading.Thread(target=work, daemon=True).start()
 
-        def _aurLoaded(self, term, data, error):
+        def _aurLoaded(self, term, hits, flathub_error, data, error):
             if term != self._aurTerm:
                 return      # an older search
+            cards = [self._store.online_card(h) for h in json.loads(hits)] if self._store else []
+            self._flathub, self._flathubError = json.dumps(cards), flathub_error
             self._aur, self._aurError, self._aurSearching = data, error, False
             self.aurChanged.emit()
+
+        @pyqtProperty(str, notify=aurChanged)
+        def flathubResults(self):
+            return self._flathub
+
+        @pyqtProperty(str, notify=aurChanged)
+        def flathubError(self):
+            return self._flathubError
+
+        def _fetchDetails(self, key):
+            if key in self._fetching or not key.startswith("flathub:"):
+                return
+            self._fetching.add(key)
+
+            def work():
+                meta = flathub_details(key.split(":", 1)[1])
+                self._detailsReady.emit(key, json.dumps(meta or {}))
+            threading.Thread(target=work, daemon=True).start()
+
+        def _detailsLoaded(self, key, data):
+            if self._store is not None:
+                self._store.add_details(key, json.loads(data))
+            self._storeRevision += 1
+            self.storeChanged.emit()
 
         @pyqtProperty(str, notify=aurChanged)
         def aurResults(self):
@@ -1885,9 +2106,9 @@ def main():
                 self._start("store", "pkexec", [UPDATE_HELPER, "install", ident], restart=False,
                             after=self._refreshInstalled, done=f"Done. {label} is installed.")
             elif source == "aur" and PACKAGE_NAME.match(ident) and shutil.which("paru"):
-                script = (f"paru -S --needed {ident} && echo && echo 'Done. {ident} is installed.' "
-                          f"|| echo '{ident} was not installed.'; echo; read -r -p 'Press Enter to close.' _")
-                self._terminalTask(script, f"Installing {label} in the terminal window…", self._refreshInstalled)
+                self._start("store", "paru", ["-S", "--needed", *self.PARU, ident], restart=False,
+                            after=self._refreshInstalled, done=f"Done. {label} is installed.",
+                            status=f"Building and installing {label} from the AUR…")
 
         @pyqtSlot(str, str, str)
         def storeRemove(self, source, ident, name):
@@ -1910,7 +2131,7 @@ def main():
                 return
             self._storeState = "loading"
             self.storeChanged.emit()
-            self._start("store", "flatpak", ["update", "--appstream", "-y", "--noninteractive"], restart=False,
+            self._start("store", "flatpak", ["update", "--appstream", "--noninteractive", "flathub"], restart=False,
                         after=self.loadStore, done="Done. The list of applications is up to date.",
                         status="Downloading the list of applications…")
 
@@ -2118,7 +2339,7 @@ def main():
                 if name == "store":
                     # Every page of the App Store; then installing, an update, and its result.
                     for view, prop, value in (("category", "categoryId", "games"), ("search", "query", "fire"),
-                                              ("details", "detailKey", "firefox"), ("installed", "", ""),
+                                              ("details", "detailKey", "flathub:org.mozilla.firefox"), ("installed", "", ""),
                                               ("updates", "", "")):
                         if prop:
                             window.setProperty(prop, value)

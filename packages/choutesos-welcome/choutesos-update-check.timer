@@ -1,5 +1,5 @@
 [Unit]
-Description=Check for updates after login and every 12 hours (ChoutesOS system update and Flatpak applications)
+Description=Check for updates in the background (ChoutesOS and Flatpak at every start, Arch weekly)
 
 [Timer]
 # The check itself decides what is due; this only wakes it up regularly.

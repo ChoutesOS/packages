@@ -32,7 +32,12 @@ Window {
     readonly property int rev: backend.storeRevision
     readonly property var homeSections: rev >= 0 ? JSON.parse(backend.storeHome()) : []
     readonly property var categoryApps: rev >= 0 && view === "category" ? JSON.parse(backend.storeCategory(categoryId)) : []
-    readonly property var searchApps: rev >= 0 && query !== "" ? JSON.parse(backend.storeSearch(query)) : []
+    // Search: Flathub on the internet (ranked by Flathub); the list on this computer when
+    // Flathub cannot be reached.
+    readonly property var onlineApps: JSON.parse(backend.flathubResults)
+    readonly property var searchApps: query === "" ? []
+                                    : backend.flathubError === "" && (onlineApps.length > 0 || backend.aurSearching) ? onlineApps
+                                    : (rev >= 0 ? JSON.parse(backend.storeSearch(query)) : [])
     readonly property var detail: rev >= 0 && detailKey !== "" ? JSON.parse(backend.storeDetails(detailKey)) : ({})
     readonly property var installedApps: rev >= 0 && view === "installed" ? JSON.parse(backend.storeInstalled()) : []
     readonly property var aurApps: JSON.parse(backend.aurResults)
@@ -565,7 +570,7 @@ Window {
                 onTriggered: {
                     var text = searchInput.text.trim();
                     root.query = text;
-                    backend.searchAur(text);
+                    backend.searchOnline(text);
                     if (text !== "")
                         root.go("search");
                     else if (root.view === "search")
@@ -600,7 +605,7 @@ Window {
             // The catalogue is being read, or is not there yet.
             Column {
                 width: parent.width
-                visible: backend.storeState !== "ready" && root.view !== "updates" && root.view !== "installed"
+                visible: backend.storeState !== "ready" && (root.view === "home" || root.view === "category")
                 spacing: 16
                 topPadding: 80
                 ChoutesIconTile {
@@ -624,7 +629,8 @@ Window {
                     width: parent.width
                     visible: backend.storeState === "empty"
                     horizontalAlignment: Text.AlignHCenter
-                    text: qsTr("Connect to the internet and download it. It takes about a minute.")
+                    text: backend.task === "store" ? qsTr("Downloading the list of Flathub applications. It takes about a minute.")
+                                                   : qsTr("Connect to the internet and download it. It takes about a minute. Search works already.")
                     color: theme.c.textMuted
                     font.family: "Inter"
                     font.pixelSize: 13
@@ -763,7 +769,7 @@ Window {
             Column {
                 width: parent.width
                 visible: (root.view === "category" || root.view === "search" || root.view === "installed")
-                         && (backend.storeState === "ready" || root.view === "installed")
+                         && (backend.storeState === "ready" || root.view !== "category")
                 spacing: 14
                 Text {
                     width: parent.width
@@ -787,8 +793,9 @@ Window {
                     width: parent.width
                     readonly property var list: root.view === "installed" ? root.installedApps
                                               : root.view === "search" ? root.searchApps : root.categoryApps
-                    visible: list.length === 0 && !(root.view === "search" && backend.aurSearching)
-                    text: root.view === "search" ? qsTr("No application of Flathub or the Arch repositories matches. See the AUR below.")
+                    visible: list.length === 0 || (root.view === "search" && backend.aurSearching && list.length === 0)
+                    text: root.view === "search" ? (backend.aurSearching ? qsTr("Searching Flathub and the AUR…")
+                                                                         : qsTr("No application of Flathub matches. See the AUR below."))
                         : root.view === "installed" ? qsTr("No application is installed from the App Store yet.")
                         : qsTr("No applications in this category.")
                     color: theme.c.textMuted
@@ -820,7 +827,7 @@ Window {
                         width: parent.width
                         text: backend.aurSearching ? qsTr("Searching the AUR…")
                             : backend.aurError !== "" ? backend.aurError
-                            : qsTr("Packages made by the Arch community. They are built on this computer in a terminal window and are not checked by ChoutesOS.")
+                            : qsTr("Packages made by the Arch community and not checked by ChoutesOS. They are built on this computer; your password is asked before they are installed.")
                         color: backend.aurError !== "" ? theme.c.warningText : theme.c.textMuted
                         font.family: "Inter"
                         font.pixelSize: 12
@@ -995,7 +1002,7 @@ Window {
                         x: 16
                         anchors.verticalCenter: parent.verticalCenter
                         width: parent.width - 32
-                        text: qsTr("This package comes from the AUR, made by the Arch community and not checked by ChoutesOS. It is built on this computer in a terminal window; read what it does before you continue.")
+                        text: qsTr("This package comes from the AUR, made by the Arch community and not checked by ChoutesOS. It is built on this computer, which takes a few minutes; your password is asked before it is installed. Install it only if you trust it.")
                         color: theme.c.warningText
                         font.family: "Inter"
                         font.pixelSize: 12
@@ -1165,7 +1172,7 @@ Window {
                             width: parent.width
                             text: backend.checkError !== "" ? backend.checkError
                                 : (backend.checkedAt !== "" ? qsTr("Last checked: %1").arg(backend.checkedAt)
-                                                            : qsTr("Updates are checked after you log in and every 12 hours."))
+                                                            : qsTr("Updates are checked in the background at every start; a notification tells you about new ones."))
                                   + (root.totalBytes(root.updates) > 0 ? "  ·  " + qsTr("%1 to download").arg(backend.sizeText(root.totalBytes(root.updates))) : "")
                             color: backend.checkError !== "" ? theme.c.warningText : theme.c.textMuted
                             font.family: "Inter"
@@ -1257,7 +1264,7 @@ Window {
                 }
                 UpdateGroup {
                     title: qsTr("AUR packages")
-                    subtitle: qsTr("%n package(s), built in a terminal window after the other updates", "", root.aurUpdates.length)
+                    subtitle: qsTr("%n package(s), built on this computer after the other updates", "", root.aurUpdates.length)
                     glyph: "package"
                     items: root.aurUpdates
                 }

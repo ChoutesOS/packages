@@ -624,7 +624,7 @@ Window {
                 Step {
                     number: 1
                     title: qsTr("Update the system")
-                    text: qsTr("The App Store checks for updates after you log in and every 12 hours, installs ChoutesOS and Arch together as one system update, updates your applications, and recommends a restart afterwards.")
+                    text: qsTr("The App Store checks for updates in the background at every start and notifies you, installs ChoutesOS and Arch together as one system update, updates your applications, and recommends a restart afterwards.")
                     action: qsTr("Updates")
                     actionGlyph: "download"
                     onTriggered: backend.openApp("update")

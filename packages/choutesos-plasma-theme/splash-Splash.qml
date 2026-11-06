@@ -1,8 +1,9 @@
 /*
     ChoutesOS login splash, shown while Plasma starts: the horizontal ChoutesOS logo with a
-    soft purple light, and below it the ChoutesOS orbit (a light that travels around a thin
-    ring), the same as the boot splash. ChoutesOS Light uses the light variant. Sizes follow
-    the screen height, so it looks the same on every resolution.
+    soft purple light, and below it a thin rounded progress bar that fills smoothly with each
+    step of the start, the same as the boot splash. Nothing turns or blinks. ChoutesOS Light
+    uses the light variant. Sizes follow the screen height, so it looks the same on every
+    resolution.
     SPDX-License-Identifier: GPL-3.0-or-later
 */
 import QtQuick
@@ -18,7 +19,6 @@ Rectangle {
     color: light ? "#f5f4f9" : "#0b0a12"
 
     readonly property int logoWidth: Math.min(Math.round(height * 0.40), Math.round(width * 0.8))
-    property int frame: 0
 
     Item {
         id: content
@@ -48,25 +48,29 @@ Rectangle {
             mipmap: true
         }
 
-        // The orbit: 72 pictures, one turn in 2.4 seconds.
-        Image {
+        // Progress: a faint track and a purple fill.
+        Rectangle {
+            id: track
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.top: logo.bottom
-            anchors.topMargin: Math.round(root.height * 0.07)
-            width: Math.round(root.height * 240 / 1080)
-            height: Math.round(width * 72 / 240)
-            source: (root.light ? "images/light/orbit-" : "images/dark/orbit-")
-                    + (root.frame < 10 ? "0" : "") + root.frame + ".png"
-            smooth: true
-        }
-    }
+            anchors.topMargin: Math.round(root.height * 0.075)
+            width: Math.round(root.logoWidth * 0.55)
+            height: Math.max(3, Math.round(root.height * 4 / 1080))
+            radius: height / 2
+            color: root.light ? "#1f1e1b2a" : "#24ffffff"
 
-    NumberAnimation on frame {
-        from: 0
-        to: 71
-        duration: 2400
-        loops: Animation.Infinite
-        running: true
+            Rectangle {
+                height: parent.height
+                radius: parent.radius
+                width: Math.max(height, parent.width * Math.min(1, Math.max(0, root.stage) / 6))
+                gradient: Gradient {
+                    orientation: Gradient.Horizontal
+                    GradientStop { position: 0.0; color: "#7c46f3" }
+                    GradientStop { position: 1.0; color: "#c4aaff" }
+                }
+                Behavior on width { NumberAnimation { duration: 700; easing.type: Easing.OutCubic } }
+            }
+        }
     }
 
     OpacityAnimator {

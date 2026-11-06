@@ -1,6 +1,6 @@
 # Maintainer: ChoutesOS <https://github.com/ChoutesOS>
 pkgname=choutesos-welcome
-pkgver=2.4.0
+pkgver=2.5.0
 pkgrel=1
 pkgdesc='ChoutesOS desktop tools: Welcome, App Store, Driver Manager, and About ChoutesOS'
 arch=('any')
@@ -10,6 +10,7 @@ depends=('archlinux-appstream-data'
          'choutesos-branding'
          'fakeroot'
          'flatpak'
+         'libnotify'
          'glib2'
          'kirigami'
          'libva-utils'
@@ -23,7 +24,7 @@ depends=('archlinux-appstream-data'
          'systemd'
          'vulkan-tools')
 optdepends=('kinfocenter: detailed hardware information'
-            'konsole: terminal in which AUR packages are built'
+            'konsole: terminal in which Driver Manager builds the NVIDIA 580 legacy driver'
             'paru: AUR packages in the App Store and the NVIDIA 580 legacy driver')
 source=('choutesos-welcome'
         'Main.qml'
@@ -47,10 +48,10 @@ source=('choutesos-welcome'
         'org.choutesos.tools.policy'
         'choutesos-update-check.service'
         'choutesos-update-check.timer')
-sha256sums=('f70cd55711a0d2dbc5fbb90b98b70ca897558c7001b37d457d8bd41a7302a66f'
-            'fc7f90ae71b5baacd7c67a151b4ef5e73d70344382cd4a7ee1d87bd0d9dfcd6a'
+sha256sums=('8cce051226e7b8a2062ddf14f8e71e66343c1594405d391be1c017021df2ede7'
+            '94eb2b1f637bb90f402cd31a987062094ff59ce7b0a9f0c5de77fa94229c4a84'
             'df8f721697c6d8eb161923f49e09d47d278254775a4dd26ae70090b1abeea485'
-            'a98537b97f7e54a063b9a8ced788c4c2726217ed36a66748209c45f324574789'
+            'e44dc54db465e8aed6b49aab755d696dc7d0fa950e0e45d267fbc679d215ab58'
             '620cc7b4d914ba467a08ebb0158da46a27c646026718d60bb600961fb508eaf8'
             '9852275f1b2713f7e82beb2ed98bb23ee65a271f3636481a6d0e96502696b54d'
             '8d981bdff00921299e142531eb227fdca5b4103434325369486523c893565073'
@@ -67,8 +68,8 @@ sha256sums=('f70cd55711a0d2dbc5fbb90b98b70ca897558c7001b37d457d8bd41a7302a66f'
             '29a59e12b0f87901fda74a49f947acfaa9e5860d865060ed0e857cf259a1f20a'
             'ca5b6ef2b3491efa3db27a74b2f27e5585a5f3ba288ec0a34e92bbf35f7d00f0'
             '7ecc190260e8c22402413594a9b147c55ae20191ea88e2c2094a6c673effe52e'
-            '471e509a296540ca4c92524f9dafdac28b753a55b34695ab0d12d6dbca9930df'
-            '348b5dd161ca7bee9e689fa71e68015defdcebc2f467cb11556f02d053b637d7')
+            '919020043b54f2b57c6ee3d8c4e806aefe98ef8daf83ee86c450de52e784739f'
+            '62b23a93c68b1f195d2b96ca66b57b07cd24e437de5e2d938f131a22a6b875c8')
 
 package() {
   install -Dm755 choutesos-welcome "${pkgdir}/usr/bin/choutesos-welcome"
@@ -90,8 +91,8 @@ package() {
   install -Dm755 choutesos-system-update "${pkgdir}/usr/lib/choutesos/system-update"
   install -Dm644 org.choutesos.tools.policy "${pkgdir}/usr/share/polkit-1/actions/org.choutesos.tools.policy"
 
-  # Update check after every login and every 12 hours; opens the Updates page of the App Store
-  # when updates are waiting. Enabled for every user.
+  # Update check in the background: ChoutesOS and Flatpak at every start (and every 6 hours),
+  # Arch and the AUR once a week; a notification tells about new updates. Enabled for every user.
   install -Dm644 choutesos-update-check.service "${pkgdir}/usr/lib/systemd/user/choutesos-update-check.service"
   install -Dm644 choutesos-update-check.timer "${pkgdir}/usr/lib/systemd/user/choutesos-update-check.timer"
   install -d "${pkgdir}/usr/lib/systemd/user/timers.target.wants"
