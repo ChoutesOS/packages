@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Fixed
+
+- `choutesos-welcome` 2.2.1: after a check, the icon of Software Update (and every other ChoutesOS icon that turns while it works) could stay tilted or upside down; the turning icon is now a separate copy, so the icon itself is always upright.
+- `choutesos-welcome` 2.2.1: the light behind the ChoutesOS logo on the Welcome page reached past the rounded corners of the card and showed square edges; it now stays inside the card. The logo no longer moves up and down.
+
 ## [2026.11.06] - 2026-11-06
 
 First release of ChoutesOS.

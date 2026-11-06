@@ -405,7 +405,6 @@ Window {
                     width: parent.width
                     height: 184
                     radius: 20
-                    clip: true
                     gradient: Gradient {
                         orientation: Gradient.Horizontal
                         GradientStop { position: 0.0; color: theme.c.supportStart }
@@ -413,14 +412,12 @@ Window {
                     }
                     border.width: 1
                     border.color: theme.c.accentSoftBorder
-                    // Soft light behind the logo.
+                    // Soft light behind the logo, kept inside the rounded card.
                     Rectangle {
-                        anchors.verticalCenter: parent.verticalCenter
-                        anchors.right: parent.right
-                        anchors.rightMargin: -40
-                        width: 260
-                        height: 260
-                        radius: 130
+                        anchors.centerIn: heroLogo
+                        width: 156
+                        height: 156
+                        radius: 78
                         color: theme.c.glow
                     }
                     Image {
@@ -435,14 +432,6 @@ Window {
                         sourceSize.height: 232
                         smooth: true
                         mipmap: true
-                        // Floats gently.
-                        transform: Translate { id: floatShift }
-                        SequentialAnimation {
-                            loops: Animation.Infinite
-                            running: welcomePage.visible
-                            NumberAnimation { target: floatShift; property: "y"; from: -4; to: 4; duration: 2600; easing.type: Easing.InOutSine }
-                            NumberAnimation { target: floatShift; property: "y"; from: 4; to: -4; duration: 2600; easing.type: Easing.InOutSine }
-                        }
                     }
                     Column {
                         x: 32

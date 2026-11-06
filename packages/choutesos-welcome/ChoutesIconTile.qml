@@ -66,12 +66,29 @@ Rectangle {
         anchors.centerIn: parent
         width: Math.round(tile.size * 0.5)
         height: width
+        // The icon itself never turns, so it is always upright. While "spinning" is on, a
+        // turning copy is shown in its place.
         ChoutesGlyph {
             anchors.centerIn: parent
-            visible: tile.glyph !== ""
+            visible: tile.glyph !== "" && !tile.spinning
             name: tile.glyph
             size: parent.width
             color: tile.ink
+        }
+        ChoutesGlyph {
+            id: turning
+            anchors.centerIn: parent
+            visible: tile.glyph !== "" && tile.spinning
+            name: tile.glyph
+            size: parent.width
+            color: tile.ink
+            RotationAnimator on rotation {
+                from: 0
+                to: 360
+                duration: 1100
+                loops: Animation.Infinite
+                running: tile.spinning && tile.visible
+            }
         }
         Kirigami.Icon {
             anchors.centerIn: parent
@@ -81,13 +98,5 @@ Rectangle {
             source: tile.iconName
             fallback: tile.fallback
         }
-        RotationAnimator on rotation {
-            from: 0
-            to: 360
-            duration: 1100
-            loops: Animation.Infinite
-            running: tile.spinning && tile.visible
-        }
     }
-    onSpinningChanged: if (!spinning) holder.rotation = 0
 }
