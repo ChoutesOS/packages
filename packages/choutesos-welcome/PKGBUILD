@@ -1,6 +1,6 @@
 # Maintainer: ChoutesOS <https://github.com/ChoutesOS>
 pkgname=choutesos-welcome
-pkgver=2.7.0
+pkgver=2.7.1
 pkgrel=1
 pkgdesc='ChoutesOS desktop tools: Welcome, ChoutesOS Store, Driver Manager, and About ChoutesOS'
 arch=('any')
@@ -49,8 +49,9 @@ source=('choutesos-welcome'
         'choutesos-system-update'
         'org.choutesos.tools.policy'
         'choutesos-store-sudo'
+        'choutesos-root-session'
         'choutesos-pacman-token.sh')
-sha256sums=('42632ed8dd53842615772e56feab18375e209e95e0c4e239ecd274df7bcc4bfa'
+sha256sums=('4f8513013a32eff14c827dc2639b5ada879d79b8be5231b46a9d89be1218b391'
             'b9d76890d6a66245870b99847c732ff7f2e3bba0575372d4dff9226834583798'
             'd9ed0c53fe3bcd3f13ff78e505d71e61550776ef8967692a7737b80ffa5731ee'
             '3732925bb6fa48b3c5344bfc313328179690d98b89ca93160f9757c1c9184236'
@@ -70,9 +71,10 @@ sha256sums=('42632ed8dd53842615772e56feab18375e209e95e0c4e239ecd274df7bcc4bfa'
             '996d785016a7662d2a908a9f7306b1de9f8ee848c86b84068219bbacd239daa5'
             '5b01c9320ce1ac90b96fc4fe5e4d555c1dcb9dc41ee4d5640f33a2c455626d6f'
             '485e076321dddaf02c023647681dd03845a3456ff76953cd246cf2b830731b43'
-            '69a93233200866df349a21fc364ef1f57e4d7df79a920ce69caa4b8c27d6899e'
-            'ee4933731e87f71d4d7214ca6fb74afd3a67a397509b14f13311bf7c8bf462e0'
+            'f9eb34337cce6c723ceceb00543768fb7c1520b145009fd2b549a8ff6c2d9793'
+            '1a198d934fa6d2e7729b9c3948ff628a223e8fe507e1d817255955eed349fcea'
             'e315c964f04618f5082fe1c8a5ace89b02b5551b1ec616a2afa8300c7daefab5'
+            '395a6f900680fa00ec45938872d4132e944ad0a279021a067565ddde81b7c589'
             '9f6a49211c60c78ccabd039edd1d479805fc285ad0d7e33874a1954d5b08c26e')
 
 package() {
@@ -103,6 +105,9 @@ package() {
   # One password for 20 minutes: AUR packages that paru builds are installed through the
   # ChoutesOS Store (store-sudo), and pacman gets the key of the ChoutesOS pacman guard.
   install -Dm755 choutesos-store-sudo "${pkgdir}/usr/lib/choutesos/store-sudo"
+  # The root session behind the one password: a socket of the user, run as root for 20 minutes
+  # after the last task, shared by the ChoutesOS Store and Driver Manager.
+  install -Dm755 choutesos-root-session "${pkgdir}/usr/lib/choutesos/root-session"
   install -Dm644 choutesos-pacman-token.sh "${pkgdir}/usr/lib/choutesos/pacman-token.sh"
   install -Dm644 org.choutesos.tools.policy "${pkgdir}/usr/share/polkit-1/actions/org.choutesos.tools.policy"
 }

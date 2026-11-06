@@ -7,7 +7,8 @@
     "2.4.0-1": "New ChoutesOS App Store: applications and games from Flathub, Arch Linux, and the AUR with their official icons and screenshots; install, open, and remove them. The Updates page installs the ChoutesOS system update, the applications, and the AUR packages, and recommends a restart afterwards. It replaces Bazaar and Software Update.",
     "2.5.0-1": "App Store: search finds every Flathub application (online, with icons), plus the AUR. AUR packages are built in the App Store itself, without a terminal; the password is asked by the system and the details are hidden until you show them. Updates are checked in the background at every start (ChoutesOS and applications; Arch Linux once a week), with a notification when new updates arrive.",
     "2.6.0-1": "The App Store now runs in the background (System Settings > Autostart): it checks ChoutesOS and your applications at every start and tells you about waiting updates and new ChoutesOS versions, with an Update Now button. It installs from Flathub and the AUR, shows the developer of every application, has a new Discover page with popular and new applications, and Installed shows only applications unless you choose Everything. New About ChoutesOS window and Driver Manager icon; the NVIDIA 580 legacy driver is built in Driver Manager without a terminal.",
-    "2.7.0-1": "App Store is now the ChoutesOS Store. One password for 20 minutes; a restart only after system changes; Copy Log on failures; short notes for every update; Driver Manager needs the internet to check drivers."
+    "2.7.0-1": "App Store is now the ChoutesOS Store. One password for 20 minutes; a restart only after system changes; Copy Log on failures; short notes for every update; Driver Manager needs the internet to check drivers.",
+    "2.7.1-1": "App Store is now the ChoutesOS Store. One password for 20 minutes, shared by the ChoutesOS Store and Driver Manager, also after they are reopened; a restart only after system changes; Copy Log on failures; short notes for every update; Driver Manager needs the internet to check drivers."
   },
   "choutesos-release": {
     "0.3.0-1": "ChoutesOS packages are now downloaded from the new ChoutesOS package repository.",
@@ -38,7 +39,8 @@
   "choutesos-settings": {
     "0.11.0-3": "The terminal update (System Update) runs pacman -Syyu and then updates the Flatpak applications.",
     "0.11.0-4": "The terminal update points to the App Store.",
-    "0.12.0-1": "System updates are installed only in the ChoutesOS Store, and other desktop environments cannot be installed, so ChoutesOS stays stable."
+    "0.12.0-1": "System updates are installed only in the ChoutesOS Store, and other desktop environments cannot be installed, so ChoutesOS stays stable.",
+    "0.12.1-1": "System updates are installed only in the ChoutesOS Store: pacman -Syu, paru, and yay are stopped in the terminal. Other desktop environments cannot be installed, so ChoutesOS stays stable."
   },
   "plasma-setup": {
     "6.8.2-4": "The first start wizard has no Restart or Shut Down buttons on its welcome screen."

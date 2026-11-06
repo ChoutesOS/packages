@@ -619,6 +619,16 @@ def package_info(names, conf, db):
     return info
 
 
+def session_done(text):
+    """The end mark of a task of the root helper (system-update session): (id, code, the text
+    before it on the same line), or None. Python's strip() removes the mark (\x1e is a space
+    for it), so the line is searched as it is."""
+    done = re.search(r"\x1eCHOUTESOS-DONE (\d+) (\d+)[ \t\r]*$", text)
+    if not done:
+        return None
+    return int(done.group(1)), int(done.group(2)), text[:done.start()]
+
+
 def plain_version(version):
     """Version without epoch and package release: 1:26.2.1-2 -> 26.2.1."""
     return version.split(":", 1)[-1].rsplit("-", 1)[0]
@@ -1944,97 +1954,118 @@ def main():
     class RootSession(QObject):
         """Everything that needs root, with one password for 20 minutes.
 
-        One helper runs as root through pkexec (system-update session) and stays for 20
-        minutes after its last task: the system asks for the password once, and updates,
-        applications, drivers, and AUR packages in that time need no password again. Requests
-        go through the private pipe of this program only (no other program can use it), and
-        the helper accepts only the tasks of the ChoutesOS Store and Driver Manager."""
+        The first task starts the ChoutesOS root session through pkexec (system-update
+        session, /usr/lib/choutesos/root-session): the system asks for the password once. The
+        session runs as root on a socket that only this user can open, and stays 20 minutes
+        after its last task, for the ChoutesOS Store and Driver Manager together, also after
+        they are closed and opened again. It runs only the tasks of the ChoutesOS Store and
+        Driver Manager (system-update and driver-install, which check their arguments)."""
+        _output = pyqtSignal(int, str)
+        _ended = pyqtSignal(int, int, str)
 
         def __init__(self, parent):
             super().__init__(parent)
-            self._proc = None
             self._queue = []
             self._current = None
-            self._buffer = b""
             self._counter = 0
-            self._last = 0.0
+            self._output.connect(self._on_output)
+            self._ended.connect(self._on_ended)
+
+        @staticmethod
+        def socket_path():
+            return f"/run/choutesos/session-{os.getuid()}.sock"
 
         def run(self, tool, args, on_output, on_done):
             self._counter += 1
             self._queue.append((self._counter, tool, [str(a) for a in args], on_output, on_done))
             QTimer.singleShot(0, self._next)
 
-        def _running(self):
-            return self._proc is not None and self._proc.state() != QProcess.ProcessState.NotRunning
-
-        def _ensure(self):
-            if self._running() and time.time() - self._last > ROOT_IDLE - 60:
-                # About to end by itself: start a new one instead of racing it.
-                old, self._proc = self._proc, None
-                old.finished.disconnect()
-                old.closeWriteChannel()
-            if self._running():
-                return
-            process = QProcess(self)
-            process.setProcessChannelMode(QProcess.ProcessChannelMode.MergedChannels)
-            process.readyReadStandardOutput.connect(self._read)
-            process.finished.connect(self._ended)
-            self._proc, self._buffer = process, b""
-            process.start("pkexec", [UPDATE_HELPER, "session"])
-
         def _next(self):
             if self._current is not None or not self._queue:
                 return
-            self._ensure()
             self._current = self._queue.pop(0)
             ident, tool, args = self._current[:3]
             if any("\t" in a or "\n" in a for a in args):
-                self._finish(2, "This request cannot be sent.")
+                self._ended.emit(ident, 2, "This request cannot be sent.")
                 return
-            self._last = time.time()
-            self._proc.write(("\t".join([str(ident), tool, *args]) + "\n").encode("utf-8"))
+            threading.Thread(target=self._work, args=(ident, tool, args), daemon=True).start()
 
-        def _finish(self, code, text=""):
+        def _connect(self):
+            import socket
+            import stat
+            try:
+                folder = os.stat("/run/choutesos")
+                # Only a session that root made is used.
+                if folder.st_uid != 0 or folder.st_mode & (stat.S_IWGRP | stat.S_IWOTH):
+                    return None
+                sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+                sock.connect(self.socket_path())
+                return sock
+            except OSError:
+                return None
+
+        def _work(self, ident, tool, args):
+            sock = self._connect()
+            if sock is None:
+                try:
+                    started = subprocess.run(["pkexec", UPDATE_HELPER, "session"], stdin=subprocess.DEVNULL,
+                                             stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=900)
+                except (OSError, subprocess.SubprocessError) as error:
+                    self._ended.emit(ident, 1, f"The administrator password could not be asked: {error}")
+                    return
+                if started.returncode in (126, 127):
+                    self._ended.emit(ident, started.returncode, "")
+                    return
+                sock = self._connect() if started.returncode == 0 else None
+                if sock is None:
+                    said = started.stdout.decode("utf-8", "replace").strip().splitlines()
+                    self._ended.emit(ident, 1, said[-1] if said else "The administrator helper could not start.")
+                    return
+            try:
+                sock.sendall(("\t".join([str(ident), tool, *args]) + "\n").encode("utf-8"))
+                buffer = b""
+                while True:
+                    chunk = sock.recv(65536)
+                    if not chunk:
+                        break
+                    buffer += chunk
+                    *complete, buffer = buffer.split(b"\n")
+                    out = []
+                    for raw in complete:
+                        text = raw.decode("utf-8", "replace").rstrip("\r")
+                        done = session_done(text)
+                        if done is not None:
+                            if done[2].strip():
+                                out.append(done[2])
+                            if out:
+                                self._output.emit(ident, "\n".join(out))
+                            self._ended.emit(ident, done[1], "")
+                            return
+                        if text.strip():
+                            out.append(text)
+                    if out:
+                        self._output.emit(ident, "\n".join(out))
+            except OSError:
+                pass
+            finally:
+                sock.close()
+            self._ended.emit(ident, 1, "The task ended unexpectedly.")
+
+        def _on_output(self, ident, text):
+            if self._current is not None and self._current[0] == ident:
+                self._current[3](text)
+
+        def _on_ended(self, ident, code, text):
+            if self._current is None or self._current[0] != ident:
+                return
             current, self._current = self._current, None
-            self._last = time.time()
-            if current is not None:
-                if text:
-                    current[3](text)
-                current[4](code)
+            if text:
+                current[3](text)
+            current[4](code)
             QTimer.singleShot(0, self._next)
 
-        def _read(self):
-            if self._proc is None:
-                return
-            self._buffer += bytes(self._proc.readAllStandardOutput())
-            *complete, self._buffer = self._buffer.split(b"\n")
-            out = []
-            for raw in complete:
-                text = raw.decode("utf-8", "replace").rstrip("\r")
-                done = re.match(r"^\x1eCHOUTESOS-DONE (\d+) (\d+)$", text.strip())
-                if done and self._current is not None and int(done.group(1)) == self._current[0]:
-                    if out:
-                        self._current[3]("\n".join(out))
-                        out = []
-                    self._finish(int(done.group(2)))
-                    continue
-                if text.strip() == "CHOUTESOS-SESSION-READY":
-                    continue
-                out.append(text)
-            if out and self._current is not None:
-                self._current[3]("\n".join(out))
-
-        def _ended(self, code, _status):
-            # The password was not given (126, 127), or the helper ended (after 20 minutes).
-            self._read()
-            self._proc = None
-            if self._current is not None:
-                self._finish(code if code in (126, 127) else 1,
-                             "" if code in (126, 127) else "The task ended unexpectedly.")
-
         def close(self):
-            if self._running():
-                self._proc.closeWriteChannel()
+            pass        # the root session ends by itself 20 minutes after its last task
 
     class PacmanRelay:
         """paru builds AUR packages as the user and asks STORE_SUDO to install them; that
@@ -2879,6 +2910,12 @@ def main():
             page.setProperty("contentY", 0.0)
 
         # Both palettes have the same colours, and every colour the QML files use exists.
+        # The end mark of the root helper is found (the ChoutesOS Store waited forever when it
+        # was not, ChoutesOS 2026.11.07 test images).
+        for line, want in (("\x1eCHOUTESOS-DONE 1 0", (1, 0, "")), ("\x1eCHOUTESOS-DONE 12 1\r", (12, 1, "")),
+                           ("snapshots\x1eCHOUTESOS-DONE 3 0", (3, 0, "snapshots")), ("CHOUTESOS-DONE 1 0", None)):
+            if session_done(line) != want:
+                problems.append(f"the end of a root task is not found in {line!r}")
         if set(PALETTES["dark"]) != set(PALETTES["light"]):
             problems.append("the dark and light palettes do not have the same colours")
         for qml in sorted(SHARE.glob("*.qml")):

@@ -13,11 +13,10 @@
 #                                      ChoutesOS Store: install the packages it built (-U),
 #                                      their dependencies (-S without -y/-u), mark (-D), or
 #                                      remove what was only needed to build (-R)
-#   system-update session              one password for 20 minutes: reads requests from the
-#                                      ChoutesOS Store (one per line: ID, tool, arguments,
-#                                      separated by tabs; tool "update" is this helper,
-#                                      "driver" is driver-install) and ends 20 minutes after
-#                                      the last one, or when the ChoutesOS Store closes
+#   system-update session              one password for 20 minutes for the ChoutesOS Store
+#                                      and Driver Manager (root-session: a socket of this
+#                                      user that runs this helper and driver-install, until
+#                                      20 minutes after the last task)
 # Btrfs snapshots are taken before and after by snap-pac, as for every update.
 # pacman runs with the key of the ChoutesOS pacman guard (/usr/lib/choutesos/pacman-guard),
 # so that the updates of the ChoutesOS Store are allowed.
@@ -34,22 +33,9 @@ mode="${1:-}"; shift || true
 
 case "${mode}" in
   session)
-    choutesos_pacman_token
-    idle=1200
-    echo "CHOUTESOS-SESSION-READY"
-    while IFS= read -r -t "${idle}" line; do
-      IFS=$'\t' read -r -a parts <<<"${line}"
-      id="${parts[0]:-}"
-      [[ "${id}" =~ ^[0-9]{1,9}$ ]] || continue
-      tool="${parts[1]:-}"
-      case "${tool}" in
-        update) /usr/lib/choutesos/system-update "${parts[@]:2}" </dev/null 2>&1; code=$? ;;
-        driver) /usr/lib/choutesos/driver-install "${parts[@]:2}" </dev/null 2>&1; code=$? ;;
-        *) echo "Unknown request."; code=2 ;;
-      esac
-      printf '\036CHOUTESOS-DONE %s %s\n' "${id}" "${code}"
-    done
-    exit 0
+    # One password for 20 minutes for the ChoutesOS Store and Driver Manager together
+    # (/usr/lib/choutesos/root-session, a socket that only this user can open).
+    exec /usr/bin/python3 -I /usr/lib/choutesos/root-session
     ;;
   pacman)
     # Only what paru needs while it builds AUR packages; never a system update.
