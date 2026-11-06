@@ -12,14 +12,23 @@ for (var i = 0; i < desktopsArray.length; i++) {
 
 var panel = new Panel;
 panel.location = "bottom";
-panel.height = 46;
 panel.floating = true;
+// The panel follows the size of the screen (in logical pixels, after scaling), so that it is
+// never too large on small screens and laptops: 40 up to 800 pixels high, 42 up to 1080
+// (1080p, and 1440p scaled by 1.25 or more), 44 up to 1440, and 48 above.
+var screenHeight = 1080;
+try {
+    screenHeight = screenGeometry(panel.screen).height;
+} catch (error) {
+    print("ChoutesOS: " + error);
+}
+panel.height = screenHeight <= 800 ? 40 : screenHeight <= 1080 ? 42 : screenHeight <= 1440 ? 44 : 48;
 
 // The white one-colour ChoutesOS mark on the menu button, and the favourites of the menu.
 var launcher = panel.addWidget("org.kde.plasma.kickoff");
 launcher.currentConfigGroup = ["General"];
 launcher.writeConfig("icon", "choutesos-menu");
-launcher.writeConfig("favorites", "preferred://browser,preferred://filemanager,steam.desktop,"
+launcher.writeConfig("favorites", "helium.desktop,org.kde.dolphin.desktop,steam.desktop,"
     + "choutesos-store.desktop,choutesos-welcome.desktop,systemsettings.desktop,"
     + "org.kde.konsole.desktop,org.kde.kate.desktop,com.spotify.Client.desktop,vesktop.desktop,"
     + "com.rtosta.zapzap.desktop,org.kde.spectacle.desktop,org.kde.gwenview.desktop,"

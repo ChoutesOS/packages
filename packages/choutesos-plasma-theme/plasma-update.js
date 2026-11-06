@@ -17,7 +17,7 @@ for (var i = 0; i < all.length; i++) {
         desktop.writeConfig("Image", wallpaper);
 }
 
-var favorites = "preferred://browser,preferred://filemanager,steam.desktop,"
+var favorites = "helium.desktop,org.kde.dolphin.desktop,steam.desktop,"
     + "choutesos-store.desktop,choutesos-welcome.desktop,systemsettings.desktop,"
     + "org.kde.konsole.desktop,org.kde.kate.desktop,com.spotify.Client.desktop,vesktop.desktop,"
     + "com.rtosta.zapzap.desktop,org.kde.spectacle.desktop,org.kde.gwenview.desktop,"

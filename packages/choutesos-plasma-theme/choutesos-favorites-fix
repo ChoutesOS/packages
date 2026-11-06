@@ -1,0 +1,85 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""ChoutesOS: runs once for every user, before Plasma starts (plasma-workspace/env).
+
+The favourites of the application menu named the browser and the file manager as
+"preferred://browser" and "preferred://filemanager". Some systems showed both as Helium, so
+Helium was there twice and Dolphin was missing. They are replaced by the launchers of Helium
+and Dolphin themselves, in the same place of the list. Nothing else is changed."""
+import os
+import sqlite3
+from pathlib import Path
+
+HOME = Path.home()
+STATE = Path(os.environ.get("XDG_STATE_HOME", str(HOME / ".local/state"))) / "choutesos"
+CONFIG = Path(os.environ.get("XDG_CONFIG_HOME", str(HOME / ".config")))
+DATA = Path(os.environ.get("XDG_DATA_HOME", str(HOME / ".local/share")))
+MARKER = STATE / "favorites-fixed"
+AGENT = "org.kde.plasma.favorites.applications"
+REPLACE = {"preferred://browser": "applications:helium.desktop",
+           "preferred://filemanager": "applications:org.kde.dolphin.desktop"}
+
+
+def fix_links(database):
+    """The favourites themselves (links of the activity manager)."""
+    if not database.is_file():
+        return
+    con = sqlite3.connect(str(database), timeout=10)
+    try:
+        rows = con.execute("SELECT usedActivity, targettedResource FROM ResourceLink WHERE initiatingAgent = ?",
+                           (AGENT,)).fetchall()
+        for activity, resource in rows:
+            if resource in REPLACE:
+                con.execute("INSERT OR IGNORE INTO ResourceLink (usedActivity, initiatingAgent, targettedResource) "
+                            "VALUES (?, ?, ?)", (activity, AGENT, REPLACE[resource]))
+                con.execute("DELETE FROM ResourceLink WHERE usedActivity = ? AND initiatingAgent = ? "
+                            "AND targettedResource = ?", (activity, AGENT, resource))
+        con.commit()
+    finally:
+        con.close()
+
+
+def fix_order(rc):
+    """The order of the favourites (kactivitymanagerd-statsrc): same place, no doubles."""
+    if not rc.is_file():
+        return
+    lines = rc.read_text(encoding="utf-8", errors="replace").splitlines()
+    changed = False
+    for i, line in enumerate(lines):
+        if not line.startswith("ordering="):
+            continue
+        items, seen = [], set()
+        for item in line[len("ordering="):].split(","):
+            item = REPLACE.get(item, item)
+            if item and item not in seen:
+                seen.add(item)
+                items.append(item)
+        new = "ordering=" + ",".join(items)
+        if new != line:
+            lines[i] = new
+            changed = True
+    if changed:
+        tmp = rc.with_name(rc.name + ".choutesos")
+        tmp.write_text("\n".join(lines) + "\n", encoding="utf-8")
+        tmp.replace(rc)
+
+
+def main():
+    if MARKER.exists():
+        return 0
+    try:
+        fix_links(DATA / "kactivitymanagerd/resources/database")
+        fix_order(CONFIG / "kactivitymanagerd-statsrc")
+    except (OSError, sqlite3.Error) as error:
+        print(f"choutesos-favorites-fix: {error}")
+        return 1        # tried again at the next login
+    try:
+        STATE.mkdir(parents=True, exist_ok=True)
+        MARKER.write_text("done\n")
+    except OSError:
+        pass
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

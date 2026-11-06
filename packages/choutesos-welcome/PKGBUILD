@@ -1,6 +1,6 @@
 # Maintainer: ChoutesOS <https://github.com/ChoutesOS>
 pkgname=choutesos-welcome
-pkgver=2.5.0
+pkgver=2.6.0
 pkgrel=1
 pkgdesc='ChoutesOS desktop tools: Welcome, App Store, Driver Manager, and About ChoutesOS'
 arch=('any')
@@ -41,18 +41,17 @@ source=('choutesos-welcome'
         'choutesos-drivers.desktop'
         'choutesos-store.desktop'
         'choutesos-store.svg'
+        'choutesos-drivers.svg'
         'choutesos-about.desktop'
         'choutesos-welcome-autostart.desktop'
         'choutesos-driver-install'
         'choutesos-system-update'
-        'org.choutesos.tools.policy'
-        'choutesos-update-check.service'
-        'choutesos-update-check.timer')
-sha256sums=('8cce051226e7b8a2062ddf14f8e71e66343c1594405d391be1c017021df2ede7'
-            '94eb2b1f637bb90f402cd31a987062094ff59ce7b0a9f0c5de77fa94229c4a84'
-            'df8f721697c6d8eb161923f49e09d47d278254775a4dd26ae70090b1abeea485'
-            'e44dc54db465e8aed6b49aab755d696dc7d0fa950e0e45d267fbc679d215ab58'
-            '620cc7b4d914ba467a08ebb0158da46a27c646026718d60bb600961fb508eaf8'
+        'org.choutesos.tools.policy')
+sha256sums=('c638a520f63818ef3a0e3e75c4d9cc5c8243cfd30bd6409e652468fd62cbd410'
+            'e860c84875c98cdaa00bc1ec742a334073dafeb500fd5d3f561cb461b4e1024d'
+            'c5091e0f1b8faf0e97ef4de71b612b2f9a774bf13a2381e35a7d6aa4ef5901ce'
+            '7a7280d2eed27b1172316aceb86fa22bce3cc2d6e84965abca18562b5a339e51'
+            'c1e675e818212368fa10542bd7c38efcec6b5b930170b7ebf3d39fdfc694e7ec'
             '9852275f1b2713f7e82beb2ed98bb23ee65a271f3636481a6d0e96502696b54d'
             '8d981bdff00921299e142531eb227fdca5b4103434325369486523c893565073'
             '72ea8a58ec78f22a19b218b1c7b379da9cf354aee09eb74bc9b6f9288ebbfab2'
@@ -60,16 +59,15 @@ sha256sums=('8cce051226e7b8a2062ddf14f8e71e66343c1594405d391be1c017021df2ede7'
             'c712dc1070981107ef22e5cbba9555cb2691f93e40b57aa6db3acff7a80866ff'
             '8e9fda627a654015d254bdb22708d96e51799687c0999b01281bcfb38f62f101'
             '6163d603b9f5e70aaab454a95be83638eb1a62a7b006890eb2e01444c3b0f595'
-            '5cb47e01bfdbecd8cc733c435ab668e805854e379723da78990db8c1f6cc1d38'
+            '5f71f97ba55cd6f911bf61363d397cb6d9a1dc0a621e86b5db198bff67f28113'
             '60cf0661830ea8f12f48d0515cdec7d542853f7f69673720b9058f9e4fccb7f6'
             '51bb5c1541f88a2c697bd40f410f8707651fff0b16bd73cd699fd413ec57e42f'
+            '25c054c0eb4194b6daee777a0150dbd5bdc3c6ca54d3a66a108ec8796b3a508a'
             '996d785016a7662d2a908a9f7306b1de9f8ee848c86b84068219bbacd239daa5'
             '5b01c9320ce1ac90b96fc4fe5e4d555c1dcb9dc41ee4d5640f33a2c455626d6f'
             '29a59e12b0f87901fda74a49f947acfaa9e5860d865060ed0e857cf259a1f20a'
             'ca5b6ef2b3491efa3db27a74b2f27e5585a5f3ba288ec0a34e92bbf35f7d00f0'
-            '7ecc190260e8c22402413594a9b147c55ae20191ea88e2c2094a6c673effe52e'
-            '919020043b54f2b57c6ee3d8c4e806aefe98ef8daf83ee86c450de52e784739f'
-            '62b23a93c68b1f195d2b96ca66b57b07cd24e437de5e2d938f131a22a6b875c8')
+            '7ecc190260e8c22402413594a9b147c55ae20191ea88e2c2094a6c673effe52e')
 
 package() {
   install -Dm755 choutesos-welcome "${pkgdir}/usr/bin/choutesos-welcome"
@@ -82,19 +80,18 @@ package() {
   for desktop in choutesos-welcome choutesos-drivers choutesos-store choutesos-about; do
     install -Dm644 "${desktop}.desktop" "${pkgdir}/usr/share/applications/${desktop}.desktop"
   done
-  install -Dm644 choutesos-store.svg "${pkgdir}/usr/share/icons/hicolor/scalable/apps/choutesos-store.svg"
-  # Opens at each login until "Show this window at login" is turned off.
+  local icon
+  for icon in choutesos-store choutesos-drivers; do
+    install -Dm644 "${icon}.svg" "${pkgdir}/usr/share/icons/hicolor/scalable/apps/${icon}.svg"
+  done
+  # Opens at each login until "Show this window at login" is turned off. At the first login of
+  # every user it also adds the App Store to the autostart of that user (System Settings >
+  # Autostart), which runs it in the background: it checks for updates of ChoutesOS and the
+  # applications at every start and tells about them with a notification.
   install -Dm644 choutesos-welcome-autostart.desktop "${pkgdir}/etc/xdg/autostart/choutesos-welcome.desktop"
 
   # Driver Manager and the App Store install as root through pkexec, with these helpers only.
   install -Dm755 choutesos-driver-install "${pkgdir}/usr/lib/choutesos/driver-install"
   install -Dm755 choutesos-system-update "${pkgdir}/usr/lib/choutesos/system-update"
   install -Dm644 org.choutesos.tools.policy "${pkgdir}/usr/share/polkit-1/actions/org.choutesos.tools.policy"
-
-  # Update check in the background: ChoutesOS and Flatpak at every start (and every 6 hours),
-  # Arch and the AUR once a week; a notification tells about new updates. Enabled for every user.
-  install -Dm644 choutesos-update-check.service "${pkgdir}/usr/lib/systemd/user/choutesos-update-check.service"
-  install -Dm644 choutesos-update-check.timer "${pkgdir}/usr/lib/systemd/user/choutesos-update-check.timer"
-  install -d "${pkgdir}/usr/lib/systemd/user/timers.target.wants"
-  ln -s ../choutesos-update-check.timer "${pkgdir}/usr/lib/systemd/user/timers.target.wants/choutesos-update-check.timer"
 }

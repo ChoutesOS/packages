@@ -1,9 +1,9 @@
 /*
-    ChoutesOS App Store: applications from Flathub, the Arch and ChoutesOS repositories, and
-    the AUR, with their official icons and screenshots; install, open, and remove them; and
-    the updates of the whole system (one ChoutesOS system update, the Flatpak applications,
-    and the AUR packages). After a system update, a restart is recommended so that every
-    change is applied. Follows the colours and the accent colour of the system.
+    ChoutesOS App Store: applications from Flathub and packages from the AUR, with their
+    official icons, screenshots, and developers; install, open, and remove them; and the
+    updates of the whole system (one ChoutesOS system update, the Flatpak applications, and the
+    AUR packages). After a system update, a restart is recommended so that every change is
+    applied. Follows the colours and the accent colour of the system.
     SPDX-License-Identifier: GPL-3.0-or-later
 */
 import QtQuick
@@ -12,8 +12,8 @@ import QtQuick.Controls as Controls
 
 Window {
     id: root
-    width: 1180
-    height: 760
+    width: 1200
+    height: 780
     minimumWidth: 960
     minimumHeight: 640
     visible: true
@@ -28,9 +28,13 @@ Window {
     property string detailKey: ""
     property int variantIndex: 0
     property bool showLog: false
+    // Installed: only applications, or everything (also libraries and tools from the AUR).
+    property bool showEverything: false
 
     readonly property int rev: backend.storeRevision
     readonly property var homeSections: rev >= 0 ? JSON.parse(backend.storeHome()) : []
+    readonly property var spotlightApps: rev >= 0 ? JSON.parse(backend.storeSpotlight()) : []
+    readonly property var onlineSections: JSON.parse(backend.discoverOnline)
     readonly property var categoryApps: rev >= 0 && view === "category" ? JSON.parse(backend.storeCategory(categoryId)) : []
     // Search: Flathub on the internet (ranked by Flathub); the list on this computer when
     // Flathub cannot be reached.
@@ -39,7 +43,8 @@ Window {
                                     : backend.flathubError === "" && (onlineApps.length > 0 || backend.aurSearching) ? onlineApps
                                     : (rev >= 0 ? JSON.parse(backend.storeSearch(query)) : [])
     readonly property var detail: rev >= 0 && detailKey !== "" ? JSON.parse(backend.storeDetails(detailKey)) : ({})
-    readonly property var installedApps: rev >= 0 && view === "installed" ? JSON.parse(backend.storeInstalled()) : []
+    readonly property var installedAll: rev >= 0 && view === "installed" ? JSON.parse(backend.storeInstalled()) : []
+    readonly property var installedApps: showEverything ? installedAll : installedAll.filter(function(a) { return a.app; })
     readonly property var aurApps: JSON.parse(backend.aurResults)
     readonly property var categories: backend.storeCategories
 
@@ -67,7 +72,7 @@ Window {
     }
     function sourceName(source) {
         return source === "flatpak" ? qsTr("Flathub") : source === "choutesos" ? qsTr("ChoutesOS")
-             : source === "arch" ? qsTr("Arch Linux") : qsTr("AUR");
+             : source === "aur" ? qsTr("AUR") : qsTr("System");
     }
     function totalBytes(list) {
         var n = 0;
@@ -110,29 +115,64 @@ Window {
         width: sourceText.implicitWidth + 14
         height: 20
         radius: 10
-        color: sourceLabel.source === "aur" ? theme.c.warningSoft : theme.c.surfaceAlt
+        color: sourceLabel.source === "aur" ? theme.c.warningSoft : sourceLabel.source === "flatpak" ? theme.c.accentSoft : theme.c.surfaceAlt
         border.width: 1
-        border.color: sourceLabel.source === "aur" ? theme.c.warningBorder : theme.c.border
+        border.color: sourceLabel.source === "aur" ? theme.c.warningBorder : sourceLabel.source === "flatpak" ? theme.c.accentSoftBorder : theme.c.border
         Text {
             id: sourceText
             anchors.centerIn: parent
             text: sourceLabel.source === "flatpak" ? qsTr("Flathub") : sourceLabel.source === "choutesos" ? qsTr("ChoutesOS")
-                : sourceLabel.source === "arch" ? qsTr("Arch Linux") : qsTr("AUR")
-            color: sourceLabel.source === "aur" ? theme.c.warningText : theme.c.textMuted
+                : sourceLabel.source === "aur" ? qsTr("AUR") : qsTr("System")
+            color: sourceLabel.source === "aur" ? theme.c.warningText : sourceLabel.source === "flatpak" ? theme.c.accentText : theme.c.textMuted
             font.family: "Inter"
             font.pixelSize: 10
             font.weight: Font.DemiBold
         }
     }
 
-    // One application: icon, name, summary, source, and Install or Open.
+    // The developer of an application, with a check mark when Flathub verified it.
+    component Developer: Row {
+        id: developerRow
+        property string name
+        property bool verified: false
+        property int size: 12
+        spacing: 5
+        visible: developerRow.name !== ""
+        Text {
+            id: developerText
+            anchors.verticalCenter: parent.verticalCenter
+            width: Math.min(implicitWidth, developerRow.width > 0 ? developerRow.width - 20 : implicitWidth)
+            text: developerRow.name
+            color: theme.c.textFaint
+            font.family: "Inter"
+            font.pixelSize: developerRow.size
+            font.weight: Font.Medium
+            elide: Text.ElideRight
+        }
+        Rectangle {
+            anchors.verticalCenter: parent.verticalCenter
+            visible: developerRow.verified
+            width: developerRow.size + 2
+            height: width
+            radius: width / 2
+            color: theme.c.accent
+            ChoutesGlyph {
+                anchors.centerIn: parent
+                size: developerRow.size - 3
+                name: "check"
+                color: theme.c.onAccent
+            }
+        }
+    }
+
+    // One application: icon, name, developer, summary, source, and Install or Open.
     component AppCard: Rectangle {
         id: card
         property var app: ({})
         signal opened(string key)
         readonly property var variant: card.app.variants && card.app.variants.length > 0 ? card.app.variants[0] : ({})
         readonly property bool busy: backend.storeBusy !== "" && backend.storeBusy === (card.variant.source + ":" + card.variant.id)
-        height: 104
+        height: 112
         radius: 16
         color: cardArea.containsMouse ? theme.c.surfaceHover : theme.c.surface
         border.width: 1
@@ -153,7 +193,7 @@ Window {
             id: cardIcon
             x: 18
             anchors.verticalCenter: parent.verticalCenter
-            size: 56
+            size: 60
             source: card.app.icon || ""
         }
         Column {
@@ -162,7 +202,7 @@ Window {
             anchors.right: cardButton.left
             anchors.rightMargin: 12
             anchors.verticalCenter: parent.verticalCenter
-            spacing: 4
+            spacing: 3
             Text {
                 width: parent.width
                 text: card.app.name || ""
@@ -172,16 +212,21 @@ Window {
                 font.weight: Font.DemiBold
                 elide: Text.ElideRight
             }
+            Developer {
+                width: parent.width
+                name: card.app.developer || ""
+                verified: !!card.app.verified
+                size: 11
+            }
             Text {
                 width: parent.width
                 text: card.app.summary || ""
                 color: theme.c.textMuted
                 font.family: "Inter"
                 font.pixelSize: 12
-                maximumLineCount: 2
-                wrapMode: Text.WordWrap
                 elide: Text.ElideRight
             }
+            Item { width: 1; height: 2 }
             SourceLabel { source: card.variant.source || "flatpak" }
         }
         ChoutesButton {
@@ -344,11 +389,49 @@ Window {
         }
     }
 
+    // A small value with its name, on the page of an application.
+    component Fact: Rectangle {
+        id: fact
+        property string label
+        property string value
+        property real maxWidth: 400
+        visible: fact.value !== ""
+        width: Math.min(fact.maxWidth, Math.max(150, factValue.implicitWidth + 32))
+        height: 62
+        radius: 12
+        color: theme.c.surface
+        border.width: 1
+        border.color: theme.c.border
+        Column {
+            x: 16
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: 3
+            Text {
+                text: fact.label
+                color: theme.c.textFaint
+                font.family: "Inter"
+                font.pixelSize: 11
+                font.weight: Font.Bold
+                font.capitalization: Font.AllUppercase
+            }
+            Text {
+                id: factValue
+                width: Math.min(implicitWidth, fact.maxWidth - 32)
+                text: fact.value
+                color: theme.c.text
+                font.family: "Inter"
+                font.pixelSize: 13
+                font.weight: Font.Medium
+                elide: Text.ElideRight
+            }
+        }
+    }
+
     // Sidebar --------------------------------------------------------------------------------
     readonly property var navItems: [
-        { view: "home", category: "", title: qsTr("Discover"), glyph: "store" },
+        { view: "home", category: "", title: qsTr("Discover"), glyph: "sparkles" },
         { view: "category", category: "games", title: qsTr("Games"), glyph: "gamepad" },
-        { view: "category", category: "create", title: qsTr("Create"), glyph: "sparkles" },
+        { view: "category", category: "create", title: qsTr("Create"), glyph: "bolt" },
         { view: "category", category: "work", title: qsTr("Work"), glyph: "layers" },
         { view: "category", category: "internet", title: qsTr("Internet"), glyph: "globe" },
         { view: "category", category: "develop", title: qsTr("Develop"), glyph: "code" },
@@ -374,13 +457,28 @@ Window {
         Rectangle { anchors.right: parent.right; width: 1; height: parent.height; color: theme.c.divider }
         Row {
             id: brand
-            x: 24
-            y: 28
+            x: 22
+            y: 26
             spacing: 12
-            ChoutesIconTile {
-                size: 40
-                glyph: "store"
-                tone: "accent"
+            Item {
+                width: 42
+                height: 42
+                Image {
+                    id: brandIcon
+                    anchors.fill: parent
+                    source: "file:///usr/share/icons/hicolor/scalable/apps/choutesos-store.svg"
+                    sourceSize.width: 84
+                    sourceSize.height: 84
+                    smooth: true
+                    visible: status === Image.Ready
+                }
+                ChoutesIconTile {
+                    anchors.centerIn: parent
+                    visible: brandIcon.status !== Image.Ready
+                    size: 42
+                    glyph: "store"
+                    tone: "accent"
+                }
             }
             Column {
                 anchors.verticalCenter: parent.verticalCenter
@@ -471,7 +569,7 @@ Window {
                         width: Math.max(22, countText.implicitWidth + 12)
                         height: 20
                         radius: 10
-                        color: theme.c.accent
+                        color: backend.releaseUpdate !== "" ? theme.c.warning : theme.c.accent
                         Text {
                             id: countText
                             anchors.centerIn: parent
@@ -490,6 +588,28 @@ Window {
                         onClicked: root.go(navItem.modelData.view, navItem.modelData.category || undefined)
                     }
                 }
+            }
+        }
+        // The sources of the App Store.
+        Column {
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.bottom: parent.bottom
+            anchors.margins: 22
+            spacing: 6
+            Text {
+                text: qsTr("Sources")
+                color: theme.c.textFaint
+                font.family: "Inter"
+                font.pixelSize: 11
+                font.weight: Font.Bold
+                font.capitalization: Font.AllUppercase
+                font.letterSpacing: 1
+            }
+            Row {
+                spacing: 6
+                SourceLabel { source: "flatpak" }
+                SourceLabel { source: "aur" }
             }
         }
     }
@@ -541,7 +661,7 @@ Window {
                 Text {
                     anchors.verticalCenter: parent.verticalCenter
                     visible: searchInput.text === ""
-                    text: qsTr("Search applications and games")
+                    text: qsTr("Search applications and games on Flathub and the AUR")
                     color: theme.c.textFaint
                     font: searchInput.font
                 }
@@ -599,7 +719,7 @@ Window {
             y: 4
             width: flick.width - 72
             spacing: 16
-            readonly property int columns: Math.max(1, Math.floor((width + 14) / 324))
+            readonly property int columns: Math.max(1, Math.floor((width + 14) / 330))
             readonly property real cardWidth: (width - (columns - 1) * 14) / columns
 
             // The catalogue is being read, or is not there yet.
@@ -647,81 +767,190 @@ Window {
                 }
             }
 
-            // Discover: a large featured application, then groups.
+            // Discover: large pictures of the picks, then the lists of Flathub and the
+            // categories.
             Column {
                 width: parent.width
                 visible: root.view === "home" && backend.storeState === "ready"
                 spacing: 16
-                Rectangle {
-                    id: hero
-                    readonly property var app: root.homeSections.length > 0 && root.homeSections[0].apps.length > 0
-                                               ? root.homeSections[0].apps[0] : null
+
+                Item {
+                    id: spotlight
                     width: parent.width
-                    height: 210
-                    radius: 22
-                    visible: app !== null
-                    gradient: Gradient {
-                        orientation: Gradient.Horizontal
-                        GradientStop { position: 0.0; color: theme.c.heroTop }
-                        GradientStop { position: 1.0; color: theme.c.supportEnd }
+                    height: root.spotlightApps.length > 0 ? 280 : 0
+                    visible: height > 0
+                    property int current: 0
+                    readonly property var app: root.spotlightApps.length > 0
+                                               ? root.spotlightApps[Math.min(current, root.spotlightApps.length - 1)] : ({})
+                    readonly property var variant: app.variants && app.variants.length > 0 ? app.variants[0] : ({})
+
+                    Timer {
+                        interval: 7000
+                        repeat: true
+                        running: spotlight.visible && root.view === "home" && !spotArea.containsMouse
+                                 && root.spotlightApps.length > 1
+                        onTriggered: spotlight.current = (spotlight.current + 1) % root.spotlightApps.length
                     }
-                    border.width: 1
-                    border.color: theme.c.accentSoftBorder
-                    AppIcon {
-                        id: heroIcon
-                        x: 36
-                        anchors.verticalCenter: parent.verticalCenter
-                        size: 112
-                        source: hero.app ? (hero.app.icon || "") : ""
-                    }
-                    Column {
-                        anchors.left: heroIcon.right
-                        anchors.leftMargin: 28
-                        anchors.right: parent.right
-                        anchors.rightMargin: 36
-                        anchors.verticalCenter: parent.verticalCenter
-                        spacing: 8
-                        Text {
-                            text: qsTr("Editor's pick")
-                            color: theme.c.accentText
-                            font.family: "Inter"
-                            font.pixelSize: 12
-                            font.weight: Font.Bold
-                            font.letterSpacing: 1
-                            font.capitalization: Font.AllUppercase
+                    Rectangle {
+                        id: spotCard
+                        anchors.fill: parent
+                        radius: 24
+                        clip: true
+                        gradient: Gradient {
+                            orientation: Gradient.Horizontal
+                            GradientStop { position: 0.0; color: theme.c.heroTop }
+                            GradientStop { position: 1.0; color: theme.c.surface }
                         }
-                        Text {
-                            width: parent.width
-                            text: hero.app ? hero.app.name : ""
-                            color: theme.c.text
-                            font.family: "Inter"
-                            font.pixelSize: 30
-                            font.weight: Font.Bold
-                            elide: Text.ElideRight
+                        border.width: 1
+                        border.color: theme.c.accentSoftBorder
+                        MouseArea {
+                            id: spotArea
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: root.openApp(spotlight.app.key)
                         }
-                        Text {
-                            width: parent.width
-                            text: hero.app ? hero.app.summary : ""
-                            color: theme.c.textMuted
-                            font.family: "Inter"
-                            font.pixelSize: 15
-                            elide: Text.ElideRight
+                        // The screenshot, on the right.
+                        Rectangle {
+                            id: spotShot
+                            anchors.right: parent.right
+                            anchors.rightMargin: 30
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: Math.round(parent.width * 0.48)
+                            height: parent.height - 56
+                            radius: 14
+                            color: theme.c.surfaceAlt
+                            border.width: 1
+                            border.color: theme.c.border
+                            visible: spotCard.width > 760
+                            Image {
+                                id: spotImage
+                                anchors.fill: parent
+                                anchors.margins: 1
+                                source: spotlight.app.screenshot || ""
+                                fillMode: Image.PreserveAspectCrop
+                                verticalAlignment: Image.AlignTop
+                                asynchronous: true
+                                smooth: true
+                                mipmap: true
+                                sourceSize.width: 1000
+                                opacity: status === Image.Ready ? 1 : 0
+                                Behavior on opacity { NumberAnimation { duration: 400 } }
+                            }
                         }
-                        ChoutesButton {
-                            primary: true
-                            label: qsTr("View")
-                            glyph: "arrowRight"
-                            onActivated: if (hero.app) root.openApp(hero.app.key)
+                        Column {
+                            x: 36
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: (spotShot.visible ? spotShot.x - 36 : parent.width - 36) - 32
+                            spacing: 10
+                            Text {
+                                text: qsTr("Editor's pick")
+                                color: theme.c.accentText
+                                font.family: "Inter"
+                                font.pixelSize: 12
+                                font.weight: Font.Bold
+                                font.letterSpacing: 1.2
+                                font.capitalization: Font.AllUppercase
+                            }
+                            Row {
+                                width: parent.width
+                                spacing: 16
+                                AppIcon {
+                                    id: spotIcon
+                                    size: 72
+                                    source: spotlight.app.icon || ""
+                                }
+                                Column {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    width: parent.width - 88
+                                    spacing: 5
+                                    Text {
+                                        width: parent.width
+                                        text: spotlight.app.name || ""
+                                        color: theme.c.text
+                                        font.family: "Inter"
+                                        font.pixelSize: 28
+                                        font.weight: Font.Bold
+                                        elide: Text.ElideRight
+                                    }
+                                    Developer {
+                                        width: parent.width
+                                        name: spotlight.app.developer || ""
+                                        verified: !!spotlight.app.verified
+                                        size: 13
+                                    }
+                                }
+                            }
+                            Text {
+                                width: parent.width
+                                text: spotlight.app.summary || ""
+                                color: theme.c.textMuted
+                                font.family: "Inter"
+                                font.pixelSize: 15
+                                maximumLineCount: 2
+                                wrapMode: Text.WordWrap
+                                elide: Text.ElideRight
+                            }
+                            Row {
+                                spacing: 10
+                                topPadding: 4
+                                ChoutesButton {
+                                    primary: true
+                                    glyph: spotlight.app.installed ? "rocket" : "download"
+                                    label: spotlight.app.installed ? qsTr("Open") : qsTr("Install")
+                                    active: !!spotlight.app.installed || backend.task === ""
+                                    onActivated: {
+                                        if (spotlight.app.installed)
+                                            backend.storeOpen(spotlight.variant.source, spotlight.variant.id);
+                                        else
+                                            backend.storeInstall(spotlight.variant.source, spotlight.variant.id, spotlight.app.name);
+                                    }
+                                }
+                                ChoutesButton {
+                                    label: qsTr("Details")
+                                    glyph: "arrowRight"
+                                    onActivated: root.openApp(spotlight.app.key)
+                                }
+                            }
+                        }
+                        // Position, and the next and previous pick.
+                        Row {
+                            x: 36
+                            anchors.bottom: parent.bottom
+                            anchors.bottomMargin: 18
+                            spacing: 6
+                            Repeater {
+                                model: root.spotlightApps.length
+                                Rectangle {
+                                    required property int index
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    width: index === spotlight.current ? 22 : 7
+                                    height: 7
+                                    radius: 4
+                                    color: index === spotlight.current ? theme.c.accent : theme.c.borderStrong
+                                    Behavior on width { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
+                                    MouseArea {
+                                        anchors.fill: parent
+                                        anchors.margins: -4
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: spotlight.current = parent.index
+                                    }
+                                }
+                            }
                         }
                     }
                 }
+
+                // Lists of the Flathub website (popular, trending, new), then the picks and
+                // categories of the list on this computer.
                 Repeater {
-                    model: root.homeSections
+                    model: root.onlineSections.concat(root.homeSections)
                     Column {
                         id: section
                         required property var modelData
                         width: content.width
                         spacing: 12
+                        readonly property bool category: ["games", "create", "work", "internet"].indexOf(section.modelData.id) >= 0
                         Item {
                             width: parent.width
                             height: 36
@@ -732,7 +961,7 @@ Window {
                             Text {
                                 anchors.right: parent.right
                                 anchors.verticalCenter: parent.verticalCenter
-                                visible: section.modelData.id !== "featured"
+                                visible: section.category
                                 text: qsTr("See all")
                                 color: seeAll.containsMouse ? theme.c.text : theme.c.accentText
                                 font.family: "Inter"
@@ -771,32 +1000,92 @@ Window {
                 visible: (root.view === "category" || root.view === "search" || root.view === "installed")
                          && (backend.storeState === "ready" || root.view !== "category")
                 spacing: 14
-                Text {
+                Item {
                     width: parent.width
-                    text: {
-                        if (root.view === "installed")
-                            return qsTr("Installed");
-                        if (root.view === "search")
-                            return qsTr("Results for “%1”").arg(root.query);
-                        for (var i = 0; i < root.categories.length; i++)
-                            if (root.categories[i].id === root.categoryId)
-                                return root.categories[i].title;
-                        return "";
+                    height: 40
+                    Text {
+                        anchors.left: parent.left
+                        anchors.right: filter.visible ? filter.left : parent.right
+                        anchors.rightMargin: 12
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: {
+                            if (root.view === "installed")
+                                return qsTr("Installed");
+                            if (root.view === "search")
+                                return qsTr("Results for “%1”").arg(root.query);
+                            for (var i = 0; i < root.categories.length; i++)
+                                if (root.categories[i].id === root.categoryId)
+                                    return root.categories[i].title;
+                            return "";
+                        }
+                        color: theme.c.text
+                        font.family: "Inter"
+                        font.pixelSize: 26
+                        font.weight: Font.Bold
+                        elide: Text.ElideRight
                     }
-                    color: theme.c.text
-                    font.family: "Inter"
-                    font.pixelSize: 26
-                    font.weight: Font.Bold
-                    elide: Text.ElideRight
+                    // Installed: applications only, or everything.
+                    Rectangle {
+                        id: filter
+                        anchors.right: parent.right
+                        anchors.verticalCenter: parent.verticalCenter
+                        visible: root.view === "installed"
+                        width: filterRow.width + 8
+                        height: 36
+                        radius: 18
+                        color: theme.c.surface
+                        border.width: 1
+                        border.color: theme.c.border
+                        Row {
+                            id: filterRow
+                            x: 4
+                            anchors.verticalCenter: parent.verticalCenter
+                            Repeater {
+                                model: [
+                                    { all: false, label: qsTr("Applications") },
+                                    { all: true, label: qsTr("Everything") }
+                                ]
+                                Rectangle {
+                                    id: segment
+                                    required property var modelData
+                                    readonly property bool current: segment.modelData.all === root.showEverything
+                                    width: segmentText.implicitWidth + 28
+                                    height: 28
+                                    radius: 14
+                                    color: segment.current ? theme.c.accent : segmentArea.containsMouse ? theme.c.surfaceHover : "transparent"
+                                    Behavior on color { ColorAnimation { duration: 140 } }
+                                    Text {
+                                        id: segmentText
+                                        anchors.centerIn: parent
+                                        text: segment.modelData.label
+                                        color: segment.current ? theme.c.onAccent : theme.c.textMuted
+                                        font.family: "Inter"
+                                        font.pixelSize: 12
+                                        font.weight: Font.DemiBold
+                                    }
+                                    MouseArea {
+                                        id: segmentArea
+                                        anchors.fill: parent
+                                        hoverEnabled: true
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: root.showEverything = segment.modelData.all
+                                    }
+                                }
+                            }
+                        }
+                    }
                 }
                 Text {
                     width: parent.width
                     readonly property var list: root.view === "installed" ? root.installedApps
                                               : root.view === "search" ? root.searchApps : root.categoryApps
-                    visible: list.length === 0 || (root.view === "search" && backend.aurSearching && list.length === 0)
+                    visible: root.view === "installed" || list.length === 0
                     text: root.view === "search" ? (backend.aurSearching ? qsTr("Searching Flathub and the AUR…")
                                                                          : qsTr("No application of Flathub matches. See the AUR below."))
-                        : root.view === "installed" ? qsTr("No application is installed from the App Store yet.")
+                        : root.view === "installed"
+                          ? (list.length === 0 ? qsTr("No application is installed yet.")
+                             : root.showEverything ? qsTr("%n item(s): applications, and libraries and tools from the AUR.", "", list.length)
+                             : qsTr("%n application(s). Choose Everything to also see libraries and tools from the AUR.", "", list.length))
                         : qsTr("No applications in this category.")
                     color: theme.c.textMuted
                     font.family: "Inter"
@@ -827,7 +1116,7 @@ Window {
                         width: parent.width
                         text: backend.aurSearching ? qsTr("Searching the AUR…")
                             : backend.aurError !== "" ? backend.aurError
-                            : qsTr("Packages made by the Arch community and not checked by ChoutesOS. They are built on this computer; your password is asked before they are installed.")
+                            : qsTr("Packages of the community, not checked by ChoutesOS. They are built on this computer; your password is asked before they are installed.")
                         color: backend.aurError !== "" ? theme.c.warningText : theme.c.textMuted
                         font.family: "Inter"
                         font.pixelSize: 12
@@ -841,9 +1130,7 @@ Window {
                             AppCard {
                                 required property var modelData
                                 width: content.cardWidth
-                                app: ({ key: "aur:" + modelData.name, name: modelData.name, summary: modelData.summary,
-                                        icon: "", installed: false,
-                                        variants: [{ source: "aur", id: modelData.name, version: modelData.version, installed: false }] })
+                                app: modelData
                                 onOpened: (key) => root.openApp(key)
                             }
                         }
@@ -869,10 +1156,10 @@ Window {
                 }
                 Item {
                     width: parent.width
-                    height: 128
+                    height: 132
                     AppIcon {
                         id: detailIcon
-                        size: 112
+                        size: 116
                         anchors.verticalCenter: parent.verticalCenter
                         source: root.detail.icon || ""
                     }
@@ -882,7 +1169,7 @@ Window {
                         anchors.right: detailButtons.left
                         anchors.rightMargin: 20
                         anchors.verticalCenter: parent.verticalCenter
-                        spacing: 6
+                        spacing: 7
                         Text {
                             width: parent.width
                             text: root.detail.name || ""
@@ -891,6 +1178,14 @@ Window {
                             font.pixelSize: 28
                             font.weight: Font.Bold
                             elide: Text.ElideRight
+                        }
+                        Developer {
+                            width: parent.width
+                            name: (root.detail.developer || "") !== ""
+                                  ? (details.variant.source === "aur" ? qsTr("Packaged by %1").arg(root.detail.developer) : root.detail.developer)
+                                  : ""
+                            verified: !!root.detail.verified
+                            size: 14
                         }
                         Text {
                             width: parent.width
@@ -902,11 +1197,7 @@ Window {
                         }
                         Row {
                             spacing: 8
-                            ChoutesBadge {
-                                visible: (root.detail.developer || "") !== ""
-                                text: root.detail.developer || ""
-                                tone: "neutral"
-                            }
+                            SourceLabel { source: details.variant.source || "flatpak" }
                             ChoutesBadge {
                                 visible: !!root.detail.verified
                                 text: qsTr("Verified")
@@ -916,6 +1207,11 @@ Window {
                                 visible: !!details.variant.installed
                                 text: qsTr("Installed")
                                 tone: "accent"
+                            }
+                            ChoutesBadge {
+                                visible: !!root.detail.outOfDate
+                                text: qsTr("Flagged out of date")
+                                tone: "warning"
                             }
                         }
                     }
@@ -944,13 +1240,13 @@ Window {
                         }
                     }
                 }
-                // Sources: the same application from Flathub, the Arch repositories, or the AUR.
+                // Sources: the same application from Flathub and the system.
                 Row {
                     spacing: 8
                     visible: details.variants.length > 1
                     Text {
                         anchors.verticalCenter: parent.verticalCenter
-                        text: qsTr("Install from")
+                        text: qsTr("Sources")
                         color: theme.c.textFaint
                         font.family: "Inter"
                         font.pixelSize: 12
@@ -1002,7 +1298,7 @@ Window {
                         x: 16
                         anchors.verticalCenter: parent.verticalCenter
                         width: parent.width - 32
-                        text: qsTr("This package comes from the AUR, made by the Arch community and not checked by ChoutesOS. It is built on this computer, which takes a few minutes; your password is asked before it is installed. Install it only if you trust it.")
+                        text: qsTr("This package comes from the AUR, made by the community and not checked by ChoutesOS. It is built on this computer, which takes a few minutes; your password is asked before it is installed. Install it only if you trust it.")
                         color: theme.c.warningText
                         font.family: "Inter"
                         font.pixelSize: 12
@@ -1066,52 +1362,18 @@ Window {
                     lineHeight: 1.3
                     wrapMode: Text.WordWrap
                 }
-                // Facts.
+                SectionTitle { text: qsTr("Information") }
                 Flow {
                     width: parent.width
                     spacing: 12
-                    Repeater {
-                        model: [
-                            { label: qsTr("Version"), value: details.variant.version || root.detail.version || "" },
-                            { label: qsTr("Source"), value: details.variant.source ? root.sourceName(details.variant.source) : "" },
-                            { label: qsTr("Package"), value: details.variant.id || "" },
-                            { label: qsTr("License"), value: (root.detail.license || "").replace("LicenseRef-proprietary", qsTr("Proprietary")) }
-                        ]
-                        Rectangle {
-                            id: fact
-                            required property var modelData
-                            visible: fact.modelData.value !== ""
-                            width: Math.min(content.width, Math.max(160, factValue.implicitWidth + 32))
-                            height: 62
-                            radius: 12
-                            color: theme.c.surface
-                            border.width: 1
-                            border.color: theme.c.border
-                            Column {
-                                x: 16
-                                anchors.verticalCenter: parent.verticalCenter
-                                spacing: 3
-                                Text {
-                                    text: fact.modelData.label
-                                    color: theme.c.textFaint
-                                    font.family: "Inter"
-                                    font.pixelSize: 11
-                                    font.weight: Font.Bold
-                                    font.capitalization: Font.AllUppercase
-                                }
-                                Text {
-                                    id: factValue
-                                    width: Math.min(implicitWidth, content.width - 32)
-                                    text: fact.modelData.value
-                                    color: theme.c.text
-                                    font.family: "Inter"
-                                    font.pixelSize: 13
-                                    font.weight: Font.Medium
-                                    elide: Text.ElideRight
-                                }
-                            }
-                        }
-                    }
+                    Fact { maxWidth: content.width; label: qsTr("Developer"); value: details.variant.source === "aur" ? "" : (root.detail.developer || "") }
+                    Fact { maxWidth: content.width; label: qsTr("Maintainer"); value: details.variant.source === "aur" ? (root.detail.developer || "") : "" }
+                    Fact { maxWidth: content.width; label: qsTr("Version"); value: details.variant.version || root.detail.version || "" }
+                    Fact { maxWidth: content.width; label: qsTr("Source"); value: details.variant.source ? root.sourceName(details.variant.source) : "" }
+                    Fact { maxWidth: content.width; label: qsTr("Package"); value: details.variant.id || "" }
+                    Fact { maxWidth: content.width; label: qsTr("License"); value: (root.detail.license || "").replace("LicenseRef-proprietary", qsTr("Proprietary")) }
+                    Fact { maxWidth: content.width; label: qsTr("Votes"); value: details.variant.source === "aur" && root.detail.votes ? String(root.detail.votes) : "" }
+                    Fact { maxWidth: content.width; label: qsTr("Last updated"); value: details.variant.source === "aur" ? (root.detail.updated || "") : "" }
                 }
                 ChoutesButton {
                     visible: (root.detail.homepage || "") !== ""
@@ -1126,6 +1388,55 @@ Window {
                 width: parent.width
                 visible: root.view === "updates"
                 spacing: 16
+
+                // A new version of ChoutesOS: this one is out of date.
+                Rectangle {
+                    width: parent.width
+                    visible: backend.releaseUpdate !== "" && !root.done
+                    height: releaseRow.implicitHeight + 36
+                    radius: 18
+                    color: theme.c.warningSoft
+                    border.width: 1
+                    border.color: theme.c.warningBorder
+                    Row {
+                        id: releaseRow
+                        x: 22
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: parent.width - 44
+                        spacing: 16
+                        ChoutesIconTile {
+                            anchors.verticalCenter: parent.verticalCenter
+                            size: 46
+                            glyph: "sparkles"
+                            tone: "warning"
+                        }
+                        Column {
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: parent.width - 62
+                            spacing: 4
+                            Text {
+                                width: parent.width
+                                text: qsTr("ChoutesOS %1 is available").arg(backend.releaseUpdate)
+                                color: theme.c.text
+                                font.family: "Inter"
+                                font.pixelSize: 17
+                                font.weight: Font.Bold
+                                wrapMode: Text.WordWrap
+                            }
+                            Text {
+                                width: parent.width
+                                text: (backend.currentVersion !== "" ? qsTr("This computer runs ChoutesOS %1, which is out of date. ").arg(backend.currentVersion)
+                                                                    : qsTr("The ChoutesOS on this computer is out of date. "))
+                                      + qsTr("Older versions can have bugs and security problems that are already fixed. Update All installs the new version.")
+                                color: theme.c.warningText
+                                font.family: "Inter"
+                                font.pixelSize: 13
+                                wrapMode: Text.WordWrap
+                            }
+                        }
+                    }
+                }
+
                 Rectangle {
                     width: parent.width
                     height: 112
@@ -1172,7 +1483,7 @@ Window {
                             width: parent.width
                             text: backend.checkError !== "" ? backend.checkError
                                 : (backend.checkedAt !== "" ? qsTr("Last checked: %1").arg(backend.checkedAt)
-                                                            : qsTr("Updates are checked in the background at every start; a notification tells you about new ones."))
+                                                            : qsTr("The App Store checks for updates in the background and tells you about new ones."))
                                   + (root.totalBytes(root.updates) > 0 ? "  ·  " + qsTr("%1 to download").arg(backend.sizeText(root.totalBytes(root.updates))) : "")
                             color: backend.checkError !== "" ? theme.c.warningText : theme.c.textMuted
                             font.family: "Inter"
@@ -1250,14 +1561,14 @@ Window {
 
                 UpdateGroup {
                     title: qsTr("ChoutesOS system update")
-                    subtitle: qsTr("%n package(s) of ChoutesOS and Arch Linux, installed together", "", root.systemUpdates.length)
+                    subtitle: qsTr("%n package(s) of ChoutesOS and the system, installed together", "", root.systemUpdates.length)
                               + (root.totalBytes(root.systemUpdates) > 0 ? "  ·  " + backend.sizeText(root.totalBytes(root.systemUpdates)) : "")
                     glyph: "sparkles"
                     items: root.systemUpdates
                 }
                 UpdateGroup {
                     title: qsTr("Applications")
-                    subtitle: qsTr("%n Flatpak update(s) from Flathub", "", root.appUpdates.length)
+                    subtitle: qsTr("%n update(s) from Flathub", "", root.appUpdates.length)
                               + (root.totalBytes(root.appUpdates) > 0 ? "  ·  " + backend.sizeText(root.totalBytes(root.appUpdates)) : "")
                     glyph: "apps"
                     items: root.appUpdates
@@ -1279,7 +1590,7 @@ Window {
                     }
                     Text {
                         width: parent.width - 26
-                        text: qsTr("ChoutesOS and Arch are always updated together, the safe way. On Btrfs, a snapshot is saved before and after the update, so it can be undone with Btrfs Assistant. A restart is recommended afterwards.")
+                        text: qsTr("ChoutesOS and its system packages are always updated together, the safe way. On Btrfs, a snapshot is saved before and after the update, so it can be undone with Btrfs Assistant. A restart is recommended afterwards.")
                         color: theme.c.textFaint
                         font.family: "Inter"
                         font.pixelSize: 12
@@ -1379,31 +1690,60 @@ Window {
         }
     }
 
-    // A message after installing or removing an application (not for updates).
+    // A message after installing or removing an application (not for updates). It goes away
+    // by itself after a few seconds, or when it is clicked.
+    property bool toastOpen: false
+    property string toastText: ""
+    property string seenResult: ""
+    Connections {
+        target: backend
+        function onTaskChanged() {
+            if (backend.task !== "") {
+                root.toastOpen = false;
+                root.seenResult = "";
+            } else if (backend.taskResult !== "" && backend.taskResult !== root.seenResult) {
+                root.seenResult = backend.taskResult;
+                root.toastText = backend.taskResult;
+                root.toastOpen = root.view !== "updates";
+                toastTimer.restart();
+            }
+        }
+    }
+    Timer {
+        id: toastTimer
+        interval: 4500
+        onTriggered: root.toastOpen = false
+    }
     Rectangle {
         id: toast
-        readonly property bool shown: backend.task === "" && backend.taskResult !== "" && root.view !== "updates"
+        readonly property bool cancelled: root.toastText.indexOf("Cancelled") >= 0
+        readonly property bool good: root.toastText.indexOf("ok: ") === 0
         anchors.horizontalCenter: flick.horizontalCenter
-        y: shown ? root.height - height - 24 : root.height + 8
-        width: Math.min(flick.width - 72, toastText.implicitWidth + 48)
+        y: root.toastOpen ? root.height - height - 24 : root.height + 8
+        width: Math.min(flick.width - 72, toastLabel.implicitWidth + 48)
         height: 46
         radius: 23
-        color: root.done ? theme.c.successSoft : theme.c.warningSoft
+        color: toast.good ? theme.c.successSoft : toast.cancelled ? theme.c.raised : theme.c.warningSoft
         border.width: 1
-        border.color: root.done ? theme.c.successBorder : theme.c.warningBorder
-        opacity: shown ? 1 : 0
+        border.color: toast.good ? theme.c.successBorder : toast.cancelled ? theme.c.borderStrong : theme.c.warningBorder
+        opacity: root.toastOpen ? 1 : 0
         Behavior on y { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
         Behavior on opacity { NumberAnimation { duration: 200 } }
         Text {
-            id: toastText
+            id: toastLabel
             anchors.centerIn: parent
             width: Math.min(implicitWidth, parent.width - 32)
-            text: backend.taskResult.replace(/^(ok|error): /, "")
-            color: root.done ? theme.c.successText : theme.c.warningText
+            text: root.toastText.replace(/^(ok|error): /, "")
+            color: toast.good ? theme.c.successText : toast.cancelled ? theme.c.text : theme.c.warningText
             font.family: "Inter"
             font.pixelSize: 13
             font.weight: Font.DemiBold
             elide: Text.ElideRight
+        }
+        MouseArea {
+            anchors.fill: parent
+            cursorShape: Qt.PointingHandCursor
+            onClicked: root.toastOpen = false
         }
     }
 }

@@ -479,16 +479,17 @@ Window {
                     width: parent.width
                     height: 64
                     radius: 14
-                    color: root.summary.count > 0 ? theme.c.accentSoft : theme.c.successSoft
+                    readonly property bool outdated: (root.summary.release || "") !== ""
+                    color: outdated ? theme.c.warningSoft : root.summary.count > 0 ? theme.c.accentSoft : theme.c.successSoft
                     border.width: 1
-                    border.color: root.summary.count > 0 ? theme.c.accentSoftBorder : theme.c.successBorder
+                    border.color: outdated ? theme.c.warningBorder : root.summary.count > 0 ? theme.c.accentSoftBorder : theme.c.successBorder
                     ChoutesGlyph {
                         id: updGlyph
                         x: 18
                         anchors.verticalCenter: parent.verticalCenter
                         size: 22
-                        name: root.summary.count > 0 ? "download" : "check"
-                        color: root.summary.count > 0 ? theme.c.accentText : theme.c.successText
+                        name: parent.outdated ? "alert" : root.summary.count > 0 ? "download" : "check"
+                        color: parent.outdated ? theme.c.warningText : root.summary.count > 0 ? theme.c.accentText : theme.c.successText
                     }
                     Text {
                         anchors.left: updGlyph.right
@@ -496,12 +497,14 @@ Window {
                         anchors.right: updButton.left
                         anchors.rightMargin: 14
                         anchors.verticalCenter: parent.verticalCenter
-                        text: root.summary.count > 0
+                        text: parent.outdated
+                              ? qsTr("ChoutesOS %1 is available. This version is out of date; update now.").arg(root.summary.release)
+                              : root.summary.count > 0
                               ? qsTr("%n update(s) are waiting. Installing them keeps ChoutesOS fast and secure.", "", root.summary.count)
                               : root.summary.checked !== ""
                                 ? qsTr("ChoutesOS is up to date (checked %1).").arg(root.summary.checked)
                                 : qsTr("Check for updates once you are connected to the internet.")
-                        color: root.summary.count > 0 ? theme.c.accentText : theme.c.successText
+                        color: parent.outdated ? theme.c.warningText : root.summary.count > 0 ? theme.c.accentText : theme.c.successText
                         font.family: "Inter"
                         font.pixelSize: 13
                         font.weight: Font.Medium
@@ -554,7 +557,7 @@ Window {
                         width: parent.cell
                         glyph: "store"
                         title: qsTr("App Store")
-                        text: qsTr("Applications and games from Flathub, Arch, and the AUR.")
+                        text: qsTr("Applications and games from Flathub and the AUR.")
                         onTriggered: backend.openApp("store")
                     }
                     QuickTile {
@@ -594,7 +597,7 @@ Window {
                 Step {
                     number: 1
                     title: qsTr("Scan your hardware")
-                    text: qsTr("Driver Manager checks every device against the newest drivers of ChoutesOS and Arch.")
+                    text: qsTr("Driver Manager checks every device against the newest drivers for ChoutesOS.")
                     action: qsTr("Open Driver Manager")
                     actionGlyph: "search"
                     onTriggered: backend.openApp("drivers")
@@ -607,7 +610,7 @@ Window {
                 Step {
                     number: 3
                     title: qsTr("NVIDIA graphics")
-                    text: qsTr("GeForce 16, RTX 20, and newer cards get the NVIDIA driver. Older GeForce 900 and 10 cards get the 580 legacy driver, built from the AUR in a terminal.")
+                    text: qsTr("GeForce 16, RTX 20, and newer cards get the NVIDIA driver. Older GeForce 900 and 10 cards get the 580 legacy driver, built from the AUR in Driver Manager.")
                 }
             }
 
@@ -624,7 +627,7 @@ Window {
                 Step {
                     number: 1
                     title: qsTr("Update the system")
-                    text: qsTr("The App Store checks for updates in the background at every start and notifies you, installs ChoutesOS and Arch together as one system update, updates your applications, and recommends a restart afterwards.")
+                    text: qsTr("The App Store runs in the background: it checks ChoutesOS and your applications at every start, notifies you when updates or a new ChoutesOS version are ready, installs everything with one click, and recommends a restart afterwards.")
                     action: qsTr("Updates")
                     actionGlyph: "download"
                     onTriggered: backend.openApp("update")
@@ -632,7 +635,7 @@ Window {
                 Step {
                     number: 2
                     title: qsTr("Find new applications")
-                    text: qsTr("The App Store installs applications and games from Flathub, the Arch repositories, and the AUR, with their pictures and descriptions.")
+                    text: qsTr("The App Store installs applications and games from Flathub and the AUR, with their pictures, descriptions, and developers.")
                     action: qsTr("Open the App Store")
                     actionGlyph: "store"
                     onTriggered: backend.openApp("store")

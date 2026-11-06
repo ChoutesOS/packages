@@ -7,14 +7,16 @@ Usage:
   choutesos-welcome --page NAME             the Welcome window on a page (welcome, drivers, ...)
   choutesos-welcome --autostart             at login: the Welcome window while "Show at login" is on
   choutesos-welcome --app drivers           Driver Manager
-  choutesos-welcome --app store             App Store: applications from Flathub, Arch, and the AUR,
-                                            and the updates of the system
+  choutesos-welcome --app store             App Store: applications from Flathub and the AUR, and the
+                                            updates of the system
   choutesos-welcome --app update            the App Store on its Updates page (checks now)
-  choutesos-welcome --app update --background
-                                            run by the update timer: ChoutesOS and Flatpak at every
-                                            start and every 6 hours, Arch and the AUR once a week;
-                                            a notification tells about new updates, and opens the
-                                            Updates page of the App Store when clicked
+  choutesos-welcome --app update --install  the same, and installs every update after the check
+  choutesos-welcome --background            the App Store in the background (started at login, see
+                                            ~/.config/autostart/choutesos-app-store.desktop):
+                                            ChoutesOS and Flatpak at every start and every 6 hours,
+                                            the system packages and the AUR once a week; a
+                                            notification tells about waiting updates and about a new
+                                            version of ChoutesOS, with "Update Now"
   choutesos-welcome --app about             About ChoutesOS
   choutesos-welcome --selftest DIR          draw every window to DIR without a display and fail on
                                             any QML warning (used when the package is checked)
@@ -41,6 +43,10 @@ APPS_QML = {"welcome": "Main.qml", "drivers": "DriverManager.qml", "store": "Sto
 DRIVER_HELPER = "/usr/lib/choutesos/driver-install"
 UPDATE_HELPER = "/usr/lib/choutesos/system-update"
 DISCORD = "https://discord.gg/nYdsKv7Fra"
+# The version of ChoutesOS (YYYY.MM.DD, the date of the release) comes with this package; a
+# newer version of it in the ChoutesOS repository means that a new ChoutesOS release is out.
+RELEASE_PACKAGE = "choutesos-release"
+RELEASE_VERSION = re.compile(r"^\d{4}\.\d{2}\.\d{2}$")
 
 DAY = 24 * 3600
 CHECK_INTERVAL = DAY // 2          # not used by the background check any more (see QUICK_INTERVAL)
@@ -65,7 +71,7 @@ RESTART_PACKAGE = re.compile(r"^(linux.*|systemd.*|glibc|mesa|lib32-mesa|.*-ucod
 
 # NVIDIA: Turing (GeForce 16 and RTX 20) and newer use the NVIDIA driver with the open kernel
 # modules from the Arch repositories. Maxwell, Pascal, and Volta are no longer supported by it;
-# the 580 legacy driver is built from the AUR, as the user, in a terminal. Kepler and older
+# the 580 legacy driver is built from the AUR, as the user, in Driver Manager. Kepler and older
 # cards only have the open-source Nouveau driver.
 NVIDIA_PACKAGES = ["nvidia-open-dkms", "nvidia-utils", "lib32-nvidia-utils", "nvidia-settings"]
 NVIDIA_LEGACY_AUR = ["nvidia-580xx-dkms", "nvidia-580xx-utils", "lib32-nvidia-580xx-utils", "nvidia-580xx-settings"]
@@ -299,7 +305,7 @@ def option(oid, label, detail, packages=(), firmware=(), have=None, recommended=
     """One choice of driver for a device. "installed" is whether the choice is in use now.
 
     remove: packages removed when another choice replaces this one (default: its packages, when
-    removable). aur: packages built from the AUR in a terminal instead of installed here."""
+    removable). aur: packages built from the AUR (paru, as the user) instead of installed here."""
     return {"id": oid, "label": label, "detail": detail, "packages": list(packages), "firmware": list(firmware),
             "installed": bool(have), "recommended": recommended, "removable": removable,
             "remove": list(remove if remove is not None else (packages if removable else ())), "aur": list(aur)}
@@ -395,8 +401,8 @@ def driver_devices():
             elif family == "legacy":
                 options = [option("nvidia580", "NVIDIA 580 legacy driver (AUR)",
                                   "NVIDIA's newest driver no longer supports this card. The 580 legacy driver is "
-                                  "built from the AUR in a terminal window, as your user; follow the questions "
-                                  "there, then restart the computer.",
+                                  "built from the AUR on this computer; your password is asked before it is "
+                                  "installed. Restart the computer afterwards.",
                                   have=legacy_on, recommended=True, aur=NVIDIA_LEGACY_AUR + kernel_headers(have)),
                            nouveau]
                 version = package_version("nvidia-580xx-utils") if legacy_on else package_version("mesa")
@@ -666,7 +672,25 @@ def enrich(updates, info, notes):
             if isinstance(versions, dict):
                 note = versions.get(u["new"]) or versions.get(plain_version(u["new"])) or ""
         u["notes"] = note if isinstance(note, str) else ""
+        if u["name"] == RELEASE_PACKAGE and RELEASE_VERSION.match(plain_version(u["new"])):
+            u["kind"] = "New ChoutesOS version"
+            u["description"] = f"ChoutesOS {plain_version(u['new'])}"
+            u["restart"] = True
     return updates
+
+
+def release_update(updates):
+    """The update of choutesos-release to a new ChoutesOS version (YYYY.MM.DD), or None."""
+    for u in updates:
+        if u.get("name") == RELEASE_PACKAGE and RELEASE_VERSION.match(plain_version(u.get("new", ""))):
+            return u
+    return None
+
+
+def current_version():
+    """The ChoutesOS version of this computer (YYYY.MM.DD), or "" when it is not known."""
+    version = os_release().get("VERSION_ID", "")
+    return version if RELEASE_VERSION.match(version) else ""
 
 
 def check_updates(full):
@@ -792,14 +816,27 @@ def aur_updates():
         match = re.match(r"^(\S+)\s+(\S+)\s+->\s+(\S+)", line)
         if match and "[ignored]" not in line and PACKAGE_NAME.match(match.group(1)):
             found.append({"name": match.group(1), "old": match.group(2), "new": match.group(3), "repo": "aur",
-                          "description": "Built from the AUR in a terminal window", "bytes": 0, "category": "AUR",
+                          "description": "Built from the AUR on this computer", "bytes": 0, "category": "AUR",
                           "glyph": "package", "kind": update_kind(match.group(2), match.group(3)),
                           "restart": False, "notes": ""})
     return found
 
 
-ARCH_INTERVAL = 7 * DAY             # Arch Linux and the AUR: checked once a week in the background
+ARCH_INTERVAL = 7 * DAY             # system packages and the AUR: checked once a week in the background
 QUICK_INTERVAL = 6 * 60 * 60        # ChoutesOS and Flatpak: at every start, then every 6 hours
+START_DELAY = 60                    # after login, before the first check (the network comes up)
+RETRY_DELAY = 10 * 60               # after a check that could not reach the repositories
+WAKE_INTERVAL = 15 * 60             # the background App Store looks every 15 minutes what is due
+AUTOSTART_NAME = "choutesos-app-store.desktop"
+AUTOSTART_ENTRY = """[Desktop Entry]
+Type=Application
+Name=App Store
+Comment=Checks for updates of ChoutesOS and your applications in the background and tells you about them
+Exec=choutesos-welcome --background
+Icon=choutesos-store
+Terminal=false
+X-KDE-autostart-phase=2
+"""
 
 
 def refresh_flathub_catalog():
@@ -813,26 +850,26 @@ def refresh_flathub_catalog():
     run(["flatpak", "update", "--appstream", "--noninteractive", "flathub"], timeout=300)
 
 
-def scheduled_check():
-    """For the update timer, in the background: at every start (and every 6 hours) ChoutesOS
-    and the Flatpak applications; once a week also Arch Linux and the AUR. Returns the state
-    and the updates that are new since the last notification."""
+def update_key(u):
+    return f"{u.get('repo')}:{u.get('name')}:{u.get('new')}"
+
+
+def scheduled_check(first):
+    """One check of the background App Store. first: the first check since login, which always
+    runs. Otherwise ChoutesOS and the Flatpak applications are checked every 6 hours; the
+    system packages and the AUR once a week. Returns (checked, state, updates, new): checked is
+    False when nothing was due or the repositories could not be reached; new are the updates
+    not shown in a notification before."""
     state = read_state()
     now = time.time()
-    marker = Path(os.environ.get("XDG_RUNTIME_DIR", "/tmp")) / "choutesos-update-checked"
-    first_in_session = not marker.exists()
-    if not first_in_session and now - state.get("last_check", 0) < QUICK_INTERVAL:
-        return state, []
+    if not first and now - state.get("last_check", 0) < QUICK_INTERVAL:
+        return False, state, [], []
     full = now - state.get("last_arch_check", 0) >= ARCH_INTERVAL
     updates, error = check_updates(full=full)
     if error:
-        return state, []
-    try:
-        marker.touch()
-    except OSError:
-        pass
+        return False, state, [], []
     if not full:
-        # Arch and AUR updates of the last weekly check that are still waiting.
+        # Updates of the system packages and the AUR from the last weekly check that still wait.
         known = [u for u in still_pending(state.get("updates", [])) if u.get("repo") in ("arch", "aur")]
         names = {u["name"] for u in updates}
         updates += [u for u in known if u["name"] not in names]
@@ -844,41 +881,160 @@ def scheduled_check():
     updates.sort(key=lambda u: ({"choutesos": 0, "arch": 1, "flatpak": 2, "aur": 3}.get(u.get("repo"), 9),
                                 u.get("category", ""), u["name"]))
     notified = set(state.get("notified", []))
-    current = {f"{u['repo']}:{u['name']}:{u['new']}" for u in updates}
-    new = [u for u in updates if f"{u['repo']}:{u['name']}:{u['new']}" not in notified]
-    state.update({"updates": updates, "last_check": now, "checked_at": now, "notified": sorted(current)})
+    new = [u for u in updates if update_key(u) not in notified]
+    state.update({"updates": updates, "last_check": now, "checked_at": now})
     write_state(state)
     refresh_flathub_catalog()
-    return state, new
+    return True, state, updates, new
 
 
-def notify_updates(updates):
-    """A notification about waiting updates; "Open App Store" opens its Updates page."""
+def mark_notified(updates):
+    state = read_state()
+    state["notified"] = sorted(set(state.get("notified", [])) | {update_key(u) for u in updates})
+    write_state(state)
+
+
+def notify(title, body, actions, urgency="normal"):
+    """A notification of the App Store with buttons; waits until one is clicked or the
+    notification is closed. Returns the key of the button, or ""."""
     if not shutil.which("notify-send"):
-        return False
-    counts = {}
-    for u in updates:
-        group = {"choutesos": "ChoutesOS", "arch": "Arch Linux", "flatpak": "applications", "aur": "AUR"}.get(u.get("repo"), "other")
-        counts[group] = counts.get(group, 0) + 1
-    parts = [f"{n} from {g}" if g != "applications" else f"{n} for applications" for g, n in counts.items()]
-    title = "1 update is available" if len(updates) == 1 else f"{len(updates)} updates are available"
-    body = ", ".join(parts) + ". Install them in the App Store; a restart is recommended afterwards."
+        return ""
+    command = ["notify-send", "--app-name=App Store", "--icon=choutesos-store",
+               "--hint=string:desktop-entry:choutesos-store", f"--urgency={urgency}", "--expire-time=0"]
+    command += [f"--action={key}={label}" for key, label in actions]
     try:
-        answer = subprocess.run(["notify-send", "--app-name=App Store", "--icon=choutesos-store",
-                                 "--action=open=Open App Store", "--expire-time=0", title, body],
-                                capture_output=True, text=True, timeout=6 * 60 * 60)
+        answer = subprocess.run(command + [title, body], capture_output=True, text=True, timeout=12 * 3600)
     except (OSError, subprocess.SubprocessError):
+        return ""
+    return answer.stdout.strip()
+
+
+def update_message(updates):
+    """Title and text of the notification about waiting updates."""
+    system = sum(1 for u in updates if u.get("repo") in ("choutesos", "arch"))
+    apps_count = sum(1 for u in updates if u.get("repo") == "flatpak")
+    aur = sum(1 for u in updates if u.get("repo") == "aur")
+    parts = []
+    if system:
+        parts.append(f"{system} for ChoutesOS" if system > 1 else "1 for ChoutesOS")
+    if apps_count:
+        parts.append(f"{apps_count} for your applications" if apps_count > 1 else "1 for your applications")
+    if aur:
+        parts.append(f"{aur} from the AUR")
+    title = "1 update is ready" if len(updates) == 1 else f"{len(updates)} updates are ready"
+    body = "Updates: " + ", ".join(parts) + ". Install them now to keep your computer fast and secure."
+    if any(u.get("restart") for u in updates):
+        body += " A restart is recommended afterwards."
+    return title, body
+
+
+def release_message(release, updates):
+    """Title and text of the notification about a new version of ChoutesOS."""
+    new = plain_version(release.get("new", ""))
+    mine = current_version()
+    title = f"ChoutesOS {new} is available"
+    body = (f"This computer runs ChoutesOS {mine}, which is out of date. " if mine
+            else "The ChoutesOS on this computer is out of date. ")
+    body += ("Older versions can have bugs and security problems that are already fixed. "
+             "Update now to get the fixes and the newest features.")
+    others = len(updates) - 1
+    if others > 0:
+        body += f" {others} more update(s) are installed with it."
+    return title, body
+
+
+def open_store(install):
+    """Opens the Updates page of the App Store; install: also installs every update."""
+    argv = [sys.executable, os.path.abspath(sys.argv[0]), "--app", "update"] + (["--install"] if install else [])
+    try:
+        subprocess.Popen(argv, start_new_session=True, stdin=subprocess.DEVNULL,
+                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    except OSError:
+        pass
+
+
+_SHOWING = threading.Event()      # a notification is on the screen, waiting for an answer
+
+
+def tell(updates):
+    """The notification for one check: a new ChoutesOS version first, otherwise the waiting
+    updates. While a notification waits for an answer, no second one is shown (the updates
+    are told at the next check). Returns True when a notification was shown."""
+    if not updates or _SHOWING.is_set():
         return False
-    return answer.stdout.strip() == "open"
+    release = release_update(updates)
+    if release is not None:
+        title, body = release_message(release, updates)
+        actions = [("install", "Update Now"), ("later", "Later")]
+    else:
+        title, body = update_message(updates)
+        actions = [("install", "Update Now"), ("open", "View Updates")]
+    mark_notified(updates)
+    _SHOWING.set()
+
+    def wait():
+        try:
+            answer = notify(title, body, actions)
+        finally:
+            _SHOWING.clear()
+        if answer in ("install", "open"):
+            open_store(answer == "install")
+    threading.Thread(target=wait, daemon=True).start()
+    return True
+
+
+def background_service():
+    """The App Store in the background, started at login: checks at once (after a minute),
+    then every 15 minutes it looks what is due. Only one runs per user."""
+    import fcntl
+    runtime = Path(os.environ.get("XDG_RUNTIME_DIR") or tempfile.gettempdir())
+    try:
+        lock = open(runtime / f"choutesos-app-store-{os.getuid()}.lock", "w")
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        return 0        # already running
+    time.sleep(START_DELAY)
+    first = True
+    while True:
+        checked, _state, updates, new = scheduled_check(first)
+        if checked:
+            # At the first check after login every waiting update is told again; later only
+            # new updates (or a new version of ChoutesOS).
+            tell(updates if first else new)
+            first = False
+            time.sleep(WAKE_INTERVAL)
+        else:
+            time.sleep(RETRY_DELAY if first else WAKE_INTERVAL)
+
+
+def ensure_background_autostart():
+    """Puts the App Store into the autostart of the user (System Settings > Autostart), once:
+    when the user removes it there, it stays removed. Returns True when it was added now."""
+    marker = STATE_DIR / "app-store-autostart"
+    target = Path(os.environ.get("XDG_CONFIG_HOME", str(Path.home() / ".config"))) / "autostart" / AUTOSTART_NAME
+    if marker.exists():
+        return False
+    added = False
+    try:
+        if not target.exists():
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text(AUTOSTART_ENTRY)
+            added = True
+        STATE_DIR.mkdir(parents=True, exist_ok=True)
+        marker.write_text("added\n")
+    except OSError:
+        return False
+    return added
 
 
 # ---------------------------------------------------------------------------------------------
 # App Store: catalogue of applications
 #
-# The applications come from the AppStream catalogues on this computer: Flathub (downloaded by
-# flatpak with every update of the Flathub repository) and the Arch repositories
-# (archlinux-appstream-data). AUR packages are searched online. Icons and screenshots are the
-# official ones of the catalogues.
+# The App Store offers applications from Flathub and the AUR. Flathub applications come from
+# the Flathub list on this computer (downloaded by flatpak) and from the Flathub website (search,
+# popular applications, details); AUR packages are searched on the AUR website. The AppStream
+# list of the system packages (archlinux-appstream-data) only names and draws the applications
+# that are already installed, so that they can be opened and removed in the App Store.
 
 FLATHUB_CATALOGS = [
     Path("/var/lib/flatpak/appstream/flathub/x86_64/active"),
@@ -1074,7 +1230,17 @@ def installed_state():
     packages = set(run(["pacman", "-Qq"], timeout=20).split())
     foreign = set(run(["pacman", "-Qqm"], timeout=20).split())
     ours = set(run(["pacman", "-Slq", "choutesos"], timeout=20).split())
-    return {"flatpak": flatpaks, "packages": packages, "foreign": foreign - ours, "choutesos": ours}
+    foreign -= ours
+    # AUR packages with an application (a launcher in the menu); the others are libraries and
+    # tools, shown only with "Everything".
+    aur_apps = set()
+    names = sorted(n for n in foreign if PACKAGE_NAME.match(n))
+    if names:
+        for line in run(["pacman", "-Ql", *names], timeout=30).splitlines():
+            parts = line.split(" ", 1)
+            if len(parts) == 2 and re.match(r"^/usr/share/applications/[^/]+\.desktop$", parts[1]):
+                aur_apps.add(parts[0])
+    return {"flatpak": flatpaks, "packages": packages, "foreign": foreign, "choutesos": ours, "aur_apps": aur_apps}
 
 
 def _get_json(url, body=None, timeout=12):
@@ -1103,11 +1269,39 @@ def flathub_search(term):
         app_id = app_id.replace("_", ".") if "." not in app_id else app_id
         if not FLATPAK_ID.match(app_id) or hit.get("type") not in (None, "desktop-application", "desktop", "console-application"):
             continue
-        found.append({"id": app_id, "origin": "flathub", "name": hit.get("name") or app_id,
-                      "summary": hit.get("summary") or "", "icon": hit.get("icon") or "",
-                      "verified": bool(hit.get("verification_verified")),
-                      "categories": hit.get("main_categories") or []})
+        found.append(_hit(hit, app_id))
     return found, ""
+
+
+def _hit(hit, app_id):
+    """One application of a Flathub list (search or collection), as the App Store uses it."""
+    categories = hit.get("main_categories") or []
+    if isinstance(categories, str):
+        categories = [categories]
+    return {"id": app_id, "origin": "flathub", "name": hit.get("name") or app_id,
+            "summary": hit.get("summary") or "", "icon": hit.get("icon") or "",
+            "developer": hit.get("developer_name") or "",
+            "verified": bool(hit.get("verification_verified")),
+            "categories": [c for c in categories if isinstance(c, str)]}
+
+
+def flathub_collection(name, count=12):
+    """A list of the Flathub website: popular, trending, recently-updated, or recently-added.
+    Returns [] when Flathub cannot be reached."""
+    try:
+        data = _get_json(f"https://flathub.org/api/v2/collection/{name}?page=1&per_page={count}")
+    except (OSError, ValueError):
+        return []
+    hits = data.get("hits", []) if isinstance(data, dict) else data if isinstance(data, list) else []
+    found = []
+    for hit in hits:
+        if not isinstance(hit, dict):
+            continue
+        app_id = hit.get("app_id") or hit.get("id") or ""
+        app_id = app_id.replace("_", ".") if "." not in app_id else app_id
+        if FLATPAK_ID.match(app_id) and hit.get("type") in (None, "desktop-application", "desktop"):
+            found.append(_hit(hit, app_id))
+    return found[:count]
 
 
 def _html_text(html):
@@ -1192,17 +1386,43 @@ def aur_search(term):
             for r in results if PACKAGE_NAME.match(r.get("Name", ""))], ""
 
 
-class Store:
-    """The App Store: Flathub applications first; the same application from the Arch or
-    ChoutesOS repositories is offered as another source on its page. Applications that are only
-    in the Arch repositories are listed among the installed ones, not in the shop."""
+def aur_info(name):
+    """Everything about one AUR package, from the AUR website (online), or None."""
+    import urllib.parse
+    import urllib.request
+    url = "https://aur.archlinux.org/rpc/v5/info?arg[]=" + urllib.parse.quote(name)
+    try:
+        request = urllib.request.Request(url, headers={"User-Agent": "ChoutesOS-App-Store"})
+        with urllib.request.urlopen(request, timeout=12) as answer:
+            data = json.loads(answer.read(2 * 1024 * 1024).decode("utf-8"))
+    except (OSError, ValueError):
+        return None
+    results = data.get("results", []) if isinstance(data, dict) else []
+    if not results or not isinstance(results[0], dict):
+        return None
+    r = results[0]
+    licenses = r.get("License") or []
+    updated = r.get("LastModified") or 0
+    return {"summary": r.get("Description") or "", "version": r.get("Version") or "",
+            "homepage": r.get("URL") or "", "maintainer": r.get("Maintainer") or "",
+            "license": ", ".join(licenses) if isinstance(licenses, list) else str(licenses),
+            "votes": int(r.get("NumVotes") or 0), "outOfDate": bool(r.get("OutOfDate")),
+            "updated": time.strftime("%d %B %Y", time.localtime(updated)) if updated else ""}
 
-    ORDER = {"flatpak": 1, "choutesos": 2, "arch": 3, "aur": 4}
+
+class Store:
+    """The App Store: applications from Flathub and packages from the AUR. Applications that
+    are already installed from the system repositories (with ChoutesOS, or later) are named and
+    drawn from the AppStream list of the system, so that they can be opened and removed; they
+    are not offered for installation."""
+
+    ORDER = {"flatpak": 1, "aur": 2, "choutesos": 3, "arch": 4}
 
     def __init__(self, apps_list, state):
         self.state = state
         self.entries = {}
         self.online = {}            # Flathub applications read from the website
+        self.aur = {}               # details of AUR packages read from the AUR website
         by_name = {}
         for app in apps_list:
             if app["origin"] == "flathub" and FLATPAK_ID.match(app["id"]):
@@ -1215,6 +1435,8 @@ class Store:
         for app in apps_list:
             if app["origin"] != "arch" or not app["package"] or not PACKAGE_NAME.match(app["package"]):
                 continue
+            if app["package"] not in state["packages"]:
+                continue        # system packages are only shown when they are installed
             source = "choutesos" if app["package"] in state["choutesos"] else "arch"
             variant = {"source": source, "id": app["package"], "version": app["version"]}
             key = by_name.get(self.norm(app["name"]))
@@ -1241,39 +1463,69 @@ class Store:
         variants = [dict(v, installed=self.installed(v)) for v in variants]
         variants.sort(key=lambda v: (not v["installed"], self.ORDER.get(v["source"], 9)))
         return {"key": key, "name": meta["name"], "summary": meta.get("summary", ""), "icon": meta.get("icon", ""),
-                "verified": meta.get("verified", False), "variants": variants,
+                "developer": meta.get("developer", ""), "verified": meta.get("verified", False),
+                "screenshot": (meta.get("screenshots") or [""])[0], "variants": variants,
                 "installed": any(v["installed"] for v in variants)}
 
     def card(self, entry):
         return self._card(entry["key"], entry["meta"], entry["variants"])
 
     def online_card(self, hit):
-        """A Flathub search result; the Arch package of the same application as another source."""
+        """An application of a Flathub list on the website."""
         key = "flathub:" + hit["id"]
         if key in self.entries:
-            return self.card(self.entries[key])
+            entry = self.entries[key]
+            if hit.get("developer") and not entry["meta"].get("developer"):
+                entry["meta"] = dict(entry["meta"], developer=hit["developer"])
+            return self.card(entry)
         variants = [{"source": "flatpak", "id": hit["id"], "version": ""}]
         local = self.entries.get(self.by_name.get(self.norm(hit["name"]), ""))
         if local:
             variants += [v for v in local["variants"] if v["source"] != "flatpak"]
-        self.online.setdefault(key, {"key": key, "meta": dict(hit, description="", screenshots=[], developer="",
-                                                             license="", homepage="", version="", keywords="",
-                                                             package=""), "shop": True, "variants": variants})
-        return self._card(key, hit, variants)
+        entry = self.online.setdefault(key, {"key": key, "meta": dict(hit, description="", screenshots=[],
+                                                                       license="", homepage="", version="",
+                                                                       keywords="", package=""),
+                                             "shop": True, "variants": variants})
+        return self.card(entry)
+
+    def aur_card(self, package):
+        """A package of an AUR search."""
+        name = package["name"]
+        variant = {"source": "aur", "id": name, "version": package.get("version", "")}
+        meta = {"name": name, "summary": package.get("summary", ""), "icon": "",
+                "developer": package.get("maintainer", ""), "verified": False}
+        out = self._card("aur:" + name, meta, [variant])
+        out["votes"] = package.get("votes", 0)
+        return out
 
     def details(self, key):
+        if key.startswith("aur:"):
+            name = key[4:]
+            info = self.aur.get(name) or {}
+            out = self._card(key, {"name": name, "summary": info.get("summary") or "Package from the AUR",
+                                   "icon": "", "developer": info.get("maintainer", ""), "verified": False},
+                             [{"source": "aur", "id": name, "version": info.get("version", "")}])
+            out.update({"description": "", "screenshots": [], "license": info.get("license", ""),
+                        "homepage": info.get("homepage", ""), "version": info.get("version", ""),
+                        "categories": [], "votes": info.get("votes", 0), "updated": info.get("updated", ""),
+                        "outOfDate": info.get("outOfDate", False), "complete": bool(info)})
+            return out
         entry = self.entries.get(key) or self.online.get(key)
         if not entry:
             return {}
         out = self.card(entry)
         meta = entry["meta"]
-        out.update({k: meta.get(k, "") for k in ("description", "screenshots", "developer", "license",
+        out.update({k: meta.get(k, "") for k in ("description", "screenshots", "license",
                                                  "homepage", "version", "categories")})
         out["complete"] = bool(meta.get("description") or meta.get("screenshots"))
         return out
 
     def add_details(self, key, meta):
-        """Details of an application read from the Flathub website."""
+        """Details of an application read from the Flathub or AUR website."""
+        if key.startswith("aur:"):
+            if meta:
+                self.aur[key[4:]] = meta
+            return
         entry = self.entries.get(key) or self.online.get(key)
         if entry and meta:
             entry["meta"] = dict(entry["meta"], **{k: v for k, v in meta.items() if v})
@@ -1298,6 +1550,10 @@ class Store:
     def featured(self):
         found = [self.entries["flathub:" + f] for f in FEATURED if "flathub:" + f in self.entries]
         return [self.card(e) for e in found]
+
+    def spotlight(self):
+        """The large pictures at the top of Discover: picks with a screenshot."""
+        return [c for c in self.featured() if c["screenshot"]][:6]
 
     def home(self):
         sections = [{"id": "featured", "title": "Editor's picks", "apps": self.featured()[:12]}]
@@ -1326,19 +1582,28 @@ class Store:
         return [self.card(e) for _s, _n, e in scored[:limit]]
 
     def installed_list(self):
-        found = [self.card(e) for e in self.entries.values() if any(self.installed(v) for v in e["variants"])]
+        """Everything installed. "app" is True for applications (with a launcher in the menu);
+        the App Store shows only those until "Everything" is chosen."""
+        found = []
+        for e in self.entries.values():
+            if any(self.installed(v) for v in e["variants"]):
+                found.append(dict(self.card(e), app=True))
         known = {v["id"] for e in self.entries.values() for v in e["variants"]}
         # Flatpak applications that are not in the list on this computer.
         for app_id in sorted(self.state["flatpak"] - known):
             found.append({"key": "flathub:" + app_id, "name": app_id.split(".")[-1], "summary": app_id, "icon": "",
-                          "verified": False, "installed": True,
+                          "developer": "", "verified": False, "installed": True, "app": True, "screenshot": "",
                           "variants": [{"source": "flatpak", "id": app_id, "version": "", "installed": True}]})
         # AUR packages have no catalogue entry; they are listed by their package name.
         for name in sorted(self.state["foreign"] - known):
-            if not name.endswith(("-debug", "-headers")):
-                found.append({"key": "aur:" + name, "name": name, "summary": "Installed from the AUR", "icon": "",
-                              "verified": False, "installed": True,
-                              "variants": [{"source": "aur", "id": name, "version": "", "installed": True}]})
+            if name.endswith(("-debug", "-headers")):
+                continue
+            app = name in self.state.get("aur_apps", set())
+            found.append({"key": "aur:" + name, "name": name,
+                          "summary": "Application from the AUR" if app else "Package from the AUR",
+                          "icon": "", "developer": "", "verified": False, "installed": True, "app": app,
+                          "screenshot": "",
+                          "variants": [{"source": "aur", "id": name, "version": "", "installed": True}]})
         return sorted(found, key=lambda c: c["name"].lower())
 
 
@@ -1366,8 +1631,8 @@ def sample_catalog():
     ]
 
 
-SAMPLE_STATE = {"flatpak": {"com.spotify.Client"}, "packages": {"steam"}, "foreign": {"vesktop-bin"},
-                "choutesos": set()}
+SAMPLE_STATE = {"flatpak": {"com.spotify.Client"}, "packages": {"steam", "firefox"},
+                "foreign": {"vesktop-bin", "paru"}, "choutesos": set(), "aur_apps": {"vesktop-bin"}}
 
 
 # ---------------------------------------------------------------------------------------------
@@ -1473,6 +1738,7 @@ def palette(dark, accent):
 
 # Data for the package check (--selftest): every kind of update and every state of a device.
 SAMPLE_UPDATES = enrich([
+    {"name": "choutesos-release", "old": "2026.11.06-1", "new": "2026.11.20-1", "repo": "choutesos"},
     {"name": "choutesos-plasma-theme", "old": "0.7.0-5", "new": "0.8.0-1", "repo": "choutesos"},
     {"name": "choutesos-welcome", "old": "2.0.0-1", "new": "2.0.1-1", "repo": "choutesos"},
     {"name": "mesa", "old": "1:26.2.1-1", "new": "1:26.2.2-1", "repo": "arch"},
@@ -1505,7 +1771,7 @@ SAMPLE_DEVICES = annotate([
     {"id": "gpu-10de-1b80", "category": "Graphics", "title": "GeForce GTX 1080", "glyph": "gpu", "note": "",
      "subtitle": "Driver in use: nouveau", "watch": NOUVEAU_PACKAGES, "version": "26.2.1", "current": 1,
      "recommendedIndex": 0, "needsAction": True, "options": [
-         option("nvidia580", "NVIDIA 580 legacy driver (AUR)", "Built from the AUR in a terminal window.",
+         option("nvidia580", "NVIDIA 580 legacy driver (AUR)", "Built from the AUR on this computer.",
                 have=False, recommended=True, aur=NVIDIA_LEGACY_AUR),
          option("nouveau", "Open-source driver (Nouveau, NVK Vulkan)", "Included in ChoutesOS.", NOUVEAU_PACKAGES, have=True)]},
     {"id": "gpu-1002-73ff", "category": "Graphics", "title": "Radeon RX 6600", "glyph": "gpu", "note": "",
@@ -1530,6 +1796,7 @@ def main():
     parser.add_argument("--page", choices=PAGES, default="welcome")
     parser.add_argument("--autostart", action="store_true")
     parser.add_argument("--background", action="store_true")
+    parser.add_argument("--install", action="store_true")
     parser.add_argument("--selftest", metavar="DIR")
     args = parser.parse_args()
 
@@ -1537,20 +1804,24 @@ def main():
     if args.app == "update":
         args.app, args.page = "store", "updates"
     session_user = os.environ.get("USER") == "plasma-setup" or Path("/run/archiso").exists()
-    if args.autostart:
-        # Not in the installer session, not in the first start wizard, and only while wanted.
-        if session_user or not show_at_login():
-            return 0
-    background_state = None
     if args.background:
-        # In the background: check, and tell about new updates with a notification. The App
-        # Store opens only when the notification is clicked.
+        # The App Store in the background: checks for updates and tells about them with a
+        # notification. Not in the installer session or the first start wizard.
+        return 0 if session_user else background_service()
+    if args.autostart:
         if session_user:
             return 0
-        background_state, new = scheduled_check()
-        if not new or not (os.environ.get("WAYLAND_DISPLAY") or os.environ.get("DISPLAY")):
-            return 0
-        if not notify_updates(new):
+        # Every user gets the App Store in the background once (System Settings > Autostart);
+        # when it was added now, it starts at once for this session too.
+        if ensure_background_autostart():
+            try:
+                subprocess.Popen([sys.executable, os.path.abspath(sys.argv[0]), "--background"],
+                                 start_new_session=True, stdin=subprocess.DEVNULL,
+                                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            except OSError:
+                pass
+        # The Welcome window: not in the first start wizard, and only while wanted.
+        if not show_at_login():
             return 0
     if args.selftest:
         os.environ["QT_QPA_PLATFORM"] = "offscreen"
@@ -1633,6 +1904,7 @@ def main():
         _storeReady = pyqtSignal()
         _aurReady = pyqtSignal(str, str, str, str, str)
         _detailsReady = pyqtSignal(str, str)
+        _discoverReady = pyqtSignal(str)
 
         def __init__(self, app_name):
             super().__init__()
@@ -1659,6 +1931,8 @@ def main():
             self._flathub, self._flathubError, self._flathubHits = "[]", "", []
             self._fetching = set()
             self._detailsReady.connect(self._detailsLoaded)
+            self._discover = "[]"
+            self._discoverReady.connect(self._discoverLoaded)
             self._storeReady.connect(self._storeLoaded)
             self._aurReady.connect(self._aurLoaded)
 
@@ -1689,8 +1963,10 @@ def main():
             state = read_state()
             pending = still_pending(state.get("updates", []))
             checked = state.get("checked_at", 0)
+            release = release_update(pending)
             return json.dumps({"count": len(pending), "choutesos": sum(1 for u in pending if u["repo"] == "choutesos"),
-                               "checked": time.strftime("%d %B %Y", time.localtime(checked)) if checked else ""})
+                               "checked": time.strftime("%d %B %Y", time.localtime(checked)) if checked else "",
+                               "release": plain_version(release["new"]) if release else ""})
 
         @pyqtProperty(bool, notify=showAtLoginChanged)
         def showAtLogin(self):
@@ -1803,19 +2079,15 @@ def main():
 
         @pyqtSlot(str, result=bool)
         def buildFromAur(self, packages):
-            """Opens a terminal that builds AUR drivers with paru, as the user (never as root)."""
+            """Builds AUR drivers with paru, as the user (never as root), in Driver Manager; the
+            password is asked by the system when paru installs them."""
             names = [p for p in packages.split() if re.fullmatch(r"[a-z0-9@._+-]+", p)]
-            if not names or not shutil.which("paru"):
+            if not names or not shutil.which("paru") or self._task:
                 return False
-            terminal = next((t for t in ("konsole", "kgx", "gnome-terminal", "xterm") if shutil.which(t)), "")
-            if not terminal:
-                return False
-            script = ("paru -S --needed " + " ".join(names) + " && echo && echo 'Done. Restart the computer to use "
-                      "the new driver.' || echo 'The driver was not installed.'; echo; read -r -p 'Press Enter to close.' _")
-            argv = {"konsole": ["-e", "bash", "-c", script], "kgx": ["--", "bash", "-c", script],
-                    "gnome-terminal": ["--", "bash", "-c", script], "xterm": ["-e", "bash", "-c", script]}[terminal]
-            ok, _ = QProcess.startDetached(terminal, argv)
-            return bool(ok)
+            self._start("drivers", "paru", ["-S", "--needed", *self.PARU, *names], restart=True,
+                        after=self.scanDrivers, done="Done. Restart the computer to use the new driver.",
+                        status="Building the driver from the AUR. This takes a few minutes…")
+            return True
 
         # Software Update -------------------------------------------------------------------
         @pyqtProperty(str, notify=updatesChanged)
@@ -1859,11 +2131,31 @@ def main():
                 self._updatesReady.emit(json.dumps(updates), error)
             threading.Thread(target=work, daemon=True).start()
 
+        _autoInstall = False
+
         def _setUpdates(self, data, error):
             self._checking, self._checkError = False, error
             if not error:
                 self._updates, self._checkedAt = data, time.time()
             self.updatesChanged.emit()
+            if self._autoInstall and not error:
+                self._autoInstall = False
+                items = json.loads(data)
+                system = any(u.get("repo") in ("choutesos", "arch") for u in items)
+                flat = any(u.get("repo") == "flatpak" for u in items)
+                aur = any(u.get("repo") == "aur" for u in items)
+                if system or flat or aur:
+                    self.updateEverything(system, flat, aur)
+
+        @pyqtProperty(str, notify=updatesChanged)
+        def releaseUpdate(self):
+            """The new ChoutesOS version waiting to be installed (YYYY.MM.DD), or ""."""
+            release = release_update(json.loads(self._updates))
+            return plain_version(release["new"]) if release else ""
+
+        @pyqtProperty(str, constant=True)
+        def currentVersion(self):
+            return current_version()
 
         @pyqtSlot(bool)
         def later(self, snooze):
@@ -1961,7 +2253,35 @@ def main():
 
         _autoRefreshed = False
 
+        _discoverAsked = False
+
+        def _loadDiscover(self):
+            """Popular and new applications of the Flathub website, once (in the background)."""
+            if self._discoverAsked or os.environ.get("QT_QPA_PLATFORM") == "offscreen":
+                return
+            self._discoverAsked = True
+
+            def work():
+                lists = [("popular", "Popular on Flathub", flathub_collection("popular", 12)),
+                         ("trending", "Trending now", flathub_collection("trending", 8)),
+                         ("new", "New and updated", flathub_collection("recently-updated", 8))]
+                self._discoverReady.emit(json.dumps(lists))
+            threading.Thread(target=work, daemon=True).start()
+
+        def _discoverLoaded(self, data):
+            if self._store is None:
+                return
+            sections = []
+            for sid, title, hits in json.loads(data):
+                cards = [self._store.online_card(h) for h in hits]
+                if cards:
+                    sections.append({"id": sid, "title": title, "apps": cards})
+            self._discover = json.dumps(sections)
+            self._storeRevision += 1
+            self.storeChanged.emit()
+
         def _storeLoaded(self):
+            self._loadDiscover()
             self._storeState = "ready" if self._store and self._store.shop() else "empty"
             self._storeRevision += 1
             self.storeChanged.emit()
@@ -2004,20 +2324,21 @@ def main():
 
         @pyqtSlot(str, result=str)
         def storeDetails(self, key):
-            if key.startswith("aur:"):
-                name = key[4:]
-                return json.dumps({"key": key, "name": name, "summary": "Package from the AUR", "icon": "",
-                                   "description": "", "screenshots": [], "developer": "", "license": "",
-                                   "homepage": "", "version": "", "categories": [], "verified": False,
-                                   "installed": bool(self._store and name in self._store.state["foreign"]),
-                                   "variants": [{"source": "aur", "id": name, "version": "",
-                                                 "installed": bool(self._store and name in self._store.state["foreign"])}]})
             found = self._store.details(key) if self._store else {}
             # Screenshots and description from the Flathub website when the list on this
-            # computer has none (or the application is not in it).
-            if key.startswith("flathub:") and not found.get("complete"):
+            # computer has none (or the application is not in it); AUR packages from the AUR.
+            if found and not found.get("complete") and os.environ.get("QT_QPA_PLATFORM") != "offscreen":
                 self._fetchDetails(key)
             return json.dumps(found)
+
+        @pyqtSlot(result=str)
+        def storeSpotlight(self):
+            return json.dumps(self._store.spotlight() if self._store else [])
+
+        @pyqtProperty(str, notify=storeChanged)
+        def discoverOnline(self):
+            """Lists of the Flathub website for Discover: popular and new applications."""
+            return self._discover
 
         @pyqtSlot(result=str)
         def storeInstalled(self):
@@ -2050,8 +2371,9 @@ def main():
             if term != self._aurTerm:
                 return      # an older search
             cards = [self._store.online_card(h) for h in json.loads(hits)] if self._store else []
+            packages = [self._store.aur_card(p) for p in json.loads(data)] if self._store else []
             self._flathub, self._flathubError = json.dumps(cards), flathub_error
-            self._aur, self._aurError, self._aurSearching = data, error, False
+            self._aur, self._aurError, self._aurSearching = json.dumps(packages), error, False
             self.aurChanged.emit()
 
         @pyqtProperty(str, notify=aurChanged)
@@ -2063,12 +2385,13 @@ def main():
             return self._flathubError
 
         def _fetchDetails(self, key):
-            if key in self._fetching or not key.startswith("flathub:"):
+            if key in self._fetching or not key.startswith(("flathub:", "aur:")):
                 return
             self._fetching.add(key)
 
             def work():
-                meta = flathub_details(key.split(":", 1)[1])
+                ident = key.split(":", 1)[1]
+                meta = flathub_details(ident) if key.startswith("flathub:") else aur_info(ident)
                 self._detailsReady.emit(key, json.dumps(meta or {}))
             threading.Thread(target=work, daemon=True).start()
 
@@ -2215,7 +2538,7 @@ def main():
     app.setApplicationDisplayName(titles[app_name])
     app.setDesktopFileName({"welcome": "choutesos-welcome", "drivers": "choutesos-drivers",
                             "store": "choutesos-store", "about": "choutesos-about"}[app_name])
-    app.setWindowIcon(QIcon.fromTheme("choutesos-store" if app_name == "store" else "choutesos"))
+    app.setWindowIcon(QIcon.fromTheme({"store": "choutesos-store", "drivers": "choutesos-drivers"}.get(app_name, "choutesos")))
 
     theme = Theme(app)
 
@@ -2302,6 +2625,16 @@ def main():
             if name == "store":
                 backend.loadStore(sample=True)
                 backend.useState({"updates": SAMPLE_UPDATES, "checked_at": time.time()})
+                # Search results of Flathub and the AUR, and the lists of the Flathub website.
+                store = backend._store
+                backend._flathub = json.dumps([store.online_card({"id": "org.vinegarhq.Sober", "origin": "flathub",
+                                                                  "name": "Sober", "summary": "Roblox on Linux",
+                                                                  "icon": "", "developer": "Vinegar HQ",
+                                                                  "verified": True, "categories": ["Game"]})])
+                backend._aur = json.dumps([store.aur_card({"name": "sober-bin", "summary": "Roblox on Linux (binary)",
+                                                           "version": "1.0-1", "votes": 12, "maintainer": "example"})])
+                backend._discover = json.dumps([{"id": "popular", "title": "Popular on Flathub",
+                                                 "apps": [store.card(e) for e in store.shop()[:4]]}])
             engine = load(name, backend)
             engines.append(engine)
             if not engine.rootObjects():
@@ -2323,6 +2656,12 @@ def main():
                     continue
                 draw(window, f"{mode}/{name}.png")
                 check_scroll(window, f"{mode}/{name}.png")
+                if name == "about":
+                    for tab in (1, 2, 3):
+                        window.setProperty("tab", tab)
+                        draw(window, f"{mode}/about-{tab + 1}.png")
+                        check_scroll(window, f"{mode}/about-{tab + 1}.png")
+                    window.setProperty("tab", 0)
                 if name == "drivers":
                     # Every state of a device: missing, from the AUR, up to date, outdated, attention;
                     # then the hardware check and the search for newer drivers.
@@ -2338,14 +2677,16 @@ def main():
                     backend._setDevices(real, "done")
                 if name == "store":
                     # Every page of the App Store; then installing, an update, and its result.
-                    for view, prop, value in (("category", "categoryId", "games"), ("search", "query", "fire"),
-                                              ("details", "detailKey", "flathub:org.mozilla.firefox"), ("installed", "", ""),
-                                              ("updates", "", "")):
+                    for view, prop, value in (("category", "categoryId", "games"), ("search", "query", "sober"),
+                                              ("details", "detailKey", "flathub:org.mozilla.firefox"),
+                                              ("aur", "detailKey", "aur:sober-bin"), ("installed", "", ""),
+                                              ("everything", "showEverything", True), ("updates", "", "")):
                         if prop:
                             window.setProperty(prop, value)
-                        window.setProperty("view", view)
+                        window.setProperty("view", {"aur": "details", "everything": "installed"}.get(view, view))
                         draw(window, f"{mode}/store-{view}.png")
                         check_scroll(window, f"{mode}/store-{view}.png")
+                    window.setProperty("showEverything", False)
                     backend._task, backend._status = "update", "Installing mesa (3/5)…"
                     backend._log = "\n".join(["Installing the ChoutesOS system update…",
                                               ":: Synchronizing package databases...", "(3/5) upgrading mesa"])
@@ -2384,11 +2725,10 @@ def main():
     backend = Backend(app_name)
     if app_name == "store":
         backend.loadStore()
-        if background_state is not None:
-            backend.useState(background_state)
-        else:
-            backend.useState(read_state())
-            QTimer.singleShot(1500 if args.page != "updates" else 300, backend.checkNow)
+        backend.useState(read_state())
+        # Opened with "Update Now" of a notification: every update is installed after the check.
+        backend._autoInstall = args.install
+        QTimer.singleShot(1500 if args.page != "updates" else 300, backend.checkNow)
     if app_name == "drivers":
         QTimer.singleShot(200, backend.scanDrivers)
     engine = load(app_name, backend)

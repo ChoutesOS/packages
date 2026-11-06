@@ -5,22 +5,26 @@
     "2.2.2-1": "Software Update shows the time of the last check in the 12 or 24 hour format chosen in Plasma.",
     "2.3.0-1": "Software Update is now one ChoutesOS system update: ChoutesOS and Arch are installed together (pacman -Syyu), and your Flatpak applications are updated in the same window. Updates are checked after you log in and every 12 hours. The ChoutesOS applications follow the accent colour chosen in System Settings.",
     "2.4.0-1": "New ChoutesOS App Store: applications and games from Flathub, Arch Linux, and the AUR with their official icons and screenshots; install, open, and remove them. The Updates page installs the ChoutesOS system update, the applications, and the AUR packages, and recommends a restart afterwards. It replaces Bazaar and Software Update.",
-    "2.5.0-1": "App Store: search finds every Flathub application (online, with icons), plus the AUR. AUR packages are built in the App Store itself, without a terminal; the password is asked by the system and the details are hidden until you show them. Updates are checked in the background at every start (ChoutesOS and applications; Arch Linux once a week), with a notification when new updates arrive."
+    "2.5.0-1": "App Store: search finds every Flathub application (online, with icons), plus the AUR. AUR packages are built in the App Store itself, without a terminal; the password is asked by the system and the details are hidden until you show them. Updates are checked in the background at every start (ChoutesOS and applications; Arch Linux once a week), with a notification when new updates arrive.",
+    "2.6.0-1": "The App Store now runs in the background (System Settings > Autostart): it checks ChoutesOS and your applications at every start and tells you about waiting updates and new ChoutesOS versions, with an Update Now button. It installs from Flathub and the AUR, shows the developer of every application, has a new Discover page with popular and new applications, and Installed shows only applications unless you choose Everything. New About ChoutesOS window and Driver Manager icon; the NVIDIA 580 legacy driver is built in Driver Manager without a terminal."
   },
   "choutesos-release": {
-    "0.3.0-1": "ChoutesOS packages are now downloaded from the new ChoutesOS package repository."
+    "0.3.0-1": "ChoutesOS packages are now downloaded from the new ChoutesOS package repository.",
+    "2026.11.06-1": "ChoutesOS 2026.11.06. The version of ChoutesOS now comes with this package, so every new ChoutesOS version reaches your computer as a normal update."
   },
   "choutesos-plasma-theme": {
     "0.7.0-9": "New ChoutesOS login screen: a large clock, a login card with your picture, the password field with a Caps Lock warning, user and session choice, and Sleep, Restart, and Shut Down, on the ChoutesOS contour lines. It replaces the Breeze login screen.",
     "0.7.0-10": "A more modern ChoutesOS login screen: frosted glass card, a greeting, soft moving light, round power buttons, and short animations when it appears, while it checks the password, and when the session starts. The clock follows the 12 or 24 hour setting of each user in Plasma.",
     "0.8.0-1": "New ChoutesOS window decorations (ChoutesOS and ChoutesOS Light) with Windows-style minimise, maximise, and close buttons. A complete set of modern ChoutesOS system sounds. A new login splash with the ChoutesOS mark and a spinner, with its preview in System Settings. The default wallpaper now follows light and dark, so ChoutesOS Light shows the white contour lines. The login screen follows the light or dark colours and the accent colour of each user, lists the accounts at the bottom left with Other user, offers larger text and a keyboard layout switch, fits every screen size, and no longer moves in the background. More favourites in the application menu.",
     "0.8.1-1": "New login splash: the horizontal ChoutesOS logo with the ChoutesOS orbit, a light that travels around a ring like the one of the ChoutesOS mark. The window decoration is Breeze again. The App Store replaces Bazaar and Software Update on the panel and in the application menu.",
-    "0.8.2-1": "Login splash: the ChoutesOS logo with a thin progress bar; nothing turns any more."
+    "0.8.2-1": "Login splash: the ChoutesOS logo with a thin progress bar; nothing turns any more.",
+    "0.9.0-1": "The login splash has a soft sheen of light across the logo and a progress bar with a glowing end. The panel size follows your screen (smaller on small screens), and Helium and Dolphin each appear once in the favourites of the menu."
   },
   "choutesos-branding": {
     "0.4.0-1": "New boot splash: the ChoutesOS mark with a soft purple light and a spinner, sized for every screen, with \"Shutting down\" and \"Restarting\" at the end and a rounded field for the passphrase of an encrypted disk.",
     "0.5.0-1": "New boot splash: the horizontal ChoutesOS logo, larger, with the ChoutesOS orbit below it instead of the spinner.",
-    "0.6.0-1": "Boot splash: the ChoutesOS logo with a thin progress bar that fills smoothly while the computer starts."
+    "0.6.0-1": "Boot splash: the ChoutesOS logo with a thin progress bar that fills smoothly while the computer starts.",
+    "0.7.0-1": "New boot splash: a soft sheen of light glides across the ChoutesOS logo, the light behind it breathes slowly, and the progress bar has a glowing end."
   },
   "choutesos-wallpapers": {
     "0.2.0-2": "New default wallpaper \"ChoutesOS (light and dark)\": white contour lines with ChoutesOS Light, black ones with ChoutesOS Dark."

@@ -8,6 +8,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- `choutesos-welcome` 2.6.0: the App Store runs in the background (`choutesos-welcome --background`), started at login through `~/.config/autostart/choutesos-app-store.desktop`, which is added once for every user and shows in System Settings > Autostart. It checks ChoutesOS and Flatpak one minute after login and every 6 hours, the system packages and the AUR once a week, and tells about waiting updates at every login and about new ones later, with "Update Now" (opens the App Store and installs everything) and "View Updates". The systemd timer of 2.5.0 is removed.
+- `choutesos-welcome` 2.6.0: a new version of ChoutesOS (a newer `choutesos-release` in the ChoutesOS repository) is told in its own notification ("ChoutesOS YYYY.MM.DD is available", the version of the computer is out of date), on the Updates page, and in Welcome.
+- `choutesos-welcome` 2.6.0: Discover shows large pictures of the picks and the lists "Popular on Flathub", "Trending now", and "New and updated" (`flathub.org/api/v2/collection`); every card shows the developer (Flathub) or maintainer (AUR); AUR pages show the votes, the maintainer, the last update, and the licence (`aur.archlinux.org/rpc/v5/info`).
+- `choutesos-welcome` 2.6.0: a Driver Manager icon (`choutesos-drivers`).
+- `choutesos-release` 2026.11.06: the ChoutesOS version (`VERSION`, `VERSION_ID`) is part of `os-release`; the package version is the ChoutesOS version.
+- `choutesos-plasma-theme` 0.9.0: the bottom panel follows the screen height (40, 42, 44, or 48 pixels); a Plasma update script adjusts panels that still have the earlier height of 46.
+
 - `choutesos-welcome` 2.5.0: the App Store searches Flathub online (`flathub.org/api/v2/search`) and reads missing descriptions and screenshots from `flathub.org/api/v2/appstream`; it downloads the Flathub list (`flatpak update --appstream`) when it is missing. The shop shows Flathub applications; the same application from the Arch or ChoutesOS repositories is another source on its page.
 - `choutesos-welcome` 2.5.0: background update check with notifications (`notify-send`, "Open App Store"): ChoutesOS and Flatpak at every start and every 6 hours, Arch Linux and the AUR once a week; only new updates are notified. `libnotify` is a new dependency.
 - `choutesos-welcome` 2.4.0: the ChoutesOS App Store (`choutesos-welcome --app store`): applications and games from Flathub, the Arch and ChoutesOS repositories (AppStream data of `archlinux-appstream-data`), and the AUR (searched online, built with `paru` in a terminal), with their official icons, screenshots, descriptions, versions, and licences; install, open, and remove them (parts of ChoutesOS cannot be removed). Its Updates page installs the ChoutesOS system update, the Flatpak applications, and the AUR packages, and recommends a restart after a system update. It replaces Bazaar and Software Update; `--app update` opens its Updates page.
@@ -20,6 +27,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- `choutesos-welcome` 2.6.0: the App Store installs from Flathub and the AUR only; system packages are shown when they are installed (labelled "ChoutesOS" or "System"). Installed shows applications, or everything with "Everything". The message after an installation goes away by itself.
+- `choutesos-welcome` 2.6.0: new About ChoutesOS window with the tabs Overview, Project, Support, and Legal. Driver Manager builds the NVIDIA 580 legacy driver from the AUR itself, without a terminal.
+- `choutesos-branding` 0.7.0 and `choutesos-plasma-theme` 0.9.0: the boot and login splash have a light behind the logo that breathes, a sheen of light that glides across the logo every few seconds, and a progress bar with a glowing end and a shine; nothing turns.
+- `choutesos-plasma-theme` 0.9.0: the favourites of the menu name Helium and Dolphin by their launchers instead of `preferred://browser` and `preferred://filemanager`, which some systems showed as Helium twice; `favorites-fix` corrects existing users once before Plasma starts.
 - `choutesos-welcome` 2.5.0: AUR packages are built and installed by the App Store itself (`paru --noconfirm --skipreview --removemake --sudo pkexec`), without a terminal; the details of the build are hidden until shown. The Updates page no longer opens on its own; a notification tells about new updates.
 - `choutesos-branding` 0.6.0 and `choutesos-plasma-theme` 0.8.2: the boot and login splash show a thin rounded progress bar under the ChoutesOS logo instead of the orbit; nothing turns.
 - `choutesos-plasma-theme` 0.8.1: the window decoration is Breeze again (the ChoutesOS Aurorae decorations of 0.8.0 are removed; users who had them get Breeze at the next login). The App Store replaces Bazaar and Software Update on the panel and in the favourites.

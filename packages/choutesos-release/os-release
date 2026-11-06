@@ -1,7 +1,9 @@
 NAME="ChoutesOS"
-PRETTY_NAME="ChoutesOS"
+PRETTY_NAME="ChoutesOS 2026.11.06"
 ID=choutesos
 ID_LIKE=arch
+VERSION="2026.11.06"
+VERSION_ID=2026.11.06
 BUILD_ID=rolling
 ANSI_COLOR="38;2;150;96;248"
 HOME_URL="https://choutes.com/"

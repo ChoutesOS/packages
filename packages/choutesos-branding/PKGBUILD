@@ -1,15 +1,15 @@
 # Maintainer: ChoutesOS <https://github.com/ChoutesOS>
 pkgname=choutesos-branding
-pkgver=0.6.0
+pkgver=0.7.0
 pkgrel=1
-pkgdesc='ChoutesOS logos, application icon, boot splash (ChoutesOS logo with a progress bar), and first start background'
+pkgdesc='ChoutesOS logos, application icon, boot splash (ChoutesOS logo with a sheen of light and a progress bar), and first start background'
 arch=('any')
 url='https://choutes.com'
 license=('custom:ChoutesOS-Artwork')
 depends=('plymouth')
 source=("${pkgname}-assets-${pkgver}.tar.gz"
         'choutesos-plymouth.hook')
-sha256sums=('08bc2c948ab58c7cb47b7d63a1e72f0c487bf6781143a52a540c503028a82f92'
+sha256sums=('dea5689475fdadf084c011d8fcfffa170a16b619a2d45239b3dcb16c59478be2'
             '734db0bade89afa168d1ee3a71da7e77bd30d3576ccf4eb8dd8f505338263590')
 
 package() {
@@ -30,15 +30,16 @@ package() {
   # Background of the first start wizard (Plasma Setup).
   install -Dm644 setup/setup-background.jpg "${pkgdir}/usr/share/choutesos/setup-background.jpg"
 
-  # Boot splash: the horizontal ChoutesOS logo with a soft purple light and a thin rounded
-  # progress bar below it that fills smoothly while the computer starts; "Shutting down" or
-  # "Restarting" at the end; a rounded field for the passphrase of an encrypted disk. Sizes
-  # follow the screen height.
+  # Boot splash: the horizontal ChoutesOS logo with a soft purple light that breathes, a gentle
+  # sheen of light that glides across the logo every few seconds, and a thin rounded progress
+  # bar below it that fills smoothly while the computer starts, with a glowing end; "Shutting
+  # down" or "Restarting" at the end; a rounded field for the passphrase of an encrypted disk.
+  # Sizes follow the screen height.
   install -d "${pkgdir}/usr/share/plymouth/themes/choutesos"
   install -m644 plymouth/* "${pkgdir}/usr/share/plymouth/themes/choutesos/"
   install -Dm644 "${srcdir}/choutesos-plymouth.hook" "${pkgdir}/usr/share/libalpm/hooks/90-choutesos-plymouth.hook"
   local frames
-  for frames in logo.png glow.png track.png fill.png choutesos.script choutesos.plymouth; do
+  for frames in logo.png glow.png track.png fill.png head.png shine.png sheen-00.png sheen-27.png choutesos.script choutesos.plymouth; do
     [[ -f "${pkgdir}/usr/share/plymouth/themes/choutesos/${frames}" ]] || { echo "the boot splash has no ${frames}" >&2; return 1; }
   done
 

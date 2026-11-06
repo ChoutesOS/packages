@@ -1,6 +1,6 @@
 # Maintainer: ChoutesOS <https://github.com/ChoutesOS>
 pkgname=choutesos-plasma-theme
-pkgver=0.8.2
+pkgver=0.9.0
 pkgrel=1
 _assets=0.7.0
 pkgdesc='ChoutesOS global themes (Dark and Light): colours, Plasma style, icons, sounds, fonts, splash, ChoutesOS login screen, panel layout, and Konsole profile'
@@ -34,13 +34,16 @@ source=("${pkgname}-assets-${_assets}.tar.gz"
         'layout.js'
         'plasma-update.js'
         'plasma-update-0.8.1.js'
+        'plasma-update-0.9.0.js'
+        'choutesos-favorites-fix'
+        'choutesos-favorites.sh'
         'choutesos-greeter-sync'
         'choutesos-greeter-sync.service'
         'choutesos-greeter-notify.service'
         'choutesos-greeter-notify.path'
         '49-choutesos-greeter-sync.rules')
 sha256sums=('a5b0a29e67d1b8c6203ba99898b17543d5a14add74f9960b0a9ea6b20a16c2c1'
-            'e706560a0bdee6b85b13e110a266560ca404bf2ba106bc80342a0db73a8b05af'
+            '7020d07d29cfce2db816b850a85342924c6566dca28f06a8386f71350cb82bed'
             'SKIP'
             'd5b56c3a77960b1e4a283f7e17e9d9db4d2c71c3c36082822a85f92f393dc0cd'
             'c51ab607da5561ec0b1af50a98fa491b8610e183053bfd01d4da09271e0adbef'
@@ -54,10 +57,13 @@ sha256sums=('a5b0a29e67d1b8c6203ba99898b17543d5a14add74f9960b0a9ea6b20a16c2c1'
             '55bc84690e34b0d62200e4f65291ccb735052edc60445ce515c5dbdea9ab1921'
             'a8a8a9156be0aaa15dba9b0fa363b4d46be22fa29d66943541fb549f6d4433f4'
             '54c378fd8b00a81fdc5998fdba411ed458f36f9201f1cb1a52b54e3f9ca2a3af'
-            '0337bf1010bae7de998961a7b0d5a03868f144450da9074c47a41b938a964287'
-            'fe09cb9d661da17dcbbc1bb4dd486fd760087c97ffa74aa08a57fd1a860f4e30'
-            'f4ec8edf20bbac3ada0db9d1bffc00b899aa35779a7e350237f39a6f02405530'
+            '1989ed1907ed254e9173cc8bba60ff9816d0630869b44f197ec36a4700081be8'
+            '0e9131be9b6f696f899f1c8b7c18d7268ff818382b6c81ded3a266400e31387c'
+            'fb5c13bc18f2474b05cd3fa398664fe8b6d7443dd1824f1683bd7ef125855846'
             '68f5a2c67741344e9c21a608452447446418765f34cb23f08ccfa33d11569560'
+            '1cc546ba4bd91411e4cbd7074433ddd93380abd9b2b35b4f778ba9b7838a8c29'
+            'be2b3d56f8ec3b19e9dca1329c603a0c74e7b231996ab6486bf45259da01f263'
+            '85f86a1adf7e7488fa47237ce92e8a9a3c3810c7df061b034599b39a042e2523'
             'e9a083f79b244cbcb3cfc84f607b293e4235219e87b5ead37a0ea182e1a4dc88'
             'e146bb6eb1bf6ae43486f9bd8c2bb84c8cab8708d647b27c8c6611ed938ea2da'
             '39de5fd6863144848b00a6794e408b1296109d42fbd1c4e2e9f3f603db3f241d'
@@ -91,6 +97,15 @@ package() {
   # favourites instead of Bazaar and Software Update.
   install -Dm644 "${srcdir}/plasma-update-0.8.1.js" \
     "${pkgdir}/usr/share/plasma/shells/org.kde.plasma.desktop/contents/updates/choutesos-0.8.1.js"
+  # Version 0.9.0: the bottom panel follows the size of the screen (smaller on small screens).
+  install -Dm644 "${srcdir}/plasma-update-0.9.0.js" \
+    "${pkgdir}/usr/share/plasma/shells/org.kde.plasma.desktop/contents/updates/choutesos-0.9.0.js"
+  # Once for every user, before Plasma starts: the favourites of the menu name Helium and
+  # Dolphin by their own launchers instead of "preferred://", which showed Helium twice.
+  install -Dm755 "${srcdir}/choutesos-favorites-fix" "${pkgdir}/usr/lib/choutesos/favorites-fix"
+  install -Dm644 "${srcdir}/choutesos-favorites.sh" "${pkgdir}/etc/xdg/plasma-workspace/env/choutesos-favorites.sh"
+  grep -q 'preferred://' "${lnf_dark}/contents/layouts/org.kde.plasma.desktop-layout.js" \
+    && { echo "the panel layout still uses preferred:// favourites" >&2; return 1; }
   # Window decoration: Breeze, the stock decoration of KDE Plasma.
   grep -qx 'library=org.kde.breeze' "${defaults}" || { echo "the window decoration is not Breeze" >&2; return 1; }
 
@@ -103,11 +118,14 @@ package() {
   printf '[Sound Theme]\nName=ChoutesOS\nComment=Modern ChoutesOS system sounds\nInherits=freedesktop\nDirectories=stereo\n\n[stereo]\nOutputProfile=stereo\n' \
     > "${sounds}/index.theme"
 
-  # Login splash: the horizontal ChoutesOS logo with a soft light and a thin progress bar, as
-  # the boot splash, with its picture for System Settings (previews/splash.png).
+  # Login splash: the horizontal ChoutesOS logo with a breathing light, a sheen that glides
+  # across it, and a thin progress bar with a glowing end, as the boot splash, with its
+  # picture for System Settings (previews/splash.png).
   rm -rf "${lnf_dark}/contents/splash"
   install -Dm644 "${srcdir}/splash-Splash.qml" "${lnf_dark}/contents/splash/Splash.qml"
-  install -m644 "${extras}"/splash/{logo.png,logo-light.png,glow-dark.png,glow-light.png} -Dt "${lnf_dark}/contents/splash/images"
+  install -m644 "${extras}"/splash/{logo,logo-light,glow-dark,glow-light,head-dark,head-light}.png \
+    "${extras}"/splash/sheen-{dark,light}-*.png -Dt "${lnf_dark}/contents/splash/images"
+  [[ -f "${lnf_dark}/contents/splash/images/sheen-light-27.png" ]] || { echo "the login splash has no sheen" >&2; return 1; }
   install -m644 "${extras}/splash/splash-dark.png" "${lnf_dark}/contents/previews/splash.png"
   install -Dm644 LICENSE-ARTWORK "${pkgdir}/usr/share/licenses/${pkgname}/LICENSE-ARTWORK"
 

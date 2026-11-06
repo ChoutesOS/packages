@@ -104,7 +104,7 @@ Window {
             var sel = choices[d.id];
             if (sel === undefined || sel === d.current || (d.current < 0 && sel === d.recommendedIndex && !d.needsAction)) continue;
             var so = d.options[sel];
-            if (so.aur.length > 0) continue;          // built in a terminal, with its own button
+            if (so.aur.length > 0) continue;          // built from the AUR, with its own button
             var co = d.current >= 0 ? d.options[d.current] : null;
             for (var a = 0; a < so.packages.length; a++) install.push(so.packages[a]);
             for (var b = 0; b < so.firmware.length; b++) firmware.push(so.firmware[b]);
@@ -378,7 +378,7 @@ Window {
                     x: 14
                     anchors.verticalCenter: parent.verticalCenter
                     width: parent.width - 28
-                    text: qsTr("No terminal or AUR helper (paru) was found to build the driver. Install paru and Konsole, then try again.")
+                    text: qsTr("The AUR helper paru was not found, or another installation is running. Install paru, then try again.")
                     color: theme.c.warningText
                     font.family: "Inter"
                     font.pixelSize: 12
@@ -521,9 +521,9 @@ Window {
                                     visible: card.dev.state === "missing" || card.dev.state === "outdated"
                                     compact: true
                                     primary: true
-                                    label: card.aurFix ? qsTr("Install in Terminal")
+                                    label: card.aurFix ? qsTr("Build and Install")
                                          : card.dev.state === "missing" ? qsTr("Install") : qsTr("Update")
-                                    glyph: card.aurFix ? "terminal" : card.dev.state === "missing" ? "download" : "refresh"
+                                    glyph: card.dev.state === "missing" ? "download" : "refresh"
                                     active: !root.busy
                                     onActivated: card.dev.state === "missing" ? root.installDevice(card.dev) : backend.updateDrivers()
                                 }
