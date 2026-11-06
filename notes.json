@@ -1,12 +1,14 @@
 {
   "choutesos-welcome": {
     "2.2.0-1": "Driver Manager scans every device and shows which drivers are missing or out of date, with Install, Update, and Fix All. NVIDIA graphics get the NVIDIA driver (GeForce 16, RTX 20, and newer) or the 580 legacy driver from the AUR (GeForce 900 and 10). Software Update tells what every update is, what kind of update it is, and its size. Welcome shows an overview of the computer and quick actions. New icons that look right in ChoutesOS Dark and ChoutesOS Light.",
-    "2.2.1-1": "The check mark of Software Update and the other icons stay upright after a check. The ChoutesOS logo on the Welcome page no longer moves, and the Welcome card has clean rounded corners."
+    "2.2.1-1": "The check mark of Software Update and the other icons stay upright after a check. The ChoutesOS logo on the Welcome page no longer moves, and the Welcome card has clean rounded corners.",
+    "2.2.2-1": "Software Update shows the time of the last check in the 12 or 24 hour format chosen in Plasma."
   },
   "choutesos-release": {
     "0.3.0-1": "ChoutesOS packages are now downloaded from the new ChoutesOS package repository."
   },
   "choutesos-plasma-theme": {
-    "0.7.0-9": "New ChoutesOS login screen: a large clock, a login card with your picture, the password field with a Caps Lock warning, user and session choice, and Sleep, Restart, and Shut Down, on the ChoutesOS contour lines. It replaces the Breeze login screen."
+    "0.7.0-9": "New ChoutesOS login screen: a large clock, a login card with your picture, the password field with a Caps Lock warning, user and session choice, and Sleep, Restart, and Shut Down, on the ChoutesOS contour lines. It replaces the Breeze login screen.",
+    "0.7.0-10": "A more modern ChoutesOS login screen: frosted glass card, a greeting, soft moving light, round power buttons, and short animations when it appears, while it checks the password, and when the session starts. The clock follows the 12 or 24 hour setting of each user in Plasma."
   }
 }

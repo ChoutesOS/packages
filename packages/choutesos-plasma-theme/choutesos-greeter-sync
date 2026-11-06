@@ -1,0 +1,93 @@
+#!/usr/bin/bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copies the clock format of every user (12 or 24 hours), as set in Plasma, into the
+# configuration of the ChoutesOS login screen, so that the login screen shows the time as the
+# rest of the system does. Read for each user:
+#   1. Digital Clock of the panel: Time display "12-Hour" or "24-Hour";
+#   2. otherwise ("Use region defaults"): the time format of Region & Language (LC_TIME);
+#   3. otherwise the language of the system.
+# Runs as root at boot and when a user changes one of these settings
+# (choutesos-greeter-sync.service, started by choutesos-greeter-notify.path of the user).
+set -u
+export LC_ALL=C
+THEME="${CHOUTESOS_SDDM_THEME:-/usr/share/sddm/themes/choutesos}"   # changed only by tests
+CONF="${THEME}/theme.conf.user"
+[[ -d "${THEME}" ]] || exit 0
+
+# Value of KEY in [GROUP] of an INI file.
+ini_value() {
+  awk -v g="[$2]" -v k="$3" '
+    $0 == g { inside = 1; next }
+    /^\[/ { inside = 0 }
+    inside && index($0, k "=") == 1 { print substr($0, length(k) + 2); exit }' "$1" 2>/dev/null
+}
+
+# 12 or 24 for a locale such as en_US.UTF-8 (24 when the locale is not available).
+region_hours() {
+  local fmt
+  [[ -n "$1" ]] || { echo 24; return; }
+  fmt="$(LC_ALL="$1" locale t_fmt 2>/dev/null)"
+  case "${fmt}" in
+    *%I*|*%l*|*%r*|*%p*) echo 12 ;;
+    *) echo 24 ;;
+  esac
+}
+
+system_locale() {
+  local v
+  v="$(sed -n 's/^LC_TIME=//p' /etc/locale.conf 2>/dev/null | tr -d '"')"
+  [[ -n "${v}" ]] || v="$(sed -n 's/^LANG=//p' /etc/locale.conf 2>/dev/null | tr -d '"')"
+  echo "${v}"
+}
+
+# Time display of the Digital Clock in the panel: 0 = 12-Hour, 1 = region, 2 = 24-Hour.
+clock_setting() {
+  awk '
+    /^\[/ { section = $0; next }
+    $0 == "plugin=org.kde.plasma.digitalclock" { clocks[section] = 1 }
+    index($0, "use24hFormat=") == 1 { formats[section] = substr($0, 14) }
+    END {
+      for (s in formats) {
+        base = s
+        sub(/\[Configuration\]\[Appearance\]$/, "", base)
+        if (base in clocks) { print formats[s]; exit }
+      }
+    }' "$1" 2>/dev/null
+}
+
+lines=""
+first=""
+while IFS=: read -r user _ uid _ _ home _; do
+  (( uid >= 1000 && uid < 60000 )) || continue
+  [[ "${user}" =~ ^[a-z_][a-z0-9_.-]*$ && -d "${home}" ]] || continue
+  hours=""
+  case "$(clock_setting "${home}/.config/plasma-org.kde.plasma.desktop-appletsrc")" in
+    0) hours=12 ;;
+    2) hours=24 ;;
+  esac
+  if [[ -z "${hours}" ]]; then
+    loc="$(ini_value "${home}/.config/plasma-localerc" Formats LC_TIME)"
+    [[ -n "${loc}" ]] || loc="$(ini_value "${home}/.config/plasma-localerc" Formats LANG)"
+    [[ -n "${loc}" ]] || loc="$(system_locale)"
+    hours="$(region_hours "${loc}")"
+  fi
+  lines+="clock_${user}=${hours}"$'\n'
+  [[ -n "${first}" ]] || first="${hours}"
+done < <(if [[ -n "${CHOUTESOS_PASSWD:-}" ]]; then cat "${CHOUTESOS_PASSWD}"; else getent passwd; fi)
+[[ -n "${first}" ]] || first="$(region_hours "$(system_locale)")"
+lines+="clockFormat=${first}"$'\n'
+
+# Keep everything else of theme.conf.user (for example a background chosen in System Settings).
+tmp="$(mktemp)"
+trap 'rm -f "${tmp}" "${tmp}.new"' EXIT
+if [[ -f "${CONF}" ]]; then
+  grep -v -E '^(clock_[^=]*|clockFormat)=' "${CONF}" > "${tmp}" || true
+fi
+if ! grep -qx '\[General\]' "${tmp}"; then
+  { printf '[General]\n'; cat "${tmp}"; } > "${tmp}.new"
+  mv "${tmp}.new" "${tmp}"
+fi
+awk -v add="${lines}" '{ print } $0 == "[General]" && !done { printf "%s", add; done = 1 }' "${tmp}" > "${tmp}.new"
+if ! cmp -s "${tmp}.new" "${CONF}"; then
+  install -m644 "${tmp}.new" "${CONF}"
+fi

@@ -1,0 +1,8 @@
+post_install() {
+  # The clock format of the users for the ChoutesOS login screen (12 or 24 hours).
+  /usr/lib/choutesos/greeter-sync || true
+}
+
+post_upgrade() {
+  post_install
+}

@@ -1,0 +1,9 @@
+[Unit]
+Description=Show the clock format of Plasma on the ChoutesOS login screen
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/systemctl start --no-block choutesos-greeter-sync.service
+
+[Install]
+WantedBy=default.target

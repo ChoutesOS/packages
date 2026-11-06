@@ -1,6 +1,6 @@
 # Maintainer: ChoutesOS <https://github.com/ChoutesOS>
 pkgname=choutesos-welcome
-pkgver=2.2.1
+pkgver=2.2.2
 pkgrel=1
 pkgdesc='ChoutesOS desktop tools: Welcome, Driver Manager, Software Update, and About ChoutesOS'
 arch=('any')
@@ -44,7 +44,7 @@ source=('choutesos-welcome'
         'org.choutesos.tools.policy'
         'choutesos-update-check.service'
         'choutesos-update-check.timer')
-sha256sums=('71ee5025c9855f43c6e87a7b3e45ad8c2e532f2f5b3f4bc9539c1212caffbe56'
+sha256sums=('b6cee5cf3dc30f24f9274172f1f15a3c3b69bfd58e42bc3143dbd9f313b09486'
             '542efc418f5a853b6109abf90065fad7b1e1d14115a29b547b1efb2b0080fb0c'
             'df8f721697c6d8eb161923f49e09d47d278254775a4dd26ae70090b1abeea485'
             'ff72cec2728cc8cb601cf3f18b693a2e5f5f39d33d1d3f45c63d14a131c8ad1a'

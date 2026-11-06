@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Changed
+
+- `choutesos-plasma-theme` 0.7.0-10: new design of the ChoutesOS login screen: a frosted glass card over the blurred contour lines, a greeting by the time of day, a ring around the user picture that turns while the password is checked, two soft purple lights that drift slowly, session and keyboard layout at the bottom left, round Sleep, Restart, and Shut Down buttons with their names at the bottom right, and short animations when the screen appears, after a wrong password, and when the session starts.
+- `choutesos-plasma-theme` 0.7.0-10: the clock of the login screen follows the time format of each user in Plasma (Digital Clock 12-Hour or 24-Hour, otherwise the time format of Region & Language). `choutesos-greeter-sync.service` copies it to the theme at boot and whenever a user changes it (a user path unit starts it; a polkit rule allows only this service).
+- `choutesos-welcome` 2.2.2: Software Update shows the time of the last check in the 12 or 24 hour format of Plasma.
+
 ### Added
 
 - `choutesos-plasma-theme` 0.7.0-9: the ChoutesOS login screen (SDDM theme `choutesos`, Qt 6), now the default instead of Breeze: clock and date, a login card with the picture or first letter of the account, a password field that can show the password, Caps Lock and wrong-password warnings, user and session choice, and Sleep, Restart, and Shut Down, on the ChoutesOS contour lines without the logo. Another theme can still be chosen in System Settings.

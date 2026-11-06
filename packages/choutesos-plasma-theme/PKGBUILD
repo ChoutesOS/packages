@@ -1,11 +1,12 @@
 # Maintainer: ChoutesOS <https://github.com/ChoutesOS>
 pkgname=choutesos-plasma-theme
 pkgver=0.7.0
-pkgrel=9
+pkgrel=10
 pkgdesc='ChoutesOS global themes (Dark and Light): colours, Plasma style, icons, sounds, fonts, splash, ChoutesOS login screen, panel layout, and Konsole profile'
 arch=('any')
 url='https://choutes.com'
 license=('GPL-3.0-or-later' 'custom:ChoutesOS-Artwork')
+install=choutesos-plasma-theme.install
 depends=('breeze' 'choutesos-branding' 'choutesos-wallpapers' 'inter-font' 'konsole'
          'ocean-sound-theme' 'papirus-icon-theme' 'plasma-workspace' 'sddm' 'ttf-jetbrains-mono')
 makedepends=('git' 'gtk-update-icon-cache')
@@ -23,18 +24,32 @@ source=("${pkgname}-assets-${pkgver}.tar.gz"
         'sddm-metadata.desktop'
         'sddm-theme.conf'
         'sddm-preview.png'
-        'sddm-background.jpg')
+        'sddm-background.jpg'
+        'sddm-background-blur.jpg'
+        'sddm-glow.png'
+        'choutesos-greeter-sync'
+        'choutesos-greeter-sync.service'
+        'choutesos-greeter-notify.service'
+        'choutesos-greeter-notify.path'
+        '49-choutesos-greeter-sync.rules')
 sha256sums=('a5b0a29e67d1b8c6203ba99898b17543d5a14add74f9960b0a9ea6b20a16c2c1'
             'SKIP'
             'd5b56c3a77960b1e4a283f7e17e9d9db4d2c71c3c36082822a85f92f393dc0cd'
             'c51ab607da5561ec0b1af50a98fa491b8610e183053bfd01d4da09271e0adbef'
             '36b723f86342ddd3df8579c9cc4a9429237e9ce4053a65558a4af52b61bfb96d'
-            'dddae7d4c0857e0b7d82b43b521a6befda32b80a995fa4daedbcbfee2d52ce0c'
+            '68b29063bb228cd24c8e938de943cd746a14aba38d340f84df0a0f110e6eca6e'
             'c197a25b0ed15e17e94b4ba06d90ccc501799ddc058cafd9a5a7a1773da277a4'
             '9631fc327936a494d2c7168ae6e22aca32845f2211a733837fcd62c5eda3f01b'
             'dbf38275c6ca39797584959e4de0dc9abc5b9045d969e45c10efd7525a61af2c'
-            'cd9eb0cc2169c41017e0d27c1fef5ef7256d1f98b012c6343f8567e2e0d37ce8'
-            'a8a8a9156be0aaa15dba9b0fa363b4d46be22fa29d66943541fb549f6d4433f4')
+            'a445519e1b03707c7e33e139243ec0672bba4613039232c6e3c2a417488fc69d'
+            'a8a8a9156be0aaa15dba9b0fa363b4d46be22fa29d66943541fb549f6d4433f4'
+            '54c378fd8b00a81fdc5998fdba411ed458f36f9201f1cb1a52b54e3f9ca2a3af'
+            'c273260b075bfae98d085c57ed74ea7d681d4b08d325cbab2b3b06e58880f5c4'
+            '70c199e06dbb77ccf3622517347233cfdf5f9b78cf3285e3a80081f86a8bb168'
+            '6d8bdbc22342b97698507e26452a374a211e26dcfeadf047df5a9e2537803098'
+            '1f93717ed51f259b378973d0cc0320be8874e9ba2ad965236c8928618475f9d5'
+            'e01961218a6bbe38e1797c4846ad63db42d3d391f682df95b85bd3bd454141af'
+            'def030d268f6dadbb20a03197ce583f834a62a5b2b17cf85e4cc86057ea6a144')
 
 package() {
   cd "${srcdir}/assets"
@@ -54,9 +69,23 @@ package() {
   # can still choose another theme.
   local sddm_theme="${pkgdir}/usr/share/sddm/themes/choutesos" file
   install -d "${sddm_theme}"
-  for file in Main.qml Glyph.qml metadata.desktop theme.conf preview.png background.jpg; do
+  for file in Main.qml Glyph.qml metadata.desktop theme.conf preview.png background.jpg background-blur.jpg glow.png; do
     install -m644 "${srcdir}/sddm-${file}" "${sddm_theme}/${file}"
   done
+  # The login screen shows the time as each user set it in Plasma (12 or 24 hours): copied
+  # at boot and whenever a user changes the clock format (a rule of polkit allows a user to
+  # start only this service).
+  install -Dm755 "${srcdir}/choutesos-greeter-sync" "${pkgdir}/usr/lib/choutesos/greeter-sync"
+  install -Dm644 "${srcdir}/choutesos-greeter-sync.service" "${pkgdir}/usr/lib/systemd/system/choutesos-greeter-sync.service"
+  install -d "${pkgdir}/usr/lib/systemd/system/multi-user.target.wants"
+  ln -s ../choutesos-greeter-sync.service "${pkgdir}/usr/lib/systemd/system/multi-user.target.wants/choutesos-greeter-sync.service"
+  install -Dm644 "${srcdir}/choutesos-greeter-notify.service" "${pkgdir}/usr/lib/systemd/user/choutesos-greeter-notify.service"
+  install -Dm644 "${srcdir}/choutesos-greeter-notify.path" "${pkgdir}/usr/lib/systemd/user/choutesos-greeter-notify.path"
+  install -d "${pkgdir}/usr/lib/systemd/user/default.target.wants"
+  ln -s ../choutesos-greeter-notify.path "${pkgdir}/usr/lib/systemd/user/default.target.wants/choutesos-greeter-notify.path"
+  ln -s ../choutesos-greeter-notify.service "${pkgdir}/usr/lib/systemd/user/default.target.wants/choutesos-greeter-notify.service"
+  install -d -m750 -o root -g 102 "${pkgdir}/usr/share/polkit-1/rules.d"
+  install -m644 "${srcdir}/49-choutesos-greeter-sync.rules" "${pkgdir}/usr/share/polkit-1/rules.d/49-choutesos-greeter-sync.rules"
   sed -i 's/^Current=.*/Current=choutesos/' "${pkgdir}/etc/sddm.conf.d/10-choutesos.conf"
   grep -qx 'Current=choutesos' "${pkgdir}/etc/sddm.conf.d/10-choutesos.conf" || { echo "the login screen theme is not set" >&2; return 1; }
 

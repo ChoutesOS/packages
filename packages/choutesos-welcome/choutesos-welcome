@@ -168,6 +168,43 @@ def apps():
     return out
 
 
+def clock_12h():
+    """Whether the user shows the time with 12 hours, as set in Plasma: the Digital Clock of the
+    panel (12-Hour or 24-Hour), otherwise the time format of Region & Language."""
+    config = Path(os.environ.get("XDG_CONFIG_HOME", str(Path.home() / ".config")))
+    try:
+        section, clocks, formats = "", set(), {}
+        for line in (config / "plasma-org.kde.plasma.desktop-appletsrc").read_text(errors="replace").splitlines():
+            if line.startswith("["):
+                section = line
+            elif line == "plugin=org.kde.plasma.digitalclock":
+                clocks.add(section)
+            elif line.startswith("use24hFormat="):
+                formats[section] = line.split("=", 1)[1].strip()
+        for sec, value in formats.items():
+            if sec.removesuffix("[Configuration][Appearance]") in clocks and value in ("0", "2"):
+                return value == "0"
+    except OSError:
+        pass
+    region = configparser.ConfigParser(interpolation=None)
+    region.read(config / "plasma-localerc")
+    loc = (region.get("Formats", "LC_TIME", fallback="") or region.get("Formats", "LANG", fallback="")
+           or os.environ.get("LC_TIME") or os.environ.get("LANG", ""))
+    if not loc:
+        return False
+    fmt = run(["locale", "t_fmt"], env={**os.environ, "LC_ALL": loc}).strip()
+    return any(code in fmt for code in ("%I", "%l", "%r", "%p"))
+
+
+def format_time(stamp):
+    """Date and time of a moment, with 12 or 24 hours as the user set it in Plasma."""
+    moment = time.localtime(stamp)
+    if clock_12h():
+        hour = time.strftime("%I", moment).lstrip("0") or "12"
+        return time.strftime(f"%d %B %Y, {hour}:%M ", moment) + ("AM" if moment.tm_hour < 12 else "PM")
+    return time.strftime("%d %B %Y, %H:%M", moment)
+
+
 def show_at_login():
     config = configparser.ConfigParser()
     config.read(CONFIG)
@@ -1083,7 +1120,7 @@ def main():
         def checkedAt(self):
             if not self._checkedAt:
                 return ""
-            return time.strftime("%d %B %Y, %H:%M", time.localtime(self._checkedAt))
+            return format_time(self._checkedAt)
 
         def useState(self, state):
             self._updates = json.dumps(state.get("updates", []))
