@@ -1,0 +1,31 @@
+#!/usr/bin/bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# ChoutesOS: the boot splash follows ChoutesOS Light or Dark, as the login screen does (the
+# colours of the first user of this computer, "scheme" in the settings of the login screen,
+# written by choutesos-greeter-sync). Run by choutesos-boot-splash.service when the settings of
+# the login screen change. When the splash has to change, the boot images are made again in
+# the background (mkinitcpio -P); turning the computer off waits until that is done. A boot
+# splash that is not a ChoutesOS splash (chosen by the user) is left alone.
+set -u
+CONF=/usr/share/sddm/themes/choutesos/theme.conf.user
+scheme="$(sed -n 's/^scheme=//p' "${CONF}" 2>/dev/null | head -n 1)"
+want=choutesos
+[[ "${scheme}" == light ]] && want=choutesos-light
+[[ -f "/usr/share/plymouth/themes/${want}/${want}.plymouth" ]] || exit 0
+now="$(plymouth-set-default-theme 2>/dev/null)"
+case "${now}" in
+  choutesos|choutesos-light) ;;
+  *) exit 0 ;;
+esac
+[[ "${now}" == "${want}" ]] && exit 0
+plymouth-set-default-theme "${want}" || exit 1
+echo "boot splash: ${want}; making the boot images again"
+if systemd-inhibit --what=shutdown:sleep --who=ChoutesOS --why="Updating the boot splash" --mode=block \
+     /usr/bin/mkinitcpio -P; then
+  exit 0
+fi
+# The boot images could not be made with the new splash: back to the previous one.
+echo "the boot images could not be made; the previous boot splash is kept"
+plymouth-set-default-theme "${now}"
+systemd-inhibit --what=shutdown:sleep --who=ChoutesOS --why="Updating the boot splash" --mode=block /usr/bin/mkinitcpio -P
+exit 1

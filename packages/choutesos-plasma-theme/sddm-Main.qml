@@ -145,7 +145,9 @@ Rectangle {
             required property string icon
             readonly property string userName: name
             readonly property string displayName: realName !== "" ? realName : name
-            readonly property string picture: icon
+            // Only a picture the user chose (System Settings > Users); otherwise the first
+            // letter of the name, as on the lock screen (face_USER, from choutesos-greeter-sync).
+            readonly property string picture: root.setting("face_" + name, "") === "custom" ? icon : ""
         }
     }
     Repeater {

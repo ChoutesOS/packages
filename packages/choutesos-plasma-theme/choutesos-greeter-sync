@@ -11,6 +11,8 @@
 #   accent_USER  the accent colour chosen in System Settings > Colours (#RRGGBB);
 #   locale_USER  the time format of Region & Language (LC_TIME), so that AM and PM are
 #                written as in Plasma (for example PG and PTG in Bahasa Melayu);
+#   face_USER    custom when the user chose a picture (System Settings > Users), otherwise
+#                letter: the first letter of the name, as on the lock screen;
 # plus clockFormat, scheme, and accent of the first user as defaults, and osVersion.
 # The same settings, the computer name, and the version go to the ChoutesOS lock screen
 # (/var/lib/choutesos/lockscreen/ChoutesInfo.qml, read by ChoutesLock.qml).
@@ -139,6 +141,11 @@ while IFS=: read -r user _ uid _ _ home _; do
   accent="$(accent_of "${home}/.config/kdeglobals")"
   [[ -n "${accent}" ]] || accent="${system_accent}"
   lines+="clock_${user}=${hours}"$'\n'"scheme_${user}=${scheme}"$'\n'"accent_${user}=${accent}"$'\n'
+  face=letter
+  for picture in "/var/lib/AccountsService/icons/${user}" "${home}/.face.icon"; do
+    [[ -s "${picture}" && ! -L "${picture}" ]] && face=custom
+  done
+  lines+="face_${user}=${face}"$'\n'
   info_clocks+="\"${user}\": \"${hours}\", "
   info_schemes+="\"${user}\": \"${scheme}\", "
   info_accents+="\"${user}\": \"${accent}\", "
@@ -158,7 +165,7 @@ version="$(sed -n 's/^VERSION_ID=//p' /etc/os-release 2>/dev/null | tr -d '"' | 
 tmp="$(mktemp)"
 trap 'rm -f "${tmp}" "${tmp}.new"' EXIT
 if [[ -f "${CONF}" ]]; then
-  grep -v -E '^(clock_[^=]*|clockFormat|locale_[^=]*|locale|scheme_[^=]*|scheme|accent_[^=]*|accent|osVersion)=' "${CONF}" > "${tmp}" || true
+  grep -v -E '^(clock_[^=]*|clockFormat|locale_[^=]*|locale|scheme_[^=]*|scheme|accent_[^=]*|accent|face_[^=]*|osVersion)=' "${CONF}" > "${tmp}" || true
 fi
 if ! grep -qx '\[General\]' "${tmp}"; then
   { printf '[General]\n'; cat "${tmp}"; } > "${tmp}.new"
@@ -189,4 +196,11 @@ host="$(head -n 1 /etc/hostname 2>/dev/null | tr -d '[:space:]')"
 install -d -m755 "$(dirname "${INFO}")"
 if ! cmp -s "${tmp}.new" "${INFO}"; then
   install -m644 "${tmp}.new" "${INFO}"
+fi
+
+# The boot splash follows ChoutesOS Light or Dark of the first user, as the login screen
+# (choutesos-boot-splash.service of choutesos-branding; the boot images are made again in
+# the background only when it changes).
+if [[ -z "${CHOUTESOS_SDDM_THEME:-}" && "${EUID}" -eq 0 && -d /run/systemd/system ]]; then
+  systemctl start --no-block choutesos-boot-splash.service >/dev/null 2>&1 || true
 fi

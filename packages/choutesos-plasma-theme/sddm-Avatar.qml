@@ -94,9 +94,12 @@ Item {
         id: face
         anchors.fill: disc
         readonly property string source: {
+            // The stock face of SDDM (given as a path or as a file:// address) is never shown:
+            // the first letter of the name is, as on the ChoutesOS lock screen.
             var p = avatar.picture;
-            if (!p || p.indexOf("/usr/share/sddm/faces/") === 0) return "";
-            return p.indexOf("file://") === 0 ? p : "file://" + p;
+            var plain = p && p.indexOf("file://") === 0 ? p.substring(7) : p;
+            if (!plain || plain.indexOf("/usr/share/sddm/faces/") === 0) return "";
+            return "file://" + plain;
         }
         property bool loaded: false
         function show() {

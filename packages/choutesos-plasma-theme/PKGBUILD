@@ -1,7 +1,7 @@
 # Maintainer: ChoutesOS <https://github.com/ChoutesOS>
 pkgname=choutesos-plasma-theme
 pkgver=0.10.0
-pkgrel=3
+pkgrel=4
 _assets=0.7.0
 _extras=0.9.0
 pkgdesc='ChoutesOS global themes (Dark and Light): colours, Plasma style, icons, sounds, fonts, splash, ChoutesOS login screen, panel layout, and Konsole profile'
@@ -55,8 +55,8 @@ sha256sums=('a5b0a29e67d1b8c6203ba99898b17543d5a14add74f9960b0a9ea6b20a16c2c1'
             'd5b56c3a77960b1e4a283f7e17e9d9db4d2c71c3c36082822a85f92f393dc0cd'
             'c51ab607da5561ec0b1af50a98fa491b8610e183053bfd01d4da09271e0adbef'
             '36b723f86342ddd3df8579c9cc4a9429237e9ce4053a65558a4af52b61bfb96d'
-            '495893cbdbda9a4c8eea0af72d803ccf269a4620d0f544c01992d507b3c753e4'
-            'd8ebb9a1f33aaa115a3659fca40b5e06cdd18aaebb2ac93d5e6535ef5c3aa029'
+            '59070502eeff10289ea05072cc11b4f340089cbd351b00b937269a3f5f107888'
+            'd203ba7340db58cc1954bcd7254da3ceda5ad64ea725192c86287e151d1e06c7'
             'ae39bd26823dd84dd1ed162d81c31022a5237cb813d553a92affd0f9782f921e'
             '0ce2083762971a4f3564b94860615a36e710010ce60cd8c1ec869739d1f7e56a'
             '87b4c755b65f9f19991193c5fb7c2dd9558487b88f09561f901ceae1b92f5c58'
@@ -77,11 +77,11 @@ sha256sums=('a5b0a29e67d1b8c6203ba99898b17543d5a14add74f9960b0a9ea6b20a16c2c1'
             '58a3c7696c73e2dcc03bd6e1b9c6d1b19d338e6129bc2175c6025fe596ab4ec0'
             '0cc45ae6432210c2c2dd86c02fd1daa3b9b24a9ab56a8dd23eafdab8de0a1043'
             '85f86a1adf7e7488fa47237ce92e8a9a3c3810c7df061b034599b39a042e2523'
-            '81fc6bae00e4785f44e6925d81d77e15bdd711584c1760e8fc79fb376cb842fe'
+            'fd0578f71514ed0fd3668305745fd3ffa3ca984665273bc4e5fceb43dbd7d06e'
             'e146bb6eb1bf6ae43486f9bd8c2bb84c8cab8708d647b27c8c6611ed938ea2da'
             '9b8c31fa92a3de1b9c61eed0f44a86502f8c0d9dfc5af5d12bd378d4493ea705'
             'eb417c4c490391b292a61f9b755d7db2b04e71cbbafb2d6b2df32b50a0439aa1'
-            'a22952581c7eca85aaa8c23cceadc7e914151eb141dd7867af00d1409aa3f192')
+            '52a4375a1345e4afec5802bc1edd3e3baa9a622fd25b2bf5b902a3e0a4195fa0')
 
 package() {
   cd "${srcdir}/assets"

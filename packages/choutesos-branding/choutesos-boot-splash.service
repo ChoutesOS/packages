@@ -1,0 +1,10 @@
+[Unit]
+Description=Show the ChoutesOS boot splash in ChoutesOS Light or Dark
+After=choutesos-greeter-sync.service
+ConditionPathExists=/usr/bin/mkinitcpio
+
+[Service]
+Type=oneshot
+ExecStart=/usr/lib/choutesos/boot-splash
+Nice=10
+IOSchedulingClass=idle

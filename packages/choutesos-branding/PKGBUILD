@@ -1,16 +1,20 @@
 # Maintainer: ChoutesOS <https://github.com/ChoutesOS>
 pkgname=choutesos-branding
-pkgver=0.8.0
+pkgver=0.9.0
 pkgrel=1
-pkgdesc='ChoutesOS logos, application icon, boot splash (ChoutesOS logo with a sheen of light and a progress bar), and first start background'
+pkgdesc='ChoutesOS logos, application icon, boot splash in ChoutesOS Dark and Light (ChoutesOS logo with a sheen of light and a progress bar), and first start background'
 arch=('any')
 url='https://choutes.com'
 license=('custom:ChoutesOS-Artwork')
 depends=('plymouth')
 source=("${pkgname}-assets-${pkgver}.tar.gz"
-        'choutesos-plymouth.hook')
-sha256sums=('7d7178942a89b6805cbaaf126ec265ae3bb3d9c659e206afa63be9a5396cd33a'
-            '734db0bade89afa168d1ee3a71da7e77bd30d3576ccf4eb8dd8f505338263590')
+        'choutesos-plymouth.hook'
+        'choutesos-boot-splash'
+        'choutesos-boot-splash.service')
+sha256sums=('ee1fec0c2234ea118f3954657df70a0ab7fc7997f4526aaf3ef452247f2a1db8'
+            'eddee2c28baed5ad13fda4a6b1ee9b279f0c69eccecc948089c45bbc2cf65792'
+            'a28912d0d1edbc0dc9ef8182aa2ebc1a13305ab1a0ceb5c03911adbbe87cf6b6'
+            '82e25f5a9077d60f6ada023925415883f1990b405c58aaa86c21e02f50a35e81')
 
 package() {
   cd "${srcdir}/assets"
@@ -42,6 +46,17 @@ package() {
   for frames in logo.png glow.png track.png fill.png head.png shine.png sheen-00.png sheen-27.png choutesos.script choutesos.plymouth; do
     [[ -f "${pkgdir}/usr/share/plymouth/themes/choutesos/${frames}" ]] || { echo "the boot splash has no ${frames}" >&2; return 1; }
   done
+  # The same splash in light colours for ChoutesOS Light. The splash follows ChoutesOS Light or
+  # Dark of the first user, as the login screen (boot-splash, started by the greeter-sync of
+  # choutesos-plasma-theme when the colours change; the boot images are made again then).
+  install -d "${pkgdir}/usr/share/plymouth/themes/choutesos-light"
+  install -m644 plymouth-light/* "${pkgdir}/usr/share/plymouth/themes/choutesos-light/"
+  for frames in logo.png glow.png track.png fill.png head.png shine.png entry.png bullet.png sheen-00.png sheen-27.png \
+                choutesos-light.script choutesos-light.plymouth; do
+    [[ -f "${pkgdir}/usr/share/plymouth/themes/choutesos-light/${frames}" ]] || { echo "the light boot splash has no ${frames}" >&2; return 1; }
+  done
+  install -Dm755 "${srcdir}/choutesos-boot-splash" "${pkgdir}/usr/lib/choutesos/boot-splash"
+  install -Dm644 "${srcdir}/choutesos-boot-splash.service" "${pkgdir}/usr/lib/systemd/system/choutesos-boot-splash.service"
 
   install -Dm644 LICENSE-ARTWORK "${pkgdir}/usr/share/licenses/${pkgname}/LICENSE-ARTWORK"
 }

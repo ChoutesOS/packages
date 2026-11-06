@@ -4,6 +4,7 @@
 Operation = Upgrade
 Type = Path
 Target = usr/share/plymouth/themes/choutesos/*
+Target = usr/share/plymouth/themes/choutesos-light/*
 
 [Action]
 Description = Updating the ChoutesOS boot splash in the boot images...

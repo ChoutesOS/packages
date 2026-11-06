@@ -1,10 +1,11 @@
 [Unit]
-Description=Watch the clock format, colours, and accent colour of Plasma for the ChoutesOS login screen
+Description=Watch the clock format, colours, accent colour, and picture of the user for the ChoutesOS login and lock screens
 
 [Path]
 PathChanged=%h/.config/plasma-localerc
 PathChanged=%h/.config/plasma-org.kde.plasma.desktop-appletsrc
 PathChanged=%h/.config/kdeglobals
+PathChanged=%h/.face.icon
 Unit=choutesos-greeter-notify.service
 
 [Install]
