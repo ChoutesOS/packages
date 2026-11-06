@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- `choutesos-plasma-theme` 0.7.0-9: the ChoutesOS login screen (SDDM theme `choutesos`, Qt 6), now the default instead of Breeze: clock and date, a login card with the picture or first letter of the account, a password field that can show the password, Caps Lock and wrong-password warnings, user and session choice, and Sleep, Restart, and Shut Down, on the ChoutesOS contour lines without the logo. Another theme can still be chosen in System Settings.
+
 ### Fixed
 
 - `choutesos-welcome` 2.2.1: after a check, the icon of Software Update (and every other ChoutesOS icon that turns while it works) could stay tilted or upside down; the turning icon is now a separate copy, so the icon itself is always upright.

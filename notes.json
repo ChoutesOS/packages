@@ -5,5 +5,8 @@
   },
   "choutesos-release": {
     "0.3.0-1": "ChoutesOS packages are now downloaded from the new ChoutesOS package repository."
+  },
+  "choutesos-plasma-theme": {
+    "0.7.0-9": "New ChoutesOS login screen: a large clock, a login card with your picture, the password field with a Caps Lock warning, user and session choice, and Sleep, Restart, and Shut Down, on the ChoutesOS contour lines. It replaces the Breeze login screen."
   }
 }

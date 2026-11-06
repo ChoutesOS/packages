@@ -1,0 +1,15 @@
+[SddmGreeterTheme]
+Name=ChoutesOS
+Description=The login screen of ChoutesOS
+Author=ChoutesOS
+Copyright=© 2026 ChoutesOS
+License=GPL-3.0-or-later
+Type=sddm-theme
+Version=1.0
+Website=https://choutes.com
+Screenshot=preview.png
+MainScript=Main.qml
+ConfigFile=theme.conf
+Theme-Id=choutesos
+Theme-API=2.0
+QtVersion=6

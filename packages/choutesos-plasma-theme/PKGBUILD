@@ -1,8 +1,8 @@
 # Maintainer: ChoutesOS <https://github.com/ChoutesOS>
 pkgname=choutesos-plasma-theme
 pkgver=0.7.0
-pkgrel=8
-pkgdesc='ChoutesOS global themes (Dark and Light): colours, Plasma style, icons, sounds, fonts, splash, login screen, panel layout, and Konsole profile'
+pkgrel=9
+pkgdesc='ChoutesOS global themes (Dark and Light): colours, Plasma style, icons, sounds, fonts, splash, ChoutesOS login screen, panel layout, and Konsole profile'
 arch=('any')
 url='https://choutes.com'
 license=('GPL-3.0-or-later' 'custom:ChoutesOS-Artwork')
@@ -17,12 +17,24 @@ source=("${pkgname}-assets-${pkgver}.tar.gz"
         "WhiteSur-icon-theme::git+https://github.com/vinceliuice/WhiteSur-icon-theme.git#commit=${_whitesur_commit}"
         'ChoutesOSLight.colors'
         'light-preview.png'
-        'light-fullscreenpreview.jpg')
+        'light-fullscreenpreview.jpg'
+        'sddm-Main.qml'
+        'sddm-Glyph.qml'
+        'sddm-metadata.desktop'
+        'sddm-theme.conf'
+        'sddm-preview.png'
+        'sddm-background.jpg')
 sha256sums=('a5b0a29e67d1b8c6203ba99898b17543d5a14add74f9960b0a9ea6b20a16c2c1'
             'SKIP'
             'd5b56c3a77960b1e4a283f7e17e9d9db4d2c71c3c36082822a85f92f393dc0cd'
             'c51ab607da5561ec0b1af50a98fa491b8610e183053bfd01d4da09271e0adbef'
-            '36b723f86342ddd3df8579c9cc4a9429237e9ce4053a65558a4af52b61bfb96d')
+            '36b723f86342ddd3df8579c9cc4a9429237e9ce4053a65558a4af52b61bfb96d'
+            'dddae7d4c0857e0b7d82b43b521a6befda32b80a995fa4daedbcbfee2d52ce0c'
+            'c197a25b0ed15e17e94b4ba06d90ccc501799ddc058cafd9a5a7a1773da277a4'
+            '9631fc327936a494d2c7168ae6e22aca32845f2211a733837fcd62c5eda3f01b'
+            'dbf38275c6ca39797584959e4de0dc9abc5b9045d969e45c10efd7525a61af2c'
+            'cd9eb0cc2169c41017e0d27c1fef5ef7256d1f98b012c6343f8567e2e0d37ce8'
+            'a8a8a9156be0aaa15dba9b0fa363b4d46be22fa29d66943541fb549f6d4433f4')
 
 package() {
   cd "${srcdir}/assets"
@@ -35,6 +47,18 @@ package() {
   local defaults="${pkgdir}/usr/share/plasma/look-and-feel/org.choutesos.desktop/contents/defaults"
   grep -q '^\[Wallpaper\]' "${defaults}" || printf '\n[Wallpaper]\nImage=ChoutesOS-Contour-Black\n' >> "${defaults}"
   install -Dm644 LICENSE-ARTWORK "${pkgdir}/usr/share/licenses/${pkgname}/LICENSE-ARTWORK"
+
+  # Login screen: the ChoutesOS theme of SDDM (/usr/share/sddm/themes/choutesos) instead of
+  # Breeze: clock, login card, user and session choice, Sleep, Restart, and Shut Down, on the
+  # ChoutesOS contour lines without the logo. Chosen in 10-choutesos.conf; System Settings
+  # can still choose another theme.
+  local sddm_theme="${pkgdir}/usr/share/sddm/themes/choutesos" file
+  install -d "${sddm_theme}"
+  for file in Main.qml Glyph.qml metadata.desktop theme.conf preview.png background.jpg; do
+    install -m644 "${srcdir}/sddm-${file}" "${sddm_theme}/${file}"
+  done
+  sed -i 's/^Current=.*/Current=choutesos/' "${pkgdir}/etc/sddm.conf.d/10-choutesos.conf"
+  grep -qx 'Current=choutesos' "${pkgdir}/etc/sddm.conf.d/10-choutesos.conf" || { echo "the login screen theme is not set" >&2; return 1; }
 
   # Bibata Modern Classic on the login screen (SDDM), set in every place the greeter reads:
   # - zz-choutesos-cursor.conf: read after every other file of /etc/sddm.conf.d (also
