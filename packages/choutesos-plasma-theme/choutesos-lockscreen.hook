@@ -3,6 +3,7 @@ Type = Package
 Operation = Install
 Operation = Upgrade
 Target = plasma-workspace
+Target = plasma-desktop
 Target = choutesos-plasma-theme
 Target = choutesos-release
 
