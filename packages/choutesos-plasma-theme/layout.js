@@ -20,14 +20,14 @@ var launcher = panel.addWidget("org.kde.plasma.kickoff");
 launcher.currentConfigGroup = ["General"];
 launcher.writeConfig("icon", "choutesos-menu");
 launcher.writeConfig("favorites", "preferred://browser,preferred://filemanager,steam.desktop,"
-    + "io.github.kolunmi.Bazaar.desktop,choutesos-software-update.desktop,systemsettings.desktop,"
+    + "choutesos-store.desktop,choutesos-welcome.desktop,systemsettings.desktop,"
     + "org.kde.konsole.desktop,org.kde.kate.desktop,com.spotify.Client.desktop,vesktop.desktop,"
     + "com.rtosta.zapzap.desktop,org.kde.spectacle.desktop,org.kde.gwenview.desktop,"
     + "org.kde.okular.desktop,org.kde.kcalc.desktop,choutesos-drivers.desktop");
 
 var tasks = panel.addWidget("org.kde.plasma.icontasks");
 tasks.currentConfigGroup = ["General"];
-tasks.writeConfig("launchers", "applications:org.kde.dolphin.desktop,applications:helium.desktop,applications:org.kde.konsole.desktop,applications:steam.desktop,applications:io.github.kolunmi.Bazaar.desktop,applications:systemsettings.desktop");
+tasks.writeConfig("launchers", "applications:org.kde.dolphin.desktop,applications:helium.desktop,applications:org.kde.konsole.desktop,applications:steam.desktop,applications:choutesos-store.desktop,applications:systemsettings.desktop");
 
 panel.addWidget("org.kde.plasma.marginsseparator");
 panel.addWidget("org.kde.plasma.systemtray");

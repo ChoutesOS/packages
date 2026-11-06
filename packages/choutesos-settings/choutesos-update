@@ -1,12 +1,12 @@
 #!/usr/bin/bash
 # ChoutesOS system update in a terminal: ChoutesOS and Arch together (pacman -Syyu), then
-# the Flatpak applications. Software Update (in the application menu) does the same with a
+# the Flatpak applications. The App Store (Updates, in the application menu) does the same with a
 # window and is the recommended way.
 if [[ "$(id -u)" -ne 0 ]]; then
   exec sudo "$0" "$@"
 fi
 echo "ChoutesOS system update"
-echo "Tip: Software Update in the application menu shows what every update changes."
+echo "Tip: the App Store (Updates) shows what every update changes and recommends a restart."
 echo
 pacman -Syyu
 if command -v flatpak >/dev/null 2>&1; then

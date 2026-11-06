@@ -1,18 +1,21 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""ChoutesOS desktop tools: Welcome, Driver Manager, Software Update, and About ChoutesOS.
+"""ChoutesOS desktop tools: Welcome, App Store, Driver Manager, and About ChoutesOS.
 
 Usage:
   choutesos-welcome                         the Welcome window
   choutesos-welcome --page NAME             the Welcome window on a page (welcome, drivers, ...)
   choutesos-welcome --autostart             at login: the Welcome window while "Show at login" is on
   choutesos-welcome --app drivers           Driver Manager
-  choutesos-welcome --app update            Software Update: checks now and shows the updates
+  choutesos-welcome --app store             App Store: applications from Flathub, Arch, and the AUR,
+                                            and the updates of the system
+  choutesos-welcome --app update            the App Store on its Updates page (checks now)
   choutesos-welcome --app update --background
                                             run by the update timer: checks after every login and
                                             every 12 hours (one system update of ChoutesOS and Arch,
                                             plus the Flatpak applications), and opens the window
-                                            only when updates are waiting
+                                            (on the Updates page of the App Store) only when
+                                            updates are waiting
   choutesos-welcome --app about             About ChoutesOS
   choutesos-welcome --selftest DIR          draw every window to DIR without a display and fail on
                                             any QML warning (used when the package is checked)
@@ -35,7 +38,7 @@ CONFIG = Path(os.environ.get("XDG_CONFIG_HOME", str(Path.home() / ".config"))) /
 STATE_DIR = Path(os.environ.get("XDG_STATE_HOME", str(Path.home() / ".local/state"))) / "choutesos"
 CACHE_DIR = Path(os.environ.get("XDG_CACHE_HOME", str(Path.home() / ".cache"))) / "choutesos-updates"
 PAGES = ["welcome", "drivers", "updates", "apps", "gaming", "help"]
-APPS_QML = {"welcome": "Main.qml", "drivers": "DriverManager.qml", "update": "Update.qml", "about": "About.qml"}
+APPS_QML = {"welcome": "Main.qml", "drivers": "DriverManager.qml", "store": "Store.qml", "about": "About.qml"}
 DRIVER_HELPER = "/usr/lib/choutesos/driver-install"
 UPDATE_HELPER = "/usr/lib/choutesos/system-update"
 DISCORD = "https://discord.gg/nYdsKv7Fra"
@@ -70,7 +73,7 @@ NVIDIA_PACKAGES = ["nvidia-open-dkms", "nvidia-utils", "lib32-nvidia-utils", "nv
 NVIDIA_LEGACY_AUR = ["nvidia-580xx-dkms", "nvidia-580xx-utils", "lib32-nvidia-580xx-utils", "nvidia-580xx-settings"]
 NOUVEAU_PACKAGES = ["mesa", "lib32-mesa", "vulkan-nouveau", "lib32-vulkan-nouveau"]
 
-# What an update is, for Software Update: the first matching rule names its kind.
+# What an update is, for the Updates page of the App Store: the first matching rule names its kind.
 CATEGORIES = [
     (re.compile(r"^(linux|linux-lts|linux-zen|linux-xanmod.*)(-headers)?$"), "Kernel", "kernel"),
     (re.compile(r"^(linux-firmware.*|.*-ucode|sof-firmware|alsa-firmware)$"), "Firmware", "firmware"),
@@ -91,7 +94,7 @@ CATEGORIES = [
 # Applications offered on the Applications page, by desktop file ID. Only those that are
 # installed are shown.
 APPS = [
-    ("io.github.kolunmi.Bazaar", "Bazaar", "Find and install applications"),
+    ("choutesos-store", "App Store", "Find and install applications and games"),
     ("steam", "Steam", "Your games and the Steam store"),
     ("io.github.Faugus.faugus-launcher", "Faugus Launcher", "Windows games outside Steam"),
     ("com.vysp3r.ProtonPlus", "ProtonPlus", "Proton and Wine versions"),
@@ -779,7 +782,22 @@ def check_everything():
     # ChoutesOS first, then the rest by kind
     updates.sort(key=lambda u: (u["repo"] != "choutesos", u["category"], u["name"]))
     apps, _ = flatpak_updates()
-    return updates + apps, ""
+    return updates + apps + aur_updates(), ""
+
+
+def aur_updates():
+    """Waiting updates of packages from the AUR (paru, as the user; online)."""
+    if not shutil.which("paru"):
+        return []
+    found = []
+    for line in run(["paru", "-Qua"], timeout=90).splitlines():
+        match = re.match(r"^(\S+)\s+(\S+)\s+->\s+(\S+)", line)
+        if match and "[ignored]" not in line and PACKAGE_NAME.match(match.group(1)):
+            found.append({"name": match.group(1), "old": match.group(2), "new": match.group(3), "repo": "aur",
+                          "description": "Built from the AUR in a terminal window", "bytes": 0, "category": "AUR",
+                          "glyph": "package", "kind": update_kind(match.group(2), match.group(3)),
+                          "restart": False, "notes": ""})
+    return found
 
 
 def scheduled_check():
@@ -803,6 +821,379 @@ def scheduled_check():
     state.update({"updates": updates, "last_check": now, "checked_at": now})
     write_state(state)
     return state, bool(updates)
+
+
+# ---------------------------------------------------------------------------------------------
+# App Store: catalogue of applications
+#
+# The applications come from the AppStream catalogues on this computer: Flathub (downloaded by
+# flatpak with every update of the Flathub repository) and the Arch repositories
+# (archlinux-appstream-data). AUR packages are searched online. Icons and screenshots are the
+# official ones of the catalogues.
+
+FLATHUB_CATALOGS = [
+    Path("/var/lib/flatpak/appstream/flathub/x86_64/active"),
+    Path.home() / ".local/share/flatpak/appstream/flathub/x86_64/active",
+]
+ARCH_CATALOG_DIRS = [Path("/usr/share/swcatalog"), Path("/usr/share/app-info")]
+STORE_CACHE = CACHE_DIR.parent / "choutesos-store"
+XML_LANG = "{http://www.w3.org/XML/1998/namespace}lang"
+
+# Pages of the App Store and the AppStream categories they show.
+STORE_CATEGORIES = {
+    "games": ("Games", {"Game"}),
+    "create": ("Create", {"Graphics", "AudioVideo", "Audio", "Video"}),
+    "work": ("Work", {"Office"}),
+    "internet": ("Internet", {"Network", "Chat", "InstantMessaging", "WebBrowser", "Email"}),
+    "develop": ("Develop", {"Development", "IDE"}),
+    "learn": ("Learn", {"Education", "Science"}),
+    "utilities": ("Utilities", {"Utility", "System", "Settings"}),
+}
+# Applications shown first, in this order, when they are in the catalogue.
+FEATURED = ["com.spotify.Client", "com.obsproject.Studio", "com.heroicgameslauncher.hgl", "net.lutris.Lutris",
+            "org.gimp.GIMP", "org.libreoffice.LibreOffice", "org.videolan.VLC", "com.usebottles.bottles",
+            "org.kde.kdenlive", "org.blender.Blender", "com.discordapp.Discord", "md.obsidian.Obsidian",
+            "org.prismlauncher.PrismLauncher", "org.kde.krita", "com.github.tchx84.Flatseal", "org.inkscape.Inkscape",
+            "io.github.Faugus.faugus-launcher", "com.vysp3r.ProtonPlus", "org.mozilla.firefox", "org.audacityteam.Audacity"]
+# Packages that the App Store never removes: ChoutesOS itself needs them.
+PROTECTED_PACKAGES = re.compile(r"^(base|base-devel|linux.*|systemd.*|glibc|pacman.*|plasma.*|kwin.*|sddm.*|choutesos-.*|"
+                                r"grub|mkinitcpio.*|networkmanager.*|pipewire.*|wireplumber|sudo|polkit.*|dolphin|"
+                                r"konsole|systemsettings|flatpak|xdg-desktop-portal.*|mesa|lib32-mesa|nvidia.*|"
+                                r"calamares.*|kio.*|breeze.*|qt6-.*|kf6-.*|python.*|paru.*|steam)$")
+PACKAGE_NAME = re.compile(r"^[a-z0-9@._+-]+$")
+FLATPAK_ID = re.compile(r"^[A-Za-z0-9_.-]+$")
+
+
+def _text(elem):
+    return " ".join("".join(elem.itertext()).split()) if elem is not None else ""
+
+
+def _plain(elem):
+    """Name or summary without a language (the English text)."""
+    return elem.text.strip() if elem is not None and elem.text else ""
+
+
+def _component(comp, origin, icon_root):
+    """One application of an AppStream catalogue, as the App Store uses it."""
+    kind = comp.get("type", "")
+    if kind not in ("desktop-application", "desktop"):
+        return None
+    app_id = _plain(comp.find("id"))
+    if app_id.endswith(".desktop"):
+        app_id = app_id[:-8]
+    name = summary = ""
+    for e in comp.findall("name"):
+        if e.get(XML_LANG) is None:
+            name = _plain(e)
+    for e in comp.findall("summary"):
+        if e.get(XML_LANG) is None:
+            summary = _plain(e)
+    if not app_id or not name:
+        return None
+    lines = []
+    for desc in comp.findall("description"):
+        if desc.get(XML_LANG) is not None:
+            continue
+        for part in desc:
+            if part.get(XML_LANG) is not None:
+                continue
+            if part.tag == "p":
+                lines.append(_text(part))
+            elif part.tag in ("ul", "ol"):
+                lines.append("\n".join("• " + _text(li) for li in part if li.get(XML_LANG) is None))
+        break
+    icon = ""
+    for e in comp.findall("icon"):
+        kind_icon, value = e.get("type", ""), (e.text or "").strip()
+        if kind_icon == "cached" and value:
+            for size in ("128x128", "64x64"):
+                path = icon_root / size / value
+                if path.is_file():
+                    icon = path.as_uri()
+                    break
+        if not icon and kind_icon == "remote" and value.startswith("https://"):
+            icon = value
+        if icon:
+            break
+    shots = []
+    for shot in comp.iter("screenshot"):
+        images = []
+        for image in shot.findall("image"):
+            url = (image.text or "").strip()
+            try:
+                width = int(image.get("width", "0"))
+            except ValueError:
+                width = 0
+            if url.startswith("https://"):
+                images.append((width, url))
+        # The largest picture up to 1300 pixels wide (the window shows it at most this size),
+        # otherwise the smallest one.
+        fitting = [i for i in images if 0 < i[0] <= 1300]
+        if fitting:
+            shots.append(max(fitting)[1])
+        elif images:
+            shots.append(min(images)[1])
+        if len(shots) >= 6:
+            break
+    developer = _plain(comp.find("developer_name"))
+    if not developer:
+        developer = _plain(comp.find("developer/name"))
+    homepage = ""
+    for e in comp.findall("url"):
+        if e.get("type") == "homepage":
+            homepage = (e.text or "").strip()
+    release = comp.find("releases/release")
+    custom = {v.get("key"): (v.text or "") for v in comp.findall("custom/value")}
+    return {
+        "id": app_id, "origin": origin, "name": name, "summary": summary,
+        "description": "\n\n".join(l for l in lines if l), "icon": icon, "screenshots": shots,
+        "categories": sorted({c.text.strip() for c in comp.findall("categories/category") if c.text}),
+        "keywords": " ".join(k.text.strip() for k in comp.findall("keywords/keyword")
+                             if k.text and k.get(XML_LANG) is None)[:300],
+        "developer": developer, "license": _plain(comp.find("project_license")), "homepage": homepage,
+        "version": release.get("version", "") if release is not None else "",
+        "package": _plain(comp.find("pkgname")),
+        "verified": custom.get("flathub::verification::verified", "") == "true",
+    }
+
+
+def _read_catalog(path, origin, icon_root):
+    import gzip
+    import xml.etree.ElementTree as ET
+    out = []
+    opener = gzip.open if path.suffix == ".gz" else open
+    try:
+        with opener(path, "rb") as stream:
+            for _event, elem in ET.iterparse(stream, events=("end",)):
+                if elem.tag == "component":
+                    item = _component(elem, origin, icon_root)
+                    if item:
+                        out.append(item)
+                    elem.clear()
+    except (OSError, ET.ParseError, EOFError):
+        pass
+    return out
+
+
+def catalog_files():
+    """(path, origin, icon folder) of every AppStream catalogue on this computer."""
+    found = []
+    for base in FLATHUB_CATALOGS:
+        for name in ("appstream.xml.gz", "appstream.xml"):
+            if (base / name).is_file():
+                found.append((base / name, "flathub", base / "icons"))
+                break
+        else:
+            continue
+        break
+    for base in ARCH_CATALOG_DIRS:
+        xml_dir = base / "xml" if (base / "xml").is_dir() else base / "xmls"
+        for path in sorted(xml_dir.glob("*.xml.gz")) if xml_dir.is_dir() else []:
+            repo = path.name.split(".")[0]
+            found.append((path, "arch", base / "icons" / f"archlinux-arch-{repo}"))
+    return found
+
+
+def load_catalog():
+    """Every application of the catalogues; cached until a catalogue changes."""
+    files = catalog_files()
+    signature = [[str(p), p.stat().st_mtime] for p, _o, _i in files]
+    cache = STORE_CACHE / "catalog.json"
+    try:
+        data = json.loads(cache.read_text())
+        if data.get("signature") == signature and data.get("version") == 1:
+            return data["apps"]
+    except (OSError, ValueError, KeyError):
+        pass
+    apps_found = []
+    for path, origin, icons in files:
+        apps_found.extend(_read_catalog(path, origin, icons))
+    try:
+        STORE_CACHE.mkdir(parents=True, exist_ok=True)
+        tmp = cache.with_suffix(".new")
+        tmp.write_text(json.dumps({"version": 1, "signature": signature, "apps": apps_found}))
+        tmp.replace(cache)
+    except OSError:
+        pass
+    return apps_found
+
+
+def installed_state():
+    """Installed Flatpak applications, installed packages, and packages from the AUR."""
+    flatpaks = {line.strip() for line in run(["flatpak", "list", "--app", "--columns=application"], timeout=30).splitlines()
+                if line.strip()} if shutil.which("flatpak") else set()
+    packages = set(run(["pacman", "-Qq"], timeout=20).split())
+    foreign = set(run(["pacman", "-Qqm"], timeout=20).split())
+    ours = set(run(["pacman", "-Slq", "choutesos"], timeout=20).split())
+    return {"flatpak": flatpaks, "packages": packages, "foreign": foreign - ours, "choutesos": ours}
+
+
+def aur_search(term):
+    """AUR packages for a search (online). Returns (packages, error)."""
+    import urllib.parse
+    import urllib.request
+    term = term.strip()
+    if len(term) < 2:
+        return [], ""
+    url = "https://aur.archlinux.org/rpc/v5/search/" + urllib.parse.quote(term) + "?by=name-desc"
+    try:
+        request = urllib.request.Request(url, headers={"User-Agent": "ChoutesOS-App-Store"})
+        with urllib.request.urlopen(request, timeout=12) as answer:
+            data = json.loads(answer.read(4 * 1024 * 1024).decode("utf-8"))
+    except (OSError, ValueError):
+        return [], "The AUR cannot be reached. Check the internet connection."
+    results = sorted(data.get("results", []), key=lambda r: -(r.get("Popularity") or 0))[:24]
+    return [{"name": r.get("Name", ""), "summary": r.get("Description") or "", "version": r.get("Version", ""),
+             "homepage": r.get("URL") or "", "votes": r.get("NumVotes", 0),
+             "outOfDate": bool(r.get("OutOfDate")), "maintainer": r.get("Maintainer") or ""}
+            for r in results if PACKAGE_NAME.match(r.get("Name", ""))], ""
+
+
+class Store:
+    """Applications grouped by name: one entry per application, with every source it is
+    available from (Flathub, the Arch repositories, ChoutesOS)."""
+
+    def __init__(self, apps_list, state):
+        self.state = state
+        self.entries = {}
+        for app in apps_list:
+            if app["origin"] == "arch":
+                if not app["package"] or not PACKAGE_NAME.match(app["package"]):
+                    continue
+                source = "choutesos" if app["package"] in state["choutesos"] else "arch"
+                ident = app["package"]
+            else:
+                if not FLATPAK_ID.match(app["id"]):
+                    continue
+                source, ident = "flatpak", app["id"]
+            key = re.sub(r"[^a-z0-9]+", "", app["name"].lower()) or ident
+            entry = self.entries.setdefault(key, {"key": key, "variants": [], "meta": None})
+            variant = {"source": source, "id": ident, "version": app["version"]}
+            if not any(v["source"] == source and v["id"] == ident for v in entry["variants"]):
+                entry["variants"].append(variant)
+            # Metadata of the best described source (Flathub first: it has the newest pictures).
+            if entry["meta"] is None or (app["origin"] == "flathub" and entry["meta"]["origin"] != "flathub"):
+                entry["meta"] = app
+
+    def installed(self, variant):
+        s = self.state
+        if variant["source"] == "flatpak":
+            return variant["id"] in s["flatpak"]
+        if variant["source"] == "aur":
+            return variant["id"] in s["foreign"]
+        return variant["id"] in s["packages"]
+
+    def card(self, entry):
+        meta = entry["meta"]
+        variants = [dict(v, installed=self.installed(v)) for v in entry["variants"]]
+        # The source shown first: the installed one, then Flathub, ChoutesOS, Arch.
+        order = {"flatpak": 1, "choutesos": 2, "arch": 3, "aur": 4}
+        variants.sort(key=lambda v: (not v["installed"], order.get(v["source"], 9)))
+        return {"key": entry["key"], "name": meta["name"], "summary": meta["summary"], "icon": meta["icon"],
+                "verified": meta.get("verified", False), "variants": variants,
+                "installed": any(v["installed"] for v in variants)}
+
+    def details(self, key):
+        entry = self.entries.get(key)
+        if not entry:
+            return {}
+        out = self.card(entry)
+        meta = entry["meta"]
+        out.update({k: meta.get(k, "") for k in ("description", "screenshots", "developer", "license",
+                                                 "homepage", "version", "categories")})
+        return out
+
+    def _sorted(self, entries):
+        featured = {fid: i for i, fid in enumerate(FEATURED)}
+
+        def rank(entry):
+            meta = entry["meta"]
+            return (featured.get(meta["id"], 999), not meta.get("verified"), not meta["screenshots"],
+                    meta["name"].lower())
+        return sorted(entries, key=rank)
+
+    def category(self, name, limit=120):
+        _title, cats = STORE_CATEGORIES.get(name, ("", set()))
+        found = [e for e in self.entries.values() if cats & set(e["meta"]["categories"])]
+        return [self.card(e) for e in self._sorted(found)[:limit]]
+
+    def featured(self):
+        by_id = {}
+        for e in self.entries.values():
+            for v in e["variants"]:
+                by_id.setdefault(v["id"], e)
+        return [self.card(by_id[f]) for f in FEATURED if f in by_id]
+
+    def home(self):
+        sections = [{"id": "featured", "title": "Editor's picks", "apps": self.featured()[:12]}]
+        for cid in ("games", "create", "work", "internet"):
+            apps_list = self.category(cid, 8)
+            if apps_list:
+                sections.append({"id": cid, "title": STORE_CATEGORIES[cid][0], "apps": apps_list})
+        return sections
+
+    def search(self, term, limit=60):
+        words = [w for w in term.lower().split() if w]
+        if not words:
+            return []
+        scored = []
+        for e in self.entries.values():
+            meta = e["meta"]
+            name = meta["name"].lower()
+            hay = " ".join((name, meta["summary"].lower(), meta["keywords"].lower(), meta["id"].lower(),
+                            " ".join(v["id"] for v in e["variants"])))
+            if not all(w in hay for w in words):
+                continue
+            score = 0
+            if name == term.lower().strip():
+                score += 300
+            if name.startswith(words[0]):
+                score += 150
+            score += sum(40 for w in words if w in name)
+            score += 10 if meta.get("verified") else 0
+            score += 5 if meta["screenshots"] else 0
+            scored.append((-score, name, e))
+        scored.sort(key=lambda s: (s[0], s[1]))
+        return [self.card(e) for _s, _n, e in scored[:limit]]
+
+    def installed_list(self):
+        found = [self.card(e) for e in self.entries.values() if any(self.installed(v) for v in e["variants"])]
+        known = {v["id"] for e in self.entries.values() for v in e["variants"]}
+        # AUR packages have no catalogue entry; they are listed by their package name.
+        for name in sorted(self.state["foreign"] - known):
+            if not name.endswith(("-debug", "-headers")):
+                found.append({"key": "aur:" + name, "name": name, "summary": "Installed from the AUR", "icon": "",
+                              "verified": False, "installed": True,
+                              "variants": [{"source": "aur", "id": name, "version": "", "installed": True}]})
+        return sorted(found, key=lambda c: c["name"].lower())
+
+
+def sample_catalog():
+    """Applications for the package check (--selftest), without network or catalogues."""
+    shot = "file:///usr/share/choutesos/setup-background.jpg"
+    def app(app_id, name, summary, cats, origin="flathub", package="", verified=True):
+        return {"id": app_id, "origin": origin, "name": name, "summary": summary,
+                "description": f"{name} for ChoutesOS.\n\n• Fast and modern\n• Works with the ChoutesOS themes",
+                "icon": "", "screenshots": [shot], "categories": cats, "keywords": "", "developer": "Example",
+                "license": "GPL-3.0-or-later", "homepage": "https://choutes.com", "version": "1.0",
+                "package": package, "verified": verified}
+    return [
+        app("com.spotify.Client", "Spotify", "Music for everyone", ["Audio", "AudioVideo"]),
+        app("com.obsproject.Studio", "OBS Studio", "Live streaming and video recording", ["AudioVideo", "Video"]),
+        app("com.heroicgameslauncher.hgl", "Heroic Games Launcher", "Epic, GOG, and Amazon games", ["Game"]),
+        app("net.lutris.Lutris", "Lutris", "Play all your games", ["Game"]),
+        app("org.gimp.GIMP", "GNU Image Manipulation Program", "Create images and edit photographs", ["Graphics"]),
+        app("org.libreoffice.LibreOffice", "LibreOffice", "The office suite", ["Office"]),
+        app("org.videolan.VLC", "VLC", "Play every video and audio file", ["AudioVideo", "Video"]),
+        app("", "Steam", "Valve's game store and launcher", ["Game"], origin="arch", package="steam"),
+        app("", "Firefox", "Fast, private, and safe web browser", ["Network", "WebBrowser"], origin="arch", package="firefox"),
+        app("org.mozilla.firefox", "Firefox", "Fast, private, and safe web browser", ["Network", "WebBrowser"]),
+        app("org.kde.kate", "Kate", "Advanced text editor", ["Development", "Utility"], verified=False),
+    ]
+
+
+SAMPLE_STATE = {"flatpak": {"com.spotify.Client"}, "packages": {"steam"}, "foreign": {"vesktop-bin"},
+                "choutesos": set()}
 
 
 # ---------------------------------------------------------------------------------------------
@@ -961,13 +1352,16 @@ SAMPLE_DEVICES = annotate([
 
 def main():
     parser = argparse.ArgumentParser(description="ChoutesOS desktop tools")
-    parser.add_argument("--app", choices=list(APPS_QML), default="welcome")
+    parser.add_argument("--app", choices=list(APPS_QML) + ["update"], default="welcome")
     parser.add_argument("--page", choices=PAGES, default="welcome")
     parser.add_argument("--autostart", action="store_true")
     parser.add_argument("--background", action="store_true")
     parser.add_argument("--selftest", metavar="DIR")
     args = parser.parse_args()
 
+    # Software Update is part of the App Store: its Updates page.
+    if args.app == "update":
+        args.app, args.page = "store", "updates"
     session_user = os.environ.get("USER") == "plasma-setup" or Path("/run/archiso").exists()
     if args.autostart:
         # Not in the installer session, not in the first start wizard, and only while wanted.
@@ -1058,6 +1452,10 @@ def main():
         updatesChanged = pyqtSignal()
         _driversReady = pyqtSignal(str, str)
         _updatesReady = pyqtSignal(str, str)
+        storeChanged = pyqtSignal()
+        aurChanged = pyqtSignal()
+        _storeReady = pyqtSignal()
+        _aurReady = pyqtSignal(str, str, str)
 
         def __init__(self, app_name):
             super().__init__()
@@ -1076,6 +1474,13 @@ def main():
             self._process = None
             self._driversReady.connect(self._setDevices)
             self._updatesReady.connect(self._setUpdates)
+            self._store = None
+            self._storeState = "loading"
+            self._storeRevision = 0
+            self._storeBusy = ""
+            self._aur, self._aurTerm, self._aurError, self._aurSearching = "[]", "", "", False
+            self._storeReady.connect(self._storeLoaded)
+            self._aurReady.connect(self._aurLoaded)
 
         # General ---------------------------------------------------------------------------
         @pyqtProperty(str, constant=True)
@@ -1296,7 +1701,8 @@ def main():
             system, apps = system and bool(packages), apps and bool(flatpaks)
             if not (system or apps):
                 return
-            restart = system and any(RESTART_PACKAGE.match(u["name"]) for u in packages)
+            # After a system update, a restart applies every change (kernel, drivers, desktop).
+            restart = system
             state = read_state()
             state.pop("snooze_until", None)
             write_state(state)
@@ -1305,18 +1711,222 @@ def main():
                 done = ("Done. ChoutesOS and your applications are up to date." if system
                         else "Done. Your applications are up to date.")
                 self._start("update", "flatpak", ["update", "-y", "--noninteractive"], restart=False,
-                            after=self.checkNow, done=done, status="Updating the applications…")
+                            after=after_all, done=done, status="Updating the applications…")
+
+            def after_all():
+                if self._afterUpdate is not None:
+                    self._afterUpdate()
+                else:
+                    self.checkNow()
 
             def after_system():
                 if apps and self._result.startswith("ok: "):
                     update_apps()
                 else:
-                    self.checkNow()
+                    after_all()
 
             if system:
                 self._start("update", "pkexec", [UPDATE_HELPER, "all"], restart=restart, after=after_system)
             else:
                 update_apps()
+
+        @pyqtSlot(bool, bool, bool)
+        def updateEverything(self, system, apps, aur):
+            """The system update and the applications; then the AUR packages in a terminal."""
+            items = json.loads(self._updates)
+            aur_items = [u["name"] for u in items if u.get("repo") == "aur"]
+            if not (system or apps) and aur and aur_items:
+                self._aurUpdate()
+                return
+            if aur and aur_items:
+                done_before = self._afterUpdate
+
+                def chained():
+                    self._afterUpdate = done_before
+                    if self._result.startswith("ok: "):
+                        self._aurUpdate()
+                    else:
+                        self.checkNow()
+                self._afterUpdate = chained
+            self.updateNow(system, apps)
+
+        _afterUpdate = None
+
+        def _aurUpdate(self):
+            script = ("paru -Sua && echo && echo 'Done. The AUR packages are up to date.' "
+                      "|| echo 'The AUR packages were not updated.'; echo; read -r -p 'Press Enter to close.' _")
+            self._terminalTask(script, "Updating the AUR packages in the terminal window…", self.checkNow)
+
+        def _terminalTask(self, script, status, after):
+            if not shutil.which("konsole"):
+                self._result = "error: Konsole is needed for AUR packages."
+                self.taskChanged.emit()
+                return
+            self._start("store", "konsole", ["--nofork", "-e", "bash", "-c", script], restart=False, after=after,
+                        done="Done.", status=status)
+
+        # App Store -------------------------------------------------------------------------
+        def loadStore(self, sample=False):
+            """Reads the catalogues in the background; storeState becomes ready (or empty)."""
+            def work():
+                apps_list = sample_catalog() if sample else load_catalog()
+                state = SAMPLE_STATE if sample else installed_state()
+                self._store = Store(apps_list, state)
+                self._storeReady.emit()
+            if sample:
+                work()
+                self._storeLoaded()
+            else:
+                threading.Thread(target=work, daemon=True).start()
+
+        def _storeLoaded(self):
+            self._storeState = "ready" if self._store and self._store.entries else "empty"
+            self._storeRevision += 1
+            self.storeChanged.emit()
+
+        def _refreshInstalled(self):
+            def work():
+                if self._store is not None:
+                    self._store.state = installed_state()
+                self._storeReady.emit()
+            threading.Thread(target=work, daemon=True).start()
+
+        @pyqtProperty(str, notify=storeChanged)
+        def storeState(self):
+            return self._storeState
+
+        @pyqtProperty(int, notify=storeChanged)
+        def storeRevision(self):
+            return self._storeRevision
+
+        @pyqtProperty(str, notify=taskChanged)
+        def storeBusy(self):
+            return self._storeBusy if self._task == "store" else ""
+
+        @pyqtSlot(result=str)
+        def storeHome(self):
+            return json.dumps(self._store.home() if self._store else [])
+
+        @pyqtSlot(str, result=str)
+        def storeCategory(self, name):
+            return json.dumps(self._store.category(name) if self._store else [])
+
+        @pyqtSlot(str, result=str)
+        def storeSearch(self, term):
+            return json.dumps(self._store.search(term) if self._store else [])
+
+        @pyqtSlot(str, result=str)
+        def storeDetails(self, key):
+            if key.startswith("aur:"):
+                name = key[4:]
+                return json.dumps({"key": key, "name": name, "summary": "Package from the AUR", "icon": "",
+                                   "description": "", "screenshots": [], "developer": "", "license": "",
+                                   "homepage": "", "version": "", "categories": [], "verified": False,
+                                   "installed": bool(self._store and name in self._store.state["foreign"]),
+                                   "variants": [{"source": "aur", "id": name, "version": "",
+                                                 "installed": bool(self._store and name in self._store.state["foreign"])}]})
+            return json.dumps(self._store.details(key) if self._store else {})
+
+        @pyqtSlot(result=str)
+        def storeInstalled(self):
+            return json.dumps(self._store.installed_list() if self._store else [])
+
+        @pyqtProperty("QVariantList", constant=True)
+        def storeCategories(self):
+            return [{"id": cid, "title": title} for cid, (title, _cats) in STORE_CATEGORIES.items()]
+
+        @pyqtSlot(str)
+        def searchAur(self, term):
+            term = term.strip()
+            self._aurTerm = term
+            if len(term) < 2:
+                self._aur, self._aurError, self._aurSearching = "[]", "", False
+                self.aurChanged.emit()
+                return
+            self._aurSearching = True
+            self.aurChanged.emit()
+
+            def work():
+                found, error = aur_search(term)
+                self._aurReady.emit(term, json.dumps(found), error)
+            threading.Thread(target=work, daemon=True).start()
+
+        def _aurLoaded(self, term, data, error):
+            if term != self._aurTerm:
+                return      # an older search
+            self._aur, self._aurError, self._aurSearching = data, error, False
+            self.aurChanged.emit()
+
+        @pyqtProperty(str, notify=aurChanged)
+        def aurResults(self):
+            return self._aur
+
+        @pyqtProperty(str, notify=aurChanged)
+        def aurError(self):
+            return self._aurError
+
+        @pyqtProperty(bool, notify=aurChanged)
+        def aurSearching(self):
+            return self._aurSearching
+
+        @pyqtSlot(str, str, str)
+        def storeInstall(self, source, ident, name):
+            """Installs an application: Flatpak from Flathub, a package of the Arch or ChoutesOS
+            repositories (administrator password), or an AUR package (built in a terminal)."""
+            if self._task:
+                return
+            self._storeBusy = f"{source}:{ident}"
+            label = name or ident
+            if source == "flatpak" and FLATPAK_ID.match(ident):
+                self._start("store", "flatpak", ["install", "-y", "--noninteractive", "flathub", ident], restart=False,
+                            after=self._refreshInstalled, done=f"Done. {label} is installed.",
+                            status=f"Installing {label}…")
+            elif source in ("arch", "choutesos") and PACKAGE_NAME.match(ident):
+                self._start("store", "pkexec", [UPDATE_HELPER, "install", ident], restart=False,
+                            after=self._refreshInstalled, done=f"Done. {label} is installed.")
+            elif source == "aur" and PACKAGE_NAME.match(ident) and shutil.which("paru"):
+                script = (f"paru -S --needed {ident} && echo && echo 'Done. {ident} is installed.' "
+                          f"|| echo '{ident} was not installed.'; echo; read -r -p 'Press Enter to close.' _")
+                self._terminalTask(script, f"Installing {label} in the terminal window…", self._refreshInstalled)
+
+        @pyqtSlot(str, str, str)
+        def storeRemove(self, source, ident, name):
+            if self._task:
+                return
+            self._storeBusy = f"{source}:{ident}"
+            label = name or ident
+            if source == "flatpak" and FLATPAK_ID.match(ident):
+                self._start("store", "flatpak", ["uninstall", "-y", "--noninteractive", ident], restart=False,
+                            after=self._refreshInstalled, done=f"Done. {label} is removed.",
+                            status=f"Removing {label}…")
+            elif source in ("arch", "choutesos", "aur") and PACKAGE_NAME.match(ident):
+                self._start("store", "pkexec", [UPDATE_HELPER, "remove", ident], restart=False,
+                            after=self._refreshInstalled, done=f"Done. {label} is removed.")
+
+        @pyqtSlot()
+        def refreshCatalog(self):
+            """Downloads the list of Flathub applications again, then reads the catalogues."""
+            if self._task:
+                return
+            self._storeState = "loading"
+            self.storeChanged.emit()
+            self._start("store", "flatpak", ["update", "--appstream", "-y", "--noninteractive"], restart=False,
+                        after=self.loadStore, done="Done. The list of applications is up to date.",
+                        status="Downloading the list of applications…")
+
+        @pyqtSlot(str, str, result=bool)
+        def storeCanRemove(self, source, ident):
+            return source == "flatpak" or not PROTECTED_PACKAGES.match(ident)
+
+        @pyqtSlot(str, str)
+        def storeOpen(self, source, ident):
+            if source == "flatpak":
+                QProcess.startDetached("flatpak", ["run", ident])
+                return
+            for line in run(["pacman", "-Qlq", ident], timeout=10).splitlines():
+                if re.match(r"^/usr/share/applications/[^/]+\.desktop$", line):
+                    QProcess.startDetached("gio", ["launch", line])
+                    return
 
         # Tasks run as root through pkexec ----------------------------------------------------
         @pyqtProperty(str, notify=taskChanged)
@@ -1377,14 +1987,14 @@ def main():
             process.start(program, argv)
 
     app_name = "welcome" if args.autostart else args.app
-    titles = {"welcome": "Welcome to ChoutesOS", "drivers": "Driver Manager", "update": "Software Update",
+    titles = {"welcome": "Welcome to ChoutesOS", "drivers": "Driver Manager", "store": "App Store",
               "about": "About ChoutesOS"}
     app = QGuiApplication(sys.argv)
     app.setApplicationName(f"choutesos-{app_name}")
     app.setApplicationDisplayName(titles[app_name])
     app.setDesktopFileName({"welcome": "choutesos-welcome", "drivers": "choutesos-drivers",
-                            "update": "choutesos-software-update", "about": "choutesos-about"}[app_name])
-    app.setWindowIcon(QIcon.fromTheme("choutesos"))
+                            "store": "choutesos-store", "about": "choutesos-about"}[app_name])
+    app.setWindowIcon(QIcon.fromTheme("choutesos-store" if app_name == "store" else "choutesos"))
 
     theme = Theme(app)
 
@@ -1468,7 +2078,8 @@ def main():
             backends.append(backend)    # kept alive as long as its window
             if name == "drivers":
                 backend._setDevices(json.dumps(annotate(driver_devices(), [])), "done")
-            if name == "update":
+            if name == "store":
+                backend.loadStore(sample=True)
                 backend.useState({"updates": SAMPLE_UPDATES, "checked_at": time.time()})
             engine = load(name, backend)
             engines.append(engine)
@@ -1504,27 +2115,40 @@ def main():
                     backend.hardwareChanged.emit()
                     draw(window, f"{mode}/drivers-scanning.png")
                     backend._setDevices(real, "done")
-                if name == "update":
-                    # Installing, with the details open; then done and up to date.
+                if name == "store":
+                    # Every page of the App Store; then installing, an update, and its result.
+                    for view, prop, value in (("category", "categoryId", "games"), ("search", "query", "fire"),
+                                              ("details", "detailKey", "firefox"), ("installed", "", ""),
+                                              ("updates", "", "")):
+                        if prop:
+                            window.setProperty(prop, value)
+                        window.setProperty("view", view)
+                        draw(window, f"{mode}/store-{view}.png")
+                        check_scroll(window, f"{mode}/store-{view}.png")
                     backend._task, backend._status = "update", "Installing mesa (3/5)…"
                     backend._log = "\n".join(["Installing the ChoutesOS system update…",
-                                              ":: Synchronizing package databases...",
-                                              "(3/5) upgrading mesa"])
+                                              ":: Synchronizing package databases...", "(3/5) upgrading mesa"])
                     backend.taskChanged.emit()
                     window.setProperty("showLog", True)
-                    draw(window, f"{mode}/update-installing.png")
-                    check_scroll(window, f"{mode}/update-installing.png")
+                    draw(window, f"{mode}/store-updating.png")
                     backend._task, backend._status = "", ""
                     backend._result = "ok: Done. ChoutesOS and your applications are up to date."
                     backend._restart = True
                     backend.taskChanged.emit()
                     backend.useState({"updates": [], "checked_at": time.time()})
                     window.setProperty("showLog", False)
-                    draw(window, f"{mode}/update-done.png")
-                    check_scroll(window, f"{mode}/update-done.png")
+                    draw(window, f"{mode}/store-updated.png")
+                    check_scroll(window, f"{mode}/store-updated.png")
                     backend._result, backend._restart, backend._log = "", False, ""
                     backend.taskChanged.emit()
                     backend.useState({"updates": SAMPLE_UPDATES, "checked_at": time.time()})
+                    window.setProperty("view", "details")
+                    backend._task, backend._storeBusy, backend._status = "store", "flatpak:org.mozilla.firefox", "Installing Firefox…"
+                    backend.taskChanged.emit()
+                    draw(window, f"{mode}/store-installing.png")
+                    backend._task, backend._storeBusy, backend._status = "", "", ""
+                    backend.taskChanged.emit()
+                    window.setProperty("view", "home")
         # Another accent colour chosen in System Settings: the windows follow it.
         theme.force(True, "#3DAEE9")
         (out / "accent").mkdir(exist_ok=True)
@@ -1537,12 +2161,13 @@ def main():
         return close(1 if problems else 0, engines)
 
     backend = Backend(app_name)
-    if app_name == "update":
+    if app_name == "store":
+        backend.loadStore()
         if background_state is not None:
             backend.useState(background_state)
         else:
             backend.useState(read_state())
-            QTimer.singleShot(300, backend.checkNow)
+            QTimer.singleShot(1500 if args.page != "updates" else 300, backend.checkNow)
     if app_name == "drivers":
         QTimer.singleShot(200, backend.scanDrivers)
     engine = load(app_name, backend)

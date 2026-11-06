@@ -1,13 +1,15 @@
 # Maintainer: ChoutesOS <https://github.com/ChoutesOS>
 pkgname=choutesos-welcome
-pkgver=2.3.0
+pkgver=2.4.0
 pkgrel=1
-pkgdesc='ChoutesOS desktop tools: Welcome, Driver Manager, Software Update, and About ChoutesOS'
+pkgdesc='ChoutesOS desktop tools: Welcome, App Store, Driver Manager, and About ChoutesOS'
 arch=('any')
 url='https://choutes.com'
 license=('GPL-3.0-or-later')
-depends=('choutesos-branding'
+depends=('archlinux-appstream-data'
+         'choutesos-branding'
          'fakeroot'
+         'flatpak'
          'glib2'
          'kirigami'
          'libva-utils'
@@ -21,12 +23,12 @@ depends=('choutesos-branding'
          'systemd'
          'vulkan-tools')
 optdepends=('kinfocenter: detailed hardware information'
-            'konsole: terminal in which Driver Manager builds AUR drivers'
-            'paru: builds the NVIDIA 580 legacy driver from the AUR')
+            'konsole: terminal in which AUR packages are built'
+            'paru: AUR packages in the App Store and the NVIDIA 580 legacy driver')
 source=('choutesos-welcome'
         'Main.qml'
         'DriverManager.qml'
-        'Update.qml'
+        'Store.qml'
         'About.qml'
         'ChoutesButton.qml'
         'ChoutesCheck.qml'
@@ -36,7 +38,8 @@ source=('choutesos-welcome'
         'ChoutesGlyph.qml'
         'choutesos-welcome.desktop'
         'choutesos-drivers.desktop'
-        'choutesos-software-update.desktop'
+        'choutesos-store.desktop'
+        'choutesos-store.svg'
         'choutesos-about.desktop'
         'choutesos-welcome-autostart.desktop'
         'choutesos-driver-install'
@@ -44,10 +47,10 @@ source=('choutesos-welcome'
         'org.choutesos.tools.policy'
         'choutesos-update-check.service'
         'choutesos-update-check.timer')
-sha256sums=('aa81667367eee28045f98fc5f0b40fa0d22ac0e80d2102297063920e80643b7a'
-            'c8985307a4498bf0e3f3f02b960eb8b60db3cad0d4ea7b9c5c1d0d76ecd97f6b'
+sha256sums=('f70cd55711a0d2dbc5fbb90b98b70ca897558c7001b37d457d8bd41a7302a66f'
+            'fc7f90ae71b5baacd7c67a151b4ef5e73d70344382cd4a7ee1d87bd0d9dfcd6a'
             'df8f721697c6d8eb161923f49e09d47d278254775a4dd26ae70090b1abeea485'
-            '44bead6bd1050909ac50268a7daecdb85ef4681172c29284920098d9f8040141'
+            'a98537b97f7e54a063b9a8ced788c4c2726217ed36a66748209c45f324574789'
             '620cc7b4d914ba467a08ebb0158da46a27c646026718d60bb600961fb508eaf8'
             '9852275f1b2713f7e82beb2ed98bb23ee65a271f3636481a6d0e96502696b54d'
             '8d981bdff00921299e142531eb227fdca5b4103434325369486523c893565073'
@@ -57,35 +60,38 @@ sha256sums=('aa81667367eee28045f98fc5f0b40fa0d22ac0e80d2102297063920e80643b7a'
             '8e9fda627a654015d254bdb22708d96e51799687c0999b01281bcfb38f62f101'
             '6163d603b9f5e70aaab454a95be83638eb1a62a7b006890eb2e01444c3b0f595'
             '5cb47e01bfdbecd8cc733c435ab668e805854e379723da78990db8c1f6cc1d38'
-            'ce0e3f8ff85ffc85738384d69d2e367a0a2a08b3de551295fc9847d4291a4cd2'
+            '60cf0661830ea8f12f48d0515cdec7d542853f7f69673720b9058f9e4fccb7f6'
+            '51bb5c1541f88a2c697bd40f410f8707651fff0b16bd73cd699fd413ec57e42f'
             '996d785016a7662d2a908a9f7306b1de9f8ee848c86b84068219bbacd239daa5'
             '5b01c9320ce1ac90b96fc4fe5e4d555c1dcb9dc41ee4d5640f33a2c455626d6f'
             '29a59e12b0f87901fda74a49f947acfaa9e5860d865060ed0e857cf259a1f20a'
-            '33ec56efc6be2371146bb0b75f245cea0eb5ed37290b41aeea2e060f4331a2f5'
-            '285a2e27e64026e63bbc24762c42850072c32db00d4311f0c8321b7c45dd2de1'
+            'ca5b6ef2b3491efa3db27a74b2f27e5585a5f3ba288ec0a34e92bbf35f7d00f0'
+            '7ecc190260e8c22402413594a9b147c55ae20191ea88e2c2094a6c673effe52e'
             '471e509a296540ca4c92524f9dafdac28b753a55b34695ab0d12d6dbca9930df'
             '348b5dd161ca7bee9e689fa71e68015defdcebc2f467cb11556f02d053b637d7')
 
 package() {
   install -Dm755 choutesos-welcome "${pkgdir}/usr/bin/choutesos-welcome"
   local qml
-  for qml in Main.qml DriverManager.qml Update.qml About.qml ChoutesButton.qml ChoutesCheck.qml \
+  for qml in Main.qml DriverManager.qml Store.qml About.qml ChoutesButton.qml ChoutesCheck.qml \
              ChoutesBadge.qml ChoutesIconTile.qml ChoutesProgress.qml ChoutesGlyph.qml; do
     install -Dm644 "${qml}" "${pkgdir}/usr/share/choutesos/welcome/${qml}"
   done
   local desktop
-  for desktop in choutesos-welcome choutesos-drivers choutesos-software-update choutesos-about; do
+  for desktop in choutesos-welcome choutesos-drivers choutesos-store choutesos-about; do
     install -Dm644 "${desktop}.desktop" "${pkgdir}/usr/share/applications/${desktop}.desktop"
   done
+  install -Dm644 choutesos-store.svg "${pkgdir}/usr/share/icons/hicolor/scalable/apps/choutesos-store.svg"
   # Opens at each login until "Show this window at login" is turned off.
   install -Dm644 choutesos-welcome-autostart.desktop "${pkgdir}/etc/xdg/autostart/choutesos-welcome.desktop"
 
-  # Driver Manager and Software Update install as root through pkexec, with these helpers only.
+  # Driver Manager and the App Store install as root through pkexec, with these helpers only.
   install -Dm755 choutesos-driver-install "${pkgdir}/usr/lib/choutesos/driver-install"
   install -Dm755 choutesos-system-update "${pkgdir}/usr/lib/choutesos/system-update"
   install -Dm644 org.choutesos.tools.policy "${pkgdir}/usr/share/polkit-1/actions/org.choutesos.tools.policy"
 
-  # Update check: ChoutesOS every day, Arch every 3 days; enabled for every user.
+  # Update check after every login and every 12 hours; opens the Updates page of the App Store
+  # when updates are waiting. Enabled for every user.
   install -Dm644 choutesos-update-check.service "${pkgdir}/usr/lib/systemd/user/choutesos-update-check.service"
   install -Dm644 choutesos-update-check.timer "${pkgdir}/usr/lib/systemd/user/choutesos-update-check.timer"
   install -d "${pkgdir}/usr/lib/systemd/user/timers.target.wants"

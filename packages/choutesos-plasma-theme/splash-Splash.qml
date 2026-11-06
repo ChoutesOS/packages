@@ -1,8 +1,8 @@
 /*
-    ChoutesOS login splash, shown while Plasma starts: the ChoutesOS mark with a soft purple
-    light and a five-dot spinner below it, the same as the boot splash. ChoutesOS Light uses
-    the light variant (light background, purple mark). Sizes follow the screen height, so it
-    looks the same on every resolution.
+    ChoutesOS login splash, shown while Plasma starts: the horizontal ChoutesOS logo with a
+    soft purple light, and below it the ChoutesOS orbit (a light that travels around a thin
+    ring), the same as the boot splash. ChoutesOS Light uses the light variant. Sizes follow
+    the screen height, so it looks the same on every resolution.
     SPDX-License-Identifier: GPL-3.0-or-later
 */
 import QtQuick
@@ -17,8 +17,8 @@ Rectangle {
 
     color: light ? "#f5f4f9" : "#0b0a12"
 
-    readonly property int markSize: Math.round(height * 0.13)
-    readonly property color dotColor: light ? "#2c283c" : "#eceaf4"
+    readonly property int logoWidth: Math.min(Math.round(height * 0.40), Math.round(width * 0.8))
+    property int frame: 0
 
     Item {
         id: content
@@ -26,9 +26,8 @@ Rectangle {
         opacity: 0
 
         Image {
-            id: glow
             anchors.centerIn: logo
-            width: Math.round(root.markSize * 3.2)
+            width: Math.round(root.logoWidth * 1.5)
             height: width
             source: root.light ? "images/glow-light.png" : "images/glow-dark.png"
             sourceSize.width: 512
@@ -39,54 +38,35 @@ Rectangle {
         Image {
             id: logo
             anchors.horizontalCenter: parent.horizontalCenter
-            anchors.verticalCenter: parent.verticalCenter
-            anchors.verticalCenterOffset: -Math.round(root.height * 0.04)
-            width: root.markSize
-            height: width
+            y: Math.round(root.height * 0.45 - height / 2)
+            width: root.logoWidth
+            height: Math.round(width / 4)
             source: root.light ? "images/logo-light.png" : "images/logo.png"
-            sourceSize.width: 512
-            sourceSize.height: 512
+            sourceSize.width: 1024
             fillMode: Image.PreserveAspectFit
             smooth: true
             mipmap: true
         }
 
-        // Five dots that turn one after the other.
-        Item {
-            id: spinner
+        // The orbit: 72 pictures, one turn in 2.4 seconds.
+        Image {
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.top: logo.bottom
-            anchors.topMargin: Math.round(root.height * 0.075)
-            width: Math.max(28, Math.round(root.height * 0.05))
-            height: width
-
-            Repeater {
-                model: 5
-                Item {
-                    id: orbit
-                    required property int index
-                    anchors.fill: parent
-
-                    Rectangle {
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        y: Math.round(parent.height * 0.1 - height / 2)
-                        width: Math.max(3, Math.round(parent.width * 0.13))
-                        height: width
-                        radius: width / 2
-                        color: root.dotColor
-                        opacity: 1 - orbit.index * 0.12
-                    }
-
-                    SequentialAnimation on rotation {
-                        loops: Animation.Infinite
-                        running: content.visible
-                        PauseAnimation { duration: orbit.index * 100 }
-                        NumberAnimation { from: 0; to: 360; duration: 1450; easing.type: Easing.InOutCubic }
-                        PauseAnimation { duration: 550 - orbit.index * 100 }
-                    }
-                }
-            }
+            anchors.topMargin: Math.round(root.height * 0.07)
+            width: Math.round(root.height * 240 / 1080)
+            height: Math.round(width * 72 / 240)
+            source: (root.light ? "images/light/orbit-" : "images/dark/orbit-")
+                    + (root.frame < 10 ? "0" : "") + root.frame + ".png"
+            smooth: true
         }
+    }
+
+    NumberAnimation on frame {
+        from: 0
+        to: 71
+        duration: 2400
+        loops: Animation.Infinite
+        running: true
     }
 
     OpacityAnimator {

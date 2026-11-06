@@ -8,6 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- `choutesos-welcome` 2.4.0: the ChoutesOS App Store (`choutesos-welcome --app store`): applications and games from Flathub, the Arch and ChoutesOS repositories (AppStream data of `archlinux-appstream-data`), and the AUR (searched online, built with `paru` in a terminal), with their official icons, screenshots, descriptions, versions, and licences; install, open, and remove them (parts of ChoutesOS cannot be removed). Its Updates page installs the ChoutesOS system update, the Flatpak applications, and the AUR packages, and recommends a restart after a system update. It replaces Bazaar and Software Update; `--app update` opens its Updates page.
 - `choutesos-plasma-theme` 0.8.0: window decorations "ChoutesOS" and "ChoutesOS Light" (Aurorae): the title bar in the header colour of ChoutesOS, rounded top corners, a thin outline, a soft shadow, and minimise, maximise, and close on the right as on Windows (close turns red). ChoutesOS Dark and ChoutesOS Light choose them; `aurorae` is a new dependency.
 - `choutesos-plasma-theme` 0.8.0: a complete modern ChoutesOS sound theme (46 sounds, every event name of the freedesktop sound theme that KDE uses, including the sample `theme-demo` played by System Settings). Nothing falls back to Ocean any more.
 - `choutesos-plasma-theme` 0.8.0: the login screen lists the accounts of the computer at the bottom left (with their pictures, as on Windows) and "Other user" to type a user name; a "Larger text" button; the keyboard layout can be changed with a click; the computer name and the ChoutesOS version at the top right.
@@ -17,6 +18,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- `choutesos-plasma-theme` 0.8.1: the window decoration is Breeze again (the ChoutesOS Aurorae decorations of 0.8.0 are removed; users who had them get Breeze at the next login). The App Store replaces Bazaar and Software Update on the panel and in the favourites.
+- `choutesos-plasma-theme` 0.8.1 and `choutesos-branding` 0.5.0: new login splash and boot splash: the horizontal ChoutesOS logo, larger, with the ChoutesOS orbit below it, a light that travels around a ring like the one of the ChoutesOS mark.
+- `choutesos-welcome` 2.4.0: `system-update` also installs (`install`) and removes (`remove`) single applications for the App Store; without fresh package lists it installs the application together with a full system update, never as a partial update.
 - `choutesos-plasma-theme` 0.8.0: new login splash for ChoutesOS Dark and ChoutesOS Light: the ChoutesOS mark with a soft purple light and a five-dot spinner, as the boot splash; System Settings shows its preview.
 - `choutesos-plasma-theme` 0.8.0: the login screen no longer moves in the background; animations only answer what the user does (buttons, each dot of the password, checking the password, a wrong password). Every size follows the screen size, from 1024x600 to 4K and portrait screens.
 - `choutesos-plasma-theme` 0.8.0: the login screen follows the colours of the chosen user: light (ChoutesOS Light) or dark, and the accent colour chosen in System Settings. `choutesos-greeter-sync` copies them with the clock format; the user path unit also watches `kdeglobals`.

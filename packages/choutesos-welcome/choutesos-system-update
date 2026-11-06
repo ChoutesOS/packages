@@ -1,11 +1,14 @@
 #!/usr/bin/bash
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Installs updates for ChoutesOS Software Update. Runs as root through pkexec (polkit action
-# org.choutesos.system-update):
+# Installs updates and applications for the ChoutesOS App Store. Runs as root through pkexec
+# (polkit action org.choutesos.system-update):
 #   system-update all                  the ChoutesOS system update: ChoutesOS and Arch together
 #                                      (pacman -Syyu; the only mode Software Update uses)
 #   system-update choutesos PACKAGE... only these ChoutesOS packages, with what they need
 #   system-update arch PACKAGE...      Arch updates; these ChoutesOS packages wait
+#   system-update install PACKAGE      install an application from the Arch or ChoutesOS
+#                                      repositories (with the updates it needs)
+#   system-update remove PACKAGE       remove an application (never a part of ChoutesOS)
 # Btrfs snapshots are taken before and after by snap-pac, as for every update.
 set -u
 export LC_ALL=C.UTF-8
@@ -20,6 +23,31 @@ for p in "$@"; do name_ok "${p}" || fail "Not a package name: ${p}"; done
 if pgrep -x pacman >/dev/null; then
   fail "Another installation or update is running. Wait until it ends, then try again."
 fi
+
+# Applications of the App Store: no new package lists first (that would be a partial update);
+# when the package lists are too old to download the package, the whole system is updated with it.
+case "${mode}" in
+  install)
+    (( $# == 1 )) || fail "Choose one application."
+    echo "Installing ${1}…"
+    if ! pacman -Si -- "$1" >/dev/null 2>&1 || ! pacman -S --needed --noconfirm -- "$1"; then
+      echo "Updating the system together with ${1}…"
+      pacman -Syu --needed --noconfirm -- "$1" || fail "${1} could not be installed. Send a screenshot on the ChoutesOS Discord server, and we will help."
+    fi
+    echo "Done. ${1} is installed."
+    exit 0
+    ;;
+  remove)
+    (( $# == 1 )) || fail "Choose one application."
+    [[ "$1" =~ ^(base|base-devel|linux.*|systemd.*|glibc|pacman.*|plasma.*|kwin.*|sddm.*|choutesos-.*|grub|mkinitcpio.*|networkmanager.*|pipewire.*|wireplumber|sudo|polkit.*|dolphin|konsole|systemsettings|flatpak|xdg-desktop-portal.*|mesa|lib32-mesa|nvidia.*|calamares.*|kio.*|breeze.*|qt6-.*|kf6-.*|python.*|paru.*|steam)$ ]] \
+      && fail "${1} is a part of ChoutesOS and cannot be removed here."
+    pacman -Q -- "$1" >/dev/null 2>&1 || fail "${1} is not installed."
+    echo "Removing ${1}…"
+    pacman -Rns --noconfirm -- "$1" || fail "${1} could not be removed: other installed software needs it."
+    echo "Done. ${1} is removed."
+    exit 0
+    ;;
+esac
 
 echo "Connecting to the package repositories…"
 # -Syy: fresh package lists from every repository (ChoutesOS and Arch), as pacman -Syyu.
@@ -50,7 +78,7 @@ case "${mode}" in
     done_text="Done. The Arch updates are installed."
     ;;
   *)
-    fail "Usage: system-update all | choutesos PACKAGE... | arch PACKAGE..."
+    fail "Usage: system-update all | choutesos PACKAGE... | arch PACKAGE... | install PACKAGE | remove PACKAGE"
     ;;
 esac
 echo "${done_text}"

@@ -1,15 +1,15 @@
 # Maintainer: ChoutesOS <https://github.com/ChoutesOS>
 pkgname=choutesos-branding
-pkgver=0.4.0
+pkgver=0.5.0
 pkgrel=1
-pkgdesc='ChoutesOS logos, application icon, boot splash (ChoutesOS mark with a spinner), and first start background'
+pkgdesc='ChoutesOS logos, application icon, boot splash (ChoutesOS logo with the ChoutesOS orbit), and first start background'
 arch=('any')
 url='https://choutes.com'
 license=('custom:ChoutesOS-Artwork')
 depends=('plymouth')
 source=("${pkgname}-assets-${pkgver}.tar.gz"
         'choutesos-plymouth.hook')
-sha256sums=('6d7f2e51fbb6e1e0464a99145d30bfc147616d25d498ce12dd89bde479bb5d22'
+sha256sums=('2a43b0c611c042c82c9d54cdf15437d7e6fdd0b84f9bf8e66153a695740adc7c'
             '734db0bade89afa168d1ee3a71da7e77bd30d3576ccf4eb8dd8f505338263590')
 
 package() {
@@ -30,15 +30,16 @@ package() {
   # Background of the first start wizard (Plasma Setup).
   install -Dm644 setup/setup-background.jpg "${pkgdir}/usr/share/choutesos/setup-background.jpg"
 
-  # Boot splash: the ChoutesOS mark with a soft purple light and a five-dot spinner (60
-  # frames); "Shutting down" or "Restarting" below it at the end; a rounded field for the
-  # passphrase of an encrypted disk. Sizes follow the screen height.
+  # Boot splash: the horizontal ChoutesOS logo with a soft purple light and the ChoutesOS
+  # orbit below it (a light travelling around a ring, 72 frames); "Shutting down" or
+  # "Restarting" at the end; a rounded field for the passphrase of an encrypted disk. Sizes
+  # follow the screen height.
   install -d "${pkgdir}/usr/share/plymouth/themes/choutesos"
   install -m644 plymouth/* "${pkgdir}/usr/share/plymouth/themes/choutesos/"
   install -Dm644 "${srcdir}/choutesos-plymouth.hook" "${pkgdir}/usr/share/libalpm/hooks/90-choutesos-plymouth.hook"
   local frames
-  frames=$(find "${pkgdir}/usr/share/plymouth/themes/choutesos" -name 'spinner-*.png' | wc -l)
-  (( frames == 60 )) || { echo "the boot splash needs 60 spinner frames, found ${frames}" >&2; return 1; }
+  frames=$(find "${pkgdir}/usr/share/plymouth/themes/choutesos" -name 'orbit-*.png' | wc -l)
+  (( frames == 72 )) || { echo "the boot splash needs 72 orbit frames, found ${frames}" >&2; return 1; }
 
   install -Dm644 LICENSE-ARTWORK "${pkgdir}/usr/share/licenses/${pkgname}/LICENSE-ARTWORK"
 }

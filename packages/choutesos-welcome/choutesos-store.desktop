@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=App Store
+GenericName=Software Center
+Comment=Find, install, and update applications and games
+Exec=choutesos-welcome --app store
+Icon=choutesos-store
+Terminal=false
+Categories=System;PackageManager;
+Keywords=app;apps;store;install;software;flatpak;flathub;aur;update;upgrade;updates;games;

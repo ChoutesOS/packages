@@ -546,16 +546,16 @@ Window {
                     QuickTile {
                         width: parent.cell
                         glyph: "download"
-                        title: qsTr("Software Update")
+                        title: qsTr("Updates")
                         text: qsTr("See what each update changes and install it.")
                         onTriggered: backend.openApp("update")
                     }
                     QuickTile {
                         width: parent.cell
                         glyph: "store"
-                        title: qsTr("Bazaar app store")
-                        text: qsTr("Thousands of applications from Flathub.")
-                        onTriggered: backend.launch("io.github.kolunmi.Bazaar")
+                        title: qsTr("App Store")
+                        text: qsTr("Applications and games from Flathub, Arch, and the AUR.")
+                        onTriggered: backend.openApp("store")
                     }
                     QuickTile {
                         width: parent.cell
@@ -624,18 +624,18 @@ Window {
                 Step {
                     number: 1
                     title: qsTr("Update the system")
-                    text: qsTr("Software Update checks after you log in and every 12 hours, installs ChoutesOS and Arch together as one system update, updates your Flatpak applications, and tells you what every update changes.")
-                    action: qsTr("Software Update")
+                    text: qsTr("The App Store checks for updates after you log in and every 12 hours, installs ChoutesOS and Arch together as one system update, updates your applications, and recommends a restart afterwards.")
+                    action: qsTr("Updates")
                     actionGlyph: "download"
                     onTriggered: backend.openApp("update")
                 }
                 Step {
                     number: 2
                     title: qsTr("Find new applications")
-                    text: qsTr("Bazaar installs new Flatpak applications, such as Spotify and Prism Launcher. Their updates come with Software Update.")
-                    action: qsTr("Open Bazaar")
+                    text: qsTr("The App Store installs applications and games from Flathub, the Arch repositories, and the AUR, with their pictures and descriptions.")
+                    action: qsTr("Open the App Store")
                     actionGlyph: "store"
-                    onTriggered: backend.launch("io.github.kolunmi.Bazaar")
+                    onTriggered: backend.openApp("store")
                 }
                 Step {
                     number: 3
@@ -654,7 +654,7 @@ Window {
                 visible: root.page === 3
                 spacing: 14
                 Heading { text: qsTr("Your applications") }
-                Body { text: qsTr("These applications are installed. Click one to open it. Find more in Bazaar.") }
+                Body { text: qsTr("These applications are installed. Click one to open it. Find more in the App Store.") }
                 Flow {
                     width: parent.width
                     spacing: 12
