@@ -44,6 +44,7 @@ PAGES = ["welcome", "drivers", "updates", "apps", "gaming", "help"]
 APPS_QML = {"welcome": "Main.qml", "drivers": "DriverManager.qml", "store": "Store.qml", "about": "About.qml",
             "cleaner": "Cleaner.qml"}
 DRIVER_HELPER = "/usr/lib/choutesos/driver-install"
+AUR_KEYS = "/usr/lib/choutesos/aur-keys"     # gets the signing keys of AUR packages, then runs paru
 UPDATE_HELPER = "/usr/lib/choutesos/system-update"
 PLASMA_GATE = "/usr/lib/choutesos/plasma-gate"    # KDE Plasma updates wait until ChoutesOS releases them
 STORE_SUDO = "/usr/lib/choutesos/store-sudo"      # what paru calls instead of sudo (see RootSession)
@@ -3510,12 +3511,15 @@ def main():
             process.readyRead.connect(read)
             process.finished.connect(lambda code, _status: finished(code))
             self._process = process
+            command = [program, *argv]
+            if program == "paru" and os.access(AUR_KEYS, os.X_OK):
+                # The signing keys of the AUR packages first (paru alone fails on some of them).
+                command = [AUR_KEYS, *argv]
             if program == "paru" and shutil.which("systemd-inhibit"):
                 # Restart and shut down wait while AUR packages are built and installed.
-                process.start("systemd-inhibit", ["--what=shutdown:sleep", "--who=ChoutesOS Store",
-                                                  "--why=Installing updates", "--mode=block", program, *argv])
-            else:
-                process.start(program, argv)
+                command = ["systemd-inhibit", "--what=shutdown:sleep", "--who=ChoutesOS Store",
+                           "--why=Installing updates", "--mode=block", *command]
+            process.start(command[0], command[1:])
 
     app_name = "welcome" if args.autostart else args.app
     titles = {"welcome": "Welcome to ChoutesOS", "drivers": "Driver Manager", "store": "ChoutesOS Store",

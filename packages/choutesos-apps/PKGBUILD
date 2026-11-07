@@ -9,7 +9,7 @@
 pkgbase=choutesos-apps
 pkgname=('choutesos-app-base' 'choutesos-store' 'choutesos-driver-manager' 'choutesos-about' 'choutesos-cleaner'
          'choutesos-welcome')
-pkgver=3.2.0
+pkgver=3.2.1
 pkgrel=1
 arch=('any')
 url='https://choutes.com'
@@ -52,8 +52,9 @@ source=('choutesos-apps'
         'choutesos-offline-update'
         'choutesos-offline-update.service'
         'choutesos-update-result'
-        'choutesos-update-result-autostart.desktop')
-sha256sums=('6ab9853074ccb9999a5d6f4f831fa614748a70d5ca7422045cc2ba2b68d3f682'
+        'choutesos-update-result-autostart.desktop'
+        'choutesos-aur-keys')
+sha256sums=('eb757096875aaaa87f91341a154ce5a18af89e078851da48faa5380f2f91445b'
             'd1923b3443c95598f2eed8b9f3753d80a7a0fab1fd077b68928b3812190b426d'
             'b9d76890d6a66245870b99847c732ff7f2e3bba0575372d4dff9226834583798'
             'd9ed0c53fe3bcd3f13ff78e505d71e61550776ef8967692a7737b80ffa5731ee'
@@ -91,7 +92,8 @@ sha256sums=('6ab9853074ccb9999a5d6f4f831fa614748a70d5ca7422045cc2ba2b68d3f682'
             '16724f2ed434e2f88d24d5aa78cccaeb2aca8ffd5e28b59dd1cd371d4dbf7a62'
             '4136d4a482817083a9eb7aae94a398da5fdf1b1898b5c5b12385053425b0655f'
             '52653a2512b103a983c0510e0ed5d2f98b1fb3f2c894867b8fc38c70905a0557'
-            'fe2190fbe6dcc6615b34ea692e0b808a502fb2449b6bb6612f036fad0dca1ab1')
+            'fe2190fbe6dcc6615b34ea692e0b808a502fb2449b6bb6612f036fad0dca1ab1'
+            'c9cc6ba95a4ffc73241995ed289cdaa77e0f1875e3990bb4ba04729e06655b41')
 
 _share=usr/share/choutesos/apps
 
@@ -126,6 +128,9 @@ package_choutesos-app-base() {
   # KDE Plasma updates wait until ChoutesOS releases them (choutesos-plasma.json next to the
   # package repository); used by the ChoutesOS Store and Driver Manager.
   install -Dm755 choutesos-plasma-gate "${pkgdir}/usr/lib/choutesos/plasma-gate"
+  # paru runs through this: it gets the signing keys of AUR packages first (keyserver.ubuntu.com,
+  # keys.openpgp.org, the web key directory of kernel.org).
+  install -Dm755 choutesos-aur-keys "${pkgdir}/usr/lib/choutesos/aur-keys"
   install -Dm644 org.choutesos.tools.policy "${pkgdir}/usr/share/polkit-1/actions/org.choutesos.tools.policy"
 }
 
