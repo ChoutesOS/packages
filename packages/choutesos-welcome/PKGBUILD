@@ -1,6 +1,6 @@
 # Maintainer: ChoutesOS <https://github.com/ChoutesOS>
 pkgname=choutesos-welcome
-pkgver=2.8.0
+pkgver=2.8.1
 pkgrel=1
 pkgdesc='ChoutesOS desktop tools: Welcome, ChoutesOS Store, Driver Manager, and About ChoutesOS'
 arch=('any')
@@ -52,7 +52,7 @@ source=('choutesos-welcome'
         'choutesos-root-session'
         'choutesos-pacman-token.sh'
         'choutesos-plasma-gate')
-sha256sums=('0b510cc33475175b2cf04e01d99dc94e2a3e6e7c82920456740c01f403d4f4e4'
+sha256sums=('04cc10f7293c6bbd95a9a1781c8534b3338779460d921f438d4e3b742b79d1aa'
             'b9d76890d6a66245870b99847c732ff7f2e3bba0575372d4dff9226834583798'
             'd9ed0c53fe3bcd3f13ff78e505d71e61550776ef8967692a7737b80ffa5731ee'
             'dc1353f9864742d586d30ef0a2871a4bd4cc7891e4c73fb81c210f03049de395'

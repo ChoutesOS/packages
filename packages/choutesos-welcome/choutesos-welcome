@@ -750,6 +750,55 @@ def plasma_hold():
     return data
 
 
+def private_db_in_use(db):
+    """Whether a pacman process works with this private copy of the package databases."""
+    want = str(db).encode()
+    for proc in Path("/proc").iterdir():
+        if not proc.name.isdigit():
+            continue
+        try:
+            args = (proc / "cmdline").read_bytes().split(b"\0")
+        except OSError:
+            continue
+        if args and args[0].endswith(b"pacman") and want in args:
+            return True
+    return False
+
+
+def sync_private_db(conf, db):
+    """pacman -Sy into the private copy. A check that is already running is waited for; a lock
+    that a stopped check left behind (the Store was restarted, or the computer turned off,
+    during a check) and a damaged package list are cleared, and the check is tried once more.
+    Returns "" or the reason it failed."""
+    reason = ""
+    for attempt in (1, 2):
+        lock = db / "db.lck"
+        # Another check of the ChoutesOS Store (the one in the background, for example right
+        # after login) is downloading the same lists: wait for it instead of failing.
+        deadline = time.time() + 300
+        while lock.exists() and private_db_in_use(db) and time.time() < deadline:
+            time.sleep(2)
+        if lock.exists() and not private_db_in_use(db):
+            try:
+                lock.unlink()
+            except OSError:
+                pass
+        sync = subprocess.run(["fakeroot", "--", "pacman", "-Sy", "--config", conf, "--dbpath", str(db),
+                               "--logfile", "/dev/null"], capture_output=True, text=True, timeout=300)
+        if sync.returncode == 0:
+            return ""
+        reason = (sync.stderr or sync.stdout).strip().splitlines()
+        reason = reason[-1] if reason else f"pacman exit {sync.returncode}"
+        print(f"choutesos-store: package lists: {reason}", file=sys.stderr)
+        if attempt == 1 and re.search(r"corrupt|invalid|signature|unable to lock|failed to synchronize", " ".join(
+                (sync.stderr or "").splitlines()), re.I):
+            # A damaged copy: the next try downloads it again.
+            shutil.rmtree(db / "sync", ignore_errors=True)
+            continue
+        break
+    return reason
+
+
 def check_updates(full):
     """Pending updates, read from a private copy of the package databases (like checkupdates).
 
@@ -775,9 +824,7 @@ def check_updates(full):
         conf = tmpconf.name
     updates = []
     try:
-        sync = subprocess.run(["fakeroot", "--", "pacman", "-Sy", "--config", conf, "--dbpath", str(db),
-                               "--logfile", "/dev/null"], capture_output=True, text=True, timeout=300)
-        if sync.returncode != 0:
+        if sync_private_db(conf, db):
             return [], "Could not reach the package repositories. Check the internet connection."
         pending = run(["pacman", "-Qu", "--config", conf, "--dbpath", str(db)], timeout=60)
         ours = {line.split()[1] for line in run(["pacman", "-Sl", "--config", conf, "--dbpath", str(db), "choutesos"],
