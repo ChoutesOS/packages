@@ -13,6 +13,7 @@ GH_REPO="${PUBLISH_REPOSITORY:-ChoutesOS/packages}"
 FPR="45EE66CD70D6F24F3188C04B9E96425D7F3A3F8A"
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 WORK="$(mktemp -d)"
+chmod 755 "${WORK}"          # the build user reads the sources here (the key folder below stays private)
 OUT="${WORK}/out"
 mkdir -p "${OUT}"
 die() { echo "error: $*" >&2; exit 1; }
@@ -53,8 +54,8 @@ done
 # The files of the versions that are replaced (removed from the release after the upload).
 old=()
 for n in "${names[@]}"; do
-  f="$(bsdtar -xOf "${OUT}/${REPO_NAME}.db.tar.zst" --include "${n}-*/desc" 2>/dev/null \
-       | awk -v want="${n}" '/^%FILENAME%/{getline; file=$0} /^%NAME%/{getline; if ($0==want) print file}' | head -n 1)"
+  f="$( { bsdtar -xOf "${OUT}/${REPO_NAME}.db.tar.zst" --include "${n}-*/desc" 2>/dev/null || true; } \
+       | awk -v want="${n}" '/^%FILENAME%/{getline; file=$0} /^%NAME%/{getline; if ($0==want && !done) {print file; done=1}}' || true)"
   [[ -n "${f}" ]] && old+=("${f}")
 done
 
@@ -63,7 +64,8 @@ useradd -m builder 2>/dev/null || true
 cp -r "${ROOT}" "${WORK}/src"
 chown -R builder: "${WORK}/src" "${OUT}"
 for n in "${names[@]}"; do
-  runuser -u builder -- bash -c "cd '${WORK}/src/packages/${n}' && PKGDEST='${OUT}' makepkg --nodeps --force --noconfirm --clean --cleanbuild"
+  runuser -u builder -- env HOME=/home/builder GNUPGHOME=/home/builder/.gnupg \
+    bash -c "cd '${WORK}/src/packages/${n}' && PKGDEST='${OUT}' makepkg --nodeps --force --noconfirm --clean --cleanbuild"
 done
 shopt -s nullglob
 built=()
@@ -85,9 +87,9 @@ for kind in db files; do
   cp "${OUT}/${REPO_NAME}.${kind}.tar.zst" "${OUT}/${REPO_NAME}.${kind}"
   cp "${OUT}/${REPO_NAME}.${kind}.tar.zst.sig" "${OUT}/${REPO_NAME}.${kind}.sig"
 done
+entries="$(bsdtar -tf "${OUT}/${REPO_NAME}.db.tar.zst")"
 for p in "${built[@]}"; do
-  bsdtar -tf "${OUT}/${REPO_NAME}.db.tar.zst" | grep -qx "$(basename "${p%-any.pkg.tar.zst}")/" \
-    || die "$(basename "${p}") is not in the new database"
+  grep -q "^$(basename "${p%-any.pkg.tar.zst}")/" <<<"${entries}" || die "$(basename "${p}") is not in the new database"
 done
 python3 -c 'import json, sys; json.load(open(sys.argv[1]))' "${ROOT}/notes.json" || die "notes.json is not valid JSON"
 cp "${ROOT}/notes.json" "${OUT}/${REPO_NAME}-notes.json"
@@ -114,10 +116,11 @@ mkdir -p "${check}"
 curl -fsSL -o "${check}/${REPO_NAME}.db" "https://github.com/${GH_REPO}/releases/download/${TAG}/${REPO_NAME}.db"
 curl -fsSL -o "${check}/${REPO_NAME}.db.sig" "https://github.com/${GH_REPO}/releases/download/${TAG}/${REPO_NAME}.db.sig"
 gpg --batch --verify "${check}/${REPO_NAME}.db.sig" "${check}/${REPO_NAME}.db" 2>/dev/null || die "the published database is not signed correctly"
+entries="$(bsdtar -tf "${check}/${REPO_NAME}.db")"
 for p in "${built[@]}"; do
   b="$(basename "${p}")"
-  bsdtar -tf "${check}/${REPO_NAME}.db" | grep -qx "${b%-any.pkg.tar.zst}/" || die "the published database has no ${b}"
-  curl -fsSLI -o /dev/null "https://github.com/${GH_REPO}/releases/download/${TAG}/${b}" || die "${b} cannot be downloaded"
+  grep -q "^${b%-any.pkg.tar.zst}/" <<<"${entries}" || die "the published database has no ${b}"
+  curl -fsSL -r 0-1023 -o /dev/null "https://github.com/${GH_REPO}/releases/download/${TAG}/${b}" || die "${b} cannot be downloaded"
   echo "published: ${b}"
 done
 echo "PUBLISHED OK"
