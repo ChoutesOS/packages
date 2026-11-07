@@ -1,0 +1,49 @@
+/*
+ * ChoutesOS theme for the LXQt panel (LXQt (X11) on ChoutesOS). The colours come from the colour
+ * scheme of the user (ChoutesOS Dark or Light) through the palette, with the ChoutesOS purple.
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+LXQtPanel #BackgroundWidget {
+    background-color: palette(window);
+    border-top: 1px solid palette(mid);
+}
+
+LXQtPanel QToolButton,
+LXQtPanel QLabel {
+    color: palette(window-text);
+}
+
+LXQtPanel QToolButton {
+    border: 1px solid transparent;
+    border-radius: 6px;
+    padding: 2px;
+    margin: 2px 1px;
+}
+
+LXQtPanel QToolButton:hover {
+    background-color: rgba(150, 96, 248, 46);
+}
+
+LXQtPanel QToolButton:pressed {
+    background-color: rgba(150, 96, 248, 82);
+}
+
+#TaskBar QToolButton:checked,
+LXQtTaskButton:checked {
+    background-color: rgba(150, 96, 248, 66);
+    border-bottom: 2px solid #9660F8;
+}
+
+#TaskBar QToolButton[urgent="true"],
+LXQtTaskButton[urgent="true"] {
+    background-color: rgba(229, 72, 77, 90);
+}
+
+#MainMenu {
+    padding: 2px 8px;
+}
+
+#WorldClock QLabel {
+    font-weight: 600;
+    padding: 0 8px;
+}

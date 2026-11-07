@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- LXQt (X11) on ChoutesOS: the menu of the empty desktop (right click). -->
+<openbox_menu xmlns="http://openbox.org/3.4/menu">
+  <menu id="root-menu" label="ChoutesOS">
+    <item label="Files (Dolphin)"><action name="Execute"><command>dolphin</command></action></item>
+    <item label="Konsole"><action name="Execute"><command>konsole</command></action></item>
+    <item label="ChoutesOS Store"><action name="Execute"><command>choutesos-store</command></action></item>
+    <separator/>
+    <item label="Take a Screenshot"><action name="Execute"><command>spectacle</command></action></item>
+    <item label="System Settings"><action name="Execute"><command>systemsettings</command></action></item>
+    <item label="LXQt Settings"><action name="Execute"><command>lxqt-config</command></action></item>
+    <separator/>
+    <item label="Lock Screen"><action name="Execute"><command>/usr/lib/choutesos/x11-lock</command></action></item>
+    <item label="Log Out, Restart, or Shut Down"><action name="Execute"><command>lxqt-leave</command></action></item>
+  </menu>
+</openbox_menu>

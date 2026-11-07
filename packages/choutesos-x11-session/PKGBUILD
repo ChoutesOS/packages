@@ -1,0 +1,76 @@
+# Maintainer: ChoutesOS <https://github.com/ChoutesOS>
+pkgname=choutesos-x11-session
+pkgver=1.0.0
+pkgrel=2
+pkgdesc='LXQt (X11) for ChoutesOS: a light desktop on X11 with the ChoutesOS look for older and low-end computers, the second choice on the login screen next to KDE Plasma (Wayland)'
+arch=('any')
+url='https://choutes.com'
+license=('GPL-3.0-or-later')
+# KDE Plasma 6.8 runs on Wayland only. This session uses the LXQt panel and settings with Openbox
+# (from Arch Linux), and the KDE applications of ChoutesOS: Dolphin, Konsole, Spectacle, System
+# Settings, and the KDE dialogs. No other file manager or desktop is installed: the desktop shows
+# the wallpaper of Plasma and stays empty.
+depends=('choutesos-app-base' 'choutesos-branding' 'choutesos-plasma-theme' 'choutesos-wallpapers'
+         'dolphin' 'i3lock' 'konsole' 'lxqt-config' 'lxqt-globalkeys' 'lxqt-menu-data'
+         'lxqt-notificationd' 'lxqt-panel' 'lxqt-policykit' 'lxqt-powermanagement' 'lxqt-qtplugin'
+         'lxqt-runner' 'lxqt-session' 'network-manager-applet' 'openbox' 'plasma-integration' 'python'
+         'python-pyqt6' 'sddm' 'spectacle' 'systemsettings' 'xdg-desktop-portal-kde'
+         'xf86-input-libinput' 'xorg-server' 'xorg-xrdb' 'xorg-xsetroot' 'xwallpaper')
+backup=('etc/sddm.conf.d/zz-choutesos-sessions.conf' 'etc/xdg/xdg-desktop-portal/lxqt-portals.conf')
+install=choutesos-x11-session.install
+source=('choutesos-x11.desktop'
+        'choutesos-x11-session'
+        'choutesos-x11-setup'
+        'choutesos-x11-lock'
+        'choutesos-x11-menu'
+        'choutesos-x11-menu.hook'
+        'choutesos-x11-menu-remove.hook'
+        'zz-choutesos-sessions.conf'
+        'lxqt-portals.conf'
+        'lxqt.conf'
+        'session.conf'
+        'panel.conf'
+        'openbox-menu.xml'
+        'lxqt-panel.qss'
+        'openbox-themerc')
+sha256sums=('799cf6e1e81d58f7e0a5715c09dd2606ac9ba6159214504fca31f42d27a72255'
+            '174b75a8cbf6532d02e5ec020d02e50e1dfb9b17b01a73ee43d6fd6700acfdd4'
+            '0db61a04799387101d636df6b565ef418ebfb57f9b37363504037b68189b8147'
+            '22b66da9cba8d691a8b7f229874ccf1ed0223286086b55bd44e9176b35370c5c'
+            '48580684ff865a2e0c13add4611ebda745e3e45cb2d423892bc797e4b75c7897'
+            '7167b393e1750c5d605d10ff95a2f334be71e048303d5a467a4fe80819789cc0'
+            'aaa9bc1ef96e1effaa61e4e91ca890bda2ef3b1b78168bbb1fc17dfdc79ff669'
+            '92c9b8b18a9813e191a7b1fe30e28d49f60764b2584217ec1bcc04fe46de2fe7'
+            'a0c1aa0ccf2ba260699fe5b0c6f1439d3da1ef63b2d1c89f3c5a032651f68d27'
+            '8ea748f32986c78474cde7158695d2bb70b996b36953243bac6fafcec5ed44d6'
+            '698ff05546c6648c453cb85105ffdb32d59418028f319b817b18b2d0f8edd2f0'
+            'ff56b76c8ce16c802ed571ddc8fa42658d95eea838560d648a96d34ae06fb820'
+            'b6c043bf563962590e2a3fba187da32b750987975d7b48790c4e67fe0cb3cc93'
+            '12bfb341c34fc101d1ef1cc48cb009b5e9088ef42cabdb7d33de71b081a7eced'
+            'e8f685f62ea1c14c3b52c9a001a3e57d7bca8af5d2233a8407c5f6df145b5c28')
+
+package() {
+  install -Dm755 choutesos-x11-session "${pkgdir}/usr/lib/choutesos/x11-session"
+  install -Dm755 choutesos-x11-setup "${pkgdir}/usr/lib/choutesos/x11-setup"
+  install -Dm755 choutesos-x11-lock "${pkgdir}/usr/lib/choutesos/x11-lock"
+  install -Dm755 choutesos-x11-menu "${pkgdir}/usr/lib/choutesos/x11-menu"
+  install -Dm644 choutesos-x11-menu.hook "${pkgdir}/usr/share/libalpm/hooks/choutesos-x11-menu.hook"
+  install -Dm644 choutesos-x11-menu-remove.hook "${pkgdir}/usr/share/libalpm/hooks/choutesos-x11-menu-remove.hook"
+
+  # The login screen lists only the X11 sessions of /usr/share/choutesos/xsessions (sddm.conf.d).
+  # The same file in /usr/share/xsessions lets a login screen that started before this package
+  # was installed (with the earlier list of folders) start the session too.
+  install -Dm644 choutesos-x11.desktop "${pkgdir}/usr/share/choutesos/xsessions/choutesos-x11.desktop"
+  install -Dm644 choutesos-x11.desktop "${pkgdir}/usr/share/xsessions/choutesos-x11.desktop"
+  install -Dm644 zz-choutesos-sessions.conf "${pkgdir}/etc/sddm.conf.d/zz-choutesos-sessions.conf"
+  # The KDE dialogs for Flatpak applications in this session too.
+  install -Dm644 lxqt-portals.conf "${pkgdir}/etc/xdg/xdg-desktop-portal/lxqt-portals.conf"
+
+  # The ChoutesOS settings of every user (/usr/lib/choutesos/x11-setup).
+  local file
+  for file in lxqt.conf session.conf panel.conf openbox-menu.xml; do
+    install -Dm644 "${file}" "${pkgdir}/usr/share/choutesos/x11/${file}"
+  done
+  install -Dm644 lxqt-panel.qss "${pkgdir}/usr/share/lxqt/themes/ChoutesOS/lxqt-panel.qss"
+  install -Dm644 openbox-themerc "${pkgdir}/usr/share/themes/ChoutesOS/openbox-3/themerc"
+}

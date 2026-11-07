@@ -1,0 +1,83 @@
+#!/usr/bin/python3 -I
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""LXQt (X11) on ChoutesOS: keeps the application menus of ChoutesOS as they were.
+
+Some packages of LXQt (X11) bring launchers that ChoutesOS does not show: the network editor of
+nm-applet (the network icon of LXQt opens it; Plasma has its own network settings) and About LXQt
+(ChoutesOS has About ChoutesOS). Their ChoutesOS copies, in a folder that comes first in
+XDG_DATA_DIRS (as for Helium), hide them. The files of the packages stay untouched; copies of an
+earlier version that are no longer needed are removed. Run by pacman after these packages
+change (choutesos-x11-menu.hook):
+  x11-menu          make the copies again from the launchers of the packages
+  x11-menu remove   remove the copies (before choutesos-x11-session is removed)
+"""
+import sys
+from pathlib import Path
+
+SOURCE = Path("/usr/share/applications")
+TARGET = Path("/var/lib/choutesos/xdg/applications")
+HIDDEN = ["nm-connection-editor.desktop", "lxqt-about.desktop"]   # not shown anywhere
+LITE_ONLY = []                                                     # shown only in LXQt (X11)
+MARK = "X-ChoutesOS-Copy=x11-menu"
+
+
+def copy(name, extra):
+    source, target = SOURCE / name, TARGET / name
+    if not source.is_file():
+        target.unlink(missing_ok=True)
+        return
+    out, group = [], ""
+
+    def close_entry():
+        blank = 0
+        while out and not out[-1].strip():
+            out.pop()
+            blank += 1
+        out.extend(extra + [MARK] + [""] * blank)
+
+    for line in source.read_text(encoding="utf-8", errors="replace").splitlines():
+        stripped = line.strip()
+        if stripped.startswith("[") and stripped.endswith("]"):
+            if group == "[Desktop Entry]":
+                close_entry()
+            group = stripped
+        elif group == "[Desktop Entry]" and stripped.split("=", 1)[0] in ("OnlyShowIn", "NotShowIn", "NoDisplay", "Hidden"):
+            continue
+        out.append(line)
+    if group == "[Desktop Entry]":
+        close_entry()
+    TARGET.mkdir(parents=True, exist_ok=True)
+    temporary = target.with_name(target.name + ".new")
+    temporary.write_text("\n".join(out) + "\n", encoding="utf-8")
+    temporary.chmod(0o644)
+    temporary.replace(target)
+
+
+def remove(keep=()):
+    """Removes the copies made here (all of them, or those not in keep)."""
+    if not TARGET.is_dir():
+        return
+    for target in TARGET.glob("*.desktop"):
+        if target.name in keep:
+            continue
+        try:
+            if MARK in target.read_text(encoding="utf-8", errors="replace"):
+                target.unlink()
+        except OSError:
+            pass
+
+
+def main():
+    if sys.argv[1:] == ["remove"]:
+        remove()
+        return 0
+    remove(keep=HIDDEN + LITE_ONLY)
+    for name in HIDDEN:
+        copy(name, ["NoDisplay=true"])
+    for name in LITE_ONLY:
+        copy(name, ["OnlyShowIn=LXQt;"])
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

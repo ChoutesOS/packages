@@ -1,0 +1,41 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-or-later
+# LXQt (X11) on ChoutesOS: the second choice on the login screen, next to KDE Plasma (Wayland).
+# KDE Plasma 6.8 runs on Wayland only, so this is a light desktop on X11 for older and low-end
+# computers: the LXQt panel with the Openbox window manager, without compositing, blur, or
+# animations. It has the look of ChoutesOS in Plasma (colours, icons, fonts, cursor, wallpaper)
+# and uses the KDE applications of ChoutesOS (Dolphin, Konsole, Spectacle, System Settings).
+# Started by the login screen (/usr/share/choutesos/xsessions/choutesos-x11.desktop).
+export XDG_CURRENT_DESKTOP=LXQt
+export XDG_SESSION_DESKTOP=choutesos-x11
+export DESKTOP_SESSION=choutesos-x11
+export XDG_SESSION_TYPE=x11
+export XDG_MENU_PREFIX=lxqt-
+export QT_QPA_PLATFORM=xcb
+unset WAYLAND_DISPLAY
+# The ChoutesOS launchers come first, as in Plasma (/usr/lib/environment.d/60-choutesos-xdg.conf).
+case ":${XDG_DATA_DIRS:-}:" in
+  *:/var/lib/choutesos/xdg:*) ;;
+  *) export XDG_DATA_DIRS="/var/lib/choutesos/xdg:${XDG_DATA_DIRS:-/usr/local/share:/usr/share}" ;;
+esac
+# The colours, icons, fonts, and dialogs of Plasma (ChoutesOS Dark or Light) for Qt applications.
+if [ -e /usr/lib/qt6/plugins/platformthemes/KDEPlasmaPlatformTheme6.so ]; then
+  export QT_QPA_PLATFORMTHEME=kde
+fi
+# The cursor of Plasma (Bibata Modern Classic in ChoutesOS).
+cursor="$(/usr/lib/choutesos/x11-setup --cursor 2>/dev/null)"
+XCURSOR_THEME="${cursor% *}"
+XCURSOR_SIZE="${cursor#* }"
+[ -n "${XCURSOR_THEME}" ] && [ "${XCURSOR_THEME}" != "${cursor}" ] || { XCURSOR_THEME=Bibata-Modern-Classic; XCURSOR_SIZE=24; }
+export XCURSOR_THEME XCURSOR_SIZE
+
+# The ChoutesOS settings of this session, the wallpaper of Plasma, and the cursor of the screen.
+/usr/lib/choutesos/x11-setup || echo "choutesos-x11: the settings of the session could not be written" >&2
+
+# Applications started by D-Bus and systemd get the display of this session.
+if command -v dbus-update-activation-environment >/dev/null 2>&1; then
+  dbus-update-activation-environment --systemd DISPLAY XAUTHORITY XDG_CURRENT_DESKTOP \
+    XDG_SESSION_DESKTOP XDG_SESSION_TYPE XDG_MENU_PREFIX QT_QPA_PLATFORMTHEME XCURSOR_THEME XCURSOR_SIZE \
+    >/dev/null 2>&1 || true
+fi
+exec startlxqt

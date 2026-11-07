@@ -9,7 +9,7 @@
 pkgbase=choutesos-apps
 pkgname=('choutesos-app-base' 'choutesos-store' 'choutesos-driver-manager' 'choutesos-about' 'choutesos-cleaner'
          'choutesos-welcome')
-pkgver=3.1.0
+pkgver=3.1.1
 pkgrel=1
 arch=('any')
 url='https://choutes.com'
@@ -49,7 +49,7 @@ source=('choutesos-apps'
         'choutesos-cleaner.service'
         'choutesos-cleaner.timer'
         'org.choutesos.cleaner.policy')
-sha256sums=('eaa1a6368c70544426a7333f9075e550039ae6d37ee8993333e632503706daf8'
+sha256sums=('a4bee8676bcc81f438d78a1cf66ca56862596f9d71c5b8247ae684cd370a70bb'
             'd1923b3443c95598f2eed8b9f3753d80a7a0fab1fd077b68928b3812190b426d'
             'b9d76890d6a66245870b99847c732ff7f2e3bba0575372d4dff9226834583798'
             'd9ed0c53fe3bcd3f13ff78e505d71e61550776ef8967692a7737b80ffa5731ee'

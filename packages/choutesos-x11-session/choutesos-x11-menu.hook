@@ -1,0 +1,15 @@
+# LXQt (X11) on ChoutesOS: the menu of Plasma stays as it was (see /usr/lib/choutesos/x11-menu).
+[Trigger]
+Type = Package
+Operation = Install
+Operation = Upgrade
+Operation = Remove
+Target = pcmanfm-qt
+Target = network-manager-applet
+Target = lxqt-about
+Target = choutesos-x11-session
+
+[Action]
+Description = Keeping the ChoutesOS application menu...
+When = PostTransaction
+Exec = /bin/sh -c '[ ! -x /usr/lib/choutesos/x11-menu ] || /usr/lib/choutesos/x11-menu'

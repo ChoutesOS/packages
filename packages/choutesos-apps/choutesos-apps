@@ -1050,13 +1050,16 @@ def mark_notified(updates):
     write_state(state)
 
 
-def notify(title, body, actions, urgency="normal"):
-    """A notification of the ChoutesOS Store with buttons; waits until one is clicked or the
-    notification is closed. Returns the key of the button, or ""."""
+def notify(title, body, actions, urgency="normal", app="ChoutesOS Store", icon="choutesos-store", default=""):
+    """A notification of a ChoutesOS application with buttons; waits until one is clicked or the
+    notification is closed. Returns the key of the button ("default" when the notification itself
+    was clicked and default is set), or ""."""
     if not shutil.which("notify-send"):
         return ""
-    command = ["notify-send", "--app-name=ChoutesOS Store", "--icon=choutesos-store",
-               "--hint=string:desktop-entry:choutesos-store", f"--urgency={urgency}", "--expire-time=0"]
+    command = ["notify-send", f"--app-name={app}", f"--icon={icon}",
+               f"--hint=string:desktop-entry:{icon}", f"--urgency={urgency}", "--expire-time=0"]
+    if default:
+        command.append(f"--action=default={default}")
     command += [f"--action={key}={label}" for key, label in actions]
     try:
         answer = subprocess.run(command + [title, body], capture_output=True, text=True, timeout=12 * 3600)
@@ -1130,10 +1133,11 @@ def tell(updates):
 
     def wait():
         try:
-            answer = notify(title, body, actions)
+            # Clicking the notification itself opens the updates of the ChoutesOS Store.
+            answer = notify(title, body, actions, default="View Updates")
         finally:
             _SHOWING.clear()
-        if answer in ("install", "open"):
+        if answer in ("install", "open", "default"):
             open_store(answer == "install")
     threading.Thread(target=wait, daemon=True).start()
     return True
@@ -2176,10 +2180,12 @@ def weekly_cleaning():
     state["total_freed"] = int(state.get("total_freed", 0)) + total
     write_cleaner_state(state)
     if total >= 1024 ** 2:
+        # Clicking the notification or its button opens ChoutesOS Cleaner.
         answer = notify("ChoutesOS Cleaner", f"{size_text(total)} of space was freed this week. "
                         "Old versions of packages, unused runtimes, and old caches were removed.",
-                        [("open", "Open ChoutesOS Cleaner")], urgency="low")
-        if answer == "open":
+                        [("open", "Open ChoutesOS Cleaner")], app="ChoutesOS Cleaner",
+                        icon="choutesos-cleaner", default="Open ChoutesOS Cleaner")
+        if answer in ("open", "default"):
             try:
                 subprocess.Popen([sys.executable, os.path.abspath(sys.argv[0]), "--app", "cleaner"],
                                  start_new_session=True, stdin=subprocess.DEVNULL,
@@ -3344,7 +3350,7 @@ def main():
 
     app_name = "welcome" if args.autostart else args.app
     titles = {"welcome": "Welcome to ChoutesOS", "drivers": "Driver Manager", "store": "ChoutesOS Store",
-              "about": "About ChoutesOS"}
+              "about": "About ChoutesOS", "cleaner": "ChoutesOS Cleaner"}
     app = QGuiApplication(sys.argv)
     app.setApplicationName(f"choutesos-{app_name}")
     app.setApplicationDisplayName(titles[app_name])

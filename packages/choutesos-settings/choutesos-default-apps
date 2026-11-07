@@ -7,6 +7,11 @@ older image get it once with this, when they are online (choutesos-default-apps.
 minutes after start, and after the update that brings a new entry). Each application is installed
 only once: when it is removed later, it is not installed again. Computers whose image already had
 it are left alone (the version of the image is the first choutesos-release in the pacman log).
+
+A new ChoutesOS package that every computer gets (PACKAGES) is installed once in the same way,
+but only when nothing it needs waits for an update (no partial update): pacman would only add
+new packages, and none of the packages it needs has a newer version in the package lists. Else
+it waits for the next ChoutesOS Store update (KDE Plasma updates can wait for ChoutesOS).
 """
 import os
 import re
@@ -18,6 +23,8 @@ from pathlib import Path
 DEFAULTS = [
     ("2026.11.07", "org.gnome.Boxes"),
 ]
+# ChoutesOS packages that every computer gets once: the second choice on the login screen.
+PACKAGES = ["choutesos-x11-session"]
 DONE = Path("/var/lib/choutesos/default-apps.done")
 ENV = {"PATH": "/usr/bin:/usr/sbin", "LC_ALL": "C", "LANG": "C"}
 FLATHUB = "https://dl.flathub.org/repo/flathub.flatpakrepo"
@@ -48,6 +55,32 @@ def newer_or_same(a, b):
     return out.lstrip("-").isdigit() and int(out) >= 0
 
 
+def package_ready(name):
+    """True when name is installed now; False when it waits (offline, or updates come first)."""
+    if run(["pacman", "-Q", name], timeout=30).returncode == 0:
+        return True
+    if os.path.exists("/var/lib/pacman/db.lck"):
+        return False                         # the ChoutesOS Store is installing something
+    plan = run(["pacman", "-S", "--noconfirm", "--print", "--print-format", "%n", name], timeout=120)
+    targets = plan.stdout.split()
+    if plan.returncode != 0 or name not in targets:
+        return False                         # not in the package lists yet
+    if run(["pacman", "-Q"] + targets, timeout=30).stdout.strip():
+        return False                         # it would update an installed package
+    waiting = {line.split()[0] for line in run(["pacman", "-Qu"], timeout=120).stdout.splitlines() if line.strip()}
+    tree = run(["pactree", "-s", "-u", "-l", name], timeout=120)
+    needed = set(tree.stdout.split()) if tree.returncode == 0 else None
+    if waiting and (needed is None or waiting & needed):
+        return False                         # a package it needs has an update waiting
+    result = run(["pacman", "-S", "--needed", "--noconfirm", name])
+    if result.returncode != 0:
+        print(f"default-apps: {name} not installed yet: "
+              + (result.stderr.strip().splitlines() or ["error"])[-1])
+        return False
+    print(f"default-apps: installed {name}")
+    return True
+
+
 def main():
     if os.geteuid() != 0:
         print("default-apps: run as root", file=sys.stderr)
@@ -56,11 +89,21 @@ def main():
         done = set(DONE.read_text().split())
     except OSError:
         done = set()
+    added = []
+    for name in PACKAGES:
+        key = f"package:{name}"
+        if key not in done and package_ready(name):
+            added.append(key)                # a package removed later stays removed
+    if added:
+        DONE.parent.mkdir(parents=True, exist_ok=True)
+        with DONE.open("a") as out:
+            out.write("".join(k + "\n" for k in added))
+        done.update(added)
+        added = []
     todo = [(v, a) for v, a in DEFAULTS if f"{v}:{a}" not in done]
     if not todo:
         return 0
     image = image_version()
-    added = []
     for version, app in todo:
         key = f"{version}:{app}"
         if image and newer_or_same(image, version):

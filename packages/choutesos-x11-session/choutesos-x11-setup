@@ -1,0 +1,364 @@
+#!/usr/bin/python3 -I
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""LXQt (X11) on ChoutesOS: the ChoutesOS look of the session, at every login.
+
+  x11-setup            the settings of this user and the screen (run by /usr/lib/choutesos/x11-session)
+  x11-setup --cursor   prints the cursor theme and size of the user in Plasma
+
+The panel, the session, the keyboard shortcuts, and the window manager (Openbox) get the ChoutesOS
+settings once (again when a newer ChoutesOS version of them comes; the earlier files are kept as
+*.choutesos-old). At every login the session follows Plasma: the cursor, the wallpaper of the
+Plasma desktop, ChoutesOS Dark or Light, and the clock format. The desktop stays empty (no file
+manager on it), so nothing appears on the Plasma desktop either.
+"""
+import configparser
+import locale
+import os
+import re
+import shutil
+import subprocess
+import sys
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+VERSION = 2                       # of the ChoutesOS settings below
+DATA = Path(os.environ.get("CHOUTESOS_X11_DATA", "/usr/share/choutesos/x11"))
+OPENBOX_NS = "http://openbox.org/3.4/rc"
+OPENBOX_SOURCES = ["/usr/share/lxqt/openbox/lxqt-rc.xml", "/etc/xdg/openbox/lxqt-rc.xml",
+                   "/etc/xdg/openbox/rc.xml"]
+SHORTCUT_SOURCES = ["/usr/share/lxqt/globalkeyshortcuts.conf", "/etc/xdg/lxqt/globalkeyshortcuts.conf"]
+DEFAULT_WALLPAPER = Path("/usr/share/wallpapers/ChoutesOS")
+CURSOR = ("Bibata-Modern-Classic", "24")
+# What PCManFM-Qt (in an earlier version of this session) put on the desktop.
+PCMANFM_SHORTCUTS = ["user-home.desktop", "trash-can.desktop", "computer.desktop", "network.desktop"]
+
+
+def config_home():
+    value = os.environ.get("XDG_CONFIG_HOME", "")
+    return Path(value) if value.startswith("/") else Path.home() / ".config"
+
+
+def kde_value(name, group, key, default=""):
+    """A value of a KDE settings file of the user, else of the system (/etc/xdg)."""
+    for path in (config_home() / name, Path("/etc/xdg") / name):
+        try:
+            current = ""
+            for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
+                line = line.strip()
+                if line.startswith("["):
+                    current = line
+                elif current == f"[{group}]" and line.startswith(key + "="):
+                    value = line.split("=", 1)[1].strip()
+                    if value:
+                        return value
+        except OSError:
+            continue
+    return default
+
+
+def cursor():
+    theme = kde_value("kcminputrc", "Mouse", "cursorTheme", CURSOR[0])
+    size = kde_value("kcminputrc", "Mouse", "cursorSize", CURSOR[1])
+    if not any(Path(d, theme, "cursors").is_dir()
+               for d in (Path.home() / ".local/share/icons", Path.home() / ".icons", "/usr/share/icons")):
+        theme = CURSOR[0]
+    return theme, size if size.isdigit() else CURSOR[1]
+
+
+def clock_12h():
+    """12 or 24 hours, as the Digital Clock of Plasma or the region of the user shows it."""
+    try:
+        section, clocks, formats = "", set(), {}
+        text = (config_home() / "plasma-org.kde.plasma.desktop-appletsrc").read_text(errors="replace")
+        for line in text.splitlines():
+            if line.startswith("["):
+                section = line
+            elif line == "plugin=org.kde.plasma.digitalclock":
+                clocks.add(section)
+            elif line.startswith("use24hFormat="):
+                formats[section] = line.split("=", 1)[1].strip()
+        for sec, value in formats.items():
+            if sec.removesuffix("[Configuration][Appearance]") in clocks and value in ("0", "2"):
+                return value == "0"
+    except OSError:
+        pass
+    try:
+        locale.setlocale(locale.LC_TIME, "")
+        return any(code in locale.nl_langinfo(locale.T_FMT) for code in ("%I", "%l", "%r", "%p"))
+    except (locale.Error, ValueError):
+        return False
+
+
+def date_format():
+    """The short date of the region of the user, for Qt (for example dd/MM/yyyy)."""
+    try:
+        locale.setlocale(locale.LC_TIME, "")
+        fmt = locale.nl_langinfo(locale.D_FMT)
+    except (locale.Error, ValueError):
+        fmt = "%d/%m/%Y"
+    out = fmt.replace("%d", "dd").replace("%e", "d").replace("%m", "MM").replace("%Y", "yyyy").replace("%y", "yy")
+    return out if "%" not in out and re.fullmatch(r"[dMy./ -]+", out) else "dd/MM/yyyy"
+
+
+def plasma_wallpaper(light):
+    """The picture of the Plasma desktop of the user (or the ChoutesOS default) as a file."""
+    image = ""
+    try:
+        text = (config_home() / "plasma-org.kde.plasma.desktop-appletsrc").read_text(errors="replace")
+        section = ""
+        for line in text.splitlines():
+            if line.startswith("["):
+                section = line
+            elif section.endswith("[Wallpaper][org.kde.image][General]") and line.startswith("Image="):
+                image = line.split("=", 1)[1].strip()
+                break
+    except OSError:
+        pass
+    path = Path(image.removeprefix("file://")) if image else DEFAULT_WALLPAPER
+    if not path.is_absolute():
+        path = Path("/usr/share/wallpapers") / path
+    if path.is_dir():                                   # a wallpaper package of Plasma
+        folders = ["contents/images", "contents/images_dark"]
+        if not light:
+            folders.reverse()
+        for folder in folders:
+            pictures = sorted(p for p in (path / folder).glob("*") if p.suffix.lower() in (".png", ".jpg", ".jpeg", ".webp"))
+            if pictures:
+                # The picture closest to 1920 pixels wide: sharp, and quick on older computers.
+                def width(p):
+                    m = re.match(r"(\d+)x\d+", p.stem)
+                    return abs(int(m.group(1)) - 1920) if m else 10 ** 6
+                return min(pictures, key=width)
+        return None
+    return path if path.is_file() else None
+
+
+def write(path, text, replace):
+    """Writes the file when it is missing, or (replace) after keeping the earlier one."""
+    if path.exists() and not replace:
+        return False
+    path.parent.mkdir(parents=True, exist_ok=True)
+    if path.exists():
+        shutil.copy2(path, path.with_name(path.name + ".choutesos-old"))
+    temporary = path.with_name(path.name + ".choutesos-new")
+    temporary.write_text(text, encoding="utf-8")
+    temporary.replace(path)
+    return True
+
+
+def openbox_settings(target, replace):
+    """The Openbox settings of LXQt with the ChoutesOS window theme, Inter, and the ChoutesOS
+    menu on the empty desktop (right click)."""
+    if target.exists() and not replace:
+        return False
+    source = next((p for p in OPENBOX_SOURCES if os.path.isfile(p)), None)
+    if source is None:
+        return False
+    ET.register_namespace("", OPENBOX_NS)
+    tree = ET.parse(source)
+    root = tree.getroot()
+
+    def tag(name):
+        return f"{{{OPENBOX_NS}}}{name}"
+
+    def child(parent, element, **attrs):
+        for found in parent.findall(tag(element)):
+            if all(found.get(k) == v for k, v in attrs.items()):
+                return found
+        return ET.SubElement(parent, tag(element), attrs)
+
+    theme = child(root, "theme")
+    child(theme, "name").text = "ChoutesOS"
+    child(theme, "animateIconify").text = "no"
+    for font in theme.findall(tag("font")):
+        child(font, "name").text = "Inter"
+        child(font, "size").text = "10"
+    menu = child(root, "menu")
+    for old in menu.findall(tag("file")):
+        menu.remove(old)
+    ET.SubElement(menu, tag("file")).text = str(DATA / "openbox-menu.xml")
+    mouse = child(root, "mouse")
+    context = child(mouse, "context", name="Root")
+    for bind in list(context):
+        if bind.get("button") in ("Right", "Middle"):
+            context.remove(bind)
+    bind = ET.SubElement(context, tag("mousebind"), {"button": "Right", "action": "Press"})
+    action = ET.SubElement(bind, tag("action"), {"name": "ShowMenu"})
+    ET.SubElement(action, tag("menu")).text = "root-menu"
+    target.parent.mkdir(parents=True, exist_ok=True)
+    if target.exists():
+        shutil.copy2(target, target.with_name(target.name + ".choutesos-old"))
+    temporary = target.with_name(target.name + ".choutesos-new")
+    tree.write(temporary, encoding="UTF-8", xml_declaration=True)
+    temporary.replace(target)
+    return True
+
+
+def shortcuts(replace):
+    """The keyboard shortcuts of LXQt, with Print Screen for Spectacle and the other shortcuts
+    of Plasma (Meta+E Dolphin, Meta+L lock, Ctrl+Alt+T Konsole)."""
+    target = config_home() / "lxqt" / "globalkeyshortcuts.conf"
+    if target.exists() and not replace:
+        return False
+    source = next((p for p in SHORTCUT_SOURCES if os.path.isfile(p)), None)
+    lines = Path(source).read_text(encoding="utf-8", errors="replace").splitlines() if source else []
+    out, section, has = [], "", set()
+    for line in lines:
+        stripped = line.strip()
+        if stripped.startswith("[") and stripped.endswith("]"):
+            section = stripped[1:-1].split(".")[0]
+            has.add(section)
+        elif stripped.startswith("Exec=") and "screengrab" in stripped:
+            line = "Exec=spectacle, --region" if "region" in stripped or "-r" in stripped else "Exec=spectacle"
+        out.append(line)
+    extra = [("Print", "Take a screenshot (Spectacle)", "Exec=spectacle"),
+             ("Meta%2BShift%2BS", "Screenshot of a region (Spectacle)", "Exec=spectacle, --region"),
+             ("Meta%2BE", "Dolphin", "Exec=dolphin"),
+             ("Meta%2BL", "Lock the screen", "Exec=/usr/lib/choutesos/x11-lock"),
+             ("Control%2BAlt%2BT", "Konsole", "Exec=konsole")]
+    number = 900
+    for key, comment, action in extra:
+        if key in has:
+            continue
+        number += 1
+        out += ["", f"[{key}.{number}]", f"Comment={comment}", "Enabled=true", action]
+    return write(target, "\n".join(out).strip() + "\n", True)
+
+
+def sync_cursor(theme, size):
+    """The cursor of Plasma for LXQt, X11, and the applications that only read the default theme."""
+    path = config_home() / "lxqt" / "session.conf"
+    try:
+        lines = path.read_text(encoding="utf-8").splitlines()
+    except OSError:
+        lines = []
+    out, inside, done = [], False, set()
+    for line in lines:
+        stripped = line.strip()
+        if stripped.startswith("["):
+            if inside:
+                out += [f"{k}={v}" for k, v in (("cursor_theme", theme), ("cursor_size", size)) if k not in done]
+            inside = stripped == "[Mouse]"
+        elif inside and stripped.split("=", 1)[0] in ("cursor_theme", "cursor_size"):
+            key = stripped.split("=", 1)[0]
+            line = f"{key}={theme if key == 'cursor_theme' else size}"
+            done.add(key)
+        out.append(line)
+    if inside:
+        out += [f"{k}={v}" for k, v in (("cursor_theme", theme), ("cursor_size", size)) if k not in done]
+    elif "[Mouse]" not in [line.strip() for line in lines]:
+        out += ["", "[Mouse]", f"cursor_theme={theme}", f"cursor_size={size}"]
+    if out != lines:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("\n".join(out) + "\n", encoding="utf-8")
+    default = Path.home() / ".icons" / "default" / "index.theme"
+    mine = "# ChoutesOS: the cursor of Plasma"
+    try:
+        current = default.read_text(encoding="utf-8")
+    except OSError:
+        current = None
+    if current is None or current.startswith(mine):
+        text = f"{mine}\n[Icon Theme]\nName=Default\nInherits={theme}\n"
+        if current != text:
+            default.parent.mkdir(parents=True, exist_ok=True)
+            default.write_text(text, encoding="utf-8")
+
+
+def clean_desktop():
+    """The desktop stays empty: the desktop of PCManFM-Qt is not started in this session (when the
+    file manager is installed), and the shortcuts that it put on the desktop are removed."""
+    hidden = config_home() / "autostart" / "lxqt-desktop.desktop"
+    if not hidden.exists():
+        hidden.parent.mkdir(parents=True, exist_ok=True)
+        hidden.write_text("[Desktop Entry]\nType=Application\nName=Desktop\nOnlyShowIn=LXQt;\nHidden=true\n"
+                          "X-ChoutesOS=the desktop of LXQt (X11) on ChoutesOS stays empty\n", encoding="utf-8")
+    desktop = Path.home() / "Desktop"
+    try:
+        dirs = (config_home() / "user-dirs.dirs").read_text(encoding="utf-8")
+        match = re.search(r'^XDG_DESKTOP_DIR="(.+)"', dirs, re.M)
+        if match:
+            desktop = Path(match.group(1).replace("$HOME", str(Path.home())))
+    except OSError:
+        pass
+    for name in PCMANFM_SHORTCUTS:
+        path = desktop / name
+        try:
+            if path.is_file() and not path.is_symlink() and "pcmanfm-qt" in path.read_text(errors="replace"):
+                path.unlink()
+                print(f"choutesos-x11: removed {path}")
+        except OSError:
+            pass
+
+
+def screen(theme, size, light):
+    """The cursor and the wallpaper of the X11 screen."""
+    if not os.environ.get("DISPLAY"):
+        return
+    try:
+        subprocess.run(["xrdb", "-merge"], input=f"Xcursor.theme: {theme}\nXcursor.size: {size}\n",
+                       text=True, timeout=10, check=False)
+        subprocess.run(["xsetroot", "-cursor_name", "left_ptr"], timeout=10, check=False)
+    except (OSError, subprocess.SubprocessError):
+        pass
+    picture = plasma_wallpaper(light)
+    commands = []
+    if picture:
+        commands = [["xwallpaper", "--zoom", str(picture)], ["hsetroot", "-cover", str(picture)]]
+    commands.append(["xsetroot", "-solid", "#E8E4F4" if light else "#15131F"])
+    for command in commands:
+        try:
+            if shutil.which(command[0]) and subprocess.run(command, timeout=20).returncode == 0:
+                break
+        except (OSError, subprocess.SubprocessError):
+            continue
+
+
+def main():
+    theme, size = cursor()
+    if sys.argv[1:] == ["--cursor"]:
+        print(theme, size)
+        return 0
+    config = config_home()
+    light = "light" in kde_value("kdeglobals", "General", "ColorScheme", "ChoutesOSDark").lower()
+    marker = config / "choutesos" / "x11-session.version"
+    try:
+        done = int(marker.read_text().strip())
+    except (OSError, ValueError):
+        done = 1 if (config / "lxqt" / "panel.conf").exists() else 0
+    replace = done < VERSION
+    menu = "fancymenu" if Path("/usr/share/lxqt/lxqt-panel/fancymenu.desktop").is_file() else "mainmenu"
+    values = {
+        "@ICONS@": "ChoutesOS-Light" if light else "ChoutesOS",
+        "@MENU@": menu,
+        "@CLOCK@": ("h:mm AP" if clock_12h() else "HH:mm") + "'</b><br/>'" + date_format(),
+    }
+    written = []
+    for template, target in (("lxqt.conf", config / "lxqt" / "lxqt.conf"),
+                             ("session.conf", config / "lxqt" / "session.conf"),
+                             ("panel.conf", config / "lxqt" / "panel.conf")):
+        text = (DATA / template).read_text(encoding="utf-8")
+        for key, value in values.items():
+            text = text.replace(key, value)
+        if write(target, text, replace):
+            written.append(str(target))
+    try:
+        if shortcuts(replace):
+            written.append("lxqt/globalkeyshortcuts.conf")
+        # lxqt-rc.xml is what LXQt gives Openbox; rc.xml is used when Openbox starts without it.
+        for name in ("lxqt-rc.xml", "rc.xml"):
+            if openbox_settings(config / "openbox" / name, replace):
+                written.append(f"openbox/{name}")
+    except (OSError, ET.ParseError) as error:
+        print(f"choutesos-x11: {error}", file=sys.stderr)
+    marker.parent.mkdir(parents=True, exist_ok=True)
+    marker.write_text(f"{VERSION}\n")
+    sync_cursor(theme, size)
+    clean_desktop()
+    screen(theme, size, light)
+    for path in written:
+        print(f"choutesos-x11: wrote {path}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

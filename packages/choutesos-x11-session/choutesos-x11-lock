@@ -1,0 +1,99 @@
+#!/usr/bin/python3 -I
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""LXQt (X11) on ChoutesOS: locks the screen with i3lock on the background of the ChoutesOS login
+screen, with the ChoutesOS logo on every screen. The picture is made once for every screen
+layout (in ~/.cache/choutesos). Returns as soon as the screen is locked, as LXQt expects
+(lock_command in ~/.config/lxqt/lxqt.conf).
+"""
+import hashlib
+import os
+import sys
+from pathlib import Path
+
+BACKGROUND = "/usr/share/sddm/themes/choutesos/background.jpg"
+LOGO = "/usr/share/choutesos/logo/choutesos-horizontal-white.png"
+FALLBACK = ["i3lock", "--ignore-empty-password", "--show-failed-attempts", "--color=15131f"]
+
+
+def picture():
+    """The lock picture for the current screens, or None when it cannot be made."""
+    os.environ["QT_QPA_PLATFORM"] = "xcb"
+    os.environ["QT_ENABLE_HIGHDPI_SCALING"] = "0"
+    os.environ.pop("QT_SCALE_FACTOR", None)
+    os.environ.pop("QT_SCREEN_SCALE_FACTORS", None)
+    from PyQt6.QtCore import QPointF, QRectF, Qt
+    from PyQt6.QtGui import QColor, QFont, QGuiApplication, QImage, QLinearGradient, QPainter
+
+    app = QGuiApplication(["choutesos-x11-lock"])
+    screens = [s.geometry() for s in app.screens()]
+    if not screens:
+        return None
+    width = max(g.x() + g.width() for g in screens)
+    height = max(g.y() + g.height() for g in screens)
+    layout = ";".join(f"{g.x()},{g.y()},{g.width()},{g.height()}" for g in screens)
+    try:
+        stamp = f"{os.stat(BACKGROUND).st_mtime_ns}:{os.stat(LOGO).st_mtime_ns}"
+    except OSError:
+        stamp = "none"
+    key = hashlib.sha256(f"2|{layout}|{stamp}".encode()).hexdigest()[:16]
+    cache = Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / "choutesos"
+    target = cache / f"x11-lock-{key}.png"
+    if target.is_file():
+        return target
+
+    background = QImage(BACKGROUND)
+    logo = QImage(LOGO)
+    image = QImage(width, height, QImage.Format.Format_RGB32)
+    image.fill(QColor("#15131F"))
+    painter = QPainter(image)
+    painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform)
+    painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+    painter.setRenderHint(QPainter.RenderHint.TextAntialiasing)
+    for g in screens:
+        area = QRectF(g.x(), g.y(), g.width(), g.height())
+        if not background.isNull():
+            # Fill the screen and keep the middle of the picture (like "zoom").
+            scale = max(g.width() / background.width(), g.height() / background.height())
+            w, h = background.width() * scale, background.height() * scale
+            painter.drawImage(QRectF(g.x() + (g.width() - w) / 2, g.y() + (g.height() - h) / 2, w, h),
+                              background)
+        shade = QLinearGradient(QPointF(0, g.y()), QPointF(0, g.y() + g.height()))
+        shade.setColorAt(0.0, QColor(10, 8, 18, 70))
+        shade.setColorAt(1.0, QColor(10, 8, 18, 150))
+        painter.fillRect(area, shade)
+        if not logo.isNull():
+            lw = min(320.0, g.width() * 0.28)
+            lh = logo.height() * lw / logo.width()
+            painter.drawImage(QRectF(g.x() + (g.width() - lw) / 2, g.y() + g.height() / 2 - 150 - lh, lw, lh), logo)
+        font = QFont("Inter")
+        font.setPixelSize(max(14, round(g.height() / 54)))
+        painter.setFont(font)
+        painter.setPen(QColor(238, 236, 246, 230))
+        painter.drawText(QRectF(g.x(), g.y() + g.height() - 120, g.width(), 40),
+                         int(Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignVCenter),
+                         "Type your password, then press Enter")
+    painter.end()
+    cache.mkdir(parents=True, exist_ok=True)
+    for old in cache.glob("x11-lock-*.png"):
+        old.unlink(missing_ok=True)
+    temporary = target.with_name(target.name + ".new.png")
+    if not image.save(str(temporary), "PNG"):
+        return None
+    temporary.replace(target)
+    return target
+
+
+def main():
+    try:
+        path = picture()
+    except Exception as error:  # a lock without the picture is better than no lock
+        print(f"choutesos-x11-lock: {error}", file=sys.stderr)
+        path = None
+    if path is None:
+        os.execvp("i3lock", FALLBACK)
+    os.execvp("i3lock", ["i3lock", "--ignore-empty-password", "--show-failed-attempts",
+                         f"--image={path}"])
+
+
+if __name__ == "__main__":
+    main()
