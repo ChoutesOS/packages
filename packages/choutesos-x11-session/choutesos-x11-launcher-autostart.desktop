@@ -1,8 +1,0 @@
-[Desktop Entry]
-Type=Application
-Name=ChoutesOS menu
-Comment=The application menu of the panel, ready at once
-Exec=/usr/lib/choutesos/x11-launcher --daemon
-Icon=choutesos
-OnlyShowIn=LXQt;
-X-LXQt-Need-Tray=false

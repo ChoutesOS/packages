@@ -1,0 +1,132 @@
+#!/usr/bin/bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# ChoutesOS: installs an update after a restart, before anyone logs in (systemd offline update:
+# /system-update points to /var/lib/choutesos/offline-update; choutesos-offline-update.service of
+# system-update.target). Used for updates with a new kernel: the ChoutesOS Store downloads and
+# builds everything first, while the computer is online, then restarts into this.
+#
+# The boot splash shows "Updating ChoutesOS", the progress, and the last lines of the update. The
+# power button, restart, and shut down are held until it is done. Then the computer restarts by
+# itself into the new kernel, and a notification tells the result after login.
+set -u
+export LC_ALL=C.UTF-8
+DIR=/var/lib/choutesos/offline-update
+LOG=/var/log/choutesos-offline-update.log
+RESULT="${DIR}/result.json"
+
+# The update runs once: the link goes first, so that a failure never starts it again.
+rm -f /system-update
+exec > >(tee -a "${LOG}") 2>&1
+echo "== ChoutesOS offline update, $(date '+%Y-%m-%d %H:%M:%S')"
+
+have_plymouth() { command -v plymouth >/dev/null 2>&1 && plymouth --ping 2>/dev/null; }
+say() {      # a line on the screen (the boot splash) and in the log
+  local text="${1:0:96}"
+  echo "${1}"
+  have_plymouth && plymouth display-message --text="${text}" 2>/dev/null
+  return 0
+}
+progress() {   # the bar of the boot splash: 0 to 100 (also as a status, for older Plymouth versions)
+  have_plymouth || return 0
+  plymouth system-update --progress="$1" 2>/dev/null
+  plymouth update --status="choutesos-progress-$1" 2>/dev/null
+  return 0
+}
+finish() {   # finish ok|failed TEXT: the result for the notification, then the restart
+  local state="$1" text="$2" kernel
+  kernel="$(kernel_versions)"
+  python3 -I - "${RESULT}" "${state}" "${text}" "${old_kernels}" "${kernel}" <<'PY'
+import json, sys, time
+path, state, text, old, new = sys.argv[1:6]
+with open(path, "w") as out:
+    json.dump({"state": state, "text": text, "old": old, "new": new, "time": int(time.time())}, out)
+PY
+  chmod 644 "${RESULT}"
+  rm -rf "${DIR}/aur" "${DIR}/sync" "${DIR}/plan"
+  say "${text}"
+  progress 100
+  sleep 4
+  say "Restarting…"
+  sync
+  systemctl reboot
+  exit 0
+}
+kernel_versions() {   # the installed kernel packages and their versions
+  pacman -Q 2>/dev/null | awk '$1 ~ /^(linux|linux-lts|linux-zen|linux-hardened|linux-xanmod.*)$/ {print $1" "$2}' \
+    | tr '\n' ',' | sed 's/,$//'
+}
+
+[[ -d "${DIR}" ]] || { echo "nothing to install"; systemctl reboot; exit 0; }
+have_plymouth && plymouth change-mode --updates 2>/dev/null
+progress 0
+say "Preparing the update…"
+old_kernels="$(kernel_versions)"
+
+# shellcheck source=/dev/null
+. /usr/lib/choutesos/pacman-token.sh
+choutesos_pacman_token
+rm -f /var/lib/pacman/db.lck     # nothing else runs now; a lock is left from before the restart
+
+# pacman with its lines on the screen; progress from "(3/12) upgrading foo" between FROM and TO.
+run_pacman() {   # run_pacman FROM TO ARGUMENTS...
+  local from="$1" to="$2" line n m
+  shift 2
+  pacman "$@" 2>&1 | while IFS= read -r line; do
+    line="${line//$'\r'/}"
+    [[ -n "${line// /}" ]] || continue
+    if [[ "${line}" =~ ^\(\ *([0-9]+)/([0-9]+)\)\ (installing|upgrading|reinstalling|downgrading|removing) ]]; then
+      n="${BASH_REMATCH[1]}"; m="${BASH_REMATCH[2]}"
+      (( m > 0 )) && progress $(( from + (to - from) * n / m ))
+    fi
+    [[ "${line}" == *"#"*"%"* ]] && continue     # the progress bars of pacman
+    say "${line}"
+  done
+  return "${PIPESTATUS[0]}"
+}
+
+# Hold the power button and the system power actions while the update runs.
+inhibit=(systemd-inhibit --what=shutdown:sleep:idle:handle-power-key:handle-suspend-key:handle-hibernate-key:handle-reboot-key:handle-lid-switch
+         --who="ChoutesOS" --why="Installing an update" --mode=block)
+
+# 1. The packages of Arch Linux and ChoutesOS, downloaded before the restart.
+if [[ -f "${DIR}/sync" ]]; then
+  say "Installing the system update…"
+  if [[ "$(head -n 1 "${DIR}/sync")" == all ]]; then
+    sync_args="-Su --noconfirm"
+  else      # while KDE Plasma waits for ChoutesOS: only the ChoutesOS packages
+    sync_args="-S --needed --noconfirm -- $(grep -E '^[a-z0-9@._+-]+$' "${DIR}/sync" | tr '\n' ' ')"
+  fi
+  if ! "${inhibit[@]}" bash -c "$(declare -f run_pacman say progress have_plymouth); run_pacman 5 70 ${sync_args}"; then
+    # A package was not downloaded before the restart: the internet is needed for it.
+    say "Some files are still needed. Connecting to the internet…"
+    systemctl start NetworkManager.service 2>/dev/null
+    if command -v nm-online >/dev/null 2>&1; then
+      for i in $(seq 1 60); do
+        nm-online -q -t 10 && break
+        say "Waiting for the internet: connect a network cable, or use a Wi-Fi that is saved for all users."
+      done
+    fi
+    if ! "${inhibit[@]}" bash -c "$(declare -f run_pacman say progress have_plymouth); run_pacman 5 70 ${sync_args}"; then
+      finish failed "The update could not be installed. Your computer is as it was before; try the update again in the ChoutesOS Store."
+    fi
+  fi
+fi
+
+# 2. AUR packages (for example the XanMod kernel), built before the restart.
+shopt -s nullglob
+files=()
+for f in "${DIR}"/aur/*.pkg.tar.*; do
+  [[ "${f}" == *.sig ]] || files+=("${f}")
+done
+if (( ${#files[@]} > 0 )); then
+  say "Installing the packages built from the AUR…"
+  if ! "${inhibit[@]}" bash -c "$(declare -f run_pacman say progress have_plymouth); run_pacman 70 98 -U --noconfirm --needed -- $(printf '%q ' "${files[@]}")"; then
+    finish failed "An AUR package could not be installed. The other updates are installed; try the update again in the ChoutesOS Store."
+  fi
+fi
+
+new_kernels="$(kernel_versions)"
+if [[ "${new_kernels}" != "${old_kernels}" ]]; then
+  finish ok "The update is installed with the new kernel. The computer restarts now."
+fi
+finish ok "The update is installed. The computer restarts now."

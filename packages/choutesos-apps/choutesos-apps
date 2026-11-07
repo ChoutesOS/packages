@@ -71,6 +71,9 @@ PRINTER_DRIVERS = {"03f0": ("HP", "hplip")}
 DRIVER_PACKAGE = re.compile(r"^(mesa|lib32-mesa|vulkan-.*|lib32-vulkan-.*|linux-firmware.*|.*-ucode|"
                             r"intel-media-driver|libva-.*|sof-firmware|alsa-firmware|linux|linux-lts|linux-lts-headers|"
                             r"linux-xanmod.*|broadcom-wl.*|hplip|xf86-video-.*|nvidia.*|lib32-nvidia.*)$")
+# Kernels: their updates are installed after a restart (offline update), never while the old
+# kernel runs.
+KERNEL_PACKAGE = re.compile(r"^(linux|linux-lts|linux-zen|linux-hardened|linux-xanmod.*)(-headers)?$")
 # Updates after which a restart is recommended.
 RESTART_PACKAGE = re.compile(r"^(linux.*|systemd.*|glibc|mesa|lib32-mesa|.*-ucode|plasma-workspace|kwin|"
                              r"nvidia.*|dbus.*|linux-firmware.*|qt6-base)$")
@@ -1220,6 +1223,23 @@ FEATURED = ["com.spotify.Client", "com.obsproject.Studio", "com.heroicgameslaunc
             "org.kde.kdenlive", "org.blender.Blender", "com.discordapp.Discord", "md.obsidian.Obsidian",
             "org.prismlauncher.PrismLauncher", "org.kde.krita", "com.github.tchx84.Flatseal", "org.inkscape.Inkscape",
             "io.github.Faugus.faugus-launcher", "com.vysp3r.ProtonPlus", "org.mozilla.firefox", "org.audacityteam.Audacity"]
+# Applications that are not on Flathub: installed from the Flatpak repository of their developer
+# with its .flatpakref file (the file adds that repository; the runtime comes from Flathub). The
+# application ID, name, and icon are read from the file, kept for a week, and offered with the
+# details below. Updates come with the other Flatpak updates.
+EXTRA_FLATPAKS = [
+    {"ref": "https://elyprismlauncher.github.io/flatpak/elyprismlauncher.flatpakref",
+     "name": "PineconeMC", "summary": "Minecraft launcher with Ely.by accounts",
+     "developer": "ElyPrismLauncher", "homepage": "https://github.com/ElyPrismLauncher/Launcher",
+     "license": "GPL-3.0-only", "categories": ["Game"],
+     "description": "PineconeMC is a launcher for Minecraft, based on Prism Launcher, with built-in "
+                    "support for Ely.by accounts.\n\n"
+                    "\u2022 Many Minecraft instances side by side, each with its own version and mods\n"
+                    "\u2022 Mods and modpacks from Modrinth and CurseForge\n"
+                    "\u2022 Microsoft and Ely.by accounts\n\n"
+                    "It is installed from the Flatpak repository of its developers, not from Flathub."},
+]
+EXTRA_MAX_AGE = 7 * DAY
 # Packages that the ChoutesOS Store never removes: ChoutesOS itself needs them.
 PROTECTED_PACKAGES = re.compile(r"^(base|base-devel|linux.*|systemd.*|glibc|pacman.*|plasma.*|kwin.*|sddm.*|choutesos-.*|"
                                 r"grub|mkinitcpio.*|networkmanager.*|pipewire.*|wireplumber|sudo|polkit.*|dolphin|"
@@ -1381,6 +1401,70 @@ def load_catalog():
     except OSError:
         pass
     return apps_found
+
+
+def _read_flatpakref(text):
+    """Name (the application ID), Title, Comment, and Icon of a .flatpakref file, or {}."""
+    import configparser
+    parser = configparser.ConfigParser(interpolation=None, strict=False)
+    try:
+        parser.read_string(text)
+        ref = parser["Flatpak Ref"]
+    except (configparser.Error, KeyError):
+        return {}
+    app_id = ref.get("Name", "").strip()
+    if not FLATPAK_ID.match(app_id) or ref.get("IsRuntime", "false").strip().lower() == "true":
+        return {}
+    icon = ref.get("Icon", "").strip()
+    return {"id": app_id, "title": ref.get("Title", "").strip(), "comment": ref.get("Comment", "").strip(),
+            "icon": icon if icon.startswith("https://") else ""}
+
+
+def extra_flatpaks(offline=False):
+    """EXTRA_FLATPAKS with the application ID read from their .flatpakref files (downloaded once
+    a week; the copy on this computer is used without the internet). An application whose file
+    was never read is left out: it cannot be installed without the internet anyway."""
+    import urllib.request
+    cache = STORE_CACHE / "flatpakref.json"
+    try:
+        known = json.loads(cache.read_text())
+        if not isinstance(known, dict):
+            known = {}
+    except (OSError, ValueError):
+        known = {}
+    changed = False
+    found = []
+    for extra in EXTRA_FLATPAKS:
+        info = known.get(extra["ref"]) if isinstance(known.get(extra["ref"]), dict) else {}
+        if not offline and time.time() - info.get("read", 0) > EXTRA_MAX_AGE:
+            try:
+                request = urllib.request.Request(extra["ref"], headers={"User-Agent": "ChoutesOS-Store"})
+                with urllib.request.urlopen(request, timeout=8) as answer:
+                    fresh = _read_flatpakref(answer.read(256 * 1024).decode("utf-8", "replace"))
+                if fresh:
+                    info = dict(fresh, read=int(time.time()))
+                    known[extra["ref"]] = info
+                    changed = True
+            except (OSError, ValueError):
+                pass
+        if info.get("id") and FLATPAK_ID.match(info["id"]):
+            found.append({"id": info["id"], "origin": "flatpakref", "ref": extra["ref"],
+                          "name": extra.get("name") or info.get("title") or info["id"],
+                          "summary": extra.get("summary") or info.get("comment", ""),
+                          "description": extra.get("description", ""), "icon": info.get("icon", ""),
+                          "screenshots": [], "categories": extra.get("categories", []), "keywords": "",
+                          "developer": extra.get("developer", ""), "license": extra.get("license", ""),
+                          "homepage": extra.get("homepage", ""), "version": "", "package": "",
+                          "verified": False})
+    if changed:
+        try:
+            STORE_CACHE.mkdir(parents=True, exist_ok=True)
+            tmp = cache.with_suffix(".new")
+            tmp.write_text(json.dumps(known))
+            tmp.replace(cache)
+        except OSError:
+            pass
+    return found
 
 
 def installed_state():
@@ -1591,6 +1675,16 @@ class Store:
                     self.entries[key] = {"key": key, "meta": app, "shop": True,
                                          "variants": [{"source": "flatpak", "id": app["id"], "version": app["version"]}]}
                     by_name.setdefault(self.norm(app["name"]), key)
+        # Applications from the Flatpak repository of their developer (EXTRA_FLATPAKS).
+        self.refs = {}
+        for app in apps_list:
+            if app["origin"] == "flatpakref" and "flathub:" + app["id"] not in self.entries:
+                key = "ref:" + app["id"]
+                self.refs[app["id"]] = app["ref"]
+                self.entries[key] = {"key": key, "meta": app, "shop": True,
+                                     "variants": [{"source": "flatpak", "id": app["id"], "version": "",
+                                                   "ref": app["ref"]}]}
+                by_name.setdefault(self.norm(app["name"]), key)
         self.by_name = by_name
         for app in apps_list:
             if app["origin"] != "arch" or not app["package"] or not PACKAGE_NAME.match(app["package"]):
@@ -1677,7 +1771,7 @@ class Store:
         meta = entry["meta"]
         out.update({k: meta.get(k, "") for k in ("description", "screenshots", "license",
                                                  "homepage", "version", "categories")})
-        out["complete"] = bool(meta.get("description") or meta.get("screenshots"))
+        out["complete"] = bool(meta.get("description") or meta.get("screenshots")) or key.startswith("ref:")
         return out
 
     def add_details(self, key, meta):
@@ -1709,6 +1803,9 @@ class Store:
 
     def featured(self):
         found = [self.entries["flathub:" + f] for f in FEATURED if "flathub:" + f in self.entries]
+        # the applications from their developers next to the first picks
+        extras = [e for k, e in self.entries.items() if k.startswith("ref:")]
+        found[3:3] = extras
         return [self.card(e) for e in found]
 
     def spotlight(self):
@@ -1788,6 +1885,8 @@ def sample_catalog():
         app("", "Firefox", "Fast, private, and safe web browser", ["Network", "WebBrowser"], origin="arch", package="firefox"),
         app("org.mozilla.firefox", "Firefox", "Fast, private, and safe web browser", ["Network", "WebBrowser"]),
         app("org.kde.kate", "Kate", "Advanced text editor", ["Development", "Utility"], verified=False),
+        dict(app("io.github.example.PineconeMC", "PineconeMC", "Minecraft launcher with Ely.by accounts", ["Game"],
+                 origin="flatpakref", verified=False), ref="https://example.invalid/app.flatpakref", screenshots=[]),
     ]
 
 
@@ -2963,9 +3062,15 @@ def main():
 
         @pyqtSlot(bool, bool, bool)
         def updateEverything(self, system, apps, aur):
-            """The system update and the applications; then the AUR packages in a terminal."""
+            """The system update and the applications; then the AUR packages in a terminal.
+            An update with a new kernel is installed after a restart instead (offline update)."""
             items = json.loads(self._updates)
             aur_items = [u["name"] for u in items if u.get("repo") == "aur"]
+            kernels = [u for u in items if KERNEL_PACKAGE.match(u.get("name", "")) and u.get("repo") != "flatpak"
+                       and (system or (aur and u.get("repo") == "aur"))]
+            if kernels and not self._task:
+                self._offlineUpdate(system, apps, aur and bool(aur_items))
+                return
             if not (system or apps) and aur and aur_items:
                 self._aurUpdate()
                 return
@@ -2982,6 +3087,53 @@ def main():
             self.updateNow(system, apps)
 
         _afterUpdate = None
+
+        def _offlineUpdate(self, system, apps, aur):
+            """A new kernel: everything is downloaded and built now, while the computer is online
+            (restart and shut down wait); then the computer restarts and installs it before
+            anyone logs in, with the progress on the boot splash, and restarts into the new
+            kernel (/usr/lib/choutesos/offline-update). A notification tells the result."""
+            state = read_state()
+            state.pop("snooze_until", None)
+            write_state(state)
+
+            def failed():
+                # Nothing is installed at the restart: what was prepared is removed again.
+                result = self._result
+                self._start("update", "pkexec", [UPDATE_HELPER, "offline-cancel"], restart=False,
+                            after=lambda: (setattr(self, "_result", result), self.taskChanged.emit(), self.checkNow()),
+                            status="Cancelling the update…")
+
+            def arm():
+                if not self._result.startswith("ok: "):
+                    failed()
+                    return
+                self._start("update", "pkexec", [UPDATE_HELPER, "offline-arm"], restart=False, after=lambda: None,
+                            done="The computer restarts now to install the update.",
+                            status="Getting ready to restart…")
+
+            def flatpaks():
+                if not self._result.startswith("ok: "):
+                    failed()
+                    return
+                if apps:
+                    self._start("update", "flatpak", ["update", "-y", "--noninteractive"], restart=False,
+                                after=arm, status="Updating the applications…")
+                else:
+                    arm()
+
+            def build():
+                if not self._result.startswith("ok: "):
+                    failed()
+                    return
+                if aur and shutil.which("paru"):
+                    self._start("update", "paru", ["-Sua", *self.PARU], restart=False, after=flatpaks,
+                                status="Building the AUR updates (they are installed at the restart)…")
+                else:
+                    flatpaks()
+
+            self._start("update", "pkexec", [UPDATE_HELPER, "offline-prepare", "system" if system else "none"],
+                        restart=False, after=build, status="Downloading the update…")
 
         # AUR packages are built with paru in the background; the password is asked by the
         # system (pkexec) when paru installs them. The details show what paru does.
@@ -3000,7 +3152,8 @@ def main():
         def loadStore(self, sample=False):
             """Reads the catalogues in the background; storeState becomes ready (or empty)."""
             def work():
-                apps_list = sample_catalog() if sample else load_catalog()
+                apps_list = sample_catalog() if sample else load_catalog() + extra_flatpaks(
+                    offline=os.environ.get("QT_QPA_PLATFORM") == "offscreen")
                 state = SAMPLE_STATE if sample else installed_state()
                 self._store = Store(apps_list, state)
                 self._storeReady.emit()
@@ -3130,6 +3283,11 @@ def main():
             if term != self._aurTerm:
                 return      # an older search
             cards = [self._store.online_card(h) for h in json.loads(hits)] if self._store else []
+            if self._store:
+                # applications from their developers (not on Flathub) that match the search
+                ids = {c["key"] for c in cards}
+                cards = [c for c in self._store.search(term, 20)
+                         if c["key"].startswith("ref:") and c["key"] not in ids] + cards
             packages = [self._store.aur_card(p) for p in json.loads(data)] if self._store else []
             self._flathub, self._flathubError = json.dumps(cards), flathub_error
             self._aur, self._aurError, self._aurSearching = json.dumps(packages), error, False
@@ -3180,7 +3338,13 @@ def main():
                 return
             self._storeBusy = f"{source}:{ident}"
             label = name or ident
-            if source == "flatpak" and FLATPAK_ID.match(ident):
+            ref = self._store.refs.get(ident) if self._store else None
+            if source == "flatpak" and ref:
+                # also adds the Flatpak repository of the developer (the system asks for the password)
+                self._start("store", "flatpak", ["install", "-y", "--noninteractive", "--system", ref], restart=False,
+                            after=self._refreshInstalled, done=f"Done. {label} is installed.",
+                            status=f"Installing {label} from its developers…")
+            elif source == "flatpak" and FLATPAK_ID.match(ident):
                 self._start("store", "flatpak", ["install", "-y", "--noninteractive", "flathub", ident], restart=False,
                             after=self._refreshInstalled, done=f"Done. {label} is installed.",
                             status=f"Installing {label}…")
@@ -3346,7 +3510,12 @@ def main():
             process.readyRead.connect(read)
             process.finished.connect(lambda code, _status: finished(code))
             self._process = process
-            process.start(program, argv)
+            if program == "paru" and shutil.which("systemd-inhibit"):
+                # Restart and shut down wait while AUR packages are built and installed.
+                process.start("systemd-inhibit", ["--what=shutdown:sleep", "--who=ChoutesOS Store",
+                                                  "--why=Installing updates", "--mode=block", program, *argv])
+            else:
+                process.start(program, argv)
 
     app_name = "welcome" if args.autostart else args.app
     titles = {"welcome": "Welcome to ChoutesOS", "drivers": "Driver Manager", "store": "ChoutesOS Store",

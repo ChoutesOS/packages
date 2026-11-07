@@ -13,6 +13,14 @@
 #                                      ChoutesOS Store: install the packages it built (-U),
 #                                      their dependencies (-S without -y/-u), mark (-D), or
 #                                      remove what was only needed to build (-R)
+#   system-update offline-prepare system|none
+#                                      an update with a new kernel, part 1: fresh package lists
+#                                      and the downloads (system: the system update, as "all";
+#                                      none: only AUR packages); AUR packages that paru builds
+#                                      next are kept for the restart instead of installed
+#   system-update offline-arm          part 2: restart and install it before anyone logs in
+#                                      (/usr/lib/choutesos/offline-update)
+#   system-update offline-cancel       nothing is installed at the restart
 #   system-update session              one password for 20 minutes for the ChoutesOS Store
 #                                      and Driver Manager (root-session: a socket of this
 #                                      user that runs this helper and driver-install, until
@@ -44,6 +52,20 @@ gate_text() {
 }
 
 (( EUID == 0 )) || fail "This helper must run as root."
+# Restart, shut down, and sleep wait while packages are installed (the power button too).
+if [[ "${1:-}" != session && -z "${CHOUTESOS_INHIBITED:-}" ]] && command -v systemd-inhibit >/dev/null 2>&1; then
+  export CHOUTESOS_INHIBITED=1
+  exec systemd-inhibit --what=shutdown:sleep:handle-power-key:handle-suspend-key:handle-reboot-key \
+    --who="ChoutesOS Store" --why="Installing updates" --mode=block "$0" "$@"
+fi
+OFFLINE=/var/lib/choutesos/offline-update
+STAGING=/run/choutesos/offline-staging     # AUR packages that paru builds go to OFFLINE/aur
+staging() {   # true while an update with a new kernel is prepared (at most 3 hours)
+  local since
+  [[ -f "${STAGING}" ]] || return 1
+  since="$(cat "${STAGING}" 2>/dev/null)"
+  [[ "${since}" =~ ^[0-9]+$ ]] && (( $(date +%s) - since < 10800 ))
+}
 # shellcheck source=/dev/null
 . /usr/lib/choutesos/pacman-token.sh
 mode="${1:-}"; shift || true
@@ -89,6 +111,16 @@ case "${mode}" in
           [[ "${f}" == /* && -f "${f}" && ! -L "${f}" && "${f}" =~ \.pkg\.tar\.(zst|xz|gz)$ ]] || fail "Not a package that was built here: ${f}"
           [[ "$(stat -c %u "${f}")" == "${uid}" ]] || fail "Not a package that was built here: ${f}"
         done
+        if staging; then
+          # An update with a new kernel: installed after the restart (offline-update).
+          install -d -m 755 "${OFFLINE}/aur"
+          for f in "${files[@]}"; do
+            install -m 644 -- "${f}" "${OFFLINE}/aur/$(basename -- "${f}")" || fail "Could not keep ${f} for the restart."
+            [[ -f "${f}.sig" ]] && install -m 644 -- "${f}.sig" "${OFFLINE}/aur/$(basename -- "${f}").sig"
+            echo "Kept for the restart: $(basename -- "${f}")"
+          done
+          exit 0
+        fi
         choutesos_pacman_token
         pacman -U "${args[@]}" -- "${files[@]}" ;;
       S)
@@ -97,6 +129,7 @@ case "${mode}" in
         pacman -S "${args[@]}" -- "${files[@]}" ;;
       D)
         for p in "${files[@]}"; do name_ok "${p}" || fail "Not a package name: ${p}"; done
+        staging && exit 0      # the packages are installed after the restart
         pacman -D "${args[@]}" -- "${files[@]}" ;;
       R)
         for p in "${files[@]}"; do
@@ -108,6 +141,30 @@ case "${mode}" in
       *) fail "Not allowed for AUR packages." ;;
     esac
     exit $?
+    ;;
+esac
+
+case "${mode}" in
+  offline-cancel)
+    rm -f "${STAGING}"
+    [[ "$(readlink /system-update 2>/dev/null)" == "${OFFLINE}" ]] && rm -f /system-update
+    rm -rf "${OFFLINE}"
+    echo "Done. Nothing is installed at the restart."
+    exit 0
+    ;;
+  offline-arm)
+    rm -f "${STAGING}"
+    [[ -d "${OFFLINE}" ]] || fail "The update was not prepared. Try again."
+    shopt -s nullglob
+    aur_files=("${OFFLINE}"/aur/*.pkg.tar.*)
+    [[ -f "${OFFLINE}/sync" || ${#aur_files[@]} -gt 0 ]] || { rm -rf "${OFFLINE}"; fail "There is nothing to install."; }
+    rm -f "${OFFLINE}/result.json"
+    ln -sfn "${OFFLINE}" /system-update || fail "The restart could not be prepared."
+    echo "Everything is ready. Save your work: the computer restarts in 15 seconds and installs the update."
+    echo "Done. The computer restarts now to install the update."
+    # After this helper (and its hold on restarts) has ended.
+    setsid -f sh -c 'sleep 15; systemctl reboot --check-inhibitors=no' </dev/null >/dev/null 2>&1
+    exit 0
     ;;
 esac
 
@@ -158,6 +215,30 @@ pacman -S --needed --noconfirm archlinux-keyring choutesos-keyring >/dev/null 2>
 plasma_gate
 
 case "${mode}" in
+  offline-prepare)
+    rm -rf "${OFFLINE}"
+    install -d -m 755 "${OFFLINE}" "${OFFLINE}/aur"
+    if [[ "${1:-}" == system ]]; then
+      if [[ "${gate_state}" == held ]]; then
+        gate_text
+        mapfile -t ours < <(comm -12 <(pacman -Qu 2>/dev/null | awk '{print $1}' | sort -u) \
+                                     <(pacman -Slq choutesos 2>/dev/null | sort -u))
+        if (( ${#ours[@]} > 0 )); then
+          echo "Downloading the ChoutesOS updates…"
+          pacman -Sw --noconfirm -- "${ours[@]}" || { rm -rf "${OFFLINE}"; fail "The update could not be downloaded. Check the internet connection and try again."; }
+          printf '%s\n' "${ours[@]}" > "${OFFLINE}/sync"
+        fi
+      else
+        echo "Downloading the ChoutesOS system update…"
+        pacman -Suw --noconfirm || { rm -rf "${OFFLINE}"; fail "The update could not be downloaded. Check the internet connection and try again."; }
+        echo all > "${OFFLINE}/sync"
+      fi
+    fi
+    install -d -m 755 /run/choutesos
+    date +%s > "${STAGING}"
+    echo "Done. Downloaded; it is installed at the restart."
+    exit 0
+    ;;
   all)
     if [[ "${gate_state}" == held ]]; then
       gate_text

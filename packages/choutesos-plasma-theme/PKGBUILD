@@ -1,7 +1,7 @@
 # Maintainer: ChoutesOS <https://github.com/ChoutesOS>
 pkgname=choutesos-plasma-theme
 pkgver=0.10.0
-pkgrel=4
+pkgrel=5
 _assets=0.7.0
 _extras=0.9.0
 pkgdesc='ChoutesOS global themes (Dark and Light): colours, Plasma style, icons, sounds, fonts, splash, ChoutesOS login screen, panel layout, and Konsole profile'
@@ -77,7 +77,7 @@ sha256sums=('a5b0a29e67d1b8c6203ba99898b17543d5a14add74f9960b0a9ea6b20a16c2c1'
             '58a3c7696c73e2dcc03bd6e1b9c6d1b19d338e6129bc2175c6025fe596ab4ec0'
             '0cc45ae6432210c2c2dd86c02fd1daa3b9b24a9ab56a8dd23eafdab8de0a1043'
             '85f86a1adf7e7488fa47237ce92e8a9a3c3810c7df061b034599b39a042e2523'
-            'fd0578f71514ed0fd3668305745fd3ffa3ca984665273bc4e5fceb43dbd7d06e'
+            '86ac57a897008b049409fb8b6ff429a8b4a8d022162546c58ec7dce5334a7014'
             'e146bb6eb1bf6ae43486f9bd8c2bb84c8cab8708d647b27c8c6611ed938ea2da'
             '9b8c31fa92a3de1b9c61eed0f44a86502f8c0d9dfc5af5d12bd378d4493ea705'
             'eb417c4c490391b292a61f9b755d7db2b04e71cbbafb2d6b2df32b50a0439aa1'

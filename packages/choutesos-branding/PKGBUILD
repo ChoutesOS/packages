@@ -1,8 +1,8 @@
 # Maintainer: ChoutesOS <https://github.com/ChoutesOS>
 pkgname=choutesos-branding
-pkgver=0.9.0
+pkgver=0.9.1
 pkgrel=1
-pkgdesc='ChoutesOS logos, application icon, boot splash in ChoutesOS Dark and Light (ChoutesOS logo with a sheen of light and a progress bar), and first start background'
+pkgdesc='ChoutesOS logos, application icon, boot splash in ChoutesOS Dark and Light (ChoutesOS logo with a sheen of light and a progress bar, and the update screen), and first start background'
 arch=('any')
 url='https://choutes.com'
 license=('custom:ChoutesOS-Artwork')
@@ -11,7 +11,7 @@ source=("${pkgname}-assets-${pkgver}.tar.gz"
         'choutesos-plymouth.hook'
         'choutesos-boot-splash'
         'choutesos-boot-splash.service')
-sha256sums=('ee1fec0c2234ea118f3954657df70a0ab7fc7997f4526aaf3ef452247f2a1db8'
+sha256sums=('54cc3fe8deef3f22457d2624e6f30d83efe8e577895a7b0463a3d5c7abe0918c'
             'eddee2c28baed5ad13fda4a6b1ee9b279f0c69eccecc948089c45bbc2cf65792'
             'a28912d0d1edbc0dc9ef8182aa2ebc1a13305ab1a0ceb5c03911adbbe87cf6b6'
             '82e25f5a9077d60f6ada023925415883f1990b405c58aaa86c21e02f50a35e81')

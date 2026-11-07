@@ -1,5 +1,4 @@
 # ChoutesOS: no other desktop environment or window manager (see /usr/lib/choutesos/pacman-guard).
-# LXQt (lxqt-session) and Openbox are parts of ChoutesOS Lite (X11), package choutesos-x11-session.
 [Trigger]
 Type = Package
 Operation = Install
@@ -13,6 +12,7 @@ Target = mate-session-manager
 Target = marco
 Target = xfce4-session
 Target = xfwm4
+Target = lxqt-session
 Target = lxsession
 Target = lxde-common
 Target = budgie-desktop
@@ -32,6 +32,7 @@ Target = i3-wm
 Target = i3-gaps
 Target = awesome
 Target = bspwm
+Target = openbox
 Target = fluxbox
 Target = icewm
 Target = jwm

@@ -82,17 +82,36 @@ to_hex() {
   fi
 }
 
-# light or dark, from the window background of a kdeglobals file (empty when unknown).
+# light or dark from a window background "r,g,b" (empty when it is not one).
+light_or_dark() {
+  local bg="${1// /}" r g b
+  [[ "${bg}" =~ ^([0-9]{1,3}),([0-9]{1,3}),([0-9]{1,3}) ]] || return 0
+  r="${BASH_REMATCH[1]}"; g="${BASH_REMATCH[2]}"; b="${BASH_REMATCH[3]}"
+  if (( r * 299 + g * 587 + b * 114 >= 128000 )); then echo light; else echo dark; fi
+}
+
+# light or dark: the colour scheme of a kdeglobals file (empty when unknown). The name of the
+# colour scheme decides first: System Settings of Plasma changes the name, but can leave the
+# colours of the earlier scheme in kdeglobals, so the colours of kdeglobals come last.
 scheme_of() {
-  local bg r g b
-  bg="$(ini_value "$1" Colors:Window BackgroundNormal)"
-  bg="${bg// /}"
-  if [[ "${bg}" =~ ^([0-9]{1,3}),([0-9]{1,3}),([0-9]{1,3}) ]]; then
-    r="${BASH_REMATCH[1]}"; g="${BASH_REMATCH[2]}"; b="${BASH_REMATCH[3]}"
-    if (( r * 299 + g * 587 + b * 114 >= 128000 )); then echo light; else echo dark; fi
-    return
+  local name home file found
+  name="$(ini_value "$1" General ColorScheme)"
+  case "${name}" in
+    ChoutesOSLight|BreezeLight|BreezeClassic) echo light; return ;;
+    ChoutesOSDark|ChoutesOS|BreezeDark) echo dark; return ;;
+  esac
+  if [[ -n "${name}" ]]; then
+    # The window background of the colour scheme file (of the user, else of the system).
+    home="$(dirname "$(dirname "$1")")"
+    for file in "${home}/.local/share/color-schemes/${name}.colors" "/usr/share/color-schemes/${name}.colors"; do
+      [[ -f "${file}" ]] || continue
+      found="$(light_or_dark "$(ini_value "${file}" Colors:Window BackgroundNormal)")"
+      [[ -n "${found}" ]] && { echo "${found}"; return; }
+    done
   fi
-  case "$(ini_value "$1" General ColorScheme)" in
+  found="$(light_or_dark "$(ini_value "$1" Colors:Window BackgroundNormal)")"
+  [[ -n "${found}" ]] && { echo "${found}"; return; }
+  case "${name}" in
     *Light*|*light*) echo light ;;
     ?*) echo dark ;;
   esac

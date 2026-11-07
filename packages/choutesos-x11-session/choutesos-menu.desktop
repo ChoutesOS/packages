@@ -1,7 +1,0 @@
-[Desktop Entry]
-Type=Application
-Name=Applications
-Comment=Open the ChoutesOS menu
-Exec=/usr/lib/choutesos/x11-launcher --toggle
-Icon=/usr/share/icons/hicolor/scalable/apps/choutesos-menu.svg
-NoDisplay=true

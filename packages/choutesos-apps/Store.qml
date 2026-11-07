@@ -78,7 +78,7 @@ Window {
         flick.contentY = 0;
     }
     function sourceName(source) {
-        return source === "flatpak" ? qsTr("Flathub") : source === "choutesos" ? qsTr("ChoutesOS")
+        return source === "flatpak" ? qsTr("Flathub") : source === "flatpakref" ? qsTr("Flatpak") : source === "choutesos" ? qsTr("ChoutesOS")
              : source === "aur" ? qsTr("AUR") : qsTr("System");
     }
     function totalBytes(list) {
@@ -122,15 +122,16 @@ Window {
         width: sourceText.implicitWidth + 14
         height: 20
         radius: 10
-        color: sourceLabel.source === "aur" ? theme.c.warningSoft : sourceLabel.source === "flatpak" ? theme.c.accentSoft : theme.c.surfaceAlt
+        color: sourceLabel.source === "aur" ? theme.c.warningSoft : sourceLabel.source.indexOf("flatpak") === 0 ? theme.c.accentSoft : theme.c.surfaceAlt
         border.width: 1
-        border.color: sourceLabel.source === "aur" ? theme.c.warningBorder : sourceLabel.source === "flatpak" ? theme.c.accentSoftBorder : theme.c.border
+        border.color: sourceLabel.source === "aur" ? theme.c.warningBorder : sourceLabel.source.indexOf("flatpak") === 0 ? theme.c.accentSoftBorder : theme.c.border
         Text {
             id: sourceText
             anchors.centerIn: parent
-            text: sourceLabel.source === "flatpak" ? qsTr("Flathub") : sourceLabel.source === "choutesos" ? qsTr("ChoutesOS")
+            text: sourceLabel.source === "flatpak" ? qsTr("Flathub") : sourceLabel.source === "flatpakref" ? qsTr("Flatpak")
+                : sourceLabel.source === "choutesos" ? qsTr("ChoutesOS")
                 : sourceLabel.source === "aur" ? qsTr("AUR") : qsTr("System")
-            color: sourceLabel.source === "aur" ? theme.c.warningText : sourceLabel.source === "flatpak" ? theme.c.accentText : theme.c.textMuted
+            color: sourceLabel.source === "aur" ? theme.c.warningText : sourceLabel.source.indexOf("flatpak") === 0 ? theme.c.accentText : theme.c.textMuted
             font.family: "Inter"
             font.pixelSize: 10
             font.weight: Font.DemiBold
@@ -234,7 +235,7 @@ Window {
                 elide: Text.ElideRight
             }
             Item { width: 1; height: 2 }
-            SourceLabel { source: card.variant.source || "flatpak" }
+            SourceLabel { source: card.variant.ref ? "flatpakref" : (card.variant.source || "flatpak") }
         }
         ChoutesButton {
             id: cardButton
@@ -1208,7 +1209,7 @@ Window {
                         }
                         Row {
                             spacing: 8
-                            SourceLabel { source: details.variant.source || "flatpak" }
+                            SourceLabel { source: details.variant.ref ? "flatpakref" : (details.variant.source || "flatpak") }
                             ChoutesBadge {
                                 visible: !!root.detail.verified
                                 text: qsTr("Verified")
@@ -1279,7 +1280,7 @@ Window {
                             Text {
                                 id: chipText
                                 anchors.centerIn: parent
-                                text: root.sourceName(chip.modelData.source) + (chip.modelData.installed ? " ✓" : "")
+                                text: root.sourceName(chip.modelData.ref ? "flatpakref" : chip.modelData.source) + (chip.modelData.installed ? " ✓" : "")
                                 color: chip.current ? theme.c.accentText : theme.c.textMuted
                                 font.family: "Inter"
                                 font.pixelSize: 12
@@ -1380,7 +1381,7 @@ Window {
                     Fact { maxWidth: content.width; label: qsTr("Developer"); value: details.variant.source === "aur" ? "" : (root.detail.developer || "") }
                     Fact { maxWidth: content.width; label: qsTr("Maintainer"); value: details.variant.source === "aur" ? (root.detail.developer || "") : "" }
                     Fact { maxWidth: content.width; label: qsTr("Version"); value: details.variant.version || root.detail.version || "" }
-                    Fact { maxWidth: content.width; label: qsTr("Source"); value: details.variant.source ? root.sourceName(details.variant.source) : "" }
+                    Fact { maxWidth: content.width; label: qsTr("Source"); value: details.variant.source ? (details.variant.ref ? qsTr("Flatpak repository of the developer") : root.sourceName(details.variant.source)) : "" }
                     Fact { maxWidth: content.width; label: qsTr("Package"); value: details.variant.id || "" }
                     Fact { maxWidth: content.width; label: qsTr("License"); value: (root.detail.license || "").replace("LicenseRef-proprietary", qsTr("Proprietary")) }
                     Fact { maxWidth: content.width; label: qsTr("Votes"); value: details.variant.source === "aur" && root.detail.votes ? String(root.detail.votes) : "" }

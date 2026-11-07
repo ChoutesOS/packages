@@ -1,8 +1,0 @@
-[Desktop Entry]
-Type=XSession
-Name=LXQt (X11)
-Comment=A light desktop on X11 with the ChoutesOS look, for older and low-end computers
-Comment[ms]=Desktop ringan pada X11 dengan rupa ChoutesOS, untuk komputer lama dan berspesifikasi rendah
-Exec=/usr/lib/choutesos/x11-session
-TryExec=/usr/lib/choutesos/x11-session
-DesktopNames=LXQt

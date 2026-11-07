@@ -3,8 +3,9 @@
 # The current repository database is downloaded and checked; only the named packages are added
 # to it, and their previous files are removed. Everything else in the repository stays as it is.
 #
-# Environment: PACKAGES (package folders), GPG_SIGNING_KEY (the signing subkey, from the
-# repository secret), GH_TOKEN (may upload to ChoutesOS/packages).
+# Environment: PACKAGES (package folders), REMOVE (packages that ChoutesOS no longer offers: their
+# folder is gone; they are taken out of the database and the release), GPG_SIGNING_KEY (the
+# signing subkey, from the repository secret), GH_TOKEN (may upload to ChoutesOS/packages).
 set -euo pipefail
 
 REPO_NAME="choutesos"
@@ -21,7 +22,12 @@ die() { echo "error: $*" >&2; exit 1; }
 [[ -n "${GPG_SIGNING_KEY:-}" ]] || die "the GPG_SIGNING_KEY secret is missing"
 [[ -n "${GH_TOKEN:-}" ]] || die "the PACKAGES_TOKEN secret is missing"
 read -r -a names <<<"${PACKAGES:-}"
-(( ${#names[@]} > 0 )) || die "no package was named"
+read -r -a removes <<<"${REMOVE:-}"
+(( ${#names[@]} + ${#removes[@]} > 0 )) || die "no package was named"
+for n in "${removes[@]}"; do
+  [[ "${n}" =~ ^[a-z0-9][a-z0-9-]*$ ]] || die "not a package name: ${n}"
+  [[ ! -e "${ROOT}/packages/${n}" ]] || die "${n} still has a folder in packages/; only withdrawn packages are removed"
+done
 for n in "${names[@]}"; do
   [[ "${n}" =~ ^[a-z0-9][a-z0-9-]*$ && -f "${ROOT}/packages/${n}/PKGBUILD" ]] || die "not a ChoutesOS package: ${n}"
   grep -qE "^arch=\('any'\)" "${ROOT}/packages/${n}/PKGBUILD" || die "${n} is built on the PC (only packages for any architecture are built here)"
@@ -57,7 +63,10 @@ for n in "${names[@]}"; do
   mapfile -t -O "${#pkgnames[@]}" pkgnames < <(cd "${ROOT}/packages/${n}" && bash -c 'source PKGBUILD; printf "%s\n" "${pkgname[@]}"')
 done
 for n in "${pkgnames[@]}"; do [[ "${n}" =~ ^[a-z0-9][a-z0-9-]*$ ]] || die "unsupported package name: ${n}"; done
-echo "packages: ${pkgnames[*]}"
+echo "packages: ${pkgnames[*]:-none}"
+for n in "${removes[@]}"; do
+  for p in "${pkgnames[@]}"; do [[ "${p}" == "${n}" ]] && die "${n} is built and removed at the same time"; done
+done
 # The files of the versions that are replaced (removed from the release after the upload).
 old=()
 for n in "${pkgnames[@]}"; do
@@ -65,9 +74,25 @@ for n in "${pkgnames[@]}"; do
        | awk -v want="${n}" '/^%FILENAME%/{getline; file=$0} /^%NAME%/{getline; if ($0==want && !done) {print file; done=1}}' || true)"
   [[ -n "${f}" ]] && old+=("${f}")
 done
+gone=()      # the files of the removed packages
+gone_names=()
+for n in "${removes[@]}"; do
+  f="$( { bsdtar -xOf "${OUT}/${REPO_NAME}.db.tar.zst" --include "${n}-*/desc" 2>/dev/null || true; } \
+       | awk -v want="${n}" '/^%FILENAME%/{getline; file=$0} /^%NAME%/{getline; if ($0==want && !done) {print file; done=1}}' || true)"
+  if [[ -n "${f}" ]]; then gone+=("${f}"); gone_names+=("${n}"); else echo "${n} is not in the database (already removed)"; fi
+done
 
-echo "==> Building ${names[*]}"
+echo "==> Building ${names[*]:-nothing}"
 # Old package folders can be left in the database: only the named packages change.
+# The tools that the packages need to be built (makedepends); makepkg itself runs with --nodeps.
+make=()
+for n in "${names[@]}"; do
+  mapfile -t -O "${#make[@]}" make < <(cd "${ROOT}/packages/${n}" && bash -c 'source PKGBUILD; for m in "${makedepends[@]}"; do echo "${m}"; done')
+done
+if (( ${#make[@]} > 0 )); then
+  for m in "${make[@]}"; do [[ "${m}" =~ ^[a-z0-9@._+-]+$ ]] || die "unsupported makedepends entry: ${m}"; done
+  pacman -S --needed --noconfirm -- "${make[@]}"
+fi
 useradd -m builder 2>/dev/null || true
 cp -r "${ROOT}" "${WORK}/src"
 chown -R builder: "${WORK}/src" "${OUT}"
@@ -89,7 +114,10 @@ done
 
 echo "==> Signing and adding to the database"
 for p in "${built[@]}"; do sign "${p}"; done
-repo-add "${OUT}/${REPO_NAME}.db.tar.zst" "${built[@]}"
+(( ${#built[@]} > 0 )) && repo-add "${OUT}/${REPO_NAME}.db.tar.zst" "${built[@]}"
+if (( ${#gone[@]} > 0 )); then
+  repo-remove "${OUT}/${REPO_NAME}.db.tar.zst" "${gone_names[@]}"
+fi
 for kind in db files; do
   sign "${OUT}/${REPO_NAME}.${kind}.tar.zst"
   # GitHub release assets cannot be symbolic links, so use real copies.
@@ -101,6 +129,9 @@ entries="$(bsdtar -tf "${OUT}/${REPO_NAME}.db.tar.zst")"
 for p in "${built[@]}"; do
   grep -q "^$(basename "${p%-any.pkg.tar.zst}")/" <<<"${entries}" || die "$(basename "${p}") is not in the new database"
 done
+for n in "${removes[@]}"; do
+  ! grep -qE "^${n}-[^-]+-[^-]+/" <<<"${entries}" || die "${n} is still in the new database"
+done
 python3 -c 'import json, sys; json.load(open(sys.argv[1]))' "${ROOT}/notes.json" || die "notes.json is not valid JSON"
 cp "${ROOT}/notes.json" "${OUT}/${REPO_NAME}-notes.json"
 
@@ -108,7 +139,7 @@ echo "==> Publishing to ${GH_REPO} (release ${TAG})"
 # Packages first and the database last, so that the database never points to missing files.
 up=()
 for p in "${built[@]}"; do up+=("${p}" "${p}.sig"); done
-gh release upload "${TAG}" -R "${GH_REPO}" --clobber "${up[@]}"
+(( ${#up[@]} > 0 )) && gh release upload "${TAG}" -R "${GH_REPO}" --clobber "${up[@]}"
 gh release upload "${TAG}" -R "${GH_REPO}" --clobber \
   "${OUT}/${REPO_NAME}.db" "${OUT}/${REPO_NAME}.db.sig" "${OUT}/${REPO_NAME}.db.tar.zst" "${OUT}/${REPO_NAME}.db.tar.zst.sig" \
   "${OUT}/${REPO_NAME}.files" "${OUT}/${REPO_NAME}.files.sig" "${OUT}/${REPO_NAME}.files.tar.zst" "${OUT}/${REPO_NAME}.files.tar.zst.sig"
@@ -116,6 +147,12 @@ gh release upload "${TAG}" -R "${GH_REPO}" --clobber "${OUT}/${REPO_NAME}-notes.
 for f in "${old[@]}"; do
   for p in "${built[@]}"; do [[ "$(basename "${p}")" == "${f}" ]] && continue 2; done
   echo "removing the previous version: ${f}"
+  gh release delete-asset "${TAG}" "${f}" -R "${GH_REPO}" --yes || true
+  gh release delete-asset "${TAG}" "${f}.sig" -R "${GH_REPO}" --yes || true
+done
+# The removed packages: after the database, so that it never points to missing files.
+for f in "${gone[@]}"; do
+  echo "removing the withdrawn package: ${f}"
   gh release delete-asset "${TAG}" "${f}" -R "${GH_REPO}" --yes || true
   gh release delete-asset "${TAG}" "${f}.sig" -R "${GH_REPO}" --yes || true
 done
@@ -132,5 +169,9 @@ for p in "${built[@]}"; do
   grep -q "^${b%-any.pkg.tar.zst}/" <<<"${entries}" || die "the published database has no ${b}"
   curl -fsSL -r 0-1023 -o /dev/null "https://github.com/${GH_REPO}/releases/download/${TAG}/${b}" || die "${b} cannot be downloaded"
   echo "published: ${b}"
+done
+for n in "${removes[@]}"; do
+  ! grep -qE "^${n}-[^-]+-[^-]+/" <<<"${entries}" || die "the published database still has ${n}"
+  echo "removed: ${n}"
 done
 echo "PUBLISHED OK"

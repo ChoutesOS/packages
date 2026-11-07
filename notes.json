@@ -13,7 +13,8 @@
     "2.8.1-1": "The ChoutesOS Store no longer says that it cannot reach the package repositories after a check was stopped, or while another check is running.",
     "3.0.0-1": "The ChoutesOS applications are now packages of their own: choutesos-store (ChoutesOS Store), choutesos-driver-manager (Driver Manager), choutesos-about (About ChoutesOS), and choutesos-welcome (Welcome), with their shared parts in choutesos-app-base. They are installed together with this update; they look and work as before.",
     "3.1.0-1": "Every ChoutesOS application is now a package of its own (choutesos-store, choutesos-driver-manager, choutesos-about, choutesos-cleaner, and choutesos-welcome), and ChoutesOS Cleaner is new. They are installed together with this update.",
-    "3.1.1-1": "Updated together with ChoutesOS Cleaner 3.1.1; nothing changes in how it looks or works."
+    "3.1.1-1": "Updated together with ChoutesOS Cleaner 3.1.1; nothing changes in how it looks or works.",
+    "3.2.0-1": "Updated together with the ChoutesOS Store 3.2.0; nothing changes in how it looks or works."
   },
   "choutesos-release": {
     "0.3.0-1": "ChoutesOS packages are now downloaded from the new ChoutesOS package repository.",
@@ -30,7 +31,8 @@
     "0.10.0-1": "New ChoutesOS lock screen. The login screen clock follows Plasma (12 or 24 hours, PG/PTG). Fewer favourites, Konsole unpinned, larger splash logo.",
     "0.10.0-2": "New ChoutesOS lock screen. The login screen clock follows Plasma (12 or 24 hours, PG/PTG). Fewer favourites, Konsole unpinned, larger splash logo.",
     "0.10.0-3": "New lock screen that looks exactly like the login screen. The login screen clock and date follow Plasma (12 or 24 hours, PG/PTG). Fewer favourites, Konsole unpinned, larger splash logo.",
-    "0.10.0-4": "New lock screen that looks exactly like the login screen, with the same user picture. The login screen clock and date follow Plasma (12 or 24 hours, PG/PTG). Fewer favourites, Konsole unpinned, larger splash logo."
+    "0.10.0-4": "New lock screen that looks exactly like the login screen, with the same user picture. The login screen clock and date follow Plasma (12 or 24 hours, PG/PTG). Fewer favourites, Konsole unpinned, larger splash logo.",
+    "0.10.0-5": "The boot splash and the login screen follow the colour scheme of KDE Plasma again: with ChoutesOS Dark they are dark, also when older colours were left in the settings."
   },
   "choutesos-branding": {
     "0.4.0-1": "New boot splash: the ChoutesOS mark with a soft purple light and a spinner, sized for every screen, with \"Shutting down\" and \"Restarting\" at the end and a rounded field for the passphrase of an encrypted disk.",
@@ -38,7 +40,8 @@
     "0.6.0-1": "Boot splash: the ChoutesOS logo with a thin progress bar that fills smoothly while the computer starts.",
     "0.7.0-1": "New boot splash: a soft sheen of light glides across the ChoutesOS logo, the light behind it breathes slowly, and the progress bar has a glowing end.",
     "0.8.0-1": "The boot logo is larger and follows the size of the screen.",
-    "0.9.0-1": "The boot splash follows ChoutesOS Light and ChoutesOS Dark, with a larger logo that fits every screen."
+    "0.9.0-1": "The boot splash follows ChoutesOS Light and ChoutesOS Dark, with a larger logo that fits every screen.",
+    "0.9.1-1": "The boot splash shows updates that are installed at a restart: \"Updating ChoutesOS\", a progress bar, and the last lines of the update, in the light and dark ChoutesOS colours."
   },
   "choutesos-wallpapers": {
     "0.2.0-2": "New default wallpaper \"ChoutesOS (light and dark)\": white contour lines with ChoutesOS Light, black ones with ChoutesOS Dark."
@@ -50,7 +53,7 @@
     "0.12.1-1": "System updates are installed only in the ChoutesOS Store: pacman -Syu, paru, and yay are stopped in the terminal. Other desktop environments cannot be installed, so ChoutesOS stays stable.",
     "0.13.0-1": "ChoutesOS packages now come first, so that a package of the same name from Arch never replaces one that ChoutesOS has changed.",
     "0.14.0-1": "Computers installed with an earlier image of ChoutesOS get GNOME Boxes for virtual machines, like new installations.",
-    "0.15.0-1": "Computers get LXQt (X11) once, as a second choice on the login screen for older and low-end computers, when no other update waits."
+    "0.16.0-1": "After a restart into a new XanMod kernel, the files of the old kernel are removed by themselves, only when the new kernel is installed and running. LXQt (X11) is no longer offered and is removed from computers that have it; KDE Plasma stays the desktop of ChoutesOS."
   },
   "plasma-setup": {
     "6.8.2-4": "The first start wizard has no Restart or Shut Down buttons on its welcome screen."
@@ -58,29 +61,30 @@
   "choutesos-store": {
     "3.0.0-1": "The ChoutesOS Store is now a package of its own.",
     "3.1.0-1": "Updated together with the new ChoutesOS Cleaner; nothing changes in how it looks or works.",
-    "3.1.1-1": "Clicking a notification about updates opens the updates in the ChoutesOS Store."
+    "3.1.1-1": "Clicking a notification about updates opens the updates in the ChoutesOS Store.",
+    "3.2.0-1": "Updates with a new kernel are installed at a restart: the ChoutesOS Store downloads everything first, then the computer restarts into a full-screen update with its progress and details, and restarts again into the new kernel. Restart and shut down wait while an update is installed. A notification tells the result after login. New in the Store: PineconeMC, a Minecraft launcher with Ely.by accounts."
   },
   "choutesos-driver-manager": {
     "3.0.0-1": "Driver Manager is now a package of its own.",
     "3.1.0-1": "Updated together with the new ChoutesOS Cleaner; nothing changes in how it looks or works.",
-    "3.1.1-1": "Updated together with ChoutesOS Cleaner 3.1.1; nothing changes in how it looks or works."
+    "3.1.1-1": "Updated together with ChoutesOS Cleaner 3.1.1; nothing changes in how it looks or works.",
+    "3.2.0-1": "Updated together with the ChoutesOS Store 3.2.0; nothing changes in how it looks or works."
   },
   "choutesos-about": {
     "3.0.0-1": "About ChoutesOS is now a package of its own.",
     "3.1.0-1": "Updated together with the new ChoutesOS Cleaner; nothing changes in how it looks or works.",
-    "3.1.1-1": "Updated together with ChoutesOS Cleaner 3.1.1; nothing changes in how it looks or works."
+    "3.1.1-1": "Updated together with ChoutesOS Cleaner 3.1.1; nothing changes in how it looks or works.",
+    "3.2.0-1": "Updated together with the ChoutesOS Store 3.2.0; nothing changes in how it looks or works."
   },
   "choutesos-app-base": {
     "3.0.0-1": "The shared parts of the ChoutesOS applications: the program, the window parts, and the system helpers.",
     "3.1.0-1": "Updated together with the new ChoutesOS Cleaner; nothing changes in how it looks or works.",
-    "3.1.1-1": "Updated together with ChoutesOS Cleaner 3.1.1; nothing changes in how it looks or works."
+    "3.1.1-1": "Updated together with ChoutesOS Cleaner 3.1.1; nothing changes in how it looks or works.",
+    "3.2.0-1": "Updated together with the ChoutesOS Store 3.2.0; nothing changes in how it looks or works."
   },
   "choutesos-cleaner": {
     "3.1.0-1": "New: ChoutesOS Cleaner frees space by removing old versions of packages, unused Flatpak runtimes, old logs, old thumbnails, and AUR build files. It also cleans by itself once a week and tells you how much space was freed.",
-    "3.1.1-1": "Clicking the weekly notification of ChoutesOS Cleaner opens its window, and the notification shows the name and icon of ChoutesOS Cleaner."
-  },
-  "choutesos-x11-session": {
-    "1.0.0-2": "New: LXQt (X11) on the login screen, a light desktop on X11 for older and low-end computers, with the ChoutesOS colours, icons, cursor, wallpaper, and applications. KDE Plasma (Wayland) stays the default.",
-    "1.1.1-1": "LXQt (X11) gets the ChoutesOS menu (search, pinned applications, all applications, and Lock, Log Out, Restart, Shut Down), the login and logout sounds of Plasma, window animations with soft shadows and rounded corners, and one network icon in the panel instead of a black square on the screen."
+    "3.1.1-1": "Clicking the weekly notification of ChoutesOS Cleaner opens its window, and the notification shows the name and icon of ChoutesOS Cleaner.",
+    "3.2.0-1": "Updated together with the ChoutesOS Store 3.2.0; nothing changes in how it looks or works."
   }
 }
