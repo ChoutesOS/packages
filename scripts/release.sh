@@ -137,6 +137,8 @@ if (( PUBLISH )); then
   fi
   # Remove assets that are no longer part of the repository.
   gh release view "${TAG}" -R "${GH_REPO}" --json assets --jq '.assets[].name' | while read -r name; do
+    # The released KDE Plasma version is published by scripts/plasma-release.sh, not built here.
+    [[ "${name}" == "${REPO_NAME}-plasma.json" ]] && continue
     if [[ ! -e "${OUT}/${name}" ]]; then
       echo "removing stale asset: ${name}"
       gh release delete-asset "${TAG}" "${name}" -R "${GH_REPO}" --yes

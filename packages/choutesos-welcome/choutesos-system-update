@@ -17,6 +17,9 @@
 #                                      and Driver Manager (root-session: a socket of this
 #                                      user that runs this helper and driver-install, until
 #                                      20 minutes after the last task)
+# KDE Plasma updates wait until ChoutesOS releases them (/usr/lib/choutesos/plasma-gate): while
+# Arch has a newer Plasma than the released one, the system updates wait (at most 14 days) and
+# only the ChoutesOS packages are installed.
 # Btrfs snapshots are taken before and after by snap-pac, as for every update.
 # pacman runs with the key of the ChoutesOS pacman guard (/usr/lib/choutesos/pacman-guard),
 # so that the updates of the ChoutesOS Store are allowed.
@@ -25,6 +28,20 @@ export LC_ALL=C.UTF-8
 
 fail() { echo "$*"; exit 1; }
 name_ok() { [[ "$1" =~ ^[a-z0-9@._+-]+$ ]]; }
+
+# The Plasma gate, after fresh package lists: gate_state is "held" while a KDE Plasma version
+# waits for ChoutesOS (gate_version, gate_until), otherwise "free".
+gate_state=free; gate_version=""; gate_until=""
+plasma_gate() {
+  gate_state=free; gate_version=""; gate_until=""
+  [[ -x /usr/lib/choutesos/plasma-gate ]] || return 0
+  read -r gate_state gate_version gate_until \
+    < <(/usr/lib/choutesos/plasma-gate --brief --cache /var/lib/choutesos/plasma-approved.json 2>/dev/null) || true
+  [[ "${gate_state}" == held ]] || gate_state=free
+}
+gate_text() {
+  echo "KDE Plasma ${gate_version} is being tested for ChoutesOS. The system updates wait until it is released (by ${gate_until} at the latest)."
+}
 
 (( EUID == 0 )) || fail "This helper must run as root."
 # shellcheck source=/dev/null
@@ -109,7 +126,14 @@ case "${mode}" in
     echo "Installing ${1}…"
     if ! pacman -Si -- "$1" >/dev/null 2>&1 || ! pacman -S --needed --noconfirm -- "$1"; then
       echo "Updating the system together with ${1}…"
-      pacman -Syu --needed --noconfirm -- "$1" || fail "${1} could not be installed. Send a screenshot on the ChoutesOS Discord server, and we will help."
+      pacman -Sy --noconfirm >/dev/null 2>&1 || fail "Could not reach the package repositories. Connect to the internet and try again."
+      plasma_gate
+      if [[ "${gate_state}" == held ]]; then
+        gate_text
+        pacman -S --needed --noconfirm -- "$1" || fail "${1} needs newer system packages. Try again after the next system update."
+      else
+        pacman -Su --needed --noconfirm -- "$1" || fail "${1} could not be installed. Send a screenshot on the ChoutesOS Discord server, and we will help."
+      fi
     fi
     echo "Done. ${1} is installed."
     exit 0
@@ -131,12 +155,24 @@ echo "Connecting to the package repositories…"
 pacman -Syy --noconfirm >/dev/null 2>&1 || fail "Could not reach the package repositories. Connect to the internet and try again."
 # New signing keys first, so that the updates can be verified.
 pacman -S --needed --noconfirm archlinux-keyring choutesos-keyring >/dev/null 2>&1 || true
+plasma_gate
 
 case "${mode}" in
   all)
-    echo "Installing the ChoutesOS system update…"
-    pacman -Su --noconfirm || fail "The update failed. Send a screenshot on the ChoutesOS Discord server, and we will help."
-    done_text="Done. Your system is up to date."
+    if [[ "${gate_state}" == held ]]; then
+      gate_text
+      mapfile -t ours < <(comm -12 <(pacman -Qu 2>/dev/null | awk '{print $1}' | sort -u) \
+                                   <(pacman -Slq choutesos 2>/dev/null | sort -u))
+      if (( ${#ours[@]} > 0 )); then
+        echo "Installing the ChoutesOS updates…"
+        pacman -S --needed --noconfirm -- "${ours[@]}" || fail "The update failed. Send a screenshot on the ChoutesOS Discord server, and we will help."
+      fi
+      done_text="Done. The ChoutesOS packages are up to date; the system updates follow with KDE Plasma ${gate_version}."
+    else
+      echo "Installing the ChoutesOS system update…"
+      pacman -Su --noconfirm || fail "The update failed. Send a screenshot on the ChoutesOS Discord server, and we will help."
+      done_text="Done. Your system is up to date."
+    fi
     ;;
   choutesos)
     (( $# > 0 )) || fail "No ChoutesOS package was chosen."
@@ -148,6 +184,7 @@ case "${mode}" in
     done_text="Done. The ChoutesOS updates are installed."
     ;;
   arch)
+    [[ "${gate_state}" == held ]] && fail "$(gate_text)"
     ignore=()
     for p in "$@"; do ignore+=(--ignore "${p}"); done
     echo "Installing the Arch updates…"

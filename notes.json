@@ -8,7 +8,8 @@
     "2.5.0-1": "App Store: search finds every Flathub application (online, with icons), plus the AUR. AUR packages are built in the App Store itself, without a terminal; the password is asked by the system and the details are hidden until you show them. Updates are checked in the background at every start (ChoutesOS and applications; Arch Linux once a week), with a notification when new updates arrive.",
     "2.6.0-1": "The App Store now runs in the background (System Settings > Autostart): it checks ChoutesOS and your applications at every start and tells you about waiting updates and new ChoutesOS versions, with an Update Now button. It installs from Flathub and the AUR, shows the developer of every application, has a new Discover page with popular and new applications, and Installed shows only applications unless you choose Everything. New About ChoutesOS window and Driver Manager icon; the NVIDIA 580 legacy driver is built in Driver Manager without a terminal.",
     "2.7.0-1": "App Store is now the ChoutesOS Store. One password for 20 minutes; a restart only after system changes; Copy Log on failures; short notes for every update; Driver Manager needs the internet to check drivers.",
-    "2.7.1-1": "App Store is now the ChoutesOS Store. One password for 20 minutes, shared by the ChoutesOS Store and Driver Manager, also after they are reopened; a restart only after system changes; Copy Log on failures; short notes for every update; Driver Manager needs the internet to check drivers."
+    "2.7.1-1": "App Store is now the ChoutesOS Store. One password for 20 minutes, shared by the ChoutesOS Store and Driver Manager, also after they are reopened; a restart only after system changes; Copy Log on failures; short notes for every update; Driver Manager needs the internet to check drivers.",
+    "2.8.0-1": "New KDE Plasma versions are tested before they reach your computer. While a new version is being tested, the ChoutesOS Store shows it, the system updates wait (at most 14 days), and applications and ChoutesOS packages keep updating."
   },
   "choutesos-release": {
     "0.3.0-1": "ChoutesOS packages are now downloaded from the new ChoutesOS package repository.",
@@ -25,7 +26,6 @@
     "0.10.0-1": "New ChoutesOS lock screen. The login screen clock follows Plasma (12 or 24 hours, PG/PTG). Fewer favourites, Konsole unpinned, larger splash logo.",
     "0.10.0-2": "New ChoutesOS lock screen. The login screen clock follows Plasma (12 or 24 hours, PG/PTG). Fewer favourites, Konsole unpinned, larger splash logo.",
     "0.10.0-3": "New lock screen that looks exactly like the login screen. The login screen clock and date follow Plasma (12 or 24 hours, PG/PTG). Fewer favourites, Konsole unpinned, larger splash logo.",
-    "0.10.0-4": "New lock screen that looks exactly like the login screen, with the same user picture. The login screen clock and date follow Plasma (12 or 24 hours, PG/PTG). Fewer favourites, Konsole unpinned, larger splash logo.",
     "0.10.0-4": "New lock screen that looks exactly like the login screen, with the same user picture. The login screen clock and date follow Plasma (12 or 24 hours, PG/PTG). Fewer favourites, Konsole unpinned, larger splash logo."
   },
   "choutesos-branding": {

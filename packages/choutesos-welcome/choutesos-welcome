@@ -42,6 +42,7 @@ PAGES = ["welcome", "drivers", "updates", "apps", "gaming", "help"]
 APPS_QML = {"welcome": "Main.qml", "drivers": "DriverManager.qml", "store": "Store.qml", "about": "About.qml"}
 DRIVER_HELPER = "/usr/lib/choutesos/driver-install"
 UPDATE_HELPER = "/usr/lib/choutesos/system-update"
+PLASMA_GATE = "/usr/lib/choutesos/plasma-gate"    # KDE Plasma updates wait until ChoutesOS releases them
 STORE_SUDO = "/usr/lib/choutesos/store-sudo"      # what paru calls instead of sudo (see RootSession)
 ROOT_IDLE = 20 * 60                               # one password for 20 minutes
 DISCORD = "https://discord.gg/nYdsKv7Fra"
@@ -721,6 +722,34 @@ def current_version():
     return version if RELEASE_VERSION.match(version) else ""
 
 
+def plasma_gate(conf, db):
+    """What the Plasma gate says about the pending updates of these package lists (see
+    /usr/lib/choutesos/plasma-gate): {"held": bool, "available": version, "until": epoch, ...}."""
+    if not os.access(PLASMA_GATE, os.X_OK):
+        return {}
+    out = run([PLASMA_GATE, "--config", conf, "--dbpath", str(db),
+               "--cache", str(CACHE_DIR / "plasma-approved.json")], timeout=180)
+    try:
+        data = json.loads(out)
+    except ValueError:
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+HOLD_FILE = CACHE_DIR / "plasma-hold.json"
+
+
+def plasma_hold():
+    """The KDE Plasma version that the system updates wait for, from the last full check, or {}."""
+    try:
+        data = json.loads(HOLD_FILE.read_text())
+    except (OSError, ValueError):
+        return {}
+    if not isinstance(data, dict) or not data.get("held") or time.time() >= data.get("until", 0):
+        return {}
+    return data
+
+
 def check_updates(full):
     """Pending updates, read from a private copy of the package databases (like checkupdates).
 
@@ -759,6 +788,22 @@ def check_updates(full):
                 name = match.group(1)
                 updates.append({"name": name, "old": match.group(2), "new": match.group(3),
                                 "repo": "choutesos" if name in ours else "arch"})
+        if full:
+            # A KDE Plasma version that ChoutesOS has not released yet: the system updates wait
+            # for it (they are not shown and not told); the ChoutesOS packages are installed.
+            gate = plasma_gate(conf, db)
+            if gate.get("held"):
+                gate["waiting"] = sum(1 for u in updates if u["repo"] == "arch")
+                updates = [u for u in updates if u["repo"] != "arch"]
+                try:
+                    HOLD_FILE.write_text(json.dumps(gate))
+                except OSError:
+                    pass
+            else:
+                try:
+                    HOLD_FILE.unlink()
+                except OSError:
+                    pass
         info = package_info([u["name"] for u in updates], conf, db) if updates else {}
     except (OSError, subprocess.SubprocessError) as error:
         return [], str(error)
@@ -923,7 +968,9 @@ def scheduled_check(first):
     now = time.time()
     if not first and now - state.get("last_check", 0) < QUICK_INTERVAL:
         return False, state, [], []
-    full = now - state.get("last_arch_check", 0) >= ARCH_INTERVAL
+    # While the system updates wait for a KDE Plasma version, every check is a full one, so that
+    # they arrive within hours of the release of that version.
+    full = now - state.get("last_arch_check", 0) >= ARCH_INTERVAL or bool(plasma_hold())
     updates, error = check_updates(full=full)
     if error:
         return False, state, [], []
@@ -2399,6 +2446,17 @@ def main():
             """The new ChoutesOS version waiting to be installed (YYYY.MM.DD), or ""."""
             release = release_update(json.loads(self._updates))
             return plain_version(release["new"]) if release else ""
+
+        @pyqtProperty(str, notify=updatesChanged)
+        def plasmaHold(self):
+            """The KDE Plasma version that the system updates wait for, as JSON (version, until,
+            waiting), or ""."""
+            hold = plasma_hold()
+            if not hold:
+                return ""
+            day = time.strftime("%d %B %Y", time.localtime(hold.get("until", 0))).lstrip("0")
+            return json.dumps({"version": hold.get("available", ""), "until": day,
+                               "waiting": int(hold.get("waiting", 0))})
 
         @pyqtProperty(str, constant=True)
         def currentVersion(self):

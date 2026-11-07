@@ -27,6 +27,7 @@ allowed() { [[ "$1" =~ ^linux-firmware(-[a-z0-9]+)*$ ]] || in_list "$1" "${ALLOW
 # shellcheck source=/dev/null
 . /usr/lib/choutesos/pacman-token.sh
 choutesos_pacman_token      # the ChoutesOS pacman guard allows the drivers and their updates
+held=0
 [[ "${1:-}" == apply ]] || fail "Usage: driver-install apply [--install P] [--remove P] [--firmware F]"
 shift
 install=() remove=() firmware=()
@@ -57,6 +58,12 @@ if (( ${#install[@]} + ${#firmware[@]} > 0 )); then
   pacman -Sy --noconfirm >/dev/null 2>&1 || fail "Could not reach the package repository. Connect to the internet and try again."
   # New signing keys first, so that the packages can be verified.
   pacman -S --needed --noconfirm archlinux-keyring choutesos-keyring >/dev/null 2>&1 || true
+  # KDE Plasma updates wait until ChoutesOS releases them (/usr/lib/choutesos/plasma-gate): while
+  # one waits, the drivers are installed without the system updates.
+  if [[ -x /usr/lib/choutesos/plasma-gate ]] \
+     && [[ "$(/usr/lib/choutesos/plasma-gate --brief --cache /var/lib/choutesos/plasma-approved.json 2>/dev/null)" == held* ]]; then
+    held=1
+  fi
 fi
 
 if (( ${#firmware[@]} > 0 )); then
@@ -91,9 +98,15 @@ remake_images() {
 
 if (( ${#install[@]} > 0 )); then
   mapfile -t install < <(printf '%s\n' "${install[@]}" | sort -u)
-  echo "Installing ${install[*]} and the latest updates…"
-  pacman -Su --needed --noconfirm -- "${install[@]}" \
-    || fail "The installation failed. Send a screenshot on the ChoutesOS Discord server, and we will help."
+  if (( held )); then
+    echo "Installing ${install[*]}…"
+    pacman -S --needed --noconfirm -- "${install[@]}" \
+      || fail "The installation failed. Send a screenshot on the ChoutesOS Discord server, and we will help."
+  else
+    echo "Installing ${install[*]} and the latest updates…"
+    pacman -Su --needed --noconfirm -- "${install[@]}" \
+      || fail "The installation failed. Send a screenshot on the ChoutesOS Discord server, and we will help."
+  fi
   remake_images
   echo "Done. Installed: ${install[*]}"
 elif (( ${#remove[@]} > 0 )); then

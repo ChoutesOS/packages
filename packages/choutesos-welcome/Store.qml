@@ -1448,6 +1448,56 @@ Window {
                     }
                 }
 
+                // A KDE Plasma version that ChoutesOS is testing: the system updates wait for it.
+                Rectangle {
+                    id: plasmaHold
+                    readonly property var hold: backend.plasmaHold !== "" ? JSON.parse(backend.plasmaHold) : null
+                    width: parent.width
+                    visible: hold !== null && !backend.checking
+                    height: holdRow.implicitHeight + 36
+                    radius: 18
+                    color: theme.c.accentSoft
+                    border.width: 1
+                    border.color: theme.c.accentSoftBorder
+                    Row {
+                        id: holdRow
+                        x: 22
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: parent.width - 44
+                        spacing: 16
+                        ChoutesIconTile {
+                            anchors.verticalCenter: parent.verticalCenter
+                            size: 46
+                            glyph: "clock"
+                            tone: "accent"
+                        }
+                        Column {
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: parent.width - 62
+                            spacing: 4
+                            Text {
+                                width: parent.width
+                                text: plasmaHold.hold ? qsTr("KDE Plasma %1 is being tested").arg(plasmaHold.hold.version) : ""
+                                color: theme.c.text
+                                font.family: "Inter"
+                                font.pixelSize: 17
+                                font.weight: Font.Bold
+                                wrapMode: Text.WordWrap
+                            }
+                            Text {
+                                width: parent.width
+                                text: plasmaHold.hold
+                                      ? qsTr("Every new KDE Plasma version is tested with this desktop before it is installed. Until it is released, %n system update(s) wait; applications and ChoutesOS packages still update. The wait ends by %1 at the latest.", "", plasmaHold.hold.waiting).arg(plasmaHold.hold.until)
+                                      : ""
+                                color: theme.c.textMuted
+                                font.family: "Inter"
+                                font.pixelSize: 13
+                                wrapMode: Text.WordWrap
+                            }
+                        }
+                    }
+                }
+
                 Rectangle {
                     width: parent.width
                     height: 112
