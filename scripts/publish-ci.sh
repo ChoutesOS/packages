@@ -51,15 +51,23 @@ for kind in db files; do
   gpg --batch --verify "${OUT}/${REPO_NAME}.${kind}.tar.zst.sig" "${OUT}/${REPO_NAME}.${kind}.tar.zst" 2>/dev/null \
     || die "the published ${kind} database is not signed by the ChoutesOS key; nothing was published"
 done
+# The packages that the folders make (a folder can make several, for example choutesos-apps).
+pkgnames=()
+for n in "${names[@]}"; do
+  mapfile -t -O "${#pkgnames[@]}" pkgnames < <(cd "${ROOT}/packages/${n}" && bash -c 'source PKGBUILD; printf "%s\n" "${pkgname[@]}"')
+done
+for n in "${pkgnames[@]}"; do [[ "${n}" =~ ^[a-z0-9][a-z0-9-]*$ ]] || die "unsupported package name: ${n}"; done
+echo "packages: ${pkgnames[*]}"
 # The files of the versions that are replaced (removed from the release after the upload).
 old=()
-for n in "${names[@]}"; do
+for n in "${pkgnames[@]}"; do
   f="$( { bsdtar -xOf "${OUT}/${REPO_NAME}.db.tar.zst" --include "${n}-*/desc" 2>/dev/null || true; } \
        | awk -v want="${n}" '/^%FILENAME%/{getline; file=$0} /^%NAME%/{getline; if ($0==want && !done) {print file; done=1}}' || true)"
   [[ -n "${f}" ]] && old+=("${f}")
 done
 
 echo "==> Building ${names[*]}"
+# Old package folders can be left in the database: only the named packages change.
 useradd -m builder 2>/dev/null || true
 cp -r "${ROOT}" "${WORK}/src"
 chown -R builder: "${WORK}/src" "${OUT}"
@@ -71,10 +79,12 @@ shopt -s nullglob
 built=()
 for n in "${names[@]}"; do
   ver="$(cd "${WORK}/src/packages/${n}" && bash -c 'source PKGBUILD; echo "${pkgver}-${pkgrel}"')"
-  f="${n}-${ver}-any.pkg.tar.zst"
-  [[ -f "${OUT}/${f}" ]] || die "${f} was not built"
-  [[ "${f}" =~ ^[A-Za-z0-9._-]+$ ]] || die "unsupported character in ${f}"
-  built+=("${OUT}/${f}")
+  for p in $(cd "${WORK}/src/packages/${n}" && bash -c 'source PKGBUILD; printf "%s\n" "${pkgname[@]}"'); do
+    f="${p}-${ver}-any.pkg.tar.zst"
+    [[ -f "${OUT}/${f}" ]] || die "${f} was not built"
+    [[ "${f}" =~ ^[A-Za-z0-9._-]+$ ]] || die "unsupported character in ${f}"
+    built+=("${OUT}/${f}")
+  done
 done
 
 echo "==> Signing and adding to the database"

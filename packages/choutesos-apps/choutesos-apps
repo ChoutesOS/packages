@@ -1,25 +1,27 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""ChoutesOS desktop tools: Welcome, ChoutesOS Store, Driver Manager, and About ChoutesOS.
+"""The ChoutesOS applications: Welcome, ChoutesOS Store, Driver Manager, and About ChoutesOS.
 
-Usage:
-  choutesos-welcome                         the Welcome window
+One program (/usr/lib/choutesos/apps/choutesos-apps, package choutesos-app-base) runs each of
+them; every application is a package of its own with its window, launcher, and menu entry:
+  choutesos-welcome                         Welcome to ChoutesOS (package choutesos-welcome)
   choutesos-welcome --page NAME             the Welcome window on a page (welcome, drivers, ...)
   choutesos-welcome --autostart             at login: the Welcome window while "Show at login" is on
-  choutesos-welcome --app drivers           Driver Manager
-  choutesos-welcome --app store             ChoutesOS Store: applications from Flathub and the AUR, and the
-                                            updates of the system
-  choutesos-welcome --app update            the ChoutesOS Store on its Updates page (checks now)
-  choutesos-welcome --app update --install  the same, and installs every update after the check
-  choutesos-welcome --background            the ChoutesOS Store in the background (started at login, see
+  choutesos-store                           ChoutesOS Store (package choutesos-store): applications
+                                            from Flathub and the AUR, and the updates of the system
+  choutesos-store --app update              the ChoutesOS Store on its Updates page (checks now)
+  choutesos-store --app update --install    the same, and installs every update after the check
+  choutesos-store --background              the ChoutesOS Store in the background (started at login, see
                                             ~/.config/autostart/choutesos-app-store.desktop):
                                             ChoutesOS and Flatpak at every start and every 6 hours,
                                             the system packages and the AUR once a week; a
                                             notification tells about waiting updates and about a new
                                             version of ChoutesOS, with "Update Now"
-  choutesos-welcome --app about             About ChoutesOS
-  choutesos-welcome --selftest DIR          draw every window to DIR without a display and fail on
-                                            any QML warning (used when the package is checked)
+  choutesos-driver-manager                  Driver Manager (package choutesos-driver-manager)
+  choutesos-about                           About ChoutesOS (package choutesos-about)
+  choutesos-apps --selftest DIR               draw every window to DIR without a display and fail on
+                                            any QML warning (used when the packages are checked)
+The program also takes the options of the launchers directly (--app store, --app drivers, ...).
 """
 import argparse
 import configparser
@@ -34,7 +36,7 @@ import threading
 import time
 from pathlib import Path
 
-SHARE = Path(os.environ.get("CHOUTESOS_WELCOME_DATA", "/usr/share/choutesos/welcome"))
+SHARE = Path(os.environ.get("CHOUTESOS_APPS_DATA", os.environ.get("CHOUTESOS_WELCOME_DATA", "/usr/share/choutesos/apps")))
 CONFIG = Path(os.environ.get("XDG_CONFIG_HOME", str(Path.home() / ".config"))) / "choutesos-welcomerc"
 STATE_DIR = Path(os.environ.get("XDG_STATE_HOME", str(Path.home() / ".local/state"))) / "choutesos"
 CACHE_DIR = Path(os.environ.get("XDG_CACHE_HOME", str(Path.home() / ".cache"))) / "choutesos-updates"
@@ -983,7 +985,7 @@ AUTOSTART_ENTRY = """[Desktop Entry]
 Type=Application
 Name=ChoutesOS Store
 Comment=Checks for updates of ChoutesOS and your applications in the background and tells you about them
-Exec=choutesos-welcome --background
+Exec=choutesos-store --background
 Icon=choutesos-store
 Terminal=false
 X-KDE-autostart-phase=2
@@ -2341,6 +2343,11 @@ def main():
 
         @pyqtSlot(str)
         def openApp(self, name):
+            # Every application is a package of its own: open it only when it is installed.
+            qml = APPS_QML.get("store" if name == "update" else name)
+            if qml and not (SHARE / qml).is_file():
+                print(f"choutesos-apps: {name} is not installed", file=sys.stderr)
+                return
             QProcess.startDetached(sys.executable, [os.path.abspath(sys.argv[0]), "--app", name])
 
         @pyqtSlot(str)

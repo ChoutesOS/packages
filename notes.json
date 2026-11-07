@@ -10,7 +10,8 @@
     "2.7.0-1": "App Store is now the ChoutesOS Store. One password for 20 minutes; a restart only after system changes; Copy Log on failures; short notes for every update; Driver Manager needs the internet to check drivers.",
     "2.7.1-1": "App Store is now the ChoutesOS Store. One password for 20 minutes, shared by the ChoutesOS Store and Driver Manager, also after they are reopened; a restart only after system changes; Copy Log on failures; short notes for every update; Driver Manager needs the internet to check drivers.",
     "2.8.0-1": "New KDE Plasma versions are tested before they reach your computer. While a new version is being tested, the ChoutesOS Store shows it, the system updates wait (at most 14 days), and applications and ChoutesOS packages keep updating.",
-    "2.8.1-1": "The ChoutesOS Store no longer says that it cannot reach the package repositories after a check was stopped, or while another check is running."
+    "2.8.1-1": "The ChoutesOS Store no longer says that it cannot reach the package repositories after a check was stopped, or while another check is running.",
+    "3.0.0-1": "The ChoutesOS applications are now packages of their own: choutesos-store (ChoutesOS Store), choutesos-driver-manager (Driver Manager), choutesos-about (About ChoutesOS), and choutesos-welcome (Welcome), with their shared parts in choutesos-app-base. They are installed together with this update; they look and work as before."
   },
   "choutesos-release": {
     "0.3.0-1": "ChoutesOS packages are now downloaded from the new ChoutesOS package repository.",
@@ -49,5 +50,17 @@
   },
   "plasma-setup": {
     "6.8.2-4": "The first start wizard has no Restart or Shut Down buttons on its welcome screen."
+  },
+  "choutesos-store": {
+    "3.0.0-1": "The ChoutesOS Store is now a package of its own."
+  },
+  "choutesos-driver-manager": {
+    "3.0.0-1": "Driver Manager is now a package of its own."
+  },
+  "choutesos-about": {
+    "3.0.0-1": "About ChoutesOS is now a package of its own."
+  },
+  "choutesos-app-base": {
+    "3.0.0-1": "The shared parts of the ChoutesOS applications: the program, the window parts, and the system helpers."
   }
 }
