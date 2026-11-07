@@ -20,6 +20,7 @@
 #                                      next are kept for the restart instead of installed
 #   system-update offline-arm          part 2: restart and install it before anyone logs in
 #                                      (/usr/lib/choutesos/offline-update)
+#   system-update offline-now          restart at once (after offline-arm)
 #   system-update offline-cancel       nothing is installed at the restart
 #   system-update session              one password for 20 minutes for the ChoutesOS Store
 #                                      and Driver Manager (root-session: a socket of this
@@ -160,10 +161,18 @@ case "${mode}" in
     [[ -f "${OFFLINE}/sync" || ${#aur_files[@]} -gt 0 ]] || { rm -rf "${OFFLINE}"; fail "There is nothing to install."; }
     rm -f "${OFFLINE}/result.json"
     ln -sfn "${OFFLINE}" /system-update || fail "The restart could not be prepared."
-    echo "Everything is ready. Save your work: the computer restarts in 15 seconds and installs the update."
+    echo "Everything is ready. Save your work: the computer restarts in 60 seconds and installs the update."
+    echo "Done. The computer restarts in 60 seconds to install the update. Save your work."
+    # After this helper (and its hold on restarts) has ended, and only while the update is still
+    # waiting (Cancel the Update removes /system-update).
+    setsid -f sh -c "sleep 60; [ \"\$(readlink /system-update)\" = '${OFFLINE}' ] && systemctl reboot --check-inhibitors=no" \
+      </dev/null >/dev/null 2>&1
+    exit 0
+    ;;
+  offline-now)
+    [[ "$(readlink /system-update 2>/dev/null)" == "${OFFLINE}" ]] || fail "No update waits for a restart."
     echo "Done. The computer restarts now to install the update."
-    # After this helper (and its hold on restarts) has ended.
-    setsid -f sh -c 'sleep 15; systemctl reboot --check-inhibitors=no' </dev/null >/dev/null 2>&1
+    setsid -f sh -c 'sleep 2; systemctl reboot --check-inhibitors=no' </dev/null >/dev/null 2>&1
     exit 0
     ;;
 esac

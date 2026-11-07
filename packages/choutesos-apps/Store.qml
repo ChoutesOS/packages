@@ -1683,7 +1683,7 @@ Window {
                     }
                     Text {
                         width: parent.width - 26
-                        text: qsTr("ChoutesOS and its system packages are always updated together, the safe way. On Btrfs, a snapshot is saved before and after the update, so it can be undone with Btrfs Assistant. A restart is asked for only when an update changes the system, such as the kernel, the drivers, or the desktop.")
+                        text: qsTr("ChoutesOS and its system packages are always updated together, the safe way. On Btrfs, a snapshot is saved before and after the update, so it can be undone with Btrfs Assistant. A restart is asked for only when an update changes the system, such as the drivers or the desktop. An update with a new kernel is downloaded first, then a notification gives you 60 seconds to save your work before the computer restarts to install it.")
                         color: theme.c.textFaint
                         font.family: "Inter"
                         font.pixelSize: 12

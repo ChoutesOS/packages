@@ -68,7 +68,11 @@ def main():
         urgency, icon = "normal", "choutesos-store"
     else:
         title = "The update was not installed"
-        body = (data.get("text") or "The update could not be installed.") + f" The details are in {LOG}."
+        body = data.get("text") or "The update could not be installed."
+        reason = (data.get("detail") or "").strip().splitlines()
+        if reason:
+            body += f"\n\nReason: {reason[-1][:200]}"
+        body += f"\n\nThe details are in {LOG}."
         urgency, icon = "critical", "dialog-warning"
 
     if not shutil.which("notify-send"):

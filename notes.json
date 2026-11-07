@@ -15,7 +15,8 @@
     "3.1.0-1": "Every ChoutesOS application is now a package of its own (choutesos-store, choutesos-driver-manager, choutesos-about, choutesos-cleaner, and choutesos-welcome), and ChoutesOS Cleaner is new. They are installed together with this update.",
     "3.1.1-1": "Updated together with ChoutesOS Cleaner 3.1.1; nothing changes in how it looks or works.",
     "3.2.0-1": "Updated together with the ChoutesOS Store 3.2.0; nothing changes in how it looks or works.",
-    "3.2.1-1": "Updated together with the ChoutesOS Store 3.2.1. Nothing changes in how it looks or works."
+    "3.2.1-1": "Updated together with the ChoutesOS Store 3.2.1. Nothing changes in how it looks or works.",
+    "3.2.2-1": "Updated together with the ChoutesOS Store 3.2.2; nothing changes in how it looks or works."
   },
   "choutesos-release": {
     "0.3.0-1": "ChoutesOS packages are now downloaded from the new ChoutesOS package repository.",
@@ -64,33 +65,38 @@
     "3.1.0-1": "Updated together with the new ChoutesOS Cleaner; nothing changes in how it looks or works.",
     "3.1.1-1": "Clicking a notification about updates opens the updates in the ChoutesOS Store.",
     "3.2.0-1": "Updates with a new kernel are installed at a restart: the ChoutesOS Store downloads everything first, then the computer restarts into a full-screen update with its progress and details, and restarts again into the new kernel. Restart and shut down wait while an update is installed. A notification tells the result after login. New in the Store: PineconeMC, a Minecraft launcher with Ely.by accounts.",
-    "3.2.1-1": "AUR updates, for example the XanMod kernel, no longer stop with \"failed to run: gpg --recv-keys\": the signing keys they need are downloaded first."
+    "3.2.1-1": "AUR updates, for example the XanMod kernel, no longer stop with \"failed to run: gpg --recv-keys\": the signing keys they need are downloaded first.",
+    "3.2.2-1": "Kernel updates at a restart work before login: the installation no longer depends on the login service, which does not run then. A notification now gives 60 seconds to save your work before the restart, with Restart Now and Cancel the Update. When an update cannot be installed, the reason stays on the screen and is shown in the notification after login."
   },
   "choutesos-driver-manager": {
     "3.0.0-1": "Driver Manager is now a package of its own.",
     "3.1.0-1": "Updated together with the new ChoutesOS Cleaner; nothing changes in how it looks or works.",
     "3.1.1-1": "Updated together with ChoutesOS Cleaner 3.1.1; nothing changes in how it looks or works.",
     "3.2.0-1": "Updated together with the ChoutesOS Store 3.2.0; nothing changes in how it looks or works.",
-    "3.2.1-1": "Updated together with the ChoutesOS Store 3.2.1. The NVIDIA 580 legacy driver from the AUR gets its signing keys first."
+    "3.2.1-1": "Updated together with the ChoutesOS Store 3.2.1. The NVIDIA 580 legacy driver from the AUR gets its signing keys first.",
+    "3.2.2-1": "Updated together with the ChoutesOS Store 3.2.2; nothing changes in how it looks or works."
   },
   "choutesos-about": {
     "3.0.0-1": "About ChoutesOS is now a package of its own.",
     "3.1.0-1": "Updated together with the new ChoutesOS Cleaner; nothing changes in how it looks or works.",
     "3.1.1-1": "Updated together with ChoutesOS Cleaner 3.1.1; nothing changes in how it looks or works.",
     "3.2.0-1": "Updated together with the ChoutesOS Store 3.2.0; nothing changes in how it looks or works.",
-    "3.2.1-1": "Updated together with the ChoutesOS Store 3.2.1. Nothing changes in how it looks or works."
+    "3.2.1-1": "Updated together with the ChoutesOS Store 3.2.1. Nothing changes in how it looks or works.",
+    "3.2.2-1": "Updated together with the ChoutesOS Store 3.2.2; nothing changes in how it looks or works."
   },
   "choutesos-app-base": {
     "3.0.0-1": "The shared parts of the ChoutesOS applications: the program, the window parts, and the system helpers.",
     "3.1.0-1": "Updated together with the new ChoutesOS Cleaner; nothing changes in how it looks or works.",
     "3.1.1-1": "Updated together with ChoutesOS Cleaner 3.1.1; nothing changes in how it looks or works.",
     "3.2.0-1": "Updated together with the ChoutesOS Store 3.2.0; nothing changes in how it looks or works.",
-    "3.2.1-1": "The signing keys of AUR packages are downloaded before they are built, for the ChoutesOS Store and Driver Manager."
+    "3.2.1-1": "The signing keys of AUR packages are downloaded before they are built, for the ChoutesOS Store and Driver Manager.",
+    "3.2.2-1": "Updated together with the ChoutesOS Store 3.2.2; nothing changes in how it looks or works."
   },
   "choutesos-cleaner": {
     "3.1.0-1": "New: ChoutesOS Cleaner frees space by removing old versions of packages, unused Flatpak runtimes, old logs, old thumbnails, and AUR build files. It also cleans by itself once a week and tells you how much space was freed.",
     "3.1.1-1": "Clicking the weekly notification of ChoutesOS Cleaner opens its window, and the notification shows the name and icon of ChoutesOS Cleaner.",
     "3.2.0-1": "Updated together with the ChoutesOS Store 3.2.0; nothing changes in how it looks or works.",
-    "3.2.1-1": "Updated together with the ChoutesOS Store 3.2.1. Nothing changes in how it looks or works."
+    "3.2.1-1": "Updated together with the ChoutesOS Store 3.2.1. Nothing changes in how it looks or works.",
+    "3.2.2-1": "Updated together with the ChoutesOS Store 3.2.2; nothing changes in how it looks or works."
   }
 }

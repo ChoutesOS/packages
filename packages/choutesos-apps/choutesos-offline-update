@@ -13,6 +13,7 @@ export LC_ALL=C.UTF-8
 DIR=/var/lib/choutesos/offline-update
 LOG=/var/log/choutesos-offline-update.log
 RESULT="${DIR}/result.json"
+export OFFLINE_LINES=/run/choutesos-offline-update.lines     # the lines of pacman, for the reason of a failure
 
 # The update runs once: the link goes first, so that a failure never starts it again.
 rm -f /system-update
@@ -33,19 +34,30 @@ progress() {   # the bar of the boot splash: 0 to 100 (also as a status, for old
   return 0
 }
 finish() {   # finish ok|failed TEXT: the result for the notification, then the restart
-  local state="$1" text="$2" kernel
+  local state="$1" text="$2" kernel detail=""
   kernel="$(kernel_versions)"
-  python3 -I - "${RESULT}" "${state}" "${text}" "${old_kernels}" "${kernel}" <<'PY'
+  # The reason of a failure: the last error lines of pacman.
+  [[ "${state}" == failed ]] && detail="$(grep -E '^(error|warning): |could not|failed|invalid|corrupted' "${OFFLINE_LINES}" 2>/dev/null \
+                                          | grep -v '^warning: .* is up to date' | tail -n 3 | cut -c1-200)"
+  python3 -I - "${RESULT}" "${state}" "${text}" "${old_kernels}" "${kernel}" "${detail}" <<'PY'
 import json, sys, time
-path, state, text, old, new = sys.argv[1:6]
+path, state, text, old, new, detail = sys.argv[1:7]
 with open(path, "w") as out:
-    json.dump({"state": state, "text": text, "old": old, "new": new, "time": int(time.time())}, out)
+    json.dump({"state": state, "text": text, "detail": detail, "old": old, "new": new,
+               "time": int(time.time())}, out)
 PY
   chmod 644 "${RESULT}"
   rm -rf "${DIR}/aur" "${DIR}/sync" "${DIR}/plan"
-  say "${text}"
-  progress 100
-  sleep 4
+  if [[ "${state}" == failed ]]; then
+    [[ -n "${detail}" ]] && say "$(tail -n 1 <<<"${detail}")"
+    say "${text}"
+    say "The computer restarts in 20 seconds, as it was before the update."
+    sleep 20
+  else
+    say "${text}"
+    progress 100
+    sleep 4
+  fi
   say "Restarting…"
   sync
   systemctl reboot
@@ -79,14 +91,21 @@ run_pacman() {   # run_pacman FROM TO ARGUMENTS...
       (( m > 0 )) && progress $(( from + (to - from) * n / m ))
     fi
     [[ "${line}" == *"#"*"%"* ]] && continue     # the progress bars of pacman
+    echo "${line}" >> "${OFFLINE_LINES}"
     say "${line}"
   done
   return "${PIPESTATUS[0]}"
 }
 
-# Hold the power button and the system power actions while the update runs.
-inhibit=(systemd-inhibit --what=shutdown:sleep:idle:handle-power-key:handle-suspend-key:handle-hibernate-key:handle-reboot-key:handle-lid-switch
-         --who="ChoutesOS" --why="Installing an update" --mode=block)
+# Hold the power button and the system power actions while the update runs. Before login
+# (system-update.target) systemd-logind normally does not run: then nothing handles the power
+# button or the lid at all, and systemd-inhibit could not start pacman, so it is not used.
+inhibit=()
+if systemctl -q is-active systemd-logind.service 2>/dev/null; then
+  inhibit=(systemd-inhibit --what=shutdown:sleep:idle:handle-power-key:handle-suspend-key:handle-hibernate-key:handle-reboot-key:handle-lid-switch
+           --who="ChoutesOS" --why="Installing an update" --mode=block)
+fi
+echo "logind: $(systemctl is-active systemd-logind.service 2>/dev/null); holding the power keys: $(( ${#inhibit[@]} > 0 ))"
 
 # 1. The packages of Arch Linux and ChoutesOS, downloaded before the restart.
 if [[ -f "${DIR}/sync" ]]; then
@@ -100,8 +119,9 @@ if [[ -f "${DIR}/sync" ]]; then
     # A package was not downloaded before the restart: the internet is needed for it.
     say "Some files are still needed. Connecting to the internet…"
     systemctl start NetworkManager.service 2>/dev/null
+    systemctl -q is-enabled systemd-resolved.service 2>/dev/null && systemctl start systemd-resolved.service 2>/dev/null
     if command -v nm-online >/dev/null 2>&1; then
-      for i in $(seq 1 60); do
+      for i in $(seq 1 30); do
         nm-online -q -t 10 && break
         say "Waiting for the internet: connect a network cable, or use a Wi-Fi that is saved for all users."
       done

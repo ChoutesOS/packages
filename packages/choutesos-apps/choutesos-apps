@@ -2618,6 +2618,7 @@ def main():
         _aurReady = pyqtSignal(str, str, str, str, str)
         _detailsReady = pyqtSignal(str, str)
         _discoverReady = pyqtSignal(str)
+        _restartAnswer = pyqtSignal(str)
         cleanerChanged = pyqtSignal()
         _cleanerReady = pyqtSignal(str, str, str)
 
@@ -2654,6 +2655,7 @@ def main():
             self._discoverReady.connect(self._discoverLoaded)
             self._storeReady.connect(self._storeLoaded)
             self._aurReady.connect(self._aurLoaded)
+            self._restartAnswer.connect(self._restartAnswered)
             self._cleanerItems, self._cleanerState, self._cleanerResult, self._cleanerStatus = "[]", "idle", "", ""
             self._cleanerReady.connect(self._cleanerLoaded)
 
@@ -3109,8 +3111,9 @@ def main():
                 if not self._result.startswith("ok: "):
                     failed()
                     return
-                self._start("update", "pkexec", [UPDATE_HELPER, "offline-arm"], restart=False, after=lambda: None,
-                            done="The computer restarts now to install the update.",
+                self._start("update", "pkexec", [UPDATE_HELPER, "offline-arm"], restart=False,
+                            after=self._restartNotice,
+                            done="The computer restarts in 60 seconds to install the update. Save your work.",
                             status="Getting ready to restart…")
 
             def flatpaks():
@@ -3135,6 +3138,33 @@ def main():
 
             self._start("update", "pkexec", [UPDATE_HELPER, "offline-prepare", "system" if system else "none"],
                         restart=False, after=build, status="Downloading the update…")
+
+        def _restartNotice(self):
+            """Tells that the computer restarts in 60 seconds (offline-arm), with Restart Now and
+            Cancel the Update. Without an answer it restarts after the 60 seconds."""
+            if not self._result.startswith("ok: "):
+                return
+
+            def wait():
+                answer = notify("ChoutesOS restarts in 60 seconds",
+                                "The update with the new kernel is installed during the restart, on a full "
+                                "screen. Save your work now, and do not turn off the computer until "
+                                "ChoutesOS has started again.",
+                                [("now", "Restart Now"), ("cancel", "Cancel the Update")], urgency="critical")
+                if answer in ("now", "cancel"):
+                    self._restartAnswer.emit(answer)
+            threading.Thread(target=wait, daemon=True).start()
+
+        def _restartAnswered(self, answer):
+            if self._task:
+                return
+            if answer == "now":
+                self._start("update", "pkexec", [UPDATE_HELPER, "offline-now"], restart=False, after=lambda: None,
+                            done="The computer restarts now to install the update.", status="Restarting…")
+            else:
+                self._start("update", "pkexec", [UPDATE_HELPER, "offline-cancel"], restart=False,
+                            after=self.checkNow, done="Cancelled. Nothing is installed at the restart.",
+                            status="Cancelling the update…")
 
         # AUR packages are built with paru in the background; the password is asked by the
         # system (pkexec) when paru installs them. The details show what paru does.
