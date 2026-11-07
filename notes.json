@@ -80,6 +80,7 @@
     "3.1.1-1": "Clicking the weekly notification of ChoutesOS Cleaner opens its window, and the notification shows the name and icon of ChoutesOS Cleaner."
   },
   "choutesos-x11-session": {
-    "1.0.0-2": "New: LXQt (X11) on the login screen, a light desktop on X11 for older and low-end computers, with the ChoutesOS colours, icons, cursor, wallpaper, and applications. KDE Plasma (Wayland) stays the default."
+    "1.0.0-2": "New: LXQt (X11) on the login screen, a light desktop on X11 for older and low-end computers, with the ChoutesOS colours, icons, cursor, wallpaper, and applications. KDE Plasma (Wayland) stays the default.",
+    "1.1.1-1": "LXQt (X11) gets the ChoutesOS menu (search, pinned applications, all applications, and Lock, Log Out, Restart, Shut Down), the login and logout sounds of Plasma, window animations with soft shadows and rounded corners, and one network icon in the panel instead of a black square on the screen."
   }
 }

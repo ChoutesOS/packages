@@ -1,0 +1,7 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-or-later
+# LXQt (X11) on ChoutesOS: the network icon of the panel (nm-applet as a status notifier, which
+# the panel shows; the older tray left a black square on the screen). Without that option the
+# nm-applet of the system starts instead (see x11-setup).
+/usr/lib/choutesos/x11-setup --network-indicator || exit 0
+exec nm-applet --indicator

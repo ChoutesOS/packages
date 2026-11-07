@@ -1,19 +1,20 @@
 # Maintainer: ChoutesOS <https://github.com/ChoutesOS>
 pkgname=choutesos-x11-session
-pkgver=1.0.0
-pkgrel=2
+pkgver=1.1.1
+pkgrel=1
 pkgdesc='LXQt (X11) for ChoutesOS: a light desktop on X11 with the ChoutesOS look for older and low-end computers, the second choice on the login screen next to KDE Plasma (Wayland)'
 arch=('any')
 url='https://choutes.com'
 license=('GPL-3.0-or-later')
 # KDE Plasma 6.8 runs on Wayland only. This session uses the LXQt panel and settings with Openbox
 # (from Arch Linux), and the KDE applications of ChoutesOS: Dolphin, Konsole, Spectacle, System
-# Settings, and the KDE dialogs. No other file manager or desktop is installed: the desktop shows
-# the wallpaper of Plasma and stays empty.
+# Settings, and the KDE dialogs, with the ChoutesOS menu, the sounds of Plasma, and light effects
+# (picom). No other file manager or desktop is installed: the desktop shows the wallpaper of Plasma
+# and stays empty.
 depends=('choutesos-app-base' 'choutesos-branding' 'choutesos-plasma-theme' 'choutesos-wallpapers'
          'dolphin' 'i3lock' 'konsole' 'lxqt-config' 'lxqt-globalkeys' 'lxqt-menu-data'
          'lxqt-notificationd' 'lxqt-panel' 'lxqt-policykit' 'lxqt-powermanagement' 'lxqt-qtplugin'
-         'lxqt-runner' 'lxqt-session' 'network-manager-applet' 'openbox' 'plasma-integration' 'python'
+         'lxqt-runner' 'lxqt-session' 'network-manager-applet' 'openbox' 'picom' 'plasma-integration' 'python'
          'python-pyqt6' 'sddm' 'spectacle' 'systemsettings' 'xdg-desktop-portal-kde'
          'xf86-input-libinput' 'xorg-server' 'xorg-xrdb' 'xorg-xsetroot' 'xwallpaper')
 backup=('etc/sddm.conf.d/zz-choutesos-sessions.conf' 'etc/xdg/xdg-desktop-portal/lxqt-portals.conf')
@@ -22,6 +23,18 @@ source=('choutesos-x11.desktop'
         'choutesos-x11-session'
         'choutesos-x11-setup'
         'choutesos-x11-lock'
+        'choutesos-x11-launcher'
+        'choutesos-x11-sound'
+        'choutesos-x11-leave'
+        'choutesos-x11-effects'
+        'choutesos-x11-network'
+        'choutesos-x11-launcher-autostart.desktop'
+        'choutesos-x11-network-autostart.desktop'
+        'choutesos-x11-effects-autostart.desktop'
+        'choutesos-menu.desktop'
+        'Launcher.qml'
+        'picom.conf'
+        'picom-simple.conf'
         'choutesos-x11-menu'
         'choutesos-x11-menu.hook'
         'choutesos-x11-menu-remove.hook'
@@ -34,17 +47,29 @@ source=('choutesos-x11.desktop'
         'lxqt-panel.qss'
         'openbox-themerc')
 sha256sums=('799cf6e1e81d58f7e0a5715c09dd2606ac9ba6159214504fca31f42d27a72255'
-            '174b75a8cbf6532d02e5ec020d02e50e1dfb9b17b01a73ee43d6fd6700acfdd4'
-            '0db61a04799387101d636df6b565ef418ebfb57f9b37363504037b68189b8147'
+            '11009dfa0035ed8d07fcd08dc3c84b85ed1625fe82b766217ed586e8e7cc0b9c'
+            'edf45c32842e694bc809b8df983e200d2495f3df84e544843fbd2ce407d3b45f'
             '22b66da9cba8d691a8b7f229874ccf1ed0223286086b55bd44e9176b35370c5c'
+            '6058987eb02caf45dd5c1e39ac651de73f25f058e0ca6e19e19abc1b3b2e2253'
+            'e4848631a56d5a860b70af965edcd5376ca4a60dd4b4f9ab4b3e69d17382007f'
+            '1219b66f5827c44c7e4e48ad8184a25c7f6b903cb3475d5ffba32e3c48216c6e'
+            'bf02508c41607ae9d08eba4c345c1418453ba5f6aff59e17264657de685d46d8'
+            '5adfd24e90e91603728d9c9b94668d442f21711f1098b3150f1835e9d4c78c04'
+            '2b89ad8885b7a58c3e062c5da82478cef53b5856d8571ec024102bbd1ddd0f87'
+            '68713519235a7a9318d656c2ce5b311ead4a9fc4488b78c7dc6583f531aced98'
+            '0394d014a80837ab33699422622794647a62e99b1afc623c50a4594b838fc541'
+            '6ec893125db52e75ae3d3045929530c30eecbd3a81131f4546bf3961e8e49976'
+            'e370ee1ba799858d53a404bdb47273e901e30225fbaf5995b189dfe608213809'
+            '659901a658404a92adf0ade13625e1482e453947d4a20a71350bde195a909c60'
+            '28220ba9883a66575578f028e83575169b239fd59a3f5476c9e80fcc191b665f'
             '48580684ff865a2e0c13add4611ebda745e3e45cb2d423892bc797e4b75c7897'
             '7167b393e1750c5d605d10ff95a2f334be71e048303d5a467a4fe80819789cc0'
             'aaa9bc1ef96e1effaa61e4e91ca890bda2ef3b1b78168bbb1fc17dfdc79ff669'
             '92c9b8b18a9813e191a7b1fe30e28d49f60764b2584217ec1bcc04fe46de2fe7'
             'a0c1aa0ccf2ba260699fe5b0c6f1439d3da1ef63b2d1c89f3c5a032651f68d27'
             '8ea748f32986c78474cde7158695d2bb70b996b36953243bac6fafcec5ed44d6'
-            '698ff05546c6648c453cb85105ffdb32d59418028f319b817b18b2d0f8edd2f0'
-            'ff56b76c8ce16c802ed571ddc8fa42658d95eea838560d648a96d34ae06fb820'
+            '8bfa9eb91913a64ad48382f368789de418c65478f69ae1d6e2916955641c567e'
+            'd42e1990b3253509b22cb67b302307f40278d83cdcd3a7d80f910c24de57284b'
             'b6c043bf563962590e2a3fba187da32b750987975d7b48790c4e67fe0cb3cc93'
             '12bfb341c34fc101d1ef1cc48cb009b5e9088ef42cabdb7d33de71b081a7eced'
             'e8f685f62ea1c14c3b52c9a001a3e57d7bca8af5d2233a8407c5f6df145b5c28')
@@ -54,6 +79,14 @@ package() {
   install -Dm755 choutesos-x11-setup "${pkgdir}/usr/lib/choutesos/x11-setup"
   install -Dm755 choutesos-x11-lock "${pkgdir}/usr/lib/choutesos/x11-lock"
   install -Dm755 choutesos-x11-menu "${pkgdir}/usr/lib/choutesos/x11-menu"
+  local tool
+  for tool in launcher sound leave effects network; do
+    install -Dm755 "choutesos-x11-${tool}" "${pkgdir}/usr/lib/choutesos/x11-${tool}"
+  done
+  # Started by LXQt only (OnlyShowIn=LXQt): the ChoutesOS menu, the network icon, and the effects.
+  for tool in launcher network effects; do
+    install -Dm644 "choutesos-x11-${tool}-autostart.desktop" "${pkgdir}/etc/xdg/autostart/choutesos-x11-${tool}.desktop"
+  done
   install -Dm644 choutesos-x11-menu.hook "${pkgdir}/usr/share/libalpm/hooks/choutesos-x11-menu.hook"
   install -Dm644 choutesos-x11-menu-remove.hook "${pkgdir}/usr/share/libalpm/hooks/choutesos-x11-menu-remove.hook"
 
@@ -68,7 +101,8 @@ package() {
 
   # The ChoutesOS settings of every user (/usr/lib/choutesos/x11-setup).
   local file
-  for file in lxqt.conf session.conf panel.conf openbox-menu.xml; do
+  for file in lxqt.conf session.conf panel.conf openbox-menu.xml Launcher.qml picom.conf picom-simple.conf \
+              choutesos-menu.desktop; do
     install -Dm644 "${file}" "${pkgdir}/usr/share/choutesos/x11/${file}"
   done
   install -Dm644 lxqt-panel.qss "${pkgdir}/usr/share/lxqt/themes/ChoutesOS/lxqt-panel.qss"

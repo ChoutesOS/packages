@@ -4,6 +4,7 @@
 
   x11-setup            the settings of this user and the screen (run by /usr/lib/choutesos/x11-session)
   x11-setup --cursor   prints the cursor theme and size of the user in Plasma
+  x11-setup --network-indicator   succeeds when nm-applet can show its icon as a status notifier
 
 The panel, the session, the keyboard shortcuts, and the window manager (Openbox) get the ChoutesOS
 settings once (again when a newer ChoutesOS version of them comes; the earlier files are kept as
@@ -21,7 +22,7 @@ import sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-VERSION = 2                       # of the ChoutesOS settings below
+VERSION = 3                       # of the ChoutesOS settings below
 DATA = Path(os.environ.get("CHOUTESOS_X11_DATA", "/usr/share/choutesos/x11"))
 OPENBOX_NS = "http://openbox.org/3.4/rc"
 OPENBOX_SOURCES = ["/usr/share/lxqt/openbox/lxqt-rc.xml", "/etc/xdg/openbox/lxqt-rc.xml",
@@ -31,6 +32,42 @@ DEFAULT_WALLPAPER = Path("/usr/share/wallpapers/ChoutesOS")
 CURSOR = ("Bibata-Modern-Classic", "24")
 # What PCManFM-Qt (in an earlier version of this session) put on the desktop.
 PCMANFM_SHORTCUTS = ["user-home.desktop", "trash-can.desktop", "computer.desktop", "network.desktop"]
+# The pinned applications of the panel, as in Plasma (the first file that exists of each).
+PANEL_PINNED = [["/usr/share/applications/org.kde.dolphin.desktop"],
+                ["/var/lib/choutesos/xdg/applications/helium.desktop", "/usr/share/applications/helium.desktop"],
+                ["/usr/share/applications/steam.desktop"],
+                ["/usr/share/applications/choutesos-store.desktop"],
+                ["/usr/share/applications/org.kde.systemsettings.desktop", "/usr/share/applications/systemsettings.desktop",
+                 "/usr/share/applications/kdesystemsettings.desktop"]]
+
+
+def network_indicator():
+    """True when nm-applet can show its icon as a status notifier (the panel of LXQt shows
+    those; the older tray left a black square on the screen)."""
+    # Read from the program file: nm-applet itself is never started for this (asked for its
+    # options, it can start as an applet and keep running).
+    program = shutil.which("nm-applet")
+    try:
+        with open(program, "rb") as binary:
+            return b"appindicator" in binary.read().lower()
+    except (OSError, TypeError):
+        return False
+
+
+def network_autostart(indicator):
+    """With the status notifier, the ChoutesOS network icon (choutesos-x11-network) replaces the
+    nm-applet of the system in this session (that one does not start in Plasma anyway)."""
+    hidden = config_home() / "autostart" / "nm-applet.desktop"
+    mine = "X-ChoutesOS=the network icon of LXQt (X11) on ChoutesOS is choutesos-x11-network"
+    try:
+        current = hidden.read_text(encoding="utf-8")
+    except OSError:
+        current = None
+    if indicator and current is None:
+        hidden.parent.mkdir(parents=True, exist_ok=True)
+        hidden.write_text("[Desktop Entry]\nType=Application\nName=Network\nHidden=true\n" + mine + "\n", encoding="utf-8")
+    elif not indicator and current is not None and mine in current:
+        hidden.unlink()
 
 
 def config_home():
@@ -208,10 +245,14 @@ def shortcuts(replace):
         if stripped.startswith("[") and stripped.endswith("]"):
             section = stripped[1:-1].split(".")[0]
             has.add(section)
+        elif stripped.startswith("path=/panel/") and "menu/show_hide" in stripped:
+            line = "Exec=/usr/lib/choutesos/x11-launcher, --toggle"      # the ChoutesOS menu
         elif stripped.startswith("Exec=") and "screengrab" in stripped:
             line = "Exec=spectacle, --region" if "region" in stripped or "-r" in stripped else "Exec=spectacle"
         out.append(line)
-    extra = [("Print", "Take a screenshot (Spectacle)", "Exec=spectacle"),
+    extra = [("Super_L", "Open or close the menu", "Exec=/usr/lib/choutesos/x11-launcher, --toggle"),
+             ("Alt%2BF1", "Open or close the menu", "Exec=/usr/lib/choutesos/x11-launcher, --toggle"),
+             ("Print", "Take a screenshot (Spectacle)", "Exec=spectacle"),
              ("Meta%2BShift%2BS", "Screenshot of a region (Spectacle)", "Exec=spectacle, --region"),
              ("Meta%2BE", "Dolphin", "Exec=dolphin"),
              ("Meta%2BL", "Lock the screen", "Exec=/usr/lib/choutesos/x11-lock"),
@@ -318,6 +359,8 @@ def main():
     if sys.argv[1:] == ["--cursor"]:
         print(theme, size)
         return 0
+    if sys.argv[1:] == ["--network-indicator"]:
+        return 0 if network_indicator() else 1
     config = config_home()
     light = "light" in kde_value("kdeglobals", "General", "ColorScheme", "ChoutesOSDark").lower()
     marker = config / "choutesos" / "x11-session.version"
@@ -326,11 +369,14 @@ def main():
     except (OSError, ValueError):
         done = 1 if (config / "lxqt" / "panel.conf").exists() else 0
     replace = done < VERSION
-    menu = "fancymenu" if Path("/usr/share/lxqt/lxqt-panel/fancymenu.desktop").is_file() else "mainmenu"
+    indicator = network_indicator()
+    pinned = [next((p for p in names if os.path.isfile(p)), "") for names in PANEL_PINNED]
+    pinned = [p for p in pinned if p]
     values = {
         "@ICONS@": "ChoutesOS-Light" if light else "ChoutesOS",
-        "@MENU@": menu,
         "@CLOCK@": ("h:mm AP" if clock_12h() else "HH:mm") + "'</b><br/>'" + date_format(),
+        "@TRAY@": "" if indicator else "tray, ",
+        "@PINNED@": "\n".join(f"apps\\{i}\\desktop={p}" for i, p in enumerate(pinned, 1)) + f"\napps\\size={len(pinned)}",
     }
     written = []
     for template, target in (("lxqt.conf", config / "lxqt" / "lxqt.conf"),
@@ -353,6 +399,7 @@ def main():
     marker.parent.mkdir(parents=True, exist_ok=True)
     marker.write_text(f"{VERSION}\n")
     sync_cursor(theme, size)
+    network_autostart(indicator)
     clean_desktop()
     screen(theme, size, light)
     for path in written:

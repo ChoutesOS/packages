@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=ChoutesOS effects
+Comment=Animations, fades, shadows, and rounded corners (turn off on very old computers)
+Exec=/usr/lib/choutesos/x11-effects
+Icon=choutesos
+OnlyShowIn=LXQt;
+X-LXQt-Need-Tray=false

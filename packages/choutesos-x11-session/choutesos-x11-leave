@@ -1,0 +1,13 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-or-later
+# LXQt (X11) on ChoutesOS: ends the session with the logout sound of Plasma.
+#   x11-leave logout | reboot | shutdown | suspend
+case "${1:-}" in
+  logout) flag=--logout ;;
+  reboot) flag=--reboot ;;
+  shutdown) flag=--shutdown ;;
+  suspend) flag=--suspend ;;
+  *) echo "usage: x11-leave logout|reboot|shutdown|suspend" >&2; exit 2 ;;
+esac
+[ "$1" = suspend ] || /usr/lib/choutesos/x11-sound desktop-logout
+exec lxqt-leave "${flag}"

@@ -2,8 +2,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # LXQt (X11) on ChoutesOS: the second choice on the login screen, next to KDE Plasma (Wayland).
 # KDE Plasma 6.8 runs on Wayland only, so this is a light desktop on X11 for older and low-end
-# computers: the LXQt panel with the Openbox window manager, without compositing, blur, or
-# animations. It has the look of ChoutesOS in Plasma (colours, icons, fonts, cursor, wallpaper)
+# computers: the LXQt panel with the Openbox window manager and light effects (picom, which can
+# be turned off). It has the look of ChoutesOS in Plasma (colours, icons, fonts, cursor, wallpaper)
 # and uses the KDE applications of ChoutesOS (Dolphin, Konsole, Spectacle, System Settings).
 # Started by the login screen (/usr/share/choutesos/xsessions/choutesos-x11.desktop).
 export XDG_CURRENT_DESKTOP=LXQt
@@ -38,4 +38,6 @@ if command -v dbus-update-activation-environment >/dev/null 2>&1; then
     XDG_SESSION_DESKTOP XDG_SESSION_TYPE XDG_MENU_PREFIX QT_QPA_PLATFORMTHEME XCURSOR_THEME XCURSOR_SIZE \
     >/dev/null 2>&1 || true
 fi
+# The login sound of Plasma.
+/usr/lib/choutesos/x11-sound desktop-login >/dev/null 2>&1 &
 exec startlxqt

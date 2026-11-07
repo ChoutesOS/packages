@@ -1,0 +1,17 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-or-later
+# LXQt (X11) on ChoutesOS: the effects of the session (autostart "ChoutesOS effects"): windows
+# open and close with a short animation and fade, with soft shadows and rounded corners, through
+# picom. Full-screen games run without it (unredirected). When the graphics card cannot do it,
+# simple fades are used. Turn the effects off in LXQt Settings > Session Settings > Autostart.
+command -v picom >/dev/null 2>&1 || exit 0
+pgrep -u "$(id -u)" -x picom >/dev/null 2>&1 && exit 0
+dir=/usr/share/choutesos/x11
+picom --config "${dir}/picom.conf" &
+pid=$!
+sleep 4
+if kill -0 "${pid}" 2>/dev/null; then
+  wait "${pid}"
+  exit $?
+fi
+exec picom --config "${dir}/picom-simple.conf"

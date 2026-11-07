@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=ChoutesOS network icon
+Comment=Wi-Fi and network connections in the panel
+Exec=/usr/lib/choutesos/x11-network
+Icon=choutesos
+OnlyShowIn=LXQt;
+X-LXQt-Need-Tray=true
