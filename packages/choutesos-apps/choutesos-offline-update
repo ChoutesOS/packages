@@ -107,6 +107,14 @@ if systemctl -q is-active systemd-logind.service 2>/dev/null; then
 fi
 echo "logind: $(systemctl is-active systemd-logind.service 2>/dev/null); holding the power keys: $(( ${#inhibit[@]} > 0 ))"
 
+# pacman needs its keyring in the classic format here (keyboxd does not work before login; the
+# ChoutesOS Store repairs the keyring before it prepares an update).
+g=/etc/pacman.d/gnupg
+if grep -qs '^[[:space:]]*use-keyboxd' "${g}/common.conf" || [[ ! -s "${g}/pubring.gpg" ]]; then
+  ls -la "${g}" 2>&1 | head -n 20
+  finish failed "The keyring of pacman cannot be used before login. Open the ChoutesOS Store and update again: it repairs the keyring first."
+fi
+
 # 1. The packages of Arch Linux and ChoutesOS, downloaded before the restart.
 if [[ -f "${DIR}/sync" ]]; then
   say "Installing the system update…"

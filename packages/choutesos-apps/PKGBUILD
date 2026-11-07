@@ -9,7 +9,7 @@
 pkgbase=choutesos-apps
 pkgname=('choutesos-app-base' 'choutesos-store' 'choutesos-driver-manager' 'choutesos-about' 'choutesos-cleaner'
          'choutesos-welcome')
-pkgver=3.2.2
+pkgver=3.2.3
 pkgrel=1
 arch=('any')
 url='https://choutes.com'
@@ -75,7 +75,7 @@ sha256sums=('5d5e0188174153a35d6560f3dd153724d0e77068443f45d50fbfa882bab047d9'
             '09b6868ca4f5a3f6c5844a6b020877495c11a8380160bf8ffe49b3cee2617f66'
             '5b01c9320ce1ac90b96fc4fe5e4d555c1dcb9dc41ee4d5640f33a2c455626d6f'
             'a1d372676c438316df8365a309913d7cdfa1a6641b166607f1158c03cf38d94f'
-            '93fe80dcc783c8e0b92c258c9b7dd98d562413e28d1ae83939491af158f4c2ec'
+            '5c5b07e837d23f53db2cafd58e46978c6eeef4d55a712e7ebf4179315320ac75'
             '1a198d934fa6d2e7729b9c3948ff628a223e8fe507e1d817255955eed349fcea'
             'e315c964f04618f5082fe1c8a5ace89b02b5551b1ec616a2afa8300c7daefab5'
             '395a6f900680fa00ec45938872d4132e944ad0a279021a067565ddde81b7c589'
@@ -89,7 +89,7 @@ sha256sums=('5d5e0188174153a35d6560f3dd153724d0e77068443f45d50fbfa882bab047d9'
             'f4276365d9c0a3814414f505b9526b2369b06d9f8b192dcc5af3414dab16d8d9'
             '117446ab2281d313700d11e1f67fa64b6bb75fe23cd4a9dad5a9be8f22cbeb89'
             '9e78e44055f848808da14ab1b144299a7b973a7e92f842f85aeda465cba46f16'
-            'fb911b3406b3e1175f457b63d1a31003eaa3f78818b815fc4c02d22f439e6122'
+            'd752b2fc855c6c639a154b6411a2af6f13f15f99f92539f4d08f2e8b857f45bd'
             '4136d4a482817083a9eb7aae94a398da5fdf1b1898b5c5b12385053425b0655f'
             '60026b9cdfa06cd1f6f0df8e157e4ea9a14a6cec45662fd5e5bd5aa5dc387c51'
             'fe2190fbe6dcc6615b34ea692e0b808a502fb2449b6bb6612f036fad0dca1ab1'

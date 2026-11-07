@@ -21,6 +21,8 @@
 #   system-update offline-arm          part 2: restart and install it before anyone logs in
 #                                      (/usr/lib/choutesos/offline-update)
 #   system-update offline-now          restart at once (after offline-arm)
+#   system-update keyring              the keyring of pacman in the format that also works
+#                                      before login (see pacman_keyring); done by itself too
 #   system-update offline-cancel       nothing is installed at the restart
 #   system-update session              one password for 20 minutes for the ChoutesOS Store
 #                                      and Driver Manager (root-session: a socket of this
@@ -48,6 +50,57 @@ plasma_gate() {
     < <(/usr/lib/choutesos/plasma-gate --brief --cache /var/lib/choutesos/plasma-approved.json 2>/dev/null) || true
   [[ "${gate_state}" == held ]] || gate_state=free
 }
+# The keyring of pacman (/etc/pacman.d/gnupg) in the classic format: the keys in pubring.gpg.
+# GnuPG 2.4 makes new keyrings with keyboxd (use-keyboxd in common.conf, the keys in
+# public-keys.d), a program that gpg starts when it needs it. That works after login, but not
+# before (system-update.target, the update with a new kernel): pacman then says "Public keyring
+# not found" and "key ... is unknown", and cannot read the package lists. The keys, their local
+# signatures, and their trust are copied into pubring.gpg; the old keyring stays as a copy in
+# /var/lib/choutesos. If pacman cannot read the package lists afterwards, the old one is put back.
+keyring_classic() {
+  local g=/etc/pacman.d/gnupg
+  [[ -d "${g}" ]] || return 0
+  ! grep -qs '^[[:space:]]*use-keyboxd' "${g}/common.conf" && [[ -s "${g}/pubring.gpg" ]]
+}
+pacman_keyring() {
+  local g=/etc/pacman.d/gnupg tmp backup
+  [[ -d "${g}" ]] || return 0
+  keyring_classic && return 0
+  echo "Repairing the keyring of pacman (once)…"
+  tmp="$(mktemp -d)"
+  backup="/var/lib/choutesos/pacman-gnupg-before-$(date +%Y%m%d-%H%M%S)"
+  install -d -m 755 /var/lib/choutesos
+  cp -a "${g}" "${backup}" || { rm -rf "${tmp}"; echo "The keyring could not be copied; nothing was changed."; return 1; }
+  gpg --homedir "${g}" --batch --export-options export-local-sigs --export > "${tmp}/keys" 2>/dev/null
+  gpg --homedir "${g}" --batch --export-ownertrust > "${tmp}/trust" 2>/dev/null
+  if [[ ! -s "${tmp}/keys" || ! -s "${tmp}/trust" ]]; then
+    rm -rf "${tmp}" "${backup}"
+    echo "The keys of pacman could not be read; nothing was changed."
+    return 1
+  fi
+  gpgconf --homedir "${g}" --kill all >/dev/null 2>&1
+  if [[ -f "${g}/common.conf" ]]; then
+    sed -i '/^[[:space:]]*use-keyboxd/d' "${g}/common.conf"
+  else
+    : > "${g}/common.conf"      # present, so that gpg does not make one with use-keyboxd again
+  fi
+  rm -f "${g}/pubring.kbx" "${g}/pubring.kbx~"
+  [[ -s "${g}/pubring.gpg" ]] || : > "${g}/pubring.gpg"
+  gpg --homedir "${g}" --batch --import-options import-local-sigs --import "${tmp}/keys" >/dev/null 2>&1
+  gpg --homedir "${g}" --batch --import-ownertrust < "${tmp}/trust" >/dev/null 2>&1
+  gpg --homedir "${g}" --batch --check-trustdb >/dev/null 2>&1
+  gpgconf --homedir "${g}" --kill all >/dev/null 2>&1
+  rm -rf "${tmp}"
+  if keyring_classic && pacman -Syy --noconfirm >/dev/null 2>&1; then
+    echo "The keyring of pacman is repaired; the old one is kept in ${backup}."
+    return 0
+  fi
+  echo "The keyring could not be repaired; the old one is back."
+  rm -rf "${g}"
+  cp -a "${backup}" "${g}"
+  return 1
+}
+
 gate_text() {
   echo "KDE Plasma ${gate_version} is being tested for ChoutesOS. The system updates wait until it is released (by ${gate_until} at the latest)."
 }
@@ -146,6 +199,14 @@ case "${mode}" in
 esac
 
 case "${mode}" in
+  keyring)
+    choutesos_pacman_token
+    if pacman_keyring; then
+      echo "Done. The keyring of pacman also works before login."
+      exit 0
+    fi
+    fail "The keyring of pacman could not be repaired."
+    ;;
   offline-cancel)
     rm -f "${STAGING}"
     [[ "$(readlink /system-update 2>/dev/null)" == "${OFFLINE}" ]] && rm -f /system-update
@@ -216,6 +277,8 @@ case "${mode}" in
     ;;
 esac
 
+# Before the package lists: a keyring that pacman can also use before login.
+pacman_keyring || true
 echo "Connecting to the package repositories…"
 # -Syy: fresh package lists from every repository (ChoutesOS and Arch), as pacman -Syyu.
 pacman -Syy --noconfirm >/dev/null 2>&1 || fail "Could not reach the package repositories. Connect to the internet and try again."
@@ -225,6 +288,9 @@ plasma_gate
 
 case "${mode}" in
   offline-prepare)
+    # The update is installed before login: without a classic keyring pacman cannot read the
+    # package lists there, so the computer would restart for nothing.
+    keyring_classic || fail "The keyring of pacman cannot be used before login, so the update cannot be installed at a restart. Send the log on the ChoutesOS Discord server."
     rm -rf "${OFFLINE}"
     install -d -m 755 "${OFFLINE}" "${OFFLINE}/aur"
     if [[ "${1:-}" == system ]]; then
