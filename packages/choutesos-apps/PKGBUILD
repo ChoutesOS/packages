@@ -3,11 +3,13 @@
 #   choutesos-store           ChoutesOS Store: applications, games, and the updates of the system
 #   choutesos-driver-manager  Driver Manager: graphics, Wi-Fi, printer, and processor drivers
 #   choutesos-about           About ChoutesOS
+#   choutesos-cleaner         ChoutesOS Cleaner: frees space, also by itself once a week
 #   choutesos-welcome         Welcome to ChoutesOS: the first steps, with links to the others
 #   choutesos-app-base        the program, the shared window parts, and the helpers they use
 pkgbase=choutesos-apps
-pkgname=('choutesos-app-base' 'choutesos-store' 'choutesos-driver-manager' 'choutesos-about' 'choutesos-welcome')
-pkgver=3.0.0
+pkgname=('choutesos-app-base' 'choutesos-store' 'choutesos-driver-manager' 'choutesos-about' 'choutesos-cleaner'
+         'choutesos-welcome')
+pkgver=3.1.0
 pkgrel=1
 arch=('any')
 url='https://choutes.com'
@@ -38,9 +40,17 @@ source=('choutesos-apps'
         'choutesos-store-sudo'
         'choutesos-root-session'
         'choutesos-pacman-token.sh'
-        'choutesos-plasma-gate')
-sha256sums=('1f8516f773fb61f6aefb6b418006e52106383266e26e5aeaca25d011c5192214'
-            'acafbb98089ec4f40380ec0dafc6c16d18a4d7274c269130d77f37d0613cb1ed'
+        'choutesos-plasma-gate'
+        'Cleaner.qml'
+        'choutesos-cleaner.svg'
+        'choutesos-cleaner.desktop'
+        'choutesos-cleaner-autostart.desktop'
+        'choutesos-cleaner-helper'
+        'choutesos-cleaner.service'
+        'choutesos-cleaner.timer'
+        'org.choutesos.cleaner.policy')
+sha256sums=('eaa1a6368c70544426a7333f9075e550039ae6d37ee8993333e632503706daf8'
+            'd1923b3443c95598f2eed8b9f3753d80a7a0fab1fd077b68928b3812190b426d'
             'b9d76890d6a66245870b99847c732ff7f2e3bba0575372d4dff9226834583798'
             'd9ed0c53fe3bcd3f13ff78e505d71e61550776ef8967692a7737b80ffa5731ee'
             'dc1353f9864742d586d30ef0a2871a4bd4cc7891e4c73fb81c210f03049de395'
@@ -50,7 +60,7 @@ sha256sums=('1f8516f773fb61f6aefb6b418006e52106383266e26e5aeaca25d011c5192214'
             '72ea8a58ec78f22a19b218b1c7b379da9cf354aee09eb74bc9b6f9288ebbfab2'
             'ba28417b97bc8702a01e8dba0ae260e66c3cec788c58cdc8ee3765285e860da3'
             'c712dc1070981107ef22e5cbba9555cb2691f93e40b57aa6db3acff7a80866ff'
-            '8e9fda627a654015d254bdb22708d96e51799687c0999b01281bcfb38f62f101'
+            '373d3a501a62f5946f43b3dddbc1bb35e7bf44c0e371e0617f8fea7a51fe0918'
             '6163d603b9f5e70aaab454a95be83638eb1a62a7b006890eb2e01444c3b0f595'
             '7f18136d22f71f6e85dc2f80a16f9ce7726121043d0305ef8565b8ad3a5f7107'
             '3cecd5a418b2bc913d57306b373a46d2b009b592970fcd84d69fc8c701e752d8'
@@ -65,7 +75,15 @@ sha256sums=('1f8516f773fb61f6aefb6b418006e52106383266e26e5aeaca25d011c5192214'
             'e315c964f04618f5082fe1c8a5ace89b02b5551b1ec616a2afa8300c7daefab5'
             '395a6f900680fa00ec45938872d4132e944ad0a279021a067565ddde81b7c589'
             '9f6a49211c60c78ccabd039edd1d479805fc285ad0d7e33874a1954d5b08c26e'
-            '55fc42d969ece5ccbbc997298642f872c8121fbecded514e0d374a7ed8c3e8ff')
+            '55fc42d969ece5ccbbc997298642f872c8121fbecded514e0d374a7ed8c3e8ff'
+            '16b2ec6ffcd195c493f60cf91a365d7a1229e0e1dad098d4d51185fc1a815a18'
+            '59327515519c18478aac0dd0a75c62954282870f898bd40a75fa87160b69f657'
+            '15efa02493c1f266f0045d9944a52f7b3e54b2b1d3e47989f020982d9d51e27a'
+            'e6f830cac0adeff523fe153537bb4d59639ced90fe0cf47093e357a4b8e5d6e7'
+            '512696d55319f56a128506f26c2bf6d31aa606e14d9dfbc2103f0a0ce6c3742c'
+            'f4276365d9c0a3814414f505b9526b2369b06d9f8b192dcc5af3414dab16d8d9'
+            '117446ab2281d313700d11e1f67fa64b6bb75fe23cd4a9dad5a9be8f22cbeb89'
+            '9e78e44055f848808da14ab1b144299a7b973a7e92f842f85aeda465cba46f16')
 
 _share=usr/share/choutesos/apps
 
@@ -139,11 +157,30 @@ package_choutesos-about() {
   install -Dm644 choutesos-about.desktop "${pkgdir}/usr/share/applications/choutesos-about.desktop"
 }
 
+package_choutesos-cleaner() {
+  pkgdesc='ChoutesOS Cleaner: frees space by removing old package versions, unused runtimes, caches, and old logs'
+  depends=("choutesos-app-base=${pkgver}-${pkgrel}" 'pacman-contrib' 'flatpak' 'glib2')
+  install=choutesos-cleaner.install
+  install -Dm755 choutesos-launcher "${pkgdir}/usr/bin/choutesos-cleaner"
+  install -Dm644 Cleaner.qml "${pkgdir}/${_share}/Cleaner.qml"
+  install -Dm644 choutesos-cleaner.svg "${pkgdir}/${_share}/choutesos-cleaner.svg"
+  install -Dm644 choutesos-cleaner.svg "${pkgdir}/usr/share/icons/hicolor/scalable/apps/choutesos-cleaner.svg"
+  install -Dm644 choutesos-cleaner.desktop "${pkgdir}/usr/share/applications/choutesos-cleaner.desktop"
+  # At login: once a week the caches of the user, and one notification about the space freed.
+  install -Dm644 choutesos-cleaner-autostart.desktop "${pkgdir}/etc/xdg/autostart/choutesos-cleaner.desktop"
+  # Once a week as root (no password): old package versions, unused runtimes, old logs.
+  install -Dm755 choutesos-cleaner-helper "${pkgdir}/usr/lib/choutesos/cleaner"
+  install -Dm644 choutesos-cleaner.service "${pkgdir}/usr/lib/systemd/system/choutesos-cleaner.service"
+  install -Dm644 choutesos-cleaner.timer "${pkgdir}/usr/lib/systemd/system/choutesos-cleaner.timer"
+  install -Dm644 org.choutesos.cleaner.policy "${pkgdir}/usr/share/polkit-1/actions/org.choutesos.cleaner.policy"
+}
+
 package_choutesos-welcome() {
   pkgdesc='Welcome to ChoutesOS: the first steps after the installation'
   # Welcome opens the other applications.
   depends=("choutesos-app-base=${pkgver}-${pkgrel}" "choutesos-store=${pkgver}-${pkgrel}"
-           "choutesos-driver-manager=${pkgver}-${pkgrel}" "choutesos-about=${pkgver}-${pkgrel}")
+           "choutesos-driver-manager=${pkgver}-${pkgrel}" "choutesos-about=${pkgver}-${pkgrel}"
+           "choutesos-cleaner=${pkgver}-${pkgrel}")
   install -Dm644 Main.qml "${pkgdir}/${_share}/Main.qml"
   install -Dm644 choutesos-welcome.desktop "${pkgdir}/usr/share/applications/choutesos-welcome.desktop"
   # Opens at each login until "Show this window at login" is turned off. At the first login of

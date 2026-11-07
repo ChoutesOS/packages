@@ -1,7 +1,7 @@
 #!/usr/bin/python3 -I
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Starts a ChoutesOS application by the name it is called with: choutesos-store,
-choutesos-driver-manager, choutesos-about, or choutesos-welcome. All of them are run by one
+choutesos-driver-manager, choutesos-about, choutesos-cleaner, or choutesos-welcome. All of them are run by one
 program, /usr/lib/choutesos/apps/choutesos-apps (package choutesos-app-base). Options are
 passed on unchanged, for example: choutesos-store --background. (A Python file, so that
 "python3 /usr/bin/choutesos-welcome ..." of older versions keeps working.)"""
@@ -9,7 +9,8 @@ import os
 import sys
 
 APPS = "/usr/lib/choutesos/apps/choutesos-apps"
-NAMES = {"choutesos-store": "store", "choutesos-driver-manager": "drivers", "choutesos-about": "about"}
+NAMES = {"choutesos-store": "store", "choutesos-driver-manager": "drivers", "choutesos-about": "about",
+         "choutesos-cleaner": "cleaner"}
 
 args = sys.argv[1:]
 name = os.path.basename(sys.argv[0])

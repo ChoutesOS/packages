@@ -1,6 +1,6 @@
 # Maintainer: ChoutesOS <https://github.com/ChoutesOS>
 pkgname=choutesos-settings
-pkgver=0.13.0
+pkgver=0.14.0
 pkgrel=1
 pkgdesc='ChoutesOS system settings: kernel and gaming tuning, zram, I/O scheduler, ntsync, defaults, Fastfetch, Helium first start, diagnostics, and update helper'
 arch=('any')
@@ -8,6 +8,7 @@ url='https://choutes.com'
 license=('GPL-3.0-or-later')
 backup=('var/lib/flatpak/overrides/global')
 depends=('flatpak' 'zram-generator')
+install=choutesos-settings.install
 source=('60-choutesos-xdg.conf'
         '69-choutesos-ioscheduler.rules'
         '70-choutesos.conf'
@@ -37,7 +38,10 @@ source=('60-choutesos-xdg.conf'
         'mimeapps.list'
         'zram-generator.conf'
         'choutesos-repo-priority'
-        'choutesos-repo-priority.hook')
+        'choutesos-repo-priority.hook'
+        'choutesos-default-apps'
+        'choutesos-default-apps.service'
+        'choutesos-default-apps.timer')
 sha256sums=('435a8529f8ee64d40d95e887286efd2e275f1b57b8e77af9de1b90171c51a82f'
             '04101f05ea2dbc16120270b8ac1f0b223d62119ffb466c9f54ce87ce6c0d4a71'
             'cade079277359aa580fc9a902b66c0b3946c3a2017c9032fe1a1241c8b48f46f'
@@ -67,7 +71,10 @@ sha256sums=('435a8529f8ee64d40d95e887286efd2e275f1b57b8e77af9de1b90171c51a82f'
             'cebb99758b413387b5226d8cecadeaec922b8fa3d86e5e9554610853af80c1f2'
             'e88f7b2adaa9ec01d8cd7a01ebc6e5501058fd1f0b7d38886e098b46e7890a30'
             '72524f96e7a3a45b1cb3bca419d9dc1452554b88b785804a18a22252cc1d22b9'
-            'c0a6b8c9939a703679600b04f0f5d77edc7abdd5462fb56081265f14558a44e7')
+            'c0a6b8c9939a703679600b04f0f5d77edc7abdd5462fb56081265f14558a44e7'
+            '55e8376f541927fee28f808e8902561b8723db321ac228c45c69f7845f8de58e'
+            '3b5c284c5923cbae4d77c2ecf5d140545cb24ad7642096a4055375ec021218c1'
+            '0a5692006d4f917ce26a520ea0769c3c8f7525f978323ccbdef040a13fc33e3f')
 
 package() {
   install -Dm644 70-choutesos.conf "${pkgdir}/usr/lib/sysctl.d/70-choutesos.conf"
@@ -95,6 +102,11 @@ package() {
   # package (plasma-setup) is never replaced by an Arch package with the same name.
   install -Dm755 choutesos-repo-priority "${pkgdir}/usr/lib/choutesos/repo-priority"
   install -Dm644 choutesos-repo-priority.hook "${pkgdir}/usr/share/libalpm/hooks/choutesos-repo-priority.hook"
+  # Default applications of newer images (for example GNOME Boxes) for computers installed with an
+  # older image: installed once from Flathub when the computer is online.
+  install -Dm755 choutesos-default-apps "${pkgdir}/usr/lib/choutesos/default-apps"
+  install -Dm644 choutesos-default-apps.service "${pkgdir}/usr/lib/systemd/system/choutesos-default-apps.service"
+  install -Dm644 choutesos-default-apps.timer "${pkgdir}/usr/lib/systemd/system/choutesos-default-apps.timer"
 
   # Flatpak applications read the GTK settings that Plasma writes (window buttons, colours),
   # so GTK and GNOME applications use the same window buttons as the rest of the desktop.

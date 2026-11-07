@@ -41,7 +41,8 @@ CONFIG = Path(os.environ.get("XDG_CONFIG_HOME", str(Path.home() / ".config"))) /
 STATE_DIR = Path(os.environ.get("XDG_STATE_HOME", str(Path.home() / ".local/state"))) / "choutesos"
 CACHE_DIR = Path(os.environ.get("XDG_CACHE_HOME", str(Path.home() / ".cache"))) / "choutesos-updates"
 PAGES = ["welcome", "drivers", "updates", "apps", "gaming", "help"]
-APPS_QML = {"welcome": "Main.qml", "drivers": "DriverManager.qml", "store": "Store.qml", "about": "About.qml"}
+APPS_QML = {"welcome": "Main.qml", "drivers": "DriverManager.qml", "store": "Store.qml", "about": "About.qml",
+            "cleaner": "Cleaner.qml"}
 DRIVER_HELPER = "/usr/lib/choutesos/driver-install"
 UPDATE_HELPER = "/usr/lib/choutesos/system-update"
 PLASMA_GATE = "/usr/lib/choutesos/plasma-gate"    # KDE Plasma updates wait until ChoutesOS releases them
@@ -1945,12 +1946,281 @@ SAMPLE_DEVICES = annotate([
 ], SAMPLE_UPDATES)
 
 
+# ---------------------------------------------------------------------------------------------
+# ChoutesOS Cleaner: frees space that the system and this user no longer need. The parts of the
+# system run as root through /usr/lib/choutesos/cleaner (pkexec, or choutesos-cleaner.timer once a
+# week); the caches of this user are cleaned here, once a week at login (--weekly).
+
+CLEANER_HELPER = "/usr/lib/choutesos/cleaner"
+CLEANER_STATE = STATE_DIR / "cleaner.json"
+CLEANER_SYSTEM_REPORT = Path("/var/lib/choutesos/cleaner/last.json")
+CLEANER_INTERVAL = 7 * DAY
+CLEANER_AGE = 30 * DAY              # thumbnails and build files not used for 30 days
+CLEANER_START_DELAY = 180           # after login, before the weekly cleaning
+THUMBNAILS = Path(os.environ.get("XDG_CACHE_HOME", str(Path.home() / ".cache"))) / "thumbnails"
+PARU_CLONES = Path(os.environ.get("XDG_CACHE_HOME", str(Path.home() / ".cache"))) / "paru" / "clone"
+TRASH = Path(os.environ.get("XDG_DATA_HOME", str(Path.home() / ".local/share"))) / "Trash"
+SYSTEM_ITEMS = ("package-cache", "flatpak-unused", "logs")     # cleaned by the root helper
+WEEKLY_USER_ITEMS = ("thumbnails", "aur-build", "flatpak-unused")
+
+
+def cleaner_state():
+    try:
+        data = json.loads(CLEANER_STATE.read_text())
+        return data if isinstance(data, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def write_cleaner_state(state):
+    try:
+        STATE_DIR.mkdir(parents=True, exist_ok=True)
+        tmp = CLEANER_STATE.with_suffix(".json.new")
+        tmp.write_text(json.dumps(state, indent=1))
+        tmp.replace(CLEANER_STATE)
+    except OSError:
+        pass
+
+
+def disk_usage(path):
+    """Bytes used by the files under path."""
+    total = 0
+    for root, _dirs, files in os.walk(path, followlinks=False):
+        for name in files:
+            try:
+                total += os.lstat(os.path.join(root, name)).st_blocks * 512
+            except OSError:
+                pass
+    return total
+
+
+def old_files(path, age):
+    """Files under path that were not used for age seconds."""
+    limit = time.time() - age
+    found = []
+    for root, _dirs, files in os.walk(path, followlinks=False):
+        for name in files:
+            full = os.path.join(root, name)
+            try:
+                st = os.lstat(full)
+            except OSError:
+                continue
+            if max(st.st_atime, st.st_mtime) < limit:
+                found.append((full, st.st_blocks * 512))
+    return found
+
+
+def aur_build_files():
+    """What paru leaves after building AUR packages: the src and pkg folders and the built
+    packages. The downloaded recipes (the git repositories) stay, so updates stay fast."""
+    found = []
+    if not PARU_CLONES.is_dir():
+        return found
+    for clone in PARU_CLONES.iterdir():
+        if not clone.is_dir() or clone.is_symlink():
+            continue
+        for sub in ("src", "pkg"):
+            if (clone / sub).is_dir() and not (clone / sub).is_symlink():
+                found.append((str(clone / sub), disk_usage(clone / sub)))
+        for built in clone.glob("*.pkg.tar*"):
+            try:
+                found.append((str(built), built.lstat().st_blocks * 512))
+            except OSError:
+                pass
+    return found
+
+
+def paccache_saving():
+    """Bytes that cleaning the package cache frees (paccache dry runs; no password needed)."""
+    if not shutil.which("paccache"):
+        return -1
+    total = 0
+    for extra in (["-k", "2"], ["-u", "-k", "0"]):
+        out = run(["paccache", "-d", *extra], timeout=120)
+        match = re.search(r"disk space saved:\s*([\d.]+)\s*(B|KiB|MiB|GiB)", out)
+        if match:
+            total += int(float(match.group(1)) * UNITS[match.group(2)])
+    return total
+
+
+def orphan_packages():
+    """Packages that were installed for another package and are no longer needed: [(name, bytes)]."""
+    names = run(["pacman", "-Qdtq"], timeout=60).split()
+    if not names:
+        return []
+    found, name = [], None
+    for line in run(["pacman", "-Qi", "--", *names], timeout=60).splitlines():
+        key, _, value = line.partition(":")
+        key, value = key.strip(), value.strip()
+        if key == "Name":
+            name = value
+        elif key == "Installed Size" and name:
+            match = re.match(r"([\d.]+)\s*(B|KiB|MiB|GiB)", value)
+            found.append((name, int(float(match.group(1)) * UNITS[match.group(2)]) if match else 0))
+            name = None
+    return found
+
+
+def cleaner_scan():
+    """What ChoutesOS Cleaner can free, as a list of items for its window. bytes is -1 when the
+    size is only known after cleaning. weekly: part of the weekly cleaning."""
+    thumbs = old_files(THUMBNAILS, CLEANER_AGE) if THUMBNAILS.is_dir() else []
+    build = aur_build_files()
+    trash = disk_usage(TRASH / "files") if (TRASH / "files").is_dir() else 0
+    orphans = orphan_packages()
+    return [
+        {"id": "package-cache", "glyph": "package", "title": "Old versions of packages",
+         "detail": "The two newest versions of every installed package stay, so that an update can be undone.",
+         "bytes": paccache_saving(), "checked": True, "weekly": True, "root": True},
+        {"id": "flatpak-unused", "glyph": "layers", "title": "Unused Flatpak runtimes",
+         "detail": "Runtimes and extensions that no installed application uses any more.",
+         "bytes": -1, "checked": True, "weekly": True, "root": True},
+        {"id": "logs", "glyph": "history", "title": "Old system logs",
+         "detail": "Logs older than two weeks; at most 500 MB are kept.",
+         "bytes": -1, "checked": True, "weekly": True, "root": True},
+        {"id": "thumbnails", "glyph": "image", "title": "Old thumbnails",
+         "detail": "Picture previews that were not used for 30 days; they are made again when needed.",
+         "bytes": sum(b for _, b in thumbs), "checked": True, "weekly": True, "root": False},
+        {"id": "aur-build", "glyph": "code", "title": "Build files of AUR packages",
+         "detail": "What remains after an AUR package was built; the recipes stay.",
+         "bytes": sum(b for _, b in build), "checked": True, "weekly": True, "root": False},
+        {"id": "orphans", "glyph": "apps", "title": "Packages no longer needed",
+         "detail": ("Installed for another package that is gone: " + ", ".join(n for n, _ in orphans[:8])
+                    + (f" and {len(orphans) - 8} more" if len(orphans) > 8 else "") + ".") if orphans
+                   else "Every installed package is still needed.",
+         "bytes": sum(b for _, b in orphans), "names": [n for n, _ in orphans],
+         "checked": False, "weekly": False, "root": True},
+        {"id": "trash", "glyph": "trash", "title": "Trash",
+         "detail": "Everything in the Trash is deleted for good.",
+         "bytes": trash, "checked": False, "weekly": False, "root": False},
+    ]
+
+
+def clean_user_items(ids):
+    """Cleans the items of this user; returns ({id: bytes freed}, [errors])."""
+    freed, errors = {}, []
+    if "thumbnails" in ids and THUMBNAILS.is_dir():
+        total = 0
+        for path, size in old_files(THUMBNAILS, CLEANER_AGE):
+            try:
+                os.remove(path)
+                total += size
+            except OSError:
+                pass
+        freed["thumbnails"] = total
+    if "aur-build" in ids:
+        total = 0
+        if not subprocess.run(["pgrep", "-x", "makepkg"], capture_output=True).returncode == 0:
+            for path, size in aur_build_files():
+                try:
+                    if os.path.isdir(path) and not os.path.islink(path):
+                        shutil.rmtree(path)
+                    else:
+                        os.remove(path)
+                    total += size
+                except OSError:
+                    pass
+        freed["aur-build"] = total
+    if "flatpak-unused" in ids and shutil.which("flatpak"):
+        user_flatpak = Path(os.environ.get("XDG_DATA_HOME", str(Path.home() / ".local/share"))) / "flatpak"
+        before = disk_usage(user_flatpak) if user_flatpak.is_dir() else 0
+        run(["flatpak", "uninstall", "--user", "--unused", "--noninteractive", "-y"], timeout=600)
+        after = disk_usage(user_flatpak) if user_flatpak.is_dir() else 0
+        freed["flatpak-unused"] = freed.get("flatpak-unused", 0) + max(0, before - after)
+    if "trash" in ids and (TRASH / "files").is_dir():
+        before = disk_usage(TRASH)
+        try:
+            ok = subprocess.run(["gio", "trash", "--empty"], capture_output=True, text=True, timeout=600).returncode == 0
+        except (OSError, subprocess.SubprocessError):
+            ok = False
+        if not ok:
+            errors.append("The Trash could not be emptied.")
+        freed["trash"] = max(0, before - disk_usage(TRASH))
+    return freed, errors
+
+
+def size_text(n):
+    """1536 -> "1.5 KB" (the units of KDE: 1 KB = 1024 bytes)."""
+    for unit, scale in (("GB", 1024 ** 3), ("MB", 1024 ** 2), ("KB", 1024)):
+        if n >= scale:
+            return f"{n / scale:.1f} {unit}"
+    return f"{n} B"
+
+
+def system_cleaning_on():
+    return run(["systemctl", "is-enabled", "choutesos-cleaner.timer"], timeout=10).strip() == "enabled"
+
+
+def weekly_cleaning():
+    """At login (autostart, --weekly): once a week, the caches of this user are cleaned without
+    asking, and one notification tells how much space this and the weekly cleaning of the system
+    freed. Nothing happens on the other days."""
+    state = cleaner_state()
+    if state.get("auto") is False:
+        return 0
+    now = time.time()
+    if now - state.get("last_weekly", 0) < CLEANER_INTERVAL:
+        return 0
+    time.sleep(CLEANER_START_DELAY)
+    freed, _errors = clean_user_items(WEEKLY_USER_ITEMS)
+    total = sum(freed.values())
+    # The weekly cleaning of the system (choutesos-cleaner.timer) since the last notification.
+    try:
+        report = json.loads(CLEANER_SYSTEM_REPORT.read_text())
+        if report.get("time", 0) > state.get("last_reported", 0):
+            total += int(report.get("freed", 0))
+            state["last_reported"] = report.get("time", 0)
+    except (OSError, ValueError, TypeError):
+        pass
+    state["last_weekly"] = now
+    state["total_freed"] = int(state.get("total_freed", 0)) + total
+    write_cleaner_state(state)
+    if total >= 1024 ** 2:
+        answer = notify("ChoutesOS Cleaner", f"{size_text(total)} of space was freed this week. "
+                        "Old versions of packages, unused runtimes, and old caches were removed.",
+                        [("open", "Open ChoutesOS Cleaner")], urgency="low")
+        if answer == "open":
+            try:
+                subprocess.Popen([sys.executable, os.path.abspath(sys.argv[0]), "--app", "cleaner"],
+                                 start_new_session=True, stdin=subprocess.DEVNULL,
+                                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            except OSError:
+                pass
+    return 0
+
+
+# Data for the package check (--selftest): ChoutesOS Cleaner.
+SAMPLE_CLEANER = [
+    {"id": "package-cache", "glyph": "package", "title": "Old versions of packages",
+     "detail": "The two newest versions of every installed package stay, so that an update can be undone.",
+     "bytes": 2_684_354_560, "checked": True, "weekly": True, "root": True},
+    {"id": "flatpak-unused", "glyph": "layers", "title": "Unused Flatpak runtimes",
+     "detail": "Runtimes and extensions that no installed application uses any more.",
+     "bytes": -1, "checked": True, "weekly": True, "root": True},
+    {"id": "logs", "glyph": "history", "title": "Old system logs",
+     "detail": "Logs older than two weeks; at most 500 MB are kept.", "bytes": -1, "checked": True,
+     "weekly": True, "root": True},
+    {"id": "thumbnails", "glyph": "image", "title": "Old thumbnails",
+     "detail": "Picture previews that were not used for 30 days; they are made again when needed.",
+     "bytes": 48_234_496, "checked": True, "weekly": True, "root": False},
+    {"id": "aur-build", "glyph": "code", "title": "Build files of AUR packages",
+     "detail": "What remains after an AUR package was built; the recipes stay.", "bytes": 734_003_200,
+     "checked": True, "weekly": True, "root": False},
+    {"id": "orphans", "glyph": "apps", "title": "Packages no longer needed",
+     "detail": "Installed for another package that is gone: python-sphinx, rust-bindgen, and 3 more.",
+     "bytes": 412_090_368, "names": ["python-sphinx", "rust-bindgen"], "checked": False, "weekly": False, "root": True},
+    {"id": "trash", "glyph": "trash", "title": "Trash", "detail": "Everything in the Trash is deleted for good.",
+     "bytes": 0, "checked": False, "weekly": False, "root": False},
+]
+
+
 def main():
     parser = argparse.ArgumentParser(description="ChoutesOS desktop tools")
     parser.add_argument("--app", choices=list(APPS_QML) + ["update"], default="welcome")
     parser.add_argument("--page", choices=PAGES, default="welcome")
     parser.add_argument("--autostart", action="store_true")
     parser.add_argument("--background", action="store_true")
+    parser.add_argument("--weekly", action="store_true")
     parser.add_argument("--install", action="store_true")
     parser.add_argument("--selftest", metavar="DIR")
     args = parser.parse_args()
@@ -1959,6 +2229,9 @@ def main():
     if args.app == "update":
         args.app, args.page = "store", "updates"
     session_user = os.environ.get("USER") == "plasma-setup" or Path("/run/archiso").exists()
+    if args.weekly:
+        # ChoutesOS Cleaner at login: once a week, the caches of this user (see weekly_cleaning).
+        return 0 if session_user else weekly_cleaning()
     if args.background:
         # The ChoutesOS Store in the background: checks for updates and tells about them with a
         # notification. Not in the installer session or the first start wizard.
@@ -2239,6 +2512,8 @@ def main():
         _aurReady = pyqtSignal(str, str, str, str, str)
         _detailsReady = pyqtSignal(str, str)
         _discoverReady = pyqtSignal(str)
+        cleanerChanged = pyqtSignal()
+        _cleanerReady = pyqtSignal(str, str, str)
 
         def __init__(self, app_name):
             super().__init__()
@@ -2273,6 +2548,124 @@ def main():
             self._discoverReady.connect(self._discoverLoaded)
             self._storeReady.connect(self._storeLoaded)
             self._aurReady.connect(self._aurLoaded)
+            self._cleanerItems, self._cleanerState, self._cleanerResult, self._cleanerStatus = "[]", "idle", "", ""
+            self._cleanerReady.connect(self._cleanerLoaded)
+
+        # ChoutesOS Cleaner -----------------------------------------------------------------
+        @pyqtProperty(str, notify=cleanerChanged)
+        def cleanerItems(self):
+            return self._cleanerItems
+
+        @pyqtProperty(str, notify=cleanerChanged)
+        def cleanerState(self):
+            """idle, scanning, ready, or cleaning"""
+            return self._cleanerState
+
+        @pyqtProperty(str, notify=cleanerChanged)
+        def cleanerResult(self):
+            return self._cleanerResult
+
+        @pyqtProperty(str, notify=cleanerChanged)
+        def cleanerStatus(self):
+            return self._cleanerStatus
+
+        @pyqtProperty(bool, notify=cleanerChanged)
+        def cleanerAuto(self):
+            return cleaner_state().get("auto", True) is not False
+
+        @pyqtProperty(str, notify=cleanerChanged)
+        def cleanerSummary(self):
+            state = cleaner_state()
+            parts = []
+            if state.get("last_weekly"):
+                parts.append("Last weekly cleaning: " + time.strftime("%d %B %Y", time.localtime(state["last_weekly"])).lstrip("0"))
+            if state.get("total_freed"):
+                parts.append("freed so far: " + size_text(int(state["total_freed"])))
+            return json.dumps({"text": "; ".join(parts) + ("." if parts else "")})
+
+        def _cleanerLoaded(self, state, items, result):
+            self._cleanerState = state
+            if items:
+                self._cleanerItems = items
+            if result:
+                self._cleanerResult = result
+            self.cleanerChanged.emit()
+
+        @pyqtSlot()
+        def scanCleaner(self):
+            if self._cleanerState in ("scanning", "cleaning"):
+                return
+            self._cleanerState = "scanning"
+            self.cleanerChanged.emit()
+
+            def work():
+                try:
+                    items = json.dumps(cleaner_scan())
+                except Exception as error:      # a scan never closes the window
+                    print(f"choutesos-cleaner: {error}", file=sys.stderr)
+                    items = "[]"
+                self._cleanerReady.emit("ready", items, "")
+            threading.Thread(target=work, daemon=True).start()
+
+        @pyqtSlot(str)
+        def cleanNow(self, ids_json):
+            if self._cleanerState in ("scanning", "cleaning"):
+                return
+            try:
+                ids = [i for i in json.loads(ids_json) if isinstance(i, str)]
+            except ValueError:
+                return
+            names = []
+            for item in json.loads(self._cleanerItems):
+                if item.get("id") == "orphans":
+                    names = [n for n in item.get("names", []) if re.match(r"^[a-z0-9@._+-]+$", n)]
+            self._cleanerState, self._cleanerResult = "cleaning", ""
+            self._cleanerStatus = "Cleaning…"
+            self.cleanerChanged.emit()
+
+            def work():
+                freed, errors = {}, []
+                system = [i for i in ids if i in SYSTEM_ITEMS]
+                if "orphans" in ids and names:
+                    system.append("orphans:" + ",".join(names))
+                if system:
+                    try:
+                        done = subprocess.run(["pkexec", CLEANER_HELPER, "clean", *system],
+                                              capture_output=True, text=True, timeout=3600)
+                        if done.returncode in (126, 127):
+                            errors.append("The system parts were not cleaned: the password was not given.")
+                        else:
+                            report = json.loads((done.stdout.strip().splitlines() or ["{}"])[-1])
+                            freed.update({k: int(v) for k, v in report.get("items", {}).items()})
+                            errors += report.get("errors", [])
+                    except (OSError, ValueError, subprocess.SubprocessError) as error:
+                        errors.append(f"The system parts were not cleaned ({error}).")
+                user_freed, user_errors = clean_user_items([i for i in ids if i not in ("package-cache", "logs", "orphans")])
+                for key, value in user_freed.items():
+                    freed[key] = freed.get(key, 0) + value
+                errors += user_errors
+                total = sum(freed.values())
+                state = cleaner_state()
+                state["last_clean"] = time.time()
+                state["total_freed"] = int(state.get("total_freed", 0)) + total
+                write_cleaner_state(state)
+                result = json.dumps({"freed": total, "items": freed, "errors": errors})
+                try:
+                    items = json.dumps(cleaner_scan())
+                except Exception:
+                    items = ""
+                self._cleanerReady.emit("ready", items, result)
+            threading.Thread(target=work, daemon=True).start()
+
+        @pyqtSlot(bool)
+        def setCleanerAuto(self, on):
+            state = cleaner_state()
+            state["auto"] = bool(on)
+            write_cleaner_state(state)
+            self.cleanerChanged.emit()
+            # The weekly cleaning of the system (choutesos-cleaner.timer) follows; asks for the password.
+            if on != system_cleaning_on():
+                QProcess.startDetached("pkexec", [CLEANER_HELPER, "auto", "on" if on else "off"])
 
         # General ---------------------------------------------------------------------------
         @pyqtProperty(str, constant=True)
@@ -2956,8 +3349,10 @@ def main():
     app.setApplicationName(f"choutesos-{app_name}")
     app.setApplicationDisplayName(titles[app_name])
     app.setDesktopFileName({"welcome": "choutesos-welcome", "drivers": "choutesos-drivers",
-                            "store": "choutesos-store", "about": "choutesos-about"}[app_name])
-    app.setWindowIcon(QIcon.fromTheme({"store": "choutesos-store", "drivers": "choutesos-drivers"}.get(app_name, "choutesos")))
+                            "store": "choutesos-store", "about": "choutesos-about",
+                            "cleaner": "choutesos-cleaner"}[app_name])
+    app.setWindowIcon(QIcon.fromTheme({"store": "choutesos-store", "drivers": "choutesos-drivers",
+                                       "cleaner": "choutesos-cleaner"}.get(app_name, "choutesos")))
 
     theme = Theme(app)
 
@@ -3047,6 +3442,8 @@ def main():
             backends.append(backend)    # kept alive as long as its window
             if name == "drivers":
                 backend._setDevices(json.dumps(annotate(driver_devices(), [])), "done")
+            if name == "cleaner":
+                backend._cleanerLoaded("ready", json.dumps(SAMPLE_CLEANER), "")
             if name == "store":
                 backend.loadStore(sample=True)
                 backend.useState({"updates": SAMPLE_UPDATES, "checked_at": time.time()})
@@ -3081,6 +3478,20 @@ def main():
                     continue
                 draw(window, f"{mode}/{name}.png")
                 check_scroll(window, f"{mode}/{name}.png")
+                if name == "cleaner":
+                    # Cleaning, the result with a problem, and a clean computer.
+                    backend._cleanerState, backend._cleanerStatus = "cleaning", "Cleaning…"
+                    backend.cleanerChanged.emit()
+                    draw(window, f"{mode}/cleaner-cleaning.png")
+                    backend._cleanerLoaded("ready", "", json.dumps({"freed": 3_418_357_760, "items": {},
+                                                                     "errors": ["The system parts were not cleaned: the password was not given."]}))
+                    draw(window, f"{mode}/cleaner-result.png")
+                    check_scroll(window, f"{mode}/cleaner-result.png")
+                    clean = [dict(i, bytes=0 if i["bytes"] > 0 else i["bytes"]) for i in SAMPLE_CLEANER]
+                    backend._cleanerLoaded("ready", json.dumps(clean), json.dumps({"freed": 3_418_357_760, "items": {}, "errors": []}))
+                    draw(window, f"{mode}/cleaner-clean.png")
+                    backend._cleanerResult = ""
+                    backend._cleanerLoaded("ready", json.dumps(SAMPLE_CLEANER), "")
                 if name == "about":
                     for tab in (1, 2, 3):
                         window.setProperty("tab", tab)
@@ -3156,6 +3567,8 @@ def main():
         QTimer.singleShot(1500 if args.page != "updates" else 300, backend.checkNow)
     if app_name == "drivers":
         QTimer.singleShot(200, backend.scanDrivers)
+    if app_name == "cleaner":
+        QTimer.singleShot(200, backend.scanCleaner)
     engine = load(app_name, backend)
     if not engine.rootObjects():
         print(f"error: {APPS_QML[app_name]} could not be loaded", file=sys.stderr)

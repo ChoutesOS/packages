@@ -11,7 +11,8 @@
     "2.7.1-1": "App Store is now the ChoutesOS Store. One password for 20 minutes, shared by the ChoutesOS Store and Driver Manager, also after they are reopened; a restart only after system changes; Copy Log on failures; short notes for every update; Driver Manager needs the internet to check drivers.",
     "2.8.0-1": "New KDE Plasma versions are tested before they reach your computer. While a new version is being tested, the ChoutesOS Store shows it, the system updates wait (at most 14 days), and applications and ChoutesOS packages keep updating.",
     "2.8.1-1": "The ChoutesOS Store no longer says that it cannot reach the package repositories after a check was stopped, or while another check is running.",
-    "3.0.0-1": "The ChoutesOS applications are now packages of their own: choutesos-store (ChoutesOS Store), choutesos-driver-manager (Driver Manager), choutesos-about (About ChoutesOS), and choutesos-welcome (Welcome), with their shared parts in choutesos-app-base. They are installed together with this update; they look and work as before."
+    "3.0.0-1": "The ChoutesOS applications are now packages of their own: choutesos-store (ChoutesOS Store), choutesos-driver-manager (Driver Manager), choutesos-about (About ChoutesOS), and choutesos-welcome (Welcome), with their shared parts in choutesos-app-base. They are installed together with this update; they look and work as before.",
+    "3.1.0-1": "Every ChoutesOS application is now a package of its own (choutesos-store, choutesos-driver-manager, choutesos-about, choutesos-cleaner, and choutesos-welcome), and ChoutesOS Cleaner is new. They are installed together with this update."
   },
   "choutesos-release": {
     "0.3.0-1": "ChoutesOS packages are now downloaded from the new ChoutesOS package repository.",
@@ -46,21 +47,29 @@
     "0.11.0-4": "The terminal update points to the App Store.",
     "0.12.0-1": "System updates are installed only in the ChoutesOS Store, and other desktop environments cannot be installed, so ChoutesOS stays stable.",
     "0.12.1-1": "System updates are installed only in the ChoutesOS Store: pacman -Syu, paru, and yay are stopped in the terminal. Other desktop environments cannot be installed, so ChoutesOS stays stable.",
-    "0.13.0-1": "ChoutesOS packages now come first, so that a package of the same name from Arch never replaces one that ChoutesOS has changed."
+    "0.13.0-1": "ChoutesOS packages now come first, so that a package of the same name from Arch never replaces one that ChoutesOS has changed.",
+    "0.14.0-1": "Computers installed with an earlier image of ChoutesOS get GNOME Boxes for virtual machines, like new installations."
   },
   "plasma-setup": {
     "6.8.2-4": "The first start wizard has no Restart or Shut Down buttons on its welcome screen."
   },
   "choutesos-store": {
-    "3.0.0-1": "The ChoutesOS Store is now a package of its own."
+    "3.0.0-1": "The ChoutesOS Store is now a package of its own.",
+    "3.1.0-1": "Updated together with the new ChoutesOS Cleaner; nothing changes in how it looks or works."
   },
   "choutesos-driver-manager": {
-    "3.0.0-1": "Driver Manager is now a package of its own."
+    "3.0.0-1": "Driver Manager is now a package of its own.",
+    "3.1.0-1": "Updated together with the new ChoutesOS Cleaner; nothing changes in how it looks or works."
   },
   "choutesos-about": {
-    "3.0.0-1": "About ChoutesOS is now a package of its own."
+    "3.0.0-1": "About ChoutesOS is now a package of its own.",
+    "3.1.0-1": "Updated together with the new ChoutesOS Cleaner; nothing changes in how it looks or works."
   },
   "choutesos-app-base": {
-    "3.0.0-1": "The shared parts of the ChoutesOS applications: the program, the window parts, and the system helpers."
+    "3.0.0-1": "The shared parts of the ChoutesOS applications: the program, the window parts, and the system helpers.",
+    "3.1.0-1": "Updated together with the new ChoutesOS Cleaner; nothing changes in how it looks or works."
+  },
+  "choutesos-cleaner": {
+    "3.1.0-1": "New: ChoutesOS Cleaner frees space by removing old versions of packages, unused Flatpak runtimes, old logs, old thumbnails, and AUR build files. It also cleans by itself once a week and tells you how much space was freed."
   }
 }
