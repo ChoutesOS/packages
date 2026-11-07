@@ -1,0 +1,71 @@
+#!/usr/bin/python3 -I
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""ChoutesOS packages come first.
+
+Moves the [choutesos] section of /etc/pacman.conf before the Arch repositories, so that a
+ChoutesOS package always takes the place of an Arch package with the same name (for example
+plasma-setup, which ChoutesOS builds with its own first-start screen). Otherwise a newer Arch
+package with that name would replace the ChoutesOS one at an update, and its changes would be
+lost. Runs after every change of /etc/pacman.conf or of this file (choutesos-repo-priority.hook).
+Changes nothing when the order is already right or the file is not as expected.
+"""
+import os
+import re
+import sys
+from pathlib import Path
+
+CONF = Path(os.environ.get("CHOUTESOS_PACMAN_CONF", "/etc/pacman.conf"))     # changed only by tests
+HEADER = re.compile(r"^\s*\[([^\]]+)\]\s*$")
+NOTE = "# ChoutesOS first: its packages take the place of packages with the same name."
+
+
+def main():
+    try:
+        lines = CONF.read_text().splitlines()
+    except OSError as error:
+        print(f"repo-priority: {error}")
+        return 0
+    sections = [(i, HEADER.match(l).group(1)) for i, l in enumerate(lines) if HEADER.match(l)]
+    names = [n for _, n in sections]
+    if "choutesos" not in names:
+        return 0
+    repos = [(i, n) for i, n in sections if n != "options"]
+    if repos and repos[0][1] == "choutesos":
+        return 0                       # already first
+    start = next(i for i, n in sections if n == "choutesos")
+    following = [i for i, _ in sections if i > start]
+    end = following[0] if following else len(lines)
+    block = lines[start:end]
+    while block and not block[-1].strip():
+        block.pop()
+    # A comment line right above [choutesos] belongs to it.
+    head = start
+    while head > 0 and lines[head - 1].lstrip().startswith("#") and not HEADER.match(lines[head - 1]):
+        head -= 1
+    block = [l for l in lines[head:start] if l.strip() != NOTE] + block
+    rest = lines[:head] + lines[end:]
+    while rest and not rest[-1].strip():
+        rest.pop()
+    first = next(i for i, l in enumerate(rest) if HEADER.match(l) and HEADER.match(l).group(1) != "options")
+    new = rest[:first] + [NOTE] + block + [""] + rest[first:]
+    text = "\n".join(new) + "\n"
+    if sum(1 for l in new if HEADER.match(l)) != len(sections):
+        print("repo-priority: unexpected pacman.conf; not changed")
+        return 0
+    backup = CONF.with_name(CONF.name + ".choutesos-bak")
+    try:
+        if not backup.exists():
+            backup.write_text(CONF.read_text())
+        tmp = CONF.with_name(CONF.name + ".choutesos-tmp")
+        tmp.write_text(text)
+        os.chmod(tmp, 0o644)
+        tmp.replace(CONF)
+    except OSError as error:
+        print(f"repo-priority: {error}")
+        return 0
+    print("ChoutesOS packages now come before the Arch packages.")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

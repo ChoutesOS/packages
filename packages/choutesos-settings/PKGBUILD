@@ -1,6 +1,6 @@
 # Maintainer: ChoutesOS <https://github.com/ChoutesOS>
 pkgname=choutesos-settings
-pkgver=0.12.1
+pkgver=0.13.0
 pkgrel=1
 pkgdesc='ChoutesOS system settings: kernel and gaming tuning, zram, I/O scheduler, ntsync, defaults, Fastfetch, Helium first start, diagnostics, and update helper'
 arch=('any')
@@ -35,7 +35,9 @@ source=('60-choutesos-xdg.conf'
         'gtk4-user.css'
         'kwalletrc'
         'mimeapps.list'
-        'zram-generator.conf')
+        'zram-generator.conf'
+        'choutesos-repo-priority'
+        'choutesos-repo-priority.hook')
 sha256sums=('435a8529f8ee64d40d95e887286efd2e275f1b57b8e77af9de1b90171c51a82f'
             '04101f05ea2dbc16120270b8ac1f0b223d62119ffb466c9f54ce87ce6c0d4a71'
             'cade079277359aa580fc9a902b66c0b3946c3a2017c9032fe1a1241c8b48f46f'
@@ -63,7 +65,9 @@ sha256sums=('435a8529f8ee64d40d95e887286efd2e275f1b57b8e77af9de1b90171c51a82f'
             '52f7ba098a79f8d93c53f5a90249fd4a2b09667368ce62aee011aa341bb81db1'
             '10512740e425d40a16d6d3dee52e5b87301b60446649a56c98237be9aeb6bdf7'
             'cebb99758b413387b5226d8cecadeaec922b8fa3d86e5e9554610853af80c1f2'
-            'e88f7b2adaa9ec01d8cd7a01ebc6e5501058fd1f0b7d38886e098b46e7890a30')
+            'e88f7b2adaa9ec01d8cd7a01ebc6e5501058fd1f0b7d38886e098b46e7890a30'
+            '72524f96e7a3a45b1cb3bca419d9dc1452554b88b785804a18a22252cc1d22b9'
+            'c0a6b8c9939a703679600b04f0f5d77edc7abdd5462fb56081265f14558a44e7')
 
 package() {
   install -Dm644 70-choutesos.conf "${pkgdir}/usr/lib/sysctl.d/70-choutesos.conf"
@@ -87,6 +91,10 @@ package() {
   # "pacman" in a terminal (also with sudo, paru, and yay): system updates and fresh package
   # lists are stopped before anything is downloaded; everything else goes to /usr/bin/pacman.
   install -Dm755 choutesos-pacman-command "${pkgdir}/usr/local/bin/pacman"
+  # ChoutesOS packages come before the Arch packages in /etc/pacman.conf, so that a ChoutesOS
+  # package (plasma-setup) is never replaced by an Arch package with the same name.
+  install -Dm755 choutesos-repo-priority "${pkgdir}/usr/lib/choutesos/repo-priority"
+  install -Dm644 choutesos-repo-priority.hook "${pkgdir}/usr/share/libalpm/hooks/choutesos-repo-priority.hook"
 
   # Flatpak applications read the GTK settings that Plasma writes (window buttons, colours),
   # so GTK and GNOME applications use the same window buttons as the rest of the desktop.

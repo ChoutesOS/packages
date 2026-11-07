@@ -43,7 +43,8 @@
     "0.11.0-3": "The terminal update (System Update) runs pacman -Syyu and then updates the Flatpak applications.",
     "0.11.0-4": "The terminal update points to the App Store.",
     "0.12.0-1": "System updates are installed only in the ChoutesOS Store, and other desktop environments cannot be installed, so ChoutesOS stays stable.",
-    "0.12.1-1": "System updates are installed only in the ChoutesOS Store: pacman -Syu, paru, and yay are stopped in the terminal. Other desktop environments cannot be installed, so ChoutesOS stays stable."
+    "0.12.1-1": "System updates are installed only in the ChoutesOS Store: pacman -Syu, paru, and yay are stopped in the terminal. Other desktop environments cannot be installed, so ChoutesOS stays stable.",
+    "0.13.0-1": "ChoutesOS packages now come first, so that a package of the same name from Arch never replaces one that ChoutesOS has changed."
   },
   "plasma-setup": {
     "6.8.2-4": "The first start wizard has no Restart or Shut Down buttons on its welcome screen."
