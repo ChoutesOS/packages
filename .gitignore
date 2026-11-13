@@ -19,7 +19,7 @@ repo/
 *.pem
 *.p12
 *.gpg
-!packages/choutesos-keyring/choutesos.gpg
+!packages/choutes-keyring/choutes.gpg
 secret*
 .env
 
@@ -32,6 +32,6 @@ Thumbs.db
 .vscode/
 
 # makepkg git source cache
-/packages/choutesos-calamares-config/choutesos-calamares-config/
-/packages/choutesos-plasma-theme/WhiteSur-icon-theme/
+/packages/choutes-calamares-config/choutes-calamares-config/
+/packages/choutes-plasma-theme/WhiteSur-icon-theme/
 /packages/plasma-setup/plasma-setup/

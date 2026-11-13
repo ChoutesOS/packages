@@ -1,0 +1,246 @@
+# Maintainer: Choutes Project <admin@choutes.com>
+# The Choutes Project applications, each a package of its own:
+#   choutes-store           Software: applications, games, and the updates of the system
+#   choutes-driver-manager  Driver Manager: graphics, Wi-Fi, printer, and processor drivers
+#   choutes-cleaner         Choutes Project Cleaner: frees space, also by itself once a week
+#   choutes-welcome         Welcome to Choutes Project: the first steps, with links to the others
+#   choutes-app-base        the program, the shared window parts, and the helpers they use
+pkgbase=choutes-apps
+# About is part of Settings since 5.0 (Settings > About); Welcome replaces the old package.
+pkgname=('choutes-app-base' 'choutes-store' 'choutes-driver-manager' 'choutes-cleaner' 'choutes-welcome')
+pkgver=5.2.0
+pkgrel=7
+arch=('any')
+url='https://choutes.com'
+license=('GPL-3.0-or-later')
+source=('choutes-apps'
+        'choutes-launcher'
+        'Main.qml'
+        'DriverManager.qml'
+        'Store.qml'
+        'ChoutesButton.qml'
+        'ChoutesCheck.qml'
+        'ChoutesBadge.qml'
+        'ChoutesIconTile.qml'
+        'ChoutesProgress.qml'
+        'ChoutesGlyph.qml'
+        'choutes-welcome.desktop'
+        'choutes-drivers.desktop'
+        'choutes-store.desktop'
+        'choutes-store.svg'
+        'choutes-drivers.svg'
+        'choutes-welcome-autostart.desktop'
+        'choutes-driver-install'
+        'choutes-system-update'
+        'org.choutes.tools.policy'
+        'choutes-store-sudo'
+        'choutes-root-session'
+        'choutes-pacman-token.sh'
+        'choutes-plasma-gate'
+        'Cleaner.qml'
+        'Reset.qml'
+        'choutes-reset.svg'
+        'choutes-reset.desktop'
+        'choutes-system-reset'
+        'choutes-reset-cleanup.service'
+        'choutes-cleaner.svg'
+        'choutes-welcome.svg'
+        'choutes-cleaner.desktop'
+        'choutes-cleaner-autostart.desktop'
+        'choutes-cleaner-helper'
+        'choutes-cleaner.service'
+        'choutes-cleaner.timer'
+        'org.choutes.cleaner.policy'
+        'choutes-offline-update'
+        'choutes-offline-update.service'
+        'choutes-update-result'
+        'choutes-update-result-autostart.desktop'
+        'choutes-aur-keys'
+        'choutes-system-packages')
+sha256sums=('138925d91577172f892e648050692b1e55274305b3a31aa815e73f975282cc51'
+            '5e5f6aa1084eb3e6e9c7a15baad55906c51992a78d18db76a2341a575cfc8b17'
+            'e3ce21c16113d99b84554912515b4300557af804fb3b7139182789509f1375ad'
+            '8447bb8225b18cbea4e7452f170e89016ed33d08944d2d92c9c51804f5f10512'
+            '9439e2db501bb6bac1c80f046b44c7120097b94c0783fb53d21e2f1ccf742e5f'
+            'd78882357da19f7407e8ba1a2a95cedc1cda4e4c26eeb9185e60b1724a80c3f7'
+            'd147ef053692f0411c8191cacf33bdb9f3a5c4d1d4d13560594b9c2c381df66a'
+            'b7092c33d35b93b38ebf85a5d95a354d1caebb63794b07e52b90cefae83dc2cb'
+            '5ea4eeddc44ece9289d0170f0bbe73384ad0c956979dde5f58f6eb1c69465c74'
+            'c76cc97eea4233cf267d94e0f6883b7a11ed6bf9af0c7068728459b3f1bf5d4e'
+            '3e7a15fc9a397e85da110d61f4facf2d4291e0ead67ea38f36e05108fc60679f'
+            'e88e1b35f4a179607a86c96285ded338fc29e837d2c5a03679ea644f3196f660'
+            '71cbd753958b6f1a31c8234bf747b8e328bc8e612e734fa6dcfea7076509d7c6'
+            '4d56c235bb521ebc33e34443a6de28d5570bfa4f9cc70c2c61a4d5936dc5b00d'
+            'f3577a3ad43672f630d12b1a910fcfbc22e018d9677509f17baec214073bfeda'
+            '28b959aeb4ccf0b1034ff0434191acd3906d2e4801510e5db19ac8a1a0a05fc2'
+            'e93ed4643cdf0c1459f7c4a9a4fb0abec7c1e3abaeb4f8c9df3d4a0a7a1b7940'
+            '9d15cb3ebe94615a8751b72c1193fd86c132907dfd8c1aaa1947da9df20c0d35'
+            '4b9cb05afbca5705860b40d192d043243f8f4d33cd9d186ab8c8c9c7ec5173d5'
+            '40319ba23dfe7fe3710734ffdd5de620ba96c92f8a049e14942aefc049c7f746'
+            '22f9f8f66dda26127f18465a2eff147158464d35e7bd8e5e260d0642d3e88624'
+            'cb6814051ddc670387e91cfff1d9e335478a0d88b018bfff71fa7eda9cece3ac'
+            '0aaac52f6c59b2bc0aa9e98f932b16bebc094e43f7621cc6d450faa9a853f034'
+            '8ec84b1e7f90201876f990ea14dad96c9c3f4bfae8be75afe13b5f757f2e4595'
+            '06a4f885e9e4a3f2516ccd8ea879db6cebbf52973e467739fffdd35bbc8170e3'
+            '55f75817054803e1b82f4aaef24615d2d9220ff1092091ae587121579e633554'
+            'bd0cefbbfd2ef10096efb03bb1c583370f8243ab874f5a9269e36af1d0b4de6a'
+            '73aaed2a69c27585d2f8aa62db5457d172b53289182a414568eceb4343adbb46'
+            'e8bb2a249b854a046a2dcfc797d03b5c18125a8a74035853afbe729e6c21443e'
+            'f5e8daa6c7828cc3c44b87ed62860a3959b9bbd020ca08d1ff884a3a2d650c9d'
+            'fdefda5ca8121e2a098ca1163a0036d7c879b449e9a41c9fdd476c1e5c8edcfe'
+            'b7abb29ee3991a7dcc1c75147aee361889a58c378d461a93939fea71b1e0d092'
+            '32d09f048490d1fd74f34c34622199819d8d4799836a6dd6bd5e507a69d0deb0'
+            '1b4c2e436c07bfc3cf3fb98b7f05117f84985c26363226aa6e5782b733ff1b2b'
+            '758ddf9a19169ce7a403d501d79cdd3148bca1f543d58cffeb3def2bbc3cffa9'
+            'eeb8b735483b7d880fc8224aeb9c788063d5211ac2c0f33fea41cd07c19ef03d'
+            'c862251e06252b4484861e64ba78af92c4fcef9512e817fe55d52d12d53af220'
+            '724c2e66653d69b2ae0ddbe15474b8d83bfeab46d7d29cabaa7527a47323a1b0'
+            '1581ea04506d1094b030762a70b39fc3762a5b53cc99b461de254eb54a374262'
+            'b14b370f5a80c3706a80b62a2069f5700745f87f4a460710092b18b155fd2271'
+            '11511279f16703b68a69acb264911b5fb7fd7ec24647938e22af08d962378079'
+            '294cbad3f72c6e5a00c0080b7e1ee849d2f6b7233bf08b1f4f66e42deb454e04'
+            'b04401f26b0e7307146db724b946cf9bd256c57c96d98d2412ba343cb8f9b3b1'
+            '0ca3775cc7c7e879eaa3ac45bd5dab2ec54a3869e0518c79f6f28627feadd556')
+
+_share=usr/share/choutes/apps
+
+package_choutes-app-base() {
+  # Earlier name of this package; computers that have it get this one instead.
+  conflicts=('choutesos-app-base')
+  replaces=('choutesos-app-base')
+  pkgdesc='Shared parts of the Choutes Project applications: the program, window parts, and system helpers'
+  depends=('choutes-branding'
+           'fakeroot'
+           'glib2'
+           'kirigami'
+           'libnotify'
+           'libva-utils'
+           'mesa-utils'
+           'pacman'
+           'pciutils'
+           'polkit'
+           'python'
+           'python-pyqt6'
+           'qt6-declarative'
+           'systemd'
+           'vulkan-tools')
+  install -Dm755 choutes-apps "${pkgdir}/usr/lib/choutes/apps/choutes-apps"
+  # Older launchers and autostart entries start "choutes-welcome ..." with options; it keeps working.
+  install -Dm755 choutes-launcher "${pkgdir}/usr/bin/choutes-welcome"
+  local qml
+  for qml in ChoutesButton.qml ChoutesCheck.qml ChoutesBadge.qml ChoutesIconTile.qml ChoutesProgress.qml ChoutesGlyph.qml; do
+    install -Dm644 "${qml}" "${pkgdir}/${_share}/${qml}"
+  done
+  # The one password for 20 minutes, shared by Software and Driver Manager: a root
+  # session behind a socket of the user, and the key of the Choutes Project pacman guard.
+  install -Dm755 choutes-root-session "${pkgdir}/usr/lib/choutes/root-session"
+  install -Dm644 choutes-pacman-token.sh "${pkgdir}/usr/lib/choutes/pacman-token.sh"
+  # KDE Plasma updates wait until Choutes Project releases them (choutes-plasma.json next to the
+  # package repository); used by Software and Driver Manager.
+  install -Dm755 choutes-plasma-gate "${pkgdir}/usr/lib/choutes/plasma-gate"
+  # paru runs through this: it gets the signing keys of AUR packages first (keyserver.ubuntu.com,
+  # keys.openpgp.org, the web key directory of kernel.org).
+  install -Dm755 choutes-aur-keys "${pkgdir}/usr/lib/choutes/aur-keys"
+  # The packages of the image: Software shows them, never removes them.
+  install -Dm644 choutes-system-packages "${pkgdir}/usr/share/choutes/system-packages"
+  install -Dm644 org.choutes.tools.policy "${pkgdir}/usr/share/polkit-1/actions/org.choutes.tools.policy"
+  # Reset System: back to a fresh, up-to-date Choutes Project (the factory copy @factory that
+  # the installer keeps). The reset itself runs at the start (choutes-offline-update.service
+  # hands it over); the old system is deleted after the fresh one has started.
+  install -Dm755 choutes-launcher "${pkgdir}/usr/bin/choutes-reset"
+  install -Dm644 Reset.qml "${pkgdir}/${_share}/Reset.qml"
+  install -Dm644 choutes-reset.svg "${pkgdir}/${_share}/choutes-reset.svg"
+  install -Dm644 choutes-reset.svg "${pkgdir}/usr/share/icons/hicolor/scalable/apps/choutes-reset.svg"
+  install -Dm644 choutes-reset.desktop "${pkgdir}/usr/share/applications/choutes-reset.desktop"
+  install -Dm755 choutes-system-reset "${pkgdir}/usr/lib/choutes/system-reset"
+  install -Dm644 choutes-reset-cleanup.service "${pkgdir}/usr/lib/systemd/system/choutes-reset-cleanup.service"
+  install -d "${pkgdir}/usr/lib/systemd/system/multi-user.target.wants"
+  ln -s ../choutes-reset-cleanup.service \
+    "${pkgdir}/usr/lib/systemd/system/multi-user.target.wants/choutes-reset-cleanup.service"
+}
+
+package_choutes-store() {
+  # Earlier name of this package; computers that have it get this one instead.
+  conflicts=('choutesos-store')
+  replaces=('choutesos-store')
+  pkgdesc='Software: applications and games from Flathub and the AUR, and the updates of Choutes Project'
+  depends=("choutes-app-base=${pkgver}-${pkgrel}" 'archlinux-appstream-data' 'flatpak')
+  optdepends=('paru: applications from the AUR'
+              'plymouth: the progress of updates installed at a restart')
+  install -Dm755 choutes-launcher "${pkgdir}/usr/bin/choutes-store"
+  install -Dm644 Store.qml "${pkgdir}/${_share}/Store.qml"
+  install -Dm644 choutes-store.desktop "${pkgdir}/usr/share/applications/choutes-store.desktop"
+  install -Dm644 choutes-store.svg "${pkgdir}/usr/share/icons/hicolor/scalable/apps/choutes-store.svg"
+  # The Software installs as root through pkexec with these helpers only.
+  install -Dm755 choutes-system-update "${pkgdir}/usr/lib/choutes/system-update"
+  install -Dm755 choutes-store-sudo "${pkgdir}/usr/lib/choutes/store-sudo"
+  # Updates with a new kernel are installed at a restart, before anyone logs in (a systemd
+  # offline update: /system-update starts system-update.target): the boot splash shows the
+  # progress and the lines of the update, then the computer restarts into the new kernel.
+  install -Dm755 choutes-offline-update "${pkgdir}/usr/lib/choutes/offline-update"
+  install -Dm644 choutes-offline-update.service \
+    "${pkgdir}/usr/lib/systemd/system/choutes-offline-update.service"
+  install -dm755 "${pkgdir}/usr/lib/systemd/system/system-update.target.wants"
+  ln -s ../choutes-offline-update.service \
+    "${pkgdir}/usr/lib/systemd/system/system-update.target.wants/choutes-offline-update.service"
+  install -dm755 "${pkgdir}/var/lib/choutes"
+  # After login: one notification with the result of that update.
+  install -Dm755 choutes-update-result "${pkgdir}/usr/lib/choutes/update-result"
+  install -Dm644 choutes-update-result-autostart.desktop "${pkgdir}/etc/xdg/autostart/choutes-update-result.desktop"
+}
+
+package_choutes-driver-manager() {
+  # Earlier name of this package; computers that have it get this one instead.
+  conflicts=('choutesos-driver-manager')
+  replaces=('choutesos-driver-manager')
+  pkgdesc='Driver Manager: finds and installs the drivers for graphics, Wi-Fi, printers, and processors'
+  depends=("choutes-app-base=${pkgver}-${pkgrel}")
+  optdepends=('kinfocenter: detailed hardware information'
+              'konsole: terminal in which Driver Manager builds the NVIDIA 580 legacy driver'
+              'paru: the NVIDIA 580 legacy driver from the AUR')
+  install -Dm755 choutes-launcher "${pkgdir}/usr/bin/choutes-driver-manager"
+  install -Dm644 DriverManager.qml "${pkgdir}/${_share}/DriverManager.qml"
+  install -Dm644 choutes-drivers.desktop "${pkgdir}/usr/share/applications/choutes-drivers.desktop"
+  install -Dm644 choutes-drivers.svg "${pkgdir}/usr/share/icons/hicolor/scalable/apps/choutes-drivers.svg"
+  # Driver Manager installs as root through pkexec with this helper only.
+  install -Dm755 choutes-driver-install "${pkgdir}/usr/lib/choutes/driver-install"
+}
+
+package_choutes-cleaner() {
+  # Earlier name of this package; computers that have it get this one instead.
+  conflicts=('choutesos-cleaner')
+  replaces=('choutesos-cleaner')
+  pkgdesc='Cleaner: frees space by removing old package versions, unused runtimes, caches, and old logs'
+  depends=("choutes-app-base=${pkgver}-${pkgrel}" 'pacman-contrib' 'flatpak' 'glib2')
+  install=choutes-cleaner.install
+  install -Dm755 choutes-launcher "${pkgdir}/usr/bin/choutes-cleaner"
+  install -Dm644 Cleaner.qml "${pkgdir}/${_share}/Cleaner.qml"
+  install -Dm644 choutes-cleaner.svg "${pkgdir}/${_share}/choutes-cleaner.svg"
+  install -Dm644 choutes-cleaner.svg "${pkgdir}/usr/share/icons/hicolor/scalable/apps/choutes-cleaner.svg"
+  install -Dm644 choutes-cleaner.desktop "${pkgdir}/usr/share/applications/choutes-cleaner.desktop"
+  # At login: once a week the caches of the user, and one notification about the space freed.
+  install -Dm644 choutes-cleaner-autostart.desktop "${pkgdir}/etc/xdg/autostart/choutes-cleaner.desktop"
+  # Once a week as root (no password): old package versions, unused runtimes, old logs.
+  install -Dm755 choutes-cleaner-helper "${pkgdir}/usr/lib/choutes/cleaner"
+  install -Dm644 choutes-cleaner.service "${pkgdir}/usr/lib/systemd/system/choutes-cleaner.service"
+  install -Dm644 choutes-cleaner.timer "${pkgdir}/usr/lib/systemd/system/choutes-cleaner.timer"
+  install -Dm644 org.choutes.cleaner.policy "${pkgdir}/usr/share/polkit-1/actions/org.choutes.cleaner.policy"
+}
+
+package_choutes-welcome() {
+  # Earlier name of this package; computers that have it get this one instead.
+  conflicts=('choutesos-welcome' 'choutesos-about')
+  replaces=('choutesos-welcome' 'choutesos-about')
+  pkgdesc='Welcome to Choutes Project: the first steps after the installation'
+  # Welcome opens the other applications.
+  depends=("choutes-app-base=${pkgver}-${pkgrel}" "choutes-store=${pkgver}-${pkgrel}"
+           "choutes-driver-manager=${pkgver}-${pkgrel}" "choutes-cleaner=${pkgver}-${pkgrel}")
+  install -Dm644 Main.qml "${pkgdir}/${_share}/Main.qml"
+  install -Dm644 choutes-welcome.desktop "${pkgdir}/usr/share/applications/choutes-welcome.desktop"
+  install -Dm644 choutes-welcome.svg "${pkgdir}/usr/share/icons/hicolor/scalable/apps/choutes-welcome.svg"
+  # Opens at each login until "Show this window at login" is turned off. At the first login of
+  # every user it also adds Software to the autostart of that user (System Settings >
+  # Autostart), which runs it in the background: it checks for updates of Choutes Project and the
+  # applications at every start and tells about them with a notification.
+  install -Dm644 choutes-welcome-autostart.desktop "${pkgdir}/etc/xdg/autostart/choutes-welcome.desktop"
+}

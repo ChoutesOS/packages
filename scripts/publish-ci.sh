@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
-# Builds, signs, and publishes some ChoutesOS packages (GitHub Actions, .github/workflows/publish.yml).
+# Builds, signs, and publishes some Choutes Project packages (GitHub Actions, .github/workflows/publish.yml).
 # The current repository database is downloaded and checked; only the named packages are added
 # to it, and their previous files are removed. Everything else in the repository stays as it is.
 #
-# Environment: PACKAGES (package folders), REMOVE (packages that ChoutesOS no longer offers: their
+# Environment: PACKAGES (package folders), REMOVE (packages that Choutes Project no longer offers: their
 # folder is gone; they are taken out of the database and the release), GPG_SIGNING_KEY (the
 # signing subkey, from the repository secret), GH_TOKEN (may upload to Choutes-Project/packages).
 set -euo pipefail
 
-REPO_NAME="choutesos"
+REPO_NAME="choutes"
 TAG="repo-x86_64"
 GH_REPO="${PUBLISH_REPOSITORY:-Choutes-Project/packages}"
 FPR="45EE66CD70D6F24F3188C04B9E96425D7F3A3F8A"
@@ -29,7 +29,7 @@ for n in "${removes[@]}"; do
   [[ ! -e "${ROOT}/packages/${n}" ]] || die "${n} still has a folder in packages/; only withdrawn packages are removed"
 done
 for n in "${names[@]}"; do
-  [[ "${n}" =~ ^[a-z0-9][a-z0-9-]*$ && -f "${ROOT}/packages/${n}/PKGBUILD" ]] || die "not a ChoutesOS package: ${n}"
+  [[ "${n}" =~ ^[a-z0-9][a-z0-9-]*$ && -f "${ROOT}/packages/${n}/PKGBUILD" ]] || die "not a Choutes Project package: ${n}"
   grep -qE "^arch=\('any'\)" "${ROOT}/packages/${n}/PKGBUILD" || die "${n} is built on the PC (only packages for any architecture are built here)"
 done
 
@@ -55,9 +55,9 @@ echo "==> Current repository database"
     -p "${REPO_NAME}.files.tar.zst" -p "${REPO_NAME}.files.tar.zst.sig" )
 for kind in db files; do
   gpg --batch --verify "${OUT}/${REPO_NAME}.${kind}.tar.zst.sig" "${OUT}/${REPO_NAME}.${kind}.tar.zst" 2>/dev/null \
-    || die "the published ${kind} database is not signed by the ChoutesOS key; nothing was published"
+    || die "the published ${kind} database is not signed by the Choutes Project key; nothing was published"
 done
-# The packages that the folders make (a folder can make several, for example choutesos-apps).
+# The packages that the folders make (a folder can make several, for example choutes-apps).
 pkgnames=()
 for n in "${names[@]}"; do
   mapfile -t -O "${#pkgnames[@]}" pkgnames < <(cd "${ROOT}/packages/${n}" && bash -c 'source PKGBUILD; printf "%s\n" "${pkgname[@]}"')

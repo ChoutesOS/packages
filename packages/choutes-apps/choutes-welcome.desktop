@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Welcome
+GenericName=First steps
+Comment=Drivers, updates, applications, and gaming in a few steps
+Exec=choutes-welcome
+Icon=choutes-welcome
+Terminal=false
+Categories=System;
+Keywords=welcome;start;help;drivers;

@@ -1,0 +1,28 @@
+# Maintainer: Choutes Project <admin@choutes.com>
+pkgname=choutes-release
+pkgver=2026.11.14
+pkgrel=1
+pkgdesc='Choutes Project system identity and version (os-release), package mirror list and os-release hook'
+arch=('any')
+url='https://choutes.com/os'
+license=('GPL-3.0-or-later')
+# Earlier name of this package; computers that have it get this one instead.
+conflicts=('choutesos-release')
+replaces=('choutesos-release')
+depends=('choutes-keyring')
+backup=('etc/pacman.d/choutes-mirrorlist')
+source=('os-release'
+        'choutes-mirrorlist'
+        'choutes-os-release.hook')
+sha256sums=('a45d8682ce618608790b330c6c4708095abe01e16aa5e26ccede7a0cb0f2c412'
+            '9c81d5df84e61e7ba95dc288c6b30fc2f78bf0e2987e612fcf4c2f8c9dd988fa'
+            '840dfae3afb61ab05592e1a937fd8522096363f6366e5e58d423fc1b5d209ae5')
+
+# The version of this package is the version of Choutes Project (YYYY.MM.DD, the date of the release).
+# A new Choutes Project release updates it on every installed system: the App Store then tells the
+# users of older versions that a new version is available.
+package() {
+  install -Dm644 os-release "${pkgdir}/usr/share/choutes/os-release"
+  install -Dm644 choutes-mirrorlist "${pkgdir}/etc/pacman.d/choutes-mirrorlist"
+  install -Dm644 choutes-os-release.hook "${pkgdir}/usr/share/libalpm/hooks/choutes-os-release.hook"
+}

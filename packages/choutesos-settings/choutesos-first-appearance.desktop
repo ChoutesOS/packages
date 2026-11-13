@@ -1,7 +1,0 @@
-[Desktop Entry]
-Type=Application
-Name=Choutes Project first look
-Exec=/usr/lib/choutesos/first-appearance
-NoDisplay=true
-X-KDE-autostart-phase=1
-OnlyShowIn=KDE;

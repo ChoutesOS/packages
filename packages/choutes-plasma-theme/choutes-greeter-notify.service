@@ -1,0 +1,17 @@
+[Unit]
+Description=Show the Plasma settings of the user on the Choutes Project login and lock screens
+# Changing the global theme writes the settings many times in a few seconds: without a start
+# limit the watch keeps working (with the limit of systemd it stopped until the next start).
+StartLimitIntervalSec=0
+
+[Service]
+Type=oneshot
+# A note for choutes-greeter-sync.path (system), which copies the settings as root.
+# The folders follow the accent colour (when the icons are the Choutes Project icons).
+ExecStart=-/usr/lib/choutes/accent-folders
+ExecStart=-/usr/bin/touch /run/choutes-greeter/%u
+# After a change between light and dark: the panel icons in the new colours at once.
+ExecStart=-/usr/lib/choutes/scheme-refresh
+
+[Install]
+WantedBy=default.target

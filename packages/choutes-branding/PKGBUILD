@@ -1,0 +1,98 @@
+# Maintainer: Choutes Project <admin@choutes.com>
+pkgname=choutes-branding
+pkgver=5.0.3
+pkgrel=2
+pkgdesc='Choutes Project logo, icons, and boot splash'
+arch=('any')
+url='https://choutes.com'
+license=("custom:Choutes-Project-Artwork")
+install=choutes-branding.install
+# Earlier name of this package; computers that have it get this one instead.
+conflicts=('choutesos-branding')
+replaces=('choutesos-branding')
+depends=('plymouth')
+source=("${pkgname}-assets-${pkgver}.tar.gz"
+        'choutes-plymouth.hook'
+        'choutes-plymouth-rename.hook'
+        'choutes-boot-splash'
+        'choutes-boot-splash.service'
+        'choutes-firmware-logo.hook'
+        'choutes-firmware-logo-hook'
+        'choutes-firmware-logo'
+        'setup-background.jpg'
+        'mascot-stand.svg'
+        'mascot-wave.svg'
+        'mascot-celebrate.svg'
+        'mascot-wave-frames.png'
+        'mascot-celebrate-frames.png'
+        'mascot-walk-frames.png')
+sha256sums=('d53bbf316fd1bd6b0b9881d3a156a255b96effd6b6f8e5271d015f80e40a1872'
+            'b1ac885b5ae2f57bb33cece9e13751e16aad5bda446b0b7f43ce6e9b2cc77302'
+            'baebbc9598d29895b121a5bd518621c76585ef3a2086b433d43debd57acf5546'
+            '285872ba4d3dcb6347187eec2e482902db3f7aaa4f07bb14fd6324e9d88849bc'
+            '13350e3d80f59371dfd2c2ff2a43deb42818fc66ecd46c02905e628b749b5b4b'
+            '871308fba3723704720099e00d79e3e3e337420a427be3dc547e3b9b5125fa7f'
+            '8c1ec315b7cee127b16ffc3a3744f2768cda7fd323ba578aea43a4566d90b231'
+            '53594ab385c8ccc8eb99122a1e7d4b774f58edafe20587ce4aed2ecba9ee9166'
+            '943478f0d9e93bb44752df04a7940f03a00fb28b0914bce384d7ee2e3a134dcf'
+            '6b307ce4d01393babcb85f231ce7a74b5c052f2d4e064ef75fa9bee721e17da0'
+            '0bda97d6d0357d7cb6ffc807347ebae9d53f1359e1b2360c24f1e9f834e74192'
+            '407faf0a524fe20205974c37e7c996fa13b12dc292b4a5e1f0c9697aa71133e8'
+            'a31d29087e4b07d04811bde4f2e76bf170e2e50005f7ad743cbd8a61f953d123'
+            '401bfc24b5a9582e6d9a9e47a29c18c7d16bd956525f2123f572515e5cc73c05'
+            '2ae2dde947c91d50fea066651e3106be55da7f2113002cc285a7307342e8489b')
+
+package() {
+  cd "${srcdir}/assets"
+
+  local size
+  for size in 16 22 24 32 48 64 96 128 256 512; do
+    install -Dm644 "hicolor/${size}x${size}/apps/choutes.png" \
+      "${pkgdir}/usr/share/icons/hicolor/${size}x${size}/apps/choutes.png"
+  done
+  install -Dm644 hicolor/scalable/apps/choutes.svg \
+    "${pkgdir}/usr/share/icons/hicolor/scalable/apps/choutes.svg"
+  install -Dm644 hicolor/256x256/apps/choutes.png "${pkgdir}/usr/share/pixmaps/choutes.png"
+  install -Dm644 hicolor/scalable/apps/choutes.svg "${pkgdir}/usr/share/pixmaps/choutes.svg"
+
+  install -d "${pkgdir}/usr/share/choutes/logo"
+  install -m644 logo/* "${pkgdir}/usr/share/choutes/logo/"
+  # Background of the first start (Plasma Setup): the contour lines without the logo.
+  install -Dm644 "${srcdir}/setup-background.jpg" "${pkgdir}/usr/share/choutes/setup-background.jpg"
+  # The Choutes Project mascot, the figure of the boot splash: standing, waving, and celebrating.
+  local pose
+  for pose in stand wave celebrate; do
+    install -Dm644 "${srcdir}/mascot-${pose}.svg" "${pkgdir}/usr/share/choutes/mascot/${pose}.svg"
+  done
+  # The mascot in motion: sprite sheets of 220 x 340 pixels per frame (wave: 24 frames,
+  # celebrate: 26, walk: 16), for AnimatedSprite in the Choutes Project applications.
+  for pose in wave celebrate walk; do
+    install -Dm644 "${srcdir}/mascot-${pose}-frames.png" "${pkgdir}/usr/share/choutes/mascot/${pose}-frames.png"
+  done
+
+  # Boot splash: the Choutes Project figure, with messages of the system at the bottom, in dark
+  # (choutes) and light (choutes-light). It follows Choutes Project Light or Dark of the first
+  # user of the computer (boot-splash, started by greeter-sync of choutes-plasma-theme).
+  local theme
+  for theme in choutes choutes-light; do
+    install -d "${pkgdir}/usr/share/plymouth/themes/${theme}"
+  done
+  install -m644 plymouth/* "${pkgdir}/usr/share/plymouth/themes/choutes/"
+  install -m644 plymouth-light/* "${pkgdir}/usr/share/plymouth/themes/choutes-light/"
+  local file
+  for file in choutes.plymouth choutes.script firmware-logo.png pose-0-0.png; do
+    [[ -f "${pkgdir}/usr/share/plymouth/themes/choutes/${file}" ]] || { echo "the boot splash has no ${file}" >&2; return 1; }
+  done
+  grep -q 'SetBackgroundTopColor(0.957' "${pkgdir}/usr/share/plymouth/themes/choutes-light/choutes-light.script" \
+    || { echo "the light boot splash is not light" >&2; return 1; }
+  install -Dm644 "${srcdir}/choutes-plymouth.hook" "${pkgdir}/usr/share/libalpm/hooks/90-choutes-plymouth.hook"
+  install -Dm644 "${srcdir}/choutes-plymouth-rename.hook" "${pkgdir}/usr/share/libalpm/hooks/90-choutes-plymouth-rename.hook"
+  install -Dm755 tools/firmware-logo "${pkgdir}/usr/lib/choutes/firmware-logo-make"
+  install -Dm755 "${srcdir}/choutes-firmware-logo" "${pkgdir}/usr/lib/choutes/firmware-logo"
+  install -Dm755 "${srcdir}/choutes-firmware-logo-hook" "${pkgdir}/usr/lib/choutes/firmware-logo-hook"
+  install -Dm644 "${srcdir}/choutes-firmware-logo.hook" "${pkgdir}/usr/share/libalpm/hooks/60-choutes-firmware-logo.hook"
+  install -Dm755 "${srcdir}/choutes-boot-splash" "${pkgdir}/usr/lib/choutes/boot-splash"
+  install -Dm644 "${srcdir}/choutes-boot-splash.service" "${pkgdir}/usr/lib/systemd/system/choutes-boot-splash.service"
+
+  install -Dm644 LICENSE-ARTWORK "${pkgdir}/usr/share/licenses/${pkgname}/LICENSE-ARTWORK"
+}

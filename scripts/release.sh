@@ -1,25 +1,29 @@
 #!/usr/bin/env bash
-# Build, sign and (optionally) publish the ChoutesOS pacman repository.
+# Build, sign and (optionally) publish the Choutes Project pacman repository.
 #
 # Usage: scripts/release.sh [--publish | --publish-only]
 #   --publish       build, sign, and publish
 #   --publish-only  publish the repository already built in out/x86_64 (after it was checked)
 #
 # Environment:
-#   GPG_FINGERPRINT  Fingerprint of the ChoutesOS signing key (required).
+#   GPG_FINGERPRINT  Fingerprint of the Choutes Project signing key (required).
 #   GPG_KEY_FILE     Optional file with the signing subkey to import first (used by CI).
-#   GITHUB_REPOSITORY  Target repository for --publish (default: ChoutesOS/packages).
+#   GITHUB_REPOSITORY  Target repository for --publish (default: Choutes-Project/packages).
 #
 # Output is written to out/x86_64/. With --publish the files are uploaded to the
-# "repo-x86_64" release of the public ChoutesOS/packages repository, from which pacman
-# downloads them. notes.json (what changed in the ChoutesOS packages, shown by Software
-# Update) is published next to the database as choutesos-notes.json.
+# "repo-x86_64" release of the public Choutes-Project/packages repository, from which pacman
+# downloads them. notes.json (what changed in the Choutes Project packages, shown by Software
+# Update) is published next to the database as choutes-notes.json.
 set -euo pipefail
 
-REPO_NAME="choutesos"
+REPO_NAME="choutes"
+# Computers installed before the packages were renamed to choutes-* still read the repository
+# under its earlier name; copies under that name let them update to the renamed packages, which
+# then switch pacman.conf to the new name (choutes-repo-priority).
+LEGACY_NAME="choutesos"
 ARCH="x86_64"
 TAG="repo-${ARCH}"
-GH_REPO="${GITHUB_REPOSITORY:-ChoutesOS/packages}"
+GH_REPO="${GITHUB_REPOSITORY:-Choutes-Project/packages}"
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 OUT="${OUT_DIR:-${ROOT}/out/${ARCH}}"
 PUBLISH=0
@@ -84,14 +88,17 @@ for kind in db files; do
   rm -f "${OUT}/${REPO_NAME}.${kind}" "${OUT}/${REPO_NAME}.${kind}.sig"
   cp "${OUT}/${REPO_NAME}.${kind}.tar.zst" "${OUT}/${REPO_NAME}.${kind}"
   cp "${OUT}/${REPO_NAME}.${kind}.tar.zst.sig" "${OUT}/${REPO_NAME}.${kind}.sig"
+  cp "${OUT}/${REPO_NAME}.${kind}" "${OUT}/${LEGACY_NAME}.${kind}"
+  cp "${OUT}/${REPO_NAME}.${kind}.sig" "${OUT}/${LEGACY_NAME}.${kind}.sig"
 done
 rm -f "${OUT}"/*.old "${OUT}"/*.old.sig
 
-# What changed in the ChoutesOS packages, for Software Update.
+# What changed in the Choutes Project packages, for Software Update.
 if [[ -f "${ROOT}/notes.json" ]]; then
   python3 -c 'import json, sys; json.load(open(sys.argv[1]))' "${ROOT}/notes.json" \
     || { echo "error: notes.json is not valid JSON" >&2; exit 1; }
   cp "${ROOT}/notes.json" "${OUT}/${REPO_NAME}-notes.json"
+  cp "${ROOT}/notes.json" "${OUT}/${LEGACY_NAME}-notes.json"
 fi
 
 echo "==> Checking file names"
@@ -125,20 +132,21 @@ if (( PUBLISH )); then
   echo "==> Publishing to ${GH_REPO} (release ${TAG})"
   if ! gh release view "${TAG}" -R "${GH_REPO}" >/dev/null 2>&1; then
     gh release create "${TAG}" -R "${GH_REPO}" \
-      --title "ChoutesOS package repository (${ARCH})" \
-      --notes "Signed pacman repository of ChoutesOS. ChoutesOS downloads these files itself; they are not meant to be downloaded by hand." \
+      --title "Choutes Project package repository (${ARCH})" \
+      --notes "Signed pacman repository of Choutes Project. Choutes Project downloads these files itself; they are not meant to be downloaded by hand." \
       --latest=false
   fi
   # Upload packages first and the database last, so the database never points to missing files.
   ( cd "${OUT}" && gh release upload "${TAG}" -R "${GH_REPO}" --clobber *.pkg.tar.zst *.pkg.tar.zst.sig )
-  ( cd "${OUT}" && gh release upload "${TAG}" -R "${GH_REPO}" --clobber "${REPO_NAME}".db* "${REPO_NAME}".files* )
+  ( cd "${OUT}" && gh release upload "${TAG}" -R "${GH_REPO}" --clobber "${REPO_NAME}".db* "${REPO_NAME}".files* \
+                                                                    "${LEGACY_NAME}".db* "${LEGACY_NAME}".files* )
   if [[ -f "${OUT}/${REPO_NAME}-notes.json" ]]; then
-    ( cd "${OUT}" && gh release upload "${TAG}" -R "${GH_REPO}" --clobber "${REPO_NAME}-notes.json" )
+    ( cd "${OUT}" && gh release upload "${TAG}" -R "${GH_REPO}" --clobber "${REPO_NAME}-notes.json" "${LEGACY_NAME}-notes.json" )
   fi
   # Remove assets that are no longer part of the repository.
   gh release view "${TAG}" -R "${GH_REPO}" --json assets --jq '.assets[].name' | while read -r name; do
     # The released KDE Plasma version is published by scripts/plasma-release.sh, not built here.
-    [[ "${name}" == "${REPO_NAME}-plasma.json" ]] && continue
+    [[ "${name}" == "${REPO_NAME}-plasma.json" || "${name}" == "${LEGACY_NAME}-plasma.json" ]] && continue
     if [[ ! -e "${OUT}/${name}" ]]; then
       echo "removing stale asset: ${name}"
       gh release delete-asset "${TAG}" "${name}" -R "${GH_REPO}" --yes

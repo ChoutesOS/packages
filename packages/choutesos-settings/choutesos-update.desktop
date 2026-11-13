@@ -1,9 +1,0 @@
-[Desktop Entry]
-Type=Application
-Name=System Update
-Comment=Install the Choutes Project updates in Software
-Exec=choutesos-update
-Icon=system-software-update
-Terminal=false
-Categories=System;Settings;
-NoDisplay=true

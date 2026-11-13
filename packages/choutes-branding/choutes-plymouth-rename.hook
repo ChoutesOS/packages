@@ -1,0 +1,12 @@
+# Choutes Project: after the boot splash got its current name (choutes-branding.install), the boot
+# images are made again so that the splash still shows at the next start.
+[Trigger]
+Operation = Install
+Type = Path
+Target = usr/share/plymouth/themes/choutes/*
+
+[Action]
+Description = Updating the boot splash in the boot images...
+When = PostTransaction
+Depends = mkinitcpio
+Exec = /bin/sh -c 'if [ -e /var/lib/choutes/boot-splash-renamed ]; then rm -f /var/lib/choutes/boot-splash-renamed; /usr/bin/mkinitcpio -P; fi'

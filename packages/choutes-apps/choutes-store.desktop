@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Software
+GenericName=Software Center
+Comment=Find, install, and update applications and games
+Exec=choutes-store
+Icon=choutes-store
+Terminal=false
+Categories=System;PackageManager;
+Keywords=app;apps;store;install;software;flatpak;flathub;aur;update;upgrade;updates;games;

@@ -1,0 +1,14 @@
+# A computer that had the boot splash under its earlier name (choutesos) gets the current one;
+# choutes-plymouth-rename.hook then makes the boot images again at the end of the update.
+post_install() {
+  local conf=/etc/plymouth/plymouthd.conf
+  if [ -f "${conf}" ] && grep -q '^Theme=choutesos' "${conf}"; then
+    sed -i 's/^Theme=choutesos/Theme=choutes/' "${conf}"
+    mkdir -p /var/lib/choutes
+    touch /var/lib/choutes/boot-splash-renamed
+  fi
+}
+
+post_upgrade() {
+  post_install
+}

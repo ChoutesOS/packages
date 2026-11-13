@@ -2,18 +2,18 @@
 #
 # Plasma Setup, the KDE first start wizard that creates the first user account. Arch Linux
 # does not package it, so Choutes Project builds the KDE release that matches the Plasma version
-# of Choutes Project, with the Choutes Project name, logo, and wallpaper (choutesos-branding.patch).
+# of Choutes Project, with the Choutes Project name, logo, and wallpaper (choutes-branding.patch).
 # Update pkgver and _commit together with Plasma (see the Plasma update policy).
 pkgname=plasma-setup
 pkgver=6.8.2
-pkgrel=8
+pkgrel=9
 _commit=1f7fee06103f2b0207a851da9b258c7c241bbb1e  # tag v6.8.2
 pkgdesc='Plasma first start wizard: language, keyboard, time zone, network, and the first user account'
 arch=('x86_64')
 url='https://invent.kde.org/plasma/plasma-setup'
 license=('GPL-2.0-or-later' 'LGPL-2.1-or-later')
-depends=('choutesos-branding>=5.0.3'
-         'choutesos-wallpapers'
+depends=('choutes-branding>=5.0.3'
+         'choutes-wallpapers'
          'gcc-libs'
          'glibc'
          'kauth'
@@ -34,14 +34,14 @@ depends=('choutesos-branding>=5.0.3'
 makedepends=('cmake' 'extra-cmake-modules' 'git')
 backup=('etc/xdg/plasmasetuprc')
 source=("${pkgname}::git+https://invent.kde.org/plasma/plasma-setup.git#commit=${_commit}"
-        'choutesos-branding.patch'
+        'choutes-branding.patch'
         'appearance-main.qml'
         'appearance-metadata.json'
         'choutes-setup.tmpfiles')
 sha256sums=('SKIP'
-            '9c2082263de8d72fc9c9167417c365c537672f5e6bac36f8e51f4876cdf160ac'
-            'ce88ba8a4da555cc4d124abd1064f317be635aefc46278ad87367b29d25a87b0'
-            '39ff000fed8468f8f25ef36ddacff86f5a7462da3fbf63468fc1b10ca50f6d9b'
+            '37346784a66a3d541e48654d8c1bc4e99a7c8d8bbcf3e99e5981c9c5342a5f20'
+            '4d512e9f50c1ddd03da123b75e41bd769ac2f78761642f76c094507591af1515'
+            '8bd6f4c7f03d4eecfe1d70d3aed846bfbab247d282743b087a0544690c3e930e'
             '795a44ba91b03cef79f886fa8f2d03004d8d314152b4da7ead4d10948a507215')
 
 prepare() {
@@ -49,7 +49,7 @@ prepare() {
   # the global theme to Breeze; the theme of the setup session is not copied to the new
   # user, who starts with the Choutes Project defaults; no Restart and Shut Down buttons on the
   # welcome screen.
-  patch -d "${pkgname}" -Np1 < choutesos-branding.patch
+  patch -d "${pkgname}" -Np1 < choutes-branding.patch
 }
 
 build() {
@@ -65,8 +65,8 @@ package() {
   DESTDIR="${pkgdir}" cmake --install build
 
   # Choutes Project: the Make It Yours page (dark or light, and an accent colour), applied at
-  # the first login of the new account by /usr/lib/choutesos/first-appearance.
-  local page="${pkgdir}/usr/share/plasma/packages/org.choutesos.plasmasetup.appearance"
+  # the first login of the new account by /usr/lib/choutes/first-appearance.
+  local page="${pkgdir}/usr/share/plasma/packages/org.choutes.plasmasetup.appearance"
   install -Dm644 "${srcdir}/appearance-metadata.json" "${page}/metadata.json"
   install -Dm644 "${srcdir}/appearance-main.qml" "${page}/contents/ui/main.qml"
   install -Dm644 "${srcdir}/choutes-setup.tmpfiles" "${pkgdir}/usr/lib/tmpfiles.d/choutes-setup.conf"

@@ -3,7 +3,7 @@
     "KPlugin": {
         "Authors": [ { "Name": "Choutes Project" } ],
         "Description": "Choose a dark or light look and an accent colour.",
-        "Id": "org.choutesos.plasmasetup.appearance",
+        "Id": "org.choutes.plasmasetup.appearance",
         "License": "LGPL-2.1-or-later",
         "Name": "Make It Yours",
         "Version": "1.0"
