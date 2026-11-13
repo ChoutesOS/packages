@@ -1,6 +1,6 @@
 # Maintainer: Choutes Project <admin@choutes.com>
 pkgname=choutesos-branding
-pkgver=5.0.0
+pkgver=5.0.1
 pkgrel=1
 pkgdesc='Choutes Project logo, icons, and boot splash'
 arch=('any')
@@ -13,7 +13,7 @@ source=("${pkgname}-assets-${pkgver}.tar.gz"
         'choutesos-boot-splash.service'
         'choutesos-firmware-logo.hook'
         'choutesos-firmware-logo-hook')
-sha256sums=('6231f894295a72a9eb473c20416cbf160e77c031294bd601952b074ea1582265'
+sha256sums=('aba6209440617dc300c139a30670e25b46adb7124ff4457b001bdabb3af373c5'
             '8a84101855f4e02f4b7057a14acb4a70e549384c654d355bacf56ca231bc8b4a'
             'a28912d0d1edbc0dc9ef8182aa2ebc1a13305ab1a0ceb5c03911adbbe87cf6b6'
             '82e25f5a9077d60f6ada023925415883f1990b405c58aaa86c21e02f50a35e81'

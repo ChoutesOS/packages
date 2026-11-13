@@ -121,7 +121,7 @@ APPS = [
     ("com.spotify.Client", "Spotify", "Music"),
     ("com.rtosta.zapzap", "ZapZap", "WhatsApp"),
     ("org.kde.dolphin", "Files", "Files and folders"),
-    ("choutes-settings", "Settings", "Appearance, display, devices, and updates"),
+    ("systemsettings", "Settings", "Display, sound, network, appearance, and more"),
 ]
 
 

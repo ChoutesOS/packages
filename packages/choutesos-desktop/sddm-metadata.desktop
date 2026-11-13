@@ -1,8 +1,0 @@
-[SddmGreeterTheme]
-Name=Choutes Project
-Description=Login screen of Choutes Project
-Type=sddm-theme
-Version=5.0
-MainScript=Main.qml
-ConfigFile=theme.conf
-QtVersion=6

@@ -1,20 +1,20 @@
 # Maintainer: ChoutesOS <https://github.com/ChoutesOS>
 pkgname=choutesos-plasma-theme
-pkgver=0.10.0
-pkgrel=5
+pkgver=0.11.0
+pkgrel=1
 _assets=0.7.0
-_extras=0.9.0
+_extras=0.11.0
 pkgdesc='ChoutesOS global themes (Dark and Light): colours, Plasma style, icons, sounds, fonts, splash, ChoutesOS login screen, panel layout, and Konsole profile'
 arch=('any')
 url='https://choutes.com'
 license=('GPL-3.0-or-later' 'custom:ChoutesOS-Artwork')
 install=choutesos-plasma-theme.install
-depends=('breeze' 'choutesos-branding' 'choutesos-wallpapers>=0.2.0-2' 'inter-font' 'konsole'
+depends=('breeze' 'choutesos-branding' 'choutesos-wallpapers>=5.0.0' 'inter-font' 'konsole'
          'ocean-sound-theme' 'papirus-icon-theme' 'plasma-workspace' 'python' 'sddm' 'ttf-jetbrains-mono')
 makedepends=('git' 'gtk-update-icon-cache')
 backup=('etc/xdg/kdeglobals' 'etc/xdg/kcminputrc' 'etc/xdg/kscreenlockerrc'
         'etc/xdg/ksplashrc' 'etc/xdg/konsolerc' 'etc/xdg/plasmarc' 'etc/xdg/breezerc'
-        'etc/xdg/plasma_workspace.notifyrc' 'etc/sddm.conf.d/10-choutesos.conf')
+        'etc/xdg/plasma_workspace.notifyrc' 'etc/sddm.conf.d/10-choutesos.conf' 'etc/sddm.conf.d/20-choutes-sessions.conf')
 _whitesur_commit=73d8040da51a9ed74e47c7366e7e9ff437601a5c  # WhiteSur-icon-theme 2026-09-10
 source=("${pkgname}-assets-${_assets}.tar.gz"
         "${pkgname}-extras-${_extras}.tar.gz"
@@ -31,6 +31,8 @@ source=("${pkgname}-assets-${_assets}.tar.gz"
         'sddm-preview.png'
         'sddm-background.jpg'
         'sddm-background-blur.jpg'
+        'choutes-session.desktop'
+        '20-choutes-sessions.conf'
         'splash-Splash.qml'
         'layout.js'
         'plasma-update.js'
@@ -50,7 +52,7 @@ source=("${pkgname}-assets-${_assets}.tar.gz"
         'choutesos-greeter-notify.service'
         'choutesos-greeter-notify.path')
 sha256sums=('a5b0a29e67d1b8c6203ba99898b17543d5a14add74f9960b0a9ea6b20a16c2c1'
-            '7020d07d29cfce2db816b850a85342924c6566dca28f06a8386f71350cb82bed'
+            '8ec8fc1ee7d3be6750e6d011700ddb1db9c88682736f387d0676a910b3330d79'
             'SKIP'
             'd5b56c3a77960b1e4a283f7e17e9d9db4d2c71c3c36082822a85f92f393dc0cd'
             'c51ab607da5561ec0b1af50a98fa491b8610e183053bfd01d4da09271e0adbef'
@@ -62,8 +64,10 @@ sha256sums=('a5b0a29e67d1b8c6203ba99898b17543d5a14add74f9960b0a9ea6b20a16c2c1'
             '87b4c755b65f9f19991193c5fb7c2dd9558487b88f09561f901ceae1b92f5c58'
             '8cb19884832861953ad0c5badc5503ed12a5a4f23c0d759f70a686e89d5b4931'
             '55bc84690e34b0d62200e4f65291ccb735052edc60445ce515c5dbdea9ab1921'
-            'a8a8a9156be0aaa15dba9b0fa363b4d46be22fa29d66943541fb549f6d4433f4'
-            '54c378fd8b00a81fdc5998fdba411ed458f36f9201f1cb1a52b54e3f9ca2a3af'
+            '2e64017a8493d4c15df6d04c7ed5733c91cf62b551b7695f403b08565f3e9713'
+            '4804ad938e5c99d4753705f765283b3c2d2428951230aed975fcc785421889ce'
+            '35a76f021ea306983980328e0ff4eae4a386653fb55fc2fd02ecf69dc7680f4f'
+            '0227a79e2cb68a6d5f041bdc6d8c0f37e45fbf986072774a7465705421aca22b'
             '4132a13161458b590c4223e0b7996da9ce54c72ed25af2d30a8cc4ab392d0024'
             'b1cbe74a308076d60b8ed46c46cef723f85d2bd753f439c6192843c1c1f2773b'
             'c363574e459b64f3105f4cf9854c2d22d387f87c514164f11d9d00fc54f6ba4e'
@@ -208,6 +212,9 @@ PY
   ln -s ../choutesos-greeter-notify.service "${pkgdir}/usr/lib/systemd/user/default.target.wants/choutesos-greeter-notify.service"
   sed -i 's/^Current=.*/Current=choutesos/' "${pkgdir}/etc/sddm.conf.d/10-choutesos.conf"
   grep -qx 'Current=choutesos' "${pkgdir}/etc/sddm.conf.d/10-choutesos.conf" || { echo "the login screen theme is not set" >&2; return 1; }
+  # The session of the login screen under the name Choutes Project (the same session as Plasma on Wayland).
+  install -Dm644 "${srcdir}/choutes-session.desktop" "${pkgdir}/usr/share/choutes/wayland-sessions/choutes.desktop"
+  install -Dm644 "${srcdir}/20-choutes-sessions.conf" "${pkgdir}/etc/sddm.conf.d/20-choutes-sessions.conf"
 
   # Bibata Modern Classic on the login screen (SDDM), set in every place the greeter reads:
   # - zz-choutesos-cursor.conf: read after every other file of /etc/sddm.conf.d (also

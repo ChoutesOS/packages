@@ -572,7 +572,7 @@ Window {
                         glyph: "settings"
                         title: qsTr("Settings")
                         text: qsTr("Display, sound, network, theme, and more.")
-                        onTriggered: backend.launch("choutes-settings")
+                        onTriggered: backend.launch("systemsettings")
                     }
                     QuickTile {
                         width: parent.cell
@@ -806,7 +806,7 @@ Window {
                     text: qsTr("The version you use and the parts of this computer.")
                     action: qsTr("About")
                     actionGlyph: "info"
-                    onTriggered: backend.launch("choutes-settings")
+                    onTriggered: backend.launch("systemsettings")
                 }
             }
         }

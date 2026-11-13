@@ -1,8 +1,0 @@
-#!/bin/sh
-# Window manager of the Choutes Project desktop, started by the session.
-config="${XDG_CONFIG_HOME:-${HOME}/.config}/choutes/openbox.xml"
-( sleep 1; /usr/bin/choutes-desktop start ) >/dev/null 2>&1 &
-if [ -f "${config}" ]; then
-  exec openbox --config-file "${config}"
-fi
-exec openbox

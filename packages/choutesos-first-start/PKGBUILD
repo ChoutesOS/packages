@@ -6,13 +6,13 @@ pkgdesc='First start of Choutes Project: the account, the administrator password
 arch=('any')
 url='https://choutes.com/os'
 license=('custom')
-depends=('choutesos-branding' 'choutesos-desktop' 'pacman' 'plymouth' 'pyside6' 'python' 'qt6-declarative'
+depends=('choutesos-branding' 'choutesos-plasma-theme' 'inter-font' 'pacman' 'plymouth' 'pyside6' 'python' 'qt6-declarative'
          'sddm' 'shadow' 'systemd' 'xorg-server' 'xorg-xinit' 'xorg-xsetroot')
 source=('first-start' 'FirstStart.qml' 'session' 'check-system' 'autologin-once'
         'choutes-first-start.service' 'choutes-check-system.service' 'choutes-autologin-once.service')
 sha256sums=('4cdf62642b50a249795068bdda02c4109c579f70b030b226276cd7f92e7060ee'
             '1cfdbcbade677540e79296aadd8b9071d2259c87e65878a78e1a98f2a5a94ee4'
-            '5342b54fc287f45826d5120bcbe736df3e331635ca274f7e9d9ea3cb42dbef4d'
+            '007e7d57c005b56a40202598f5b3152b71abc66871f91d4881133eee2da4576f'
             '6e57f2a83422ccdf4c56a2c1214d3fa7002aefcbc710f6266d4ce11670b4732d'
             '5197de31b63d49685cefb3e86b226d99717ad6bb962e804fc0b271f7c0fc141d'
             'edf374b6c42aeaa1687938113d4724e5d2819b8739b937a22b7db042647fa715'

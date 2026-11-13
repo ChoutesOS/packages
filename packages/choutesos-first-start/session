@@ -1,7 +1,6 @@
 #!/bin/sh
 # X session of the first start: only the setup window, full size, without a desktop.
 export QT_QPA_PLATFORM=xcb
-export QT_QPA_PLATFORMTHEME=lxqt
 export XCURSOR_THEME=Bibata-Modern-Classic
 export XCURSOR_SIZE=24
 export HOME=/root
