@@ -39,6 +39,35 @@ Window {
     readonly property int attentionCount: countState("attention")
     readonly property int okCount: countState("ok")
     readonly property int issueCount: missingCount + outdatedCount
+    // The devices by kind, for the header: [{category, glyph, total, missing, outdated}].
+    readonly property var hardwareGroups: {
+        var groups = [], index = {};
+        if (devices) {
+            for (var i = 0; i < devices.length; i++) {
+                var d = devices[i];
+                if (index[d.category] === undefined) {
+                    index[d.category] = groups.length;
+                    groups.push({ category: d.category, glyph: d.glyph, total: 0, missing: 0, outdated: 0 });
+                }
+                var g = groups[index[d.category]];
+                g.total++;
+                if (d.state === "missing") g.missing++;
+                if (d.state === "outdated") g.outdated++;
+            }
+        }
+        return groups;
+    }
+    // Shortcuts of the search, by kind of device.
+    readonly property var shortcuts: [
+        { label: qsTr("Printers"), glyph: "printer", term: "printer" },
+        { label: qsTr("Scanners"), glyph: "scanner", term: "scanner" },
+        { label: qsTr("Wi-Fi"), glyph: "wifi", term: "wifi" },
+        { label: qsTr("Bluetooth"), glyph: "bluetooth", term: "bluetooth" },
+        { label: qsTr("Graphics"), glyph: "gpu", term: "nvidia" },
+        { label: qsTr("Controllers"), glyph: "gamepad", term: "controller" },
+        { label: qsTr("Tablets"), glyph: "tablet", term: "tablet" },
+        { label: qsTr("Webcams"), glyph: "camera", term: "webcam" }
+    ]
 
     // What "Fix all" does: the recommended drivers that can be installed here, and the updates.
     function fixPlan() {
@@ -233,34 +262,63 @@ Window {
             }
         }
 
-        // The mascot of Choutes Project: walks while drivers are checked or installed, jumps for
-        // joy when everything is up to date, waves when something needs attention.
-        AnimatedSprite {
-            id: art
-            visible: root.width >= 900
+        // The kinds of hardware of this computer, each with its icon and a dot for its state
+        // (green: up to date, amber: newer driver, red: driver missing).
+        Row {
+            id: hardware
+            visible: root.width >= 900 && !root.scanning && !root.offline && root.hardwareGroups.length > 0
             anchors.right: actions.left
             anchors.rightMargin: 28
             anchors.verticalCenter: parent.verticalCenter
-            height: 132
-            width: Math.round(height * 220 / 340)
-            readonly property string mood: root.scanning || root.online || root.busy ? "walk"
-                                          : root.issueCount > 0 || root.offline ? "wave" : "celebrate"
-            source: "file:///usr/share/choutesos/mascot/" + mood + "-frames.png"
-            frameCount: mood === "walk" ? 16 : mood === "wave" ? 24 : 26
-            frameWidth: 220
-            frameHeight: 340
-            frameDuration: mood === "walk" ? 85 : 75
-            loops: AnimatedSprite.Infinite
-            running: root.visible
-            interpolate: false
-            smooth: true
-            onSourceChanged: restart()
+            spacing: 10
+            Repeater {
+                model: root.hardwareGroups.slice(0, root.width >= 1080 ? 4 : 3)
+                Column {
+                    id: group
+                    required property var modelData
+                    width: 64
+                    spacing: 6
+                    Item {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        width: 48
+                        height: 48
+                        ChoutesIconTile {
+                            anchors.fill: parent
+                            size: 48
+                            glyph: group.modelData.glyph
+                            tone: "accent"
+                        }
+                        Rectangle {
+                            anchors.right: parent.right
+                            anchors.top: parent.top
+                            anchors.margins: -3
+                            width: 14
+                            height: 14
+                            radius: 7
+                            border.width: 2
+                            border.color: theme.c.bg
+                            color: group.modelData.missing > 0 ? theme.c.danger
+                                 : group.modelData.outdated > 0 ? theme.c.warning : theme.c.success
+                        }
+                    }
+                    Text {
+                        width: parent.width
+                        horizontalAlignment: Text.AlignHCenter
+                        text: group.modelData.category
+                        color: theme.c.textMuted
+                        font.family: "Inter"
+                        font.pixelSize: 11
+                        font.weight: Font.DemiBold
+                        elide: Text.ElideRight
+                    }
+                }
+            }
         }
 
         Column {
             anchors.left: gauge.right
             anchors.leftMargin: 26
-            anchors.right: art.visible ? art.left : actions.left
+            anchors.right: hardware.visible ? hardware.left : actions.left
             anchors.rightMargin: 24
             anchors.verticalCenter: parent.verticalCenter
             spacing: 8
@@ -473,6 +531,70 @@ Window {
                     interval: 450
                     onTriggered: backend.searchDrivers(driverSearch.text)
                 }
+            }
+
+            // Shortcuts: one click searches for a kind of device.
+            Flow {
+                width: parent.width
+                spacing: 8
+                visible: !root.searching
+                Repeater {
+                    model: root.shortcuts
+                    Rectangle {
+                        id: chip
+                        required property var modelData
+                        width: chipRow.implicitWidth + 26
+                        height: 36
+                        radius: 18
+                        color: chipArea.containsMouse ? theme.c.accentSoft : theme.c.surface
+                        border.width: 1
+                        border.color: chipArea.containsMouse ? theme.c.accent : theme.c.border
+                        Behavior on color { ColorAnimation { duration: 140 } }
+                        Behavior on border.color { ColorAnimation { duration: 140 } }
+                        Row {
+                            id: chipRow
+                            anchors.centerIn: parent
+                            spacing: 8
+                            ChoutesGlyph {
+                                anchors.verticalCenter: parent.verticalCenter
+                                size: 16
+                                name: chip.modelData.glyph
+                                color: theme.c.accentText
+                            }
+                            Text {
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: chip.modelData.label
+                                color: theme.c.text
+                                font.family: "Inter"
+                                font.pixelSize: 13
+                                font.weight: Font.Medium
+                            }
+                        }
+                        MouseArea {
+                            id: chipArea
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                driverSearch.text = chip.modelData.term;
+                                driverSearchTimer.stop();
+                                backend.searchDrivers(chip.modelData.term);
+                            }
+                        }
+                    }
+                }
+            }
+
+            Text {
+                visible: !root.searching && !root.scanning
+                topPadding: 10
+                text: qsTr("This computer")
+                color: theme.c.textFaint
+                font.family: "Inter"
+                font.pixelSize: 11
+                font.weight: Font.Bold
+                font.letterSpacing: 1.2
+                font.capitalization: Font.AllUppercase
             }
 
             // State of the search.

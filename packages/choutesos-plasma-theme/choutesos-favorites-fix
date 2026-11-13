@@ -9,9 +9,10 @@
 2. ChoutesOS 2026.11.07: fewer favourites, only what is used every day. A menu that still has
    only the favourites of ChoutesOS 2026.11.06 gets the new list; a menu that the user changed
    keeps everything except Konsole and Welcome to Choutes Project.
-3. Choutes Project 2026.11.13: Choutes Project Light has a dark panel and menus with light
-   windows (easier on the eyes than an all-white desktop). A user who uses Choutes Project Light
-   with the light Plasma style gets the dark one, once. Nothing else is changed."""
+3. Choutes Project 2026.11.13: Choutes Project Light has a light panel and light menus, like its
+   windows. The first test images of 2026.11.13 gave it the dark panel; a computer where that
+   happened (it has the mark of that step) gets the light panel back, once. Nothing else is
+   changed."""
 import os
 import sqlite3
 from pathlib import Path
@@ -22,7 +23,8 @@ CONFIG = Path(os.environ.get("XDG_CONFIG_HOME", str(HOME / ".config")))
 DATA = Path(os.environ.get("XDG_DATA_HOME", str(HOME / ".local/share")))
 MARKER = STATE / "favorites-fixed"
 MARKER2 = STATE / "favorites-2026.11.07"
-MARKER3 = STATE / "light-panel-2026.11.13"
+MARKER3 = STATE / "light-panel-2026.11.13"         # the dark panel of the first test images
+MARKER4 = STATE / "light-panel-back-2026.11.13"
 AGENT = "org.kde.plasma.favorites.applications"
 REPLACE = {"preferred://browser": "applications:helium.desktop",
            "preferred://filemanager": "applications:org.kde.dolphin.desktop"}
@@ -178,13 +180,15 @@ def ini_set(path, group, key, value):
     tmp.replace(path)
 
 
-def light_panel(config):
-    """Choutes Project Light with the light Plasma style: the dark one (dark panel and menus)."""
+def light_panel_back(config):
+    """Choutes Project Light with the dark Plasma style of the first test images: the light one."""
+    if not MARKER3.exists():
+        return
     if ini_get(config / "kdeglobals", "General", "ColorScheme") != "ChoutesOSLight":
         return
-    if ini_get(config / "plasmarc", "Theme", "name") not in ("", "default"):
+    if ini_get(config / "plasmarc", "Theme", "name") != "choutesos":
         return
-    ini_set(config / "plasmarc", "Theme", "name", "choutesos")
+    ini_set(config / "plasmarc", "Theme", "name", "default")
 
 
 def run_once(marker, steps):
@@ -210,7 +214,7 @@ def main():
     status = run_once(MARKER, [(fix_links, database), (fix_order, rc)])
     if status == 0:
         status = run_once(MARKER2, [(trim_links, database), (trim_order, rc)])
-    run_once(MARKER3, [(light_panel, CONFIG)])
+    run_once(MARKER4, [(light_panel_back, CONFIG)])
     return status
 
 

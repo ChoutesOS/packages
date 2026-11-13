@@ -1,13 +1,14 @@
 # Maintainer: Choutes Project <admin@choutes.com>
 pkgname=choutesos-settings
 pkgver=0.19.0
-pkgrel=1
+pkgrel=2
 pkgdesc='Choutes Project system settings: kernel and gaming tuning, zram, I/O scheduler, ntsync, defaults, Fastfetch, Helium first start, diagnostics, and update helper'
 arch=('any')
 url='https://choutes.com'
 license=('GPL-3.0-or-later')
 backup=('var/lib/flatpak/overrides/global')
-depends=('flatpak' 'zram-generator')
+# imagemagick and chafa: the picture of the Choutes Project logo in fastfetch.
+depends=('flatpak' 'zram-generator' 'imagemagick' 'chafa')
 install=choutesos-settings.install
 source=('60-choutesos-xdg.conf'
         '69-choutesos-ioscheduler.rules'
@@ -31,7 +32,7 @@ source=('60-choutesos-xdg.conf'
         'choutesos-guard-desktop.hook'
         'choutesos-pacman-command'
         'fastfetch-config.jsonc'
-        'fastfetch-logo.ansi'
+        'fastfetch-logo.png'
         'flatpak-overrides-global'
         'gtk4-user.css'
         'kwalletrc'
@@ -80,8 +81,8 @@ sha256sums=('868fa83715af458ff2569bd0284af0f6be21505e0914d32ab3ac24e9c0191a67'
             'b462e914f0266879f3b0865a1995e916a01658be2f1ef7ab5d48c666d8bcb89a'
             '0c1a2396ebba3a89db438cc6c991ea5b58f9956f7ec544fb2181822a72962e82'
             '46e8c3c439b6fac556cb93acf7fb898cb9f6f4ebf5d4ad4b695fba7760ea2877'
-            '344623131b21c828060471d6c1719088f640ad4067e9b317d52f2819f8bd1ef4'
-            'c3129c13d91163afd3fa23414fdb7f0f424fcbdccc21dcf50e6bfa3a97d4825b'
+            '20aa36d2b6a5a68497c414a5fa5980b48fe1ca9146997f699d1956115ce7aaed'
+            '799e6f0bc962f067fa6e428bd11a17fe3db411ef4a44ae370032c7a8c002a369'
             'd38025a0ec814c40cd74aff886b424ed34f71ea29752a8611cc109c126a3e16a'
             '3fc24c423a1095c2a8e4706a3e39f32b20a6cd761535f7696fceed49164d88d9'
             '10512740e425d40a16d6d3dee52e5b87301b60446649a56c98237be9aeb6bdf7'
@@ -119,7 +120,7 @@ package() {
   install -Dm644 kwalletrc "${pkgdir}/etc/xdg/kwalletrc"
   install -Dm644 mimeapps.list "${pkgdir}/etc/xdg/mimeapps.list"
   install -Dm644 fastfetch-config.jsonc "${pkgdir}/etc/xdg/fastfetch/config.jsonc"
-  install -Dm644 fastfetch-logo.ansi "${pkgdir}/usr/share/choutesos/fastfetch/logo.ansi"
+  install -Dm644 fastfetch-logo.png "${pkgdir}/usr/share/choutesos/fastfetch/logo.png"
   install -Dm644 baloofilerc "${pkgdir}/etc/xdg/baloofilerc"
   # Performance mode: everyday, gaming, or automatic (gaming mode while a game runs).
   install -Dm755 choutesos-game-mode "${pkgdir}/usr/lib/choutesos/game-mode"

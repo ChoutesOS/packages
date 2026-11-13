@@ -3,7 +3,8 @@
     computer is used (everyday, gaming, or automatic), the look (dark or light and an accent
     colour), keeping the system in shape (updates, drivers, cleaning, Windows programs), apps
     and games, and where to get help. Every choice works at once and can be changed later.
-    Follows the colours and the accent colour of the system.
+    On the left a coloured side bar with the steps (in the accent colour of the system); on
+    the right the step itself. Follows the colours and the accent colour of the system.
     SPDX-License-Identifier: GPL-3.0-or-later
 */
 import QtQuick
@@ -12,10 +13,10 @@ import QtQuick.Controls as Controls
 
 Window {
     id: root
-    width: 1000
-    height: 680
-    minimumWidth: 880
-    minimumHeight: 600
+    width: 1100
+    height: 720
+    minimumWidth: 960
+    minimumHeight: 620
     visible: true
     color: theme.c.bg
     title: qsTr("Welcome to Choutes Project")
@@ -24,6 +25,9 @@ Window {
     readonly property var pageNames: ["welcome", "performance", "look", "system", "apps", "done"]
     readonly property var pageTitles: [qsTr("Hello"), qsTr("Performance"), qsTr("Style"),
                                        qsTr("Upkeep"), qsTr("Apps & games"), qsTr("Ready")]
+    readonly property var pageHints: [qsTr("Meet your new desktop"), qsTr("Everyday, gaming, or both"),
+                                      qsTr("Dark or light, your colour"), qsTr("Updates, drivers, space"),
+                                      qsTr("Ready when you are"), qsTr("Help is close by")]
     property int page: Math.max(0, pageNames.indexOf(backend.startPage))
     readonly property bool lastPage: page === pageNames.length - 1
     readonly property var applications: JSON.parse(backend.applications)
@@ -32,6 +36,20 @@ Window {
 
     function next() { if (!lastPage) page++; else root.close(); }
     function back() { if (page > 0) page--; }
+    // Every step slides in softly from the right.
+    onPageChanged: {
+        flick.contentY = 0;
+        pageIn.restart();
+    }
+    ParallelAnimation {
+        id: pageIn
+        NumberAnimation { target: pages; property: "opacity"; from: 0; to: 1; duration: 240; easing.type: Easing.OutCubic }
+        NumberAnimation { target: pagesShift; property: "x"; from: 28; to: 0; duration: 320; easing.type: Easing.OutCubic }
+    }
+    // White on the coloured side bar.
+    readonly property color sideText: "#FFFFFF"
+    readonly property color sideMuted: Qt.rgba(1, 1, 1, 0.72)
+    readonly property color sideFaint: Qt.rgba(1, 1, 1, 0.5)
 
     // Text styles --------------------------------------------------------------------------
     component Eyebrow: Text {
@@ -280,59 +298,202 @@ Window {
         }
     }
 
-    // Top: the name and the steps -----------------------------------------------------------
+    // Side bar: the name, the steps, and the promise of privacy ---------------------------
     Rectangle {
-        id: top
+        id: side
         anchors.left: parent.left
-        anchors.right: parent.right
         anchors.top: parent.top
-        height: 64
-        color: theme.c.bg
-        Row {
-            x: 28
-            anchors.verticalCenter: parent.verticalCenter
-            spacing: 10
-            Image {
-                anchors.verticalCenter: parent.verticalCenter
-                width: 28
-                height: 28
-                source: "file:///usr/share/icons/hicolor/scalable/apps/choutesos-welcome.svg"
-                sourceSize.width: 56
-                sourceSize.height: 56
-                smooth: true
-            }
-            Text {
-                anchors.verticalCenter: parent.verticalCenter
-                text: qsTr("Welcome")
-                color: theme.c.text
-                font.family: "Inter"
-                font.pixelSize: 15
-                font.weight: Font.DemiBold
+        anchors.bottom: parent.bottom
+        width: 280
+        clip: true
+        gradient: Gradient {
+            GradientStop { position: 0.0; color: Qt.darker(theme.c.accent, 1.25) }
+            GradientStop { position: 0.55; color: Qt.darker(theme.c.accent, 2.0) }
+            GradientStop { position: 1.0; color: Qt.darker(theme.c.accent, 3.1) }
+        }
+
+        // Soft rings in the corner, like the contour lines of the wallpaper.
+        Repeater {
+            model: [520, 400, 290, 190]
+            Rectangle {
+                required property int modelData
+                required property int index
+                x: side.width - 30 - modelData / 2
+                y: side.height - 70 - modelData / 2
+                width: modelData
+                height: modelData
+                radius: modelData / 2
+                color: "transparent"
+                border.width: 1
+                border.color: Qt.rgba(1, 1, 1, 0.07 + index * 0.025)
             }
         }
-        // Steps: a pill for every step; the current one is wide and in the accent colour.
+        Rectangle {
+            x: -90
+            y: -110
+            width: 300
+            height: 300
+            radius: 150
+            color: Qt.rgba(1, 1, 1, 0.06)
+        }
+
         Row {
-            anchors.right: parent.right
-            anchors.rightMargin: 28
-            anchors.verticalCenter: parent.verticalCenter
-            spacing: 6
+            x: 26
+            y: 28
+            spacing: 12
+            Image {
+                anchors.verticalCenter: parent.verticalCenter
+                width: 40
+                height: 40
+                source: "file:///usr/share/choutesos/logo/choutes-icon.svg"
+                sourceSize.width: 80
+                sourceSize.height: 80
+                smooth: true
+            }
+            Column {
+                anchors.verticalCenter: parent.verticalCenter
+                spacing: 1
+                Text {
+                    text: "Choutes Project"
+                    color: root.sideText
+                    font.family: "Inter"
+                    font.pixelSize: 16
+                    font.weight: Font.Bold
+                }
+                Text {
+                    text: qsTr("Welcome tour")
+                    color: root.sideMuted
+                    font.family: "Inter"
+                    font.pixelSize: 12
+                }
+            }
+        }
+
+        // The steps: a number (a tick when done), the name, and what the step is about.
+        Column {
+            id: steps
+            x: 16
+            y: 108
+            width: side.width - 32
+            spacing: 4
             Repeater {
                 model: root.pageNames.length
                 delegate: Rectangle {
+                    id: step
                     required property int index
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: index === root.page ? 28 : 8
-                    height: 8
-                    radius: 4
-                    color: index <= root.page ? theme.c.accent : theme.c.track
-                    Behavior on width { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
-                    Behavior on color { ColorAnimation { duration: 220 } }
-                    MouseArea {
-                        anchors.fill: parent
-                        anchors.margins: -6
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: root.page = parent.index
+                    readonly property bool current: index === root.page
+                    readonly property bool done: index < root.page
+                    width: steps.width
+                    height: 58
+                    radius: 14
+                    color: step.current ? Qt.rgba(1, 1, 1, 0.16) : stepArea.containsMouse ? Qt.rgba(1, 1, 1, 0.08) : "transparent"
+                    Behavior on color { ColorAnimation { duration: 160 } }
+                    // The line to the next step.
+                    Rectangle {
+                        x: 12 + 15 - 1
+                        y: 29 + 15
+                        width: 2
+                        height: 58 + 4 - 30
+                        radius: 1
+                        visible: step.index < root.pageNames.length - 1
+                        color: step.done ? Qt.rgba(1, 1, 1, 0.6) : Qt.rgba(1, 1, 1, 0.2)
                     }
+                    Rectangle {
+                        id: bullet
+                        x: 12
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: 30
+                        height: 30
+                        radius: 15
+                        color: step.current || step.done ? "#FFFFFF" : "transparent"
+                        border.width: step.current || step.done ? 0 : 1.5
+                        border.color: Qt.rgba(1, 1, 1, 0.45)
+                        Behavior on color { ColorAnimation { duration: 160 } }
+                        Text {
+                            anchors.centerIn: parent
+                            visible: !step.done
+                            text: step.index + 1
+                            color: step.current ? Qt.darker(theme.c.accent, 1.5) : root.sideMuted
+                            font.family: "Inter"
+                            font.pixelSize: 13
+                            font.weight: Font.Bold
+                        }
+                        ChoutesGlyph {
+                            anchors.centerIn: parent
+                            visible: step.done
+                            name: "check"
+                            size: 16
+                            lineWidth: 2.6
+                            color: Qt.darker(theme.c.accent, 1.5)
+                        }
+                    }
+                    Column {
+                        anchors.left: bullet.right
+                        anchors.leftMargin: 14
+                        anchors.right: parent.right
+                        anchors.rightMargin: 10
+                        anchors.verticalCenter: parent.verticalCenter
+                        spacing: 2
+                        Text {
+                            width: parent.width
+                            text: root.pageTitles[step.index]
+                            color: step.current || step.done ? root.sideText : root.sideMuted
+                            font.family: "Inter"
+                            font.pixelSize: 14
+                            font.weight: step.current ? Font.Bold : Font.DemiBold
+                            elide: Text.ElideRight
+                        }
+                        Text {
+                            width: parent.width
+                            text: root.pageHints[step.index]
+                            color: step.current ? root.sideMuted : root.sideFaint
+                            font.family: "Inter"
+                            font.pixelSize: 12
+                            elide: Text.ElideRight
+                        }
+                    }
+                    MouseArea {
+                        id: stepArea
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: root.page = step.index
+                    }
+                }
+            }
+        }
+
+        // Privacy, always in sight.
+        Row {
+            x: 26
+            anchors.bottom: parent.bottom
+            anchors.bottomMargin: 26
+            width: side.width - 52
+            spacing: 10
+            ChoutesGlyph {
+                anchors.verticalCenter: parent.verticalCenter
+                name: "shield"
+                size: 18
+                color: root.sideText
+            }
+            Column {
+                width: parent.width - 28
+                anchors.verticalCenter: parent.verticalCenter
+                spacing: 1
+                Text {
+                    text: qsTr("Private by design")
+                    color: root.sideText
+                    font.family: "Inter"
+                    font.pixelSize: 13
+                    font.weight: Font.DemiBold
+                }
+                Text {
+                    width: parent.width
+                    text: qsTr("No tracking. No telemetry. Ever.")
+                    color: root.sideMuted
+                    font.family: "Inter"
+                    font.pixelSize: 12
+                    wrapMode: Text.WordWrap
                 }
             }
         }
@@ -342,11 +503,11 @@ Window {
     Flickable {
         id: flick
         objectName: "page"    // found by the package check
-        anchors.left: parent.left
+        anchors.left: side.right
         anchors.right: parent.right
-        anchors.top: top.bottom
+        anchors.top: parent.top
         anchors.bottom: bottom.top
-        contentHeight: Math.max(height, pages.height + 40)
+        contentHeight: Math.max(height, pages.y + pages.height + 36)
         clip: true
         boundsBehavior: Flickable.StopAtBounds
         Controls.ScrollBar.vertical: Controls.ScrollBar { }
@@ -354,9 +515,10 @@ Window {
         Item {
             id: pages
             x: 48
-            y: 12
+            y: 40
             width: flick.width - 96
-            height: Math.max(flick.height - 40, current.height)
+            height: Math.max(flick.height - 76, current.height)
+            transform: Translate { id: pagesShift }
             readonly property Item current: [p0, p1, p2, p3, p4, p5][root.page]
 
             // 1. Hello --------------------------------------------------------------------
@@ -394,23 +556,37 @@ Window {
                         width: parent.width
                         spacing: 8
                         Repeater {
-                            model: [root.info.cpu, root.info.gpu, root.info.memory !== "" ? qsTr("%1 memory").arg(root.info.memory) : ""]
+                            model: [{ glyph: "cpu", text: root.info.cpu }, { glyph: "gpu", text: root.info.gpu },
+                                    { glyph: "chip", text: root.info.memory !== "" ? qsTr("%1 memory").arg(root.info.memory) : "" }]
                             delegate: Rectangle {
-                                required property string modelData
-                                visible: modelData !== ""
-                                width: chipText.implicitWidth + 24
-                                height: 30
-                                radius: 15
+                                id: chip
+                                required property var modelData
+                                visible: modelData.text !== ""
+                                width: Math.min(chipRow.implicitWidth + 26, helloText.width)
+                                height: 32
+                                radius: 16
                                 color: theme.c.surface
                                 border.width: 1
                                 border.color: theme.c.border
-                                Text {
-                                    id: chipText
+                                Row {
+                                    id: chipRow
                                     anchors.centerIn: parent
-                                    text: parent.modelData
-                                    color: theme.c.textMuted
-                                    font.family: "Inter"
-                                    font.pixelSize: 12
+                                    spacing: 8
+                                    ChoutesGlyph {
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        name: chip.modelData.glyph
+                                        size: 15
+                                        color: theme.c.accentText
+                                    }
+                                    Text {
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        width: Math.min(implicitWidth, helloText.width - 50)
+                                        text: chip.modelData.text
+                                        color: theme.c.textMuted
+                                        font.family: "Inter"
+                                        font.pixelSize: 12
+                                        elide: Text.ElideRight
+                                    }
                                 }
                             }
                         }
@@ -820,23 +996,40 @@ Window {
     // Bottom: back and next ----------------------------------------------------------------
     Rectangle {
         id: bottom
-        anchors.left: parent.left
+        anchors.left: side.right
         anchors.right: parent.right
         anchors.bottom: parent.bottom
         height: 76
         color: theme.c.bg
         Rectangle { width: parent.width; height: 1; color: theme.c.divider }
-        Text {
-            x: 28
+        // Progress through the tour.
+        Column {
+            x: 48
             anchors.verticalCenter: parent.verticalCenter
-            text: qsTr("Step %1 of %2 · %3").arg(root.page + 1).arg(root.pageNames.length).arg(root.pageTitles[root.page])
-            color: theme.c.textFaint
-            font.family: "Inter"
-            font.pixelSize: 13
+            spacing: 7
+            Text {
+                text: qsTr("Step %1 of %2").arg(root.page + 1).arg(root.pageNames.length)
+                color: theme.c.textFaint
+                font.family: "Inter"
+                font.pixelSize: 12
+            }
+            Rectangle {
+                width: 160
+                height: 4
+                radius: 2
+                color: theme.c.track
+                Rectangle {
+                    height: parent.height
+                    radius: 2
+                    width: parent.width * (root.page + 1) / root.pageNames.length
+                    color: theme.c.accent
+                    Behavior on width { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
+                }
+            }
         }
         Row {
             anchors.right: parent.right
-            anchors.rightMargin: 28
+            anchors.rightMargin: 40
             anchors.verticalCenter: parent.verticalCenter
             spacing: 10
             ChoutesButton {

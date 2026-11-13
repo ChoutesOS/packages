@@ -1,7 +1,7 @@
 # Maintainer: Choutes Project <admin@choutes.com>
 pkgname=choutesos-plasma-theme
 pkgver=0.13.0
-pkgrel=1
+pkgrel=2
 _assets=0.7.0
 _extras=0.11.0
 pkgdesc='Choutes Project global themes (Dark and Light): colours, Plasma style, icons, sounds, fonts, splash, login screen, panel layout, and Konsole profile'
@@ -64,8 +64,8 @@ sha256sums=('a5b0a29e67d1b8c6203ba99898b17543d5a14add74f9960b0a9ea6b20a16c2c1'
             'f020dc2e9204077fbfcabdb49fa25ce48b7fbd48fbebac9447cda299addae339'
             'SKIP'
             'd36d395b56daadac226e7a102b426a772b766f15dd7e49d7e2ef5fe85fa4b710'
-            'c0dcb5a0801e321beeadca4aaf3fdaa53e5c3a0cfe4a5d4cc283615c08c7c90e'
-            'b12595dd44fef8c397dd25fb42f465a056c2ab9b02977b13295c3d01c12c844e'
+            '1ea7b0811ef4a60db9f785bdb3970ab31a6663cf046004db7e3993cfe9f9fa61'
+            '1e8b99571c2098adbfc00ffbbb21ff49277a8b5c72184cf8162e6fb01f3cc665'
             '369d3eb12cf21a1f028897bbfc021010ad6634f52ddac6f6a5273cf52396a033'
             'd5fb12e21e5ce18b2ec1912092106d0392e7c9cf15d50a4d5ebff74d35383724'
             '529d2130308b10f2250cd2406a12e176771753a5e60b2cafbc81927ca1a92e70'
@@ -93,7 +93,7 @@ sha256sums=('a5b0a29e67d1b8c6203ba99898b17543d5a14add74f9960b0a9ea6b20a16c2c1'
             '75497b368b55fdd8d2adadfac1e6e54441e6be92bc21513489d07286d4351950'
             'af50953a10cfc6a08338067fd65a33a395b0b8cecf2310b2445a50cf6b34930c'
             '834b0d41db50a259cfcffd67d19ad696a453a9f2c025c89288355756096e7629'
-            '423add687ef52dfaef62350a24f3f0fad2d785709b4d566b0014a398c2094526'
+            '2925b7240641b6fef517f8fd85b8b727cc8f36d99554189be6244397131c5fca'
             '9a5afbb56c4e09931b44f8e6c69a1856beff4cdb82b17d0706c4ec72b8e57072'
             '9f69c492a526fa58d53de907074f0bcbb771765179c684cca99e25ded73c31ed'
             'd62ab63f69e92f261220be4d5100e3856ee880dde494f7e7ca22d6fcde81a71e'
@@ -329,7 +329,7 @@ EOF
   install -d "${light_icons}/scalable/apps"
   sed -e 's/^Name=ChoutesOS$/Name=ChoutesOS Light/' \
       -e 's/^Comment=.*/Comment=ChoutesOS light icon theme, based on WhiteSur with ChoutesOS purple folders/' \
-      -e 's/^Inherits=.*/Inherits=ChoutesOS-purple,Papirus,breeze,hicolor/' \
+      -e 's/^Inherits=.*/Inherits=ChoutesOS-purple-light,ChoutesOS-purple,Papirus,breeze,hicolor/' \
     "${theme}/index.theme" > "${light_icons}/index.theme"
   for name in org.kde.dolphin system-file-manager; do
     ln -s /usr/share/icons/Papirus/64x64/places/folder-violet.svg "${light_icons}/scalable/apps/${name}.svg"
@@ -352,6 +352,7 @@ EOF
     "${light}/metadata.json"
   sed -i -e 's/^ColorScheme=ChoutesOSDark$/ColorScheme=ChoutesOSLight/' \
          -e 's/^Theme=ChoutesOS$/Theme=ChoutesOS-Light/' \
+         -e '/^\[plasmarc\]\[Theme\]/,/^$/ s/^name=choutesos$/name=default/' \
          -e '/^\[ksplashrc\]\[KSplash\]/,/^$/ s/^Theme=org.choutesos.desktop$/Theme=org.choutesos.light.desktop/' \
     "${light}/contents/defaults"
   # Its own login splash: light background and the purple ChoutesOS mark.
@@ -368,11 +369,11 @@ EOF
   grep -qx 'Theme=ChoutesOS-Light' "${light}/contents/defaults" || { echo "light icons not set" >&2; return 1; }
   grep -q '"Name": "ChoutesOS Light"' "${light}/metadata.json" || { echo "light name not set" >&2; return 1; }
   grep -qx 'Theme=org.choutesos.light.desktop' "${light}/contents/defaults" || { echo "light splash not set" >&2; return 1; }
-  # Choutes Project Light: light windows with the dark panel and menus (the Plasma style of
-  # Choutes Project) and white panel icons (ChoutesOS-purple), easier on the eyes than all white.
-  grep -qx 'name=choutesos' "${light}/contents/defaults" || { echo "the light theme has not the dark panel" >&2; return 1; }
-  grep -qx 'Inherits=ChoutesOS-purple,Papirus,breeze,hicolor' "${light_icons}/index.theme" \
-    || { echo "the light icons do not have white panel icons" >&2; return 1; }
+  # Choutes Project Light is light everywhere: the light Plasma style (panel, menus, and the
+  # light wallpaper follow it) and dark panel icons (ChoutesOS-purple-light).
+  grep -qx 'name=default' "${light}/contents/defaults" || { echo "the light theme has not the light panel" >&2; return 1; }
+  grep -qx 'Inherits=ChoutesOS-purple-light,ChoutesOS-purple,Papirus,breeze,hicolor' "${light_icons}/index.theme" \
+    || { echo "the light icons do not have dark panel icons" >&2; return 1; }
 
   # Fail the build when a part of the new design is missing.
   grep -qx 'library=org.kde.breeze' "${dark}/contents/defaults" || { echo "the window decoration is not Breeze" >&2; return 1; }

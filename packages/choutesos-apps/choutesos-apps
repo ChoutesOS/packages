@@ -636,7 +636,7 @@ DRIVER_CATALOG = [
     {"id": "samsung", "title": "Samsung and Xerox laser printers", "category": "Printer", "glyph": "printer",
      "detail": "The SpliX driver for Samsung, Xerox, and Dell laser printers.",
      "keywords": "samsung xerox dell laser printer print splix", "packages": ["splix"]},
-    {"id": "scanners", "title": "Scanners", "category": "Scanner", "glyph": "printer",
+    {"id": "scanners", "title": "Scanners", "category": "Scanner", "glyph": "scanner",
      "detail": "Network and USB scanners without an extra driver (eSCL and WSD).",
      "keywords": "scanner scan sane airscan escl", "packages": ["sane-airscan", "ipp-usb"]},
     {"id": "sound", "title": "Sound firmware", "category": "Audio", "glyph": "audio",
@@ -670,6 +670,38 @@ def size_bytes(text):
         return float(number) * {"B": 1, "KiB": 1024, "MiB": 1024 ** 2, "GiB": 1024 ** 3}.get(unit, 1)
     except ValueError:
         return 0.0
+
+
+# The kind of a driver package found by its name or description: its label and its line icon.
+DRIVER_KINDS = [
+    ("Printer", "printer", ("printer", "cups", "lpr", "brother", "epson", "canon", "hplip", "gutenprint", "foomatic",
+                            "ricoh", "kyocera", "xerox", "lexmark", "samsung-unified", "pantum", "ppd")),
+    ("Scanner", "scanner", ("scanner", "sane", "scan", "airscan", "brscan", "iscan", "escl")),
+    ("Bluetooth", "bluetooth", ("bluetooth", "bluez", "btusb")),
+    ("Wi-Fi", "wifi", ("wifi", "wi-fi", "wireless", "wlan", "802.11", "rtl88", "rtw8", "88x2", "8812", "8821",
+                       "broadcom-wl", "iwlwifi", "mt76", "ath9k", "ath10k", "ath11k")),
+    ("Network", "network", ("ethernet", "r8168", "r8125", "r8152", "lan ", "network")),
+    ("Graphics", "gpu", ("nvidia", "vulkan", "xf86-video", "mesa", "radeon", "amdgpu", "amdvlk", "libva", "vdpau",
+                         "intel-media", "opencl", "rocm", "graphics", "gpu", "level-zero")),
+    ("Controller", "gamepad", ("controller", "gamepad", "joystick", "xbox", "xpad", "xone", "dualshock", "dualsense",
+                               "ds4", "8bitdo", "steam-devices", "wheel", "hid-")),
+    ("Tablet", "tablet", ("tablet", "wacom", "huion", "xp-pen", "opentabletdriver", "stylus")),
+    ("Mouse and Keyboard", "keyboard", ("keyboard", "mouse", "logitech", "razer", "openrazer", "solaar", "corsair",
+                                        "ckb-next", "xf86-input", "touchpad")),
+    ("Fingerprint", "fingerprint", ("fingerprint", "fprint")),
+    ("Camera", "camera", ("camera", "webcam", "v4l2", "uvc", "ipu6")),
+    ("Audio", "audio", ("audio", "sound", "alsa", "sof-", "pipewire", "speaker", "microphone", "headset")),
+    ("Firmware", "firmware", ("firmware", "microcode", "ucode", "fwupd")),
+]
+
+
+def driver_kind(name, summary):
+    """("Printer", "printer") for a driver package; ("Driver", "package") when nothing fits."""
+    text = f"{name} {summary}".lower()
+    for label, glyph, words in DRIVER_KINDS:
+        if any(w in text for w in words):
+            return label, glyph
+    return "Driver", "package"
 
 
 def search_drivers(term):
@@ -718,8 +750,9 @@ def search_drivers(term):
     found = [f for f in found if DRIVER_NAME.match(f[0]) and f[0] not in seen][:20]
     sizes = repo_sizes([f[0] for f in found])
     for pkg, summary, is_installed in found:
+        label, glyph = driver_kind(pkg, summary)
         results.append({"id": "repo-" + pkg, "title": pkg, "detail": summary or "Driver package of Arch Linux.",
-                        "category": "Package", "glyph": "package", "source": "Arch",
+                        "category": label, "glyph": glyph, "source": "Arch",
                         "packages": [pkg] + ([h for h in kernel_headers(have) if h not in have] if pkg.endswith("-dkms") else []),
                         "aur": [], "installed": is_installed or pkg in have,
                         "size": size_text(size_bytes(sizes.get(pkg, ""))) if sizes.get(pkg) else "",
@@ -735,8 +768,9 @@ def search_drivers(term):
             pkg = r["name"]
             if pkg in seen or not DRIVER_NAME.match(pkg) or r.get("outOfDate"):
                 continue
+            label, glyph = driver_kind(pkg, r["summary"] or "")
             results.append({"id": "aur-" + pkg, "title": pkg, "detail": r["summary"] or "Driver package of the AUR.",
-                            "category": "Package", "glyph": "package", "source": "AUR", "packages": [],
+                            "category": label, "glyph": glyph, "source": "AUR", "packages": [],
                             "aur": [pkg] + ([h for h in kernel_headers(have) if h not in have] if "dkms" in pkg else []),
                             "installed": pkg in have, "size": "", "featured": False, "votes": r.get("votes", 0)})
             count += 1
