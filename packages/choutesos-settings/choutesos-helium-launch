@@ -1,10 +1,5 @@
 #!/bin/sh
-# Starts Helium. The first time a user starts it, https://choutes.com is opened as well.
-# Bookmarks and settings are not changed. Remove the flag file to see the page again.
-flag="${XDG_STATE_HOME:-${HOME}/.local/state}/choutesos/helium-welcome-shown"
-
-if [ ! -e "${flag}" ]; then
-  mkdir -p "$(dirname "${flag}")" && : > "${flag}"
-  exec helium-browser "$@" https://choutes.com
-fi
+# Starts Helium. Its start page (https://choutes.com) and new tab page come from the
+# recommended browser settings of Choutes Project (/etc/chromium/policies/recommended); users
+# can change them in the settings of Helium.
 exec helium-browser "$@"

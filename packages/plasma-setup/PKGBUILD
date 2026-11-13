@@ -6,13 +6,13 @@
 # Update pkgver and _commit together with Plasma (see the Plasma update policy).
 pkgname=plasma-setup
 pkgver=6.8.2
-pkgrel=5
+pkgrel=6
 _commit=1f7fee06103f2b0207a851da9b258c7c241bbb1e  # tag v6.8.2
 pkgdesc='Plasma first start wizard: language, keyboard, time zone, network, and the first user account'
 arch=('x86_64')
 url='https://invent.kde.org/plasma/plasma-setup'
 license=('GPL-2.0-or-later' 'LGPL-2.1-or-later')
-depends=('choutesos-branding>=5.0.2'
+depends=('choutesos-branding>=5.0.3'
          'choutesos-wallpapers'
          'gcc-libs'
          'glibc'
@@ -34,9 +34,15 @@ depends=('choutesos-branding>=5.0.2'
 makedepends=('cmake' 'extra-cmake-modules' 'git')
 backup=('etc/xdg/plasmasetuprc')
 source=("${pkgname}::git+https://invent.kde.org/plasma/plasma-setup.git#commit=${_commit}"
-        'choutesos-branding.patch')
+        'choutesos-branding.patch'
+        'appearance-main.qml'
+        'appearance-metadata.json'
+        'choutes-setup.tmpfiles')
 sha256sums=('SKIP'
-            'aa2843854a0071e87f65ba4bd616d11501f968f72bd769bfa2745770390cfd73')
+            '9c2082263de8d72fc9c9167417c365c537672f5e6bac36f8e51f4876cdf160ac'
+            'ac7fca4cf5a2c2fa454ca9ddc54363a20b482a9caa5310acf6fa4fbb8ab7e77f'
+            '39ff000fed8468f8f25ef36ddacff86f5a7462da3fbf63468fc1b10ca50f6d9b'
+            '795a44ba91b03cef79f886fa8f2d03004d8d314152b4da7ead4d10948a507215')
 
 prepare() {
   # Welcome screen with the Choutes Project logo, name, and wallpaper; no page that switches
@@ -57,6 +63,13 @@ build() {
 
 package() {
   DESTDIR="${pkgdir}" cmake --install build
+
+  # Choutes Project: the Make It Yours page (dark or light, and an accent colour), applied at
+  # the first login of the new account by /usr/lib/choutesos/first-appearance.
+  local page="${pkgdir}/usr/share/plasma/packages/org.choutesos.plasmasetup.appearance"
+  install -Dm644 "${srcdir}/appearance-metadata.json" "${page}/metadata.json"
+  install -Dm644 "${srcdir}/appearance-main.qml" "${page}/contents/ui/main.qml"
+  install -Dm644 "${srcdir}/choutes-setup.tmpfiles" "${pkgdir}/usr/lib/tmpfiles.d/choutes-setup.conf"
 
   # The wizard must run once at the first start, and only then.
   grep -q 'ConditionPathExists=!/etc/plasma-setup-done' \

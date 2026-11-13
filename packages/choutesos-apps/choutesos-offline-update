@@ -2,8 +2,9 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Choutes Project: installs an update after a restart, before anyone logs in (systemd offline update:
 # /system-update points to /var/lib/choutesos/offline-update; choutesos-offline-update.service of
-# system-update.target). Used for updates with a new kernel: Software downloads and
-# builds everything first, while the computer is online, then restarts into this.
+# system-update.target). Used for the system updates of Software and the drivers of Drivers:
+# they download and build everything first, while the computer is online; the update is
+# installed at the next start (Restart Now, or whenever the computer is restarted later).
 #
 # The boot splash shows "Updating Choutes Project", the progress, and the last lines of the update. The
 # power button, restart, and shut down are held until it is done. Then the computer restarts by
@@ -47,11 +48,11 @@ with open(path, "w") as out:
                "time": int(time.time())}, out)
 PY
   chmod 644 "${RESULT}"
-  rm -rf "${DIR}/aur" "${DIR}/sync" "${DIR}/plan"
+  rm -rf "${DIR}/aur" "${DIR}/sync" "${DIR}/plan" "${DIR}/install" "${DIR}/remove" "${DIR}/kind" "${DIR}/boot-images"
   if [[ "${state}" == failed ]]; then
     [[ -n "${detail}" ]] && say "$(tail -n 1 <<<"${detail}")"
     say "${text}"
-    say "The computer restarts in 20 seconds, as it was before the update."
+    say "Nothing was changed. Restarting in 20 seconds."
     sleep 20
   else
     say "${text}"
@@ -71,7 +72,7 @@ kernel_versions() {   # the installed kernel packages and their versions
 [[ -d "${DIR}" ]] || { echo "nothing to install"; systemctl reboot; exit 0; }
 have_plymouth && plymouth change-mode --updates 2>/dev/null
 progress 0
-say "Preparing the update…"
+say "Getting everything ready…"
 old_kernels="$(kernel_versions)"
 
 # shellcheck source=/dev/null
@@ -112,30 +113,47 @@ echo "logind: $(systemctl is-active systemd-logind.service 2>/dev/null); holding
 g=/etc/pacman.d/gnupg
 if grep -qs '^[[:space:]]*use-keyboxd' "${g}/common.conf" || [[ ! -s "${g}/pubring.gpg" ]]; then
   ls -la "${g}" 2>&1 | head -n 20
-  finish failed "The keyring of pacman cannot be used before login. Open Software and update again: it repairs the keyring first."
+  finish failed "The package signing keys need a repair. Open Software and start the update again; it repairs them first."
 fi
 
-# 1. The packages of Arch Linux and Choutes Project, downloaded before the restart.
+# 0. Drivers that are replaced (for example the NVIDIA driver by another one).
+if [[ -f "${DIR}/remove" ]]; then
+  remove="$(grep -E '^[a-z0-9@._+-]+$' "${DIR}/remove" | tr '\n' ' ')"
+  if [[ -n "${remove// /}" ]]; then
+    say "Removing ${remove% }…"
+    if ! "${inhibit[@]}" bash -c "$(declare -f run_pacman say progress have_plymouth); run_pacman 2 5 -Rns --noconfirm -- ${remove}"; then
+      finish failed "The previous driver stayed in place, so nothing was changed. Open Drivers to try again."
+    fi
+  fi
+fi
+
+# 1. The packages of Arch Linux and Choutes Project, downloaded before the restart (with the
+#    new drivers of Drivers).
 if [[ -f "${DIR}/sync" ]]; then
-  say "Installing the system update…"
+  if [[ "$(cat "${DIR}/kind" 2>/dev/null)" == drivers ]]; then
+    say "Setting up your new drivers…"
+  else
+    say "Putting the new versions in place…"
+  fi
   if [[ "$(head -n 1 "${DIR}/sync")" == all ]]; then
-    sync_args="-Su --noconfirm"
+    sync_args="-Su --needed --noconfirm"
+    [[ -f "${DIR}/install" ]] && sync_args+=" -- $(grep -E '^[a-z0-9@._+-]+$' "${DIR}/install" | tr '\n' ' ')"
   else      # while KDE Plasma waits for Choutes Project: only the Choutes Project packages
     sync_args="-S --needed --noconfirm -- $(grep -E '^[a-z0-9@._+-]+$' "${DIR}/sync" | tr '\n' ' ')"
   fi
   if ! "${inhibit[@]}" bash -c "$(declare -f run_pacman say progress have_plymouth); run_pacman 5 70 ${sync_args}"; then
     # A package was not downloaded before the restart: the internet is needed for it.
-    say "Some files are still needed. Connecting to the internet…"
+    say "A few files are still missing. Going online to fetch them…"
     systemctl start NetworkManager.service 2>/dev/null
     systemctl -q is-enabled systemd-resolved.service 2>/dev/null && systemctl start systemd-resolved.service 2>/dev/null
     if command -v nm-online >/dev/null 2>&1; then
       for i in $(seq 1 30); do
         nm-online -q -t 10 && break
-        say "Waiting for the internet: connect a network cable, or use a Wi-Fi that is saved for all users."
+        say "No connection yet. Plug in a network cable, or use a Wi-Fi network that is shared with all users."
       done
     fi
     if ! "${inhibit[@]}" bash -c "$(declare -f run_pacman say progress have_plymouth); run_pacman 5 70 ${sync_args}"; then
-      finish failed "The update could not be installed. Your computer is as it was before; try the update again in Software."
+      finish failed "The update did not go through, so nothing was changed. Start it again from Software."
     fi
   fi
 fi
@@ -147,14 +165,22 @@ for f in "${DIR}"/aur/*.pkg.tar.*; do
   [[ "${f}" == *.sig ]] || files+=("${f}")
 done
 if (( ${#files[@]} > 0 )); then
-  say "Installing the packages built from the AUR…"
+  say "Adding the packages built from the AUR…"
   if ! "${inhibit[@]}" bash -c "$(declare -f run_pacman say progress have_plymouth); run_pacman 70 98 -U --noconfirm --needed -- $(printf '%q ' "${files[@]}")"; then
-    finish failed "An AUR package could not be installed. The other updates are installed; try the update again in Software."
+    finish failed "One AUR package was left out; everything else is in place. Start the update again from Software."
   fi
+fi
+
+# The NVIDIA driver replaces Nouveau (or the other way round): the boot images are made again,
+# so that they contain the blacklist of Nouveau of nvidia-utils.
+if [[ -f "${DIR}/boot-images" ]] && command -v mkinitcpio >/dev/null 2>&1; then
+  say "Refreshing the startup files…"
+  progress 98
+  "${inhibit[@]}" mkinitcpio -P >> "${OFFLINE_LINES}" 2>&1 || say "The startup files could not be refreshed."
 fi
 
 new_kernels="$(kernel_versions)"
 if [[ "${new_kernels}" != "${old_kernels}" ]]; then
-  finish ok "The update is installed with the new kernel. The computer restarts now."
+  finish ok "All done, including the new kernel. Restarting now."
 fi
-finish ok "The update is installed. The computer restarts now."
+finish ok "All done. Restarting now."

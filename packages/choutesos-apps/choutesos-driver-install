@@ -1,9 +1,13 @@
 #!/usr/bin/bash
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Applies the choices of the Drivers. Runs as root through pkexec (polkit
-# action org.choutesos.driver-install) and handles only the driver packages it knows:
+# action org.choutesos.driver-install) and handles only driver packages:
 #   driver-install apply [--install PACKAGE]... [--remove PACKAGE]... [--firmware FILE]...
-# Packages are installed together with the latest updates (pacman -Syu), as Arch Linux requires.
+#       installs and removes at once (with the latest updates, pacman -Syu, as Arch Linux requires)
+#   driver-install prepare [--install PACKAGE]... [--remove PACKAGE]... [--firmware FILE]...
+#       the same at the next restart: checks the names, finds the packages of the firmware, and
+#       downloads everything (system-update offline-prepare drivers); then system-update
+#       offline-arm, and the boot splash shows the installation at the restart
 set -u
 export LC_ALL=C.UTF-8
 
@@ -21,14 +25,21 @@ in_list() {
   for item in "$@"; do [[ "${needle}" == "${item}" ]] && return 0; done
   return 1
 }
-allowed() { [[ "$1" =~ ^linux-firmware(-[a-z0-9]+)*$ ]] || in_list "$1" "${ALLOWED[@]}"; }
+# Drivers that are found with the search of Drivers (the same names as DRIVER_NAME of
+# /usr/lib/choutesos/choutesos-apps): graphics, Wi-Fi, printers, scanners, controllers, firmware.
+DRIVER_NAME='^(lib32-)?((nvidia|vulkan|xf86-video|xf86-input|libva|intel-media|intel-compute|vpl-gpu|level-zero|opencl|rocm|amdvlk|broadcom-wl|rtl8|rtw8|r8168|r8125|r8152|8812|88x2|sof-|alsa-firmware|openrazer|xpadneo|xone|hplip|gutenprint|foomatic|splix|brlaser|epson-|brother-|cnijfilter|canon-|sane|ipp-usb|bluez-firmware|v4l2loopback)[a-z0-9@._+-]*|[a-z0-9@._+-]*(-dkms|-firmware|-ucode|-driver|-drivers)|mesa|wacomtablet|fprintd|solaar|piper|libratbag|nvidia-prime|game-devices-udev)$'
+allowed() {
+  [[ "$1" =~ ^linux-firmware(-[a-z0-9]+)*$ ]] || in_list "$1" "${ALLOWED[@]}" || [[ "$1" =~ ${DRIVER_NAME} ]]
+}
 
 (( EUID == 0 )) || fail "This helper must run as root."
 # shellcheck source=/dev/null
 . /usr/lib/choutesos/pacman-token.sh
 choutesos_pacman_token      # the Choutes Project pacman guard allows the drivers and their updates
 held=0
-[[ "${1:-}" == apply ]] || fail "Usage: driver-install apply [--install P] [--remove P] [--firmware F]"
+action="${1:-}"
+[[ "${action}" == apply || "${action}" == prepare ]] \
+  || fail "Usage: driver-install apply|prepare [--install P] [--remove P] [--firmware F]"
 shift
 install=() remove=() firmware=()
 while (( $# >= 2 )); do
@@ -46,6 +57,33 @@ done
 
 if pgrep -x pacman >/dev/null; then
   fail "Another installation or update is running. Wait until it ends, then try again."
+fi
+
+if [[ "${action}" == prepare ]]; then
+  if (( ${#firmware[@]} > 0 )); then
+    echo "Looking for the packages that contain the firmware…"
+    pacman -Fy --noconfirm >/dev/null 2>&1 || fail "Could not download the package file lists. Try again later."
+    for f in "${firmware[@]}"; do
+      owner=""
+      for ext in "" .zst .xz; do
+        owner="$(pacman -F -q -- "usr/lib/firmware/${f}${ext}" 2>/dev/null | head -n 1)"
+        [[ -n "${owner}" ]] && break
+      done
+      pkg="${owner#*/}"
+      if [[ -n "${pkg}" ]] && { allowed "${pkg}" || [[ "${pkg}" == *-firmware ]]; }; then
+        echo "${f}: ${pkg}"
+        install+=("${pkg}")
+      else
+        echo "${f}: not in any package"
+      fi
+    done
+  fi
+  args=()
+  for p in "${install[@]}"; do args+=(--install "${p}"); done
+  for p in "${remove[@]}"; do args+=(--remove "${p}"); done
+  (( ${#args[@]} > 0 )) || { echo "Done. No package contains these files; the devices usually work without them."; exit 0; }
+  CHOUTESOS_INHIBITED=1 /usr/lib/choutesos/system-update offline-prepare drivers "${args[@]}" || exit 1
+  exec env CHOUTESOS_INHIBITED=1 /usr/lib/choutesos/system-update offline-arm
 fi
 
 if (( ${#remove[@]} > 0 )); then

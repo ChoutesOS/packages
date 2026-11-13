@@ -1,0 +1,208 @@
+// SPDX-FileCopyrightText: 2026 Choutes Project
+// SPDX-License-Identifier: LGPL-2.1-or-later
+
+pragma ComponentBehavior: Bound
+
+import QtQuick
+import QtQuick.Controls
+import QtQuick.Layouts
+import QtCore
+
+import org.kde.kirigami as Kirigami
+
+import org.kde.plasmasetup.components as PlasmaSetupComponents
+
+/**
+ * Choutes Project: the look of the new account, dark or light, and an accent colour. The
+ * choice is kept in /var/lib/choutes/setup/appearance.conf and applied at the first login of
+ * the account (/usr/lib/choutesos/first-appearance). Both can be changed later in System
+ * Settings (Global Theme, Colours).
+ */
+PlasmaSetupComponents.SetupModule {
+    id: root
+
+    nextEnabled: true
+
+    property string scheme: "dark"
+    property string accent: "#9660F8"
+    readonly property color accentColor: root.accent
+    readonly property color ink: Kirigami.Theme.textColor
+    readonly property var accents: [
+        { name: i18n("Purple"), color: "#9660F8" },
+        { name: i18n("Blue"), color: "#3D8BFD" },
+        { name: i18n("Teal"), color: "#14B8A6" },
+        { name: i18n("Green"), color: "#22C55E" },
+        { name: i18n("Amber"), color: "#F5A524" },
+        { name: i18n("Orange"), color: "#F97316" },
+        { name: i18n("Red"), color: "#EF4444" },
+        { name: i18n("Pink"), color: "#EC4899" }
+    ]
+
+    Settings {
+        id: saved
+        location: "file:///var/lib/choutes/setup/appearance.conf"
+        property string scheme: "dark"
+        property string accent: "#9660F8"
+    }
+    Component.onCompleted: {
+        root.scheme = saved.scheme === "light" ? "light" : "dark";
+        root.accent = /^#[0-9A-Fa-f]{6}$/.test(saved.accent) ? saved.accent : "#9660F8";
+    }
+    onSchemeChanged: saved.scheme = root.scheme
+    onAccentChanged: saved.accent = root.accent
+
+    // Inline components do not see the ids of this file: the state is passed in.
+    component ThemeCard: Rectangle {
+        id: card
+        property string key
+        property string title
+        property url preview
+        property string current
+        property color accentColor
+        property color ink
+        signal picked(string key)
+        readonly property bool chosen: card.current === card.key
+        Layout.fillWidth: true
+        Layout.preferredHeight: width * 0.62 + 52
+        radius: Kirigami.Units.cornerRadius * 2
+        color: chosen ? Qt.rgba(accentColor.r, accentColor.g, accentColor.b, 0.16) : Qt.rgba(ink.r, ink.g, ink.b, 0.05)
+        border.width: chosen ? 2 : 1
+        border.color: chosen ? accentColor : Qt.rgba(ink.r, ink.g, ink.b, 0.15)
+        Behavior on color { ColorAnimation { duration: 150 } }
+
+        Image {
+            id: shot
+            x: 10
+            y: 10
+            width: parent.width - 20
+            height: width * 0.5625
+            source: card.preview
+            fillMode: Image.PreserveAspectCrop
+            smooth: true
+            sourceSize.width: 640
+        }
+        RowLayout {
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.bottom: parent.bottom
+            anchors.margins: 14
+            Label {
+                Layout.fillWidth: true
+                text: card.title
+                font.weight: Font.DemiBold
+            }
+            Rectangle {
+                width: 20
+                height: 20
+                radius: 10
+                color: "transparent"
+                border.width: 2
+                border.color: card.chosen ? card.accentColor : Qt.rgba(card.ink.r, card.ink.g, card.ink.b, 0.35)
+                Rectangle {
+                    anchors.centerIn: parent
+                    width: 10
+                    height: 10
+                    radius: 5
+                    color: card.accentColor
+                    visible: card.chosen
+                }
+            }
+        }
+        MouseArea {
+            anchors.fill: parent
+            cursorShape: Qt.PointingHandCursor
+            onClicked: card.picked(card.key)
+        }
+    }
+
+    contentItem: ScrollView {
+        id: scroll
+        clip: true
+
+        ColumnLayout {
+            width: Math.min(scroll.availableWidth, Kirigami.Units.gridUnit * 34)
+            x: (scroll.availableWidth - width) / 2
+            spacing: Kirigami.Units.largeSpacing * 2
+
+            Label {
+                Layout.fillWidth: true
+                Layout.topMargin: Kirigami.Units.largeSpacing
+                horizontalAlignment: Text.AlignHCenter
+                wrapMode: Text.WordWrap
+                text: i18n("Pick a look and a colour. You can change both any time in System Settings.")
+            }
+
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: Kirigami.Units.largeSpacing * 2
+                ThemeCard {
+                    key: "dark"
+                    current: root.scheme
+                    accentColor: root.accentColor
+                    ink: root.ink
+                    onPicked: (key) => root.scheme = key
+                    title: i18n("Dark")
+                    preview: "file:///usr/share/plasma/look-and-feel/org.choutesos.desktop/contents/previews/preview.png"
+                }
+                ThemeCard {
+                    key: "light"
+                    current: root.scheme
+                    accentColor: root.accentColor
+                    ink: root.ink
+                    onPicked: (key) => root.scheme = key
+                    title: i18n("Light")
+                    preview: "file:///usr/share/plasma/look-and-feel/org.choutesos.light.desktop/contents/previews/preview.png"
+                }
+            }
+
+            Label {
+                Layout.fillWidth: true
+                Layout.topMargin: Kirigami.Units.largeSpacing
+                horizontalAlignment: Text.AlignHCenter
+                text: i18n("Accent colour")
+                font.weight: Font.DemiBold
+            }
+
+            Flow {
+                Layout.alignment: Qt.AlignHCenter
+                Layout.preferredWidth: Math.min(parent.width, root.accents.length * 56)
+                spacing: 12
+                Repeater {
+                    model: root.accents
+                    delegate: Item {
+                        id: swatch
+                        required property var modelData
+                        readonly property bool chosen: root.accent.toUpperCase() === modelData.color.toUpperCase()
+                        width: 44
+                        height: 44
+                        Rectangle {
+                            anchors.centerIn: parent
+                            width: swatch.chosen ? 44 : 34
+                            height: width
+                            radius: width / 2
+                            color: "transparent"
+                            border.width: swatch.chosen ? 3 : 0
+                            border.color: swatch.modelData.color
+                            Behavior on width { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
+                        }
+                        Rectangle {
+                            anchors.centerIn: parent
+                            width: 32
+                            height: 32
+                            radius: 16
+                            color: swatch.modelData.color
+                        }
+                        MouseArea {
+                            anchors.fill: parent
+                            cursorShape: Qt.PointingHandCursor
+                            hoverEnabled: true
+                            onClicked: root.accent = swatch.modelData.color
+                            ToolTip.visible: containsMouse
+                            ToolTip.text: swatch.modelData.name
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

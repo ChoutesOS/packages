@@ -1,6 +1,6 @@
 # Maintainer: Choutes Project <admin@choutes.com>
 pkgname=choutesos-settings
-pkgver=0.18.0
+pkgver=0.19.0
 pkgrel=1
 pkgdesc='Choutes Project system settings: kernel and gaming tuning, zram, I/O scheduler, ntsync, defaults, Fastfetch, Helium first start, diagnostics, and update helper'
 arch=('any')
@@ -44,10 +44,24 @@ source=('60-choutesos-xdg.conf'
         'choutesos-default-apps.timer'
         'choutesos-kernel-cleanup'
         'choutesos-kernel-cleanup.service'
-        'choutesos-kernel-cleanup.timer')
+        'choutesos-kernel-cleanup.timer'
+        'choutesos-game-mode'
+        'choutesos-game-mode.service'
+        'gamemode.ini'
+        'choutesos-windows-apps'
+        'choutesos-windows-apps.desktop'
+        'choutesos-newtab.html'
+        'choutesos-newtab-wallpaper.jpg'
+        'choutesos-browser-policy.json'
+        'choutesos-crash-check'
+        'choutesos-crash-check.service'
+        'choutesos-crash-notice'
+        'choutesos-crash-notice.desktop'
+        'choutesos-first-appearance'
+        'choutesos-first-appearance.desktop')
 sha256sums=('868fa83715af458ff2569bd0284af0f6be21505e0914d32ab3ac24e9c0191a67'
             '04101f05ea2dbc16120270b8ac1f0b223d62119ffb466c9f54ce87ce6c0d4a71'
-            'cc36374c3718c81ec81e6d84dd24077f6096e0bd8208fa63231b466dd1e90071'
+            'f2863e821bad5b6166569d1116d4fa671ab2d9ad1a8293f1310a4624ce9bca41'
             '21cfbb1e94bc8696a4fcbf40def47b8078d34a844de1cb753dc79c5e798b9a55'
             '4681b0637aa9acee9b4708950d766efd86f312cfa6d445b08eb445af2d269c1f'
             '70a96643370c5649f34e38757ccb5a8584e657ce870551bd9e7eb6bb3ddd72e8'
@@ -55,7 +69,7 @@ sha256sums=('868fa83715af458ff2569bd0284af0f6be21505e0914d32ab3ac24e9c0191a67'
             'c172ca0853f63eeef2e1c680deceb7331397f90b5f96408467f0bf49eb7a92e5'
             '160aaab64d4983cb261661bf5747c9201377e68369bf5be50ff42e6e9af84e30'
             '88fe0636423adb84eb546afedfd455579e8854bc1df5431381ad8fbadc1d2e8f'
-            '8f2dea9fd0ea797437520c6b44113ec2cd8ce543168c790a097d82ffbf68905d'
+            'a2e09b1c9906613c22fec3274568a247bf4e94d11597d183ba5bd24a1ddc32d3'
             '04ce690397fb532ccc777cd36fcda09efc338ce86ae9e19b57da74758d05cf4c'
             '20136d9b7e8e1dd1b56b7dc6b27b306c17d671761d54dc80bca8e93494295168'
             '34e61acda74a581aa3160218fffa91b7526ffb724d5efe9a7fa006c176875442'
@@ -66,21 +80,35 @@ sha256sums=('868fa83715af458ff2569bd0284af0f6be21505e0914d32ab3ac24e9c0191a67'
             'b462e914f0266879f3b0865a1995e916a01658be2f1ef7ab5d48c666d8bcb89a'
             '0c1a2396ebba3a89db438cc6c991ea5b58f9956f7ec544fb2181822a72962e82'
             '46e8c3c439b6fac556cb93acf7fb898cb9f6f4ebf5d4ad4b695fba7760ea2877'
-            '361f7aa5ae8879c271f84bde1fdcd130589fa40eafaa619dd5566f5c884b9869'
-            '6ee8fb40b1ffd352d1bceb8340cee0c286c1f10a1fc7ec1a4734f9a0422e0e34'
+            '344623131b21c828060471d6c1719088f640ad4067e9b317d52f2819f8bd1ef4'
+            'c3129c13d91163afd3fa23414fdb7f0f424fcbdccc21dcf50e6bfa3a97d4825b'
             'd38025a0ec814c40cd74aff886b424ed34f71ea29752a8611cc109c126a3e16a'
             '3fc24c423a1095c2a8e4706a3e39f32b20a6cd761535f7696fceed49164d88d9'
             '10512740e425d40a16d6d3dee52e5b87301b60446649a56c98237be9aeb6bdf7'
-            'cebb99758b413387b5226d8cecadeaec922b8fa3d86e5e9554610853af80c1f2'
+            'b16fa2e4f47aa240c362d06d6ab9e3196982262cfba88d5f3c8ba6dc2a9cfa7f'
             'e88f7b2adaa9ec01d8cd7a01ebc6e5501058fd1f0b7d38886e098b46e7890a30'
             'c6eb25be192f35ecc84a5590803215b6275c322c782e16d6e4feba88767557ba'
             'ecfc40352e5825f3e9a78cd72385f12817c8bf0a0af8b6fdbbf1d59b6c0883d1'
-            '65973b872d9f2b6cc5d639101e324c51d3a629fb5b0ababc5a6ef275828ed87e'
+            'd107c1409a43213078f66f3fa99749e27057e7fd7eb87710185a1c2dfc195678'
             'f30ab80c123b92639759d03f3f3a8885e80eaa97532eec3b077b7f816794b878'
             '5d35bbb6f65a9e71a67982e26e600f06c24d1094c953e555bc00ae0defb3d675'
             '33eb496241c4c7dd64689e4d8cfdd738a57d9772845d598d06d1930013b7acb0'
             '891a60be6f6e4014fd711e493c69369dc6d97e62790e1e904debd53ac34f2dbc'
-            'ea95ffe09ea5ff6b51ddfe3c3feff2611aceb60d498ce054e3fd03249c381a52')
+            'ea95ffe09ea5ff6b51ddfe3c3feff2611aceb60d498ce054e3fd03249c381a52'
+            '57866126741661db157710e0d40616c980d0ceef68c7489dd993eee29538ca52'
+            '762f861882027a98c0567b60f727e833319c0233fa994dc878e5a2421f10bc67'
+            '26ef336c97baf9d60ab6d582e0d5153dc7c59cd276b39ea28adc3314abb101df'
+            '23cbd77f7ec22a69430542a65824e1c9c440660cb3bccb515057f23fc7485e91'
+            'bd67803f04f4b21d784b8b3e4d80472ea4cf86071fb791f9e3b8a670155c7c99'
+            '82a2e33d5ecbd4ef3d34414bdccd0e8d88f15bca134730cb261ec9c9e0bc459a'
+            'e475112ef2cee9ef5d37a29f41799e19d372867a3c76770a9e03ef5745f3d7dd'
+            'b0260f40265db2dd35d6f9d83f3efc0bb8109a391e28cc19147c82eae611f77d'
+            '9a89ed3b24bd50d1c9d83c3d848f400f575a4ef81b72b2280795c281917d61b0'
+            '2b147b7c3e9d126b448f35d6e485e739d7eeae406b2f0fd19b63e321257cd50b'
+            'ce1cdc3d02c50e0fdafece2792b7a8c6625d167ae3224d5b370a3031bbc92fa7'
+            'af534064b5d815a0cc2342ce29830fb1b42f3b81cf81070439887750946b9879'
+            '1f7ed475cfd8719579f24715671836263e37a377f08f36d250bdb12a2f894e14'
+            '279811593f2c7eebad0ba9f7c5118c35a43f6b891c38d06659599dca1572b39b')
 
 package() {
   install -Dm644 70-choutesos.conf "${pkgdir}/usr/lib/sysctl.d/70-choutesos.conf"
@@ -93,6 +121,29 @@ package() {
   install -Dm644 fastfetch-config.jsonc "${pkgdir}/etc/xdg/fastfetch/config.jsonc"
   install -Dm644 fastfetch-logo.ansi "${pkgdir}/usr/share/choutesos/fastfetch/logo.ansi"
   install -Dm644 baloofilerc "${pkgdir}/etc/xdg/baloofilerc"
+  # Performance mode: everyday, gaming, or automatic (gaming mode while a game runs).
+  install -Dm755 choutesos-game-mode "${pkgdir}/usr/lib/choutesos/game-mode"
+  install -Dm644 choutesos-game-mode.service "${pkgdir}/usr/lib/systemd/user/choutesos-game-mode.service"
+  install -d "${pkgdir}/usr/lib/systemd/user/graphical-session.target.wants"
+  ln -s ../choutesos-game-mode.service "${pkgdir}/usr/lib/systemd/user/graphical-session.target.wants/choutesos-game-mode.service"
+  install -Dm644 gamemode.ini "${pkgdir}/etc/gamemode.ini"
+  # Windows App Support: .exe and .msi files open with a double-click (Wine, or Proton for games).
+  install -Dm755 choutesos-windows-apps "${pkgdir}/usr/lib/choutesos/windows-apps"
+  install -Dm644 choutesos-windows-apps.desktop "${pkgdir}/usr/share/applications/choutesos-windows-apps.desktop"
+  # The start page and the new tab page of the browser (recommended settings: users can change them).
+  install -Dm644 choutesos-browser-policy.json "${pkgdir}/etc/chromium/policies/recommended/choutes-project.json"
+  install -Dm644 choutesos-newtab.html "${pkgdir}/usr/share/choutesos/browser/newtab.html"
+  install -Dm644 choutesos-newtab-wallpaper.jpg "${pkgdir}/usr/share/choutesos/browser/newtab-wallpaper.jpg"
+  # After a kernel panic: the report is kept, and the user is told at the next login.
+  install -Dm755 choutesos-crash-check "${pkgdir}/usr/lib/choutesos/crash-check"
+  install -Dm644 choutesos-crash-check.service "${pkgdir}/usr/lib/systemd/system/choutesos-crash-check.service"
+  install -d "${pkgdir}/usr/lib/systemd/system/multi-user.target.wants"
+  ln -sf ../choutesos-crash-check.service "${pkgdir}/usr/lib/systemd/system/multi-user.target.wants/choutesos-crash-check.service"
+  install -Dm755 choutesos-crash-notice "${pkgdir}/usr/lib/choutesos/crash-notice"
+  install -Dm644 choutesos-crash-notice.desktop "${pkgdir}/etc/xdg/autostart/choutesos-crash-notice.desktop"
+  # The look chosen in Plasma Setup, applied at the first login of the account.
+  install -Dm755 choutesos-first-appearance "${pkgdir}/usr/lib/choutesos/first-appearance"
+  install -Dm644 choutesos-first-appearance.desktop "${pkgdir}/etc/xdg/autostart/choutesos-first-appearance.desktop"
   install -Dm755 choutesos-diag "${pkgdir}/usr/bin/choutesos-diag"
   install -Dm755 choutesos-update "${pkgdir}/usr/bin/choutesos-update"
   install -Dm644 choutesos-update.desktop "${pkgdir}/usr/share/applications/choutesos-update.desktop"

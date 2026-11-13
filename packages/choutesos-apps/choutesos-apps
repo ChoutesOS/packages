@@ -40,7 +40,9 @@ SHARE = Path(os.environ.get("CHOUTESOS_APPS_DATA", os.environ.get("CHOUTESOS_WEL
 CONFIG = Path(os.environ.get("XDG_CONFIG_HOME", str(Path.home() / ".config"))) / "choutesos-welcomerc"
 STATE_DIR = Path(os.environ.get("XDG_STATE_HOME", str(Path.home() / ".local/state"))) / "choutesos"
 CACHE_DIR = Path(os.environ.get("XDG_CACHE_HOME", str(Path.home() / ".cache"))) / "choutesos-updates"
-PAGES = ["welcome", "drivers", "updates", "apps", "gaming", "help"]
+# The steps of Welcome; the older page names still open the step that has replaced them.
+PAGES = ["welcome", "performance", "look", "system", "apps", "done"]
+PAGE_ALIASES = {"drivers": "system", "updates": "system", "gaming": "performance", "help": "done"}
 APPS_QML = {"welcome": "Main.qml", "drivers": "DriverManager.qml", "store": "Store.qml", "about": "About.qml",
             "cleaner": "Cleaner.qml"}
 DRIVER_HELPER = "/usr/lib/choutesos/driver-install"
@@ -59,7 +61,7 @@ DAY = 24 * 3600
 CHECK_COOLDOWN = 120          # seconds between two checks with Check Now
 STORE_OPEN_RECHECK = 15 * 60  # opening Software checks again only after this
 CHECK_INTERVAL = DAY // 2          # not used by the background check any more (see QUICK_INTERVAL)
-DEFAULT_ACCENT = "#3d7eff"         # accent colour of Choutes Project Dark and Light (the logo purple)
+DEFAULT_ACCENT = "#9660F8"         # accent colour of Choutes Project Dark and Light (the logo purple)
 SNOOZE = 7 * DAY                   # "Remind me in 7 days"
 
 # Firmware files that drivers ask for but do not need (debug files, optional databases).
@@ -369,6 +371,17 @@ def internet_available():
     return False
 
 
+OFFLINE_DIR = "/var/lib/choutesos/offline-update"
+
+
+def update_waiting():
+    """True while an update waits for the next start (/system-update, offline-update)."""
+    try:
+        return os.readlink("/system-update") == OFFLINE_DIR
+    except OSError:
+        return False
+
+
 def driver_devices():
     """Devices with their driver choices for the Drivers."""
     have = installed_set()
@@ -535,6 +548,206 @@ def driver_devices():
     return devices
 
 
+# ---------------------------------------------------------------------------------------------
+# Driver search: drivers that the user looks for by name (a printer, a game controller, a Wi-Fi
+# stick, graphics). The catalog comes first, then driver packages of the Arch repositories and the
+# AUR that match. Only driver packages are offered (DRIVER_NAME); driver-install checks the same.
+
+DRIVER_NAME = re.compile(
+    r"^(lib32-)?("
+    r"(nvidia|vulkan|xf86-video|xf86-input|libva|intel-media|intel-compute|vpl-gpu|level-zero|opencl|rocm|"
+    r"amdvlk|broadcom-wl|rtl8|rtw8|r8168|r8125|r8152|8812|88x2|sof-|alsa-firmware|openrazer|xpadneo|xone|"
+    r"hplip|gutenprint|foomatic|splix|brlaser|epson-|brother-|cnijfilter|canon-|sane|ipp-usb|bluez-firmware|"
+    r"v4l2loopback)[a-z0-9@._+-]*"
+    r"|[a-z0-9@._+-]*(-dkms|-firmware|-ucode|-driver|-drivers)"
+    r"|mesa|wacomtablet|fprintd|solaar|piper|libratbag|nvidia-prime|game-devices-udev"
+    r")$")
+
+DRIVER_CATALOG = [
+    {"id": "nvidia", "title": "NVIDIA graphics driver", "category": "Graphics", "glyph": "gpu",
+     "detail": "For GeForce RTX and GTX 16 cards and newer (Turing and later): the best performance in games, "
+               "with Vulkan, CUDA, and video encoding.",
+     "keywords": "nvidia geforce rtx gtx cuda graphics gpu card video", "packages": NVIDIA_PACKAGES, "dkms": True},
+    {"id": "nvidia580", "title": "NVIDIA 580 legacy driver", "category": "Graphics", "glyph": "gpu",
+     "detail": "For GeForce GTX 750 to GTX 10 cards (Maxwell, Pascal, Volta), which the newest NVIDIA driver no "
+               "longer supports. Built on this computer from the AUR.",
+     "keywords": "nvidia geforce gtx 900 1050 1060 1070 1080 pascal maxwell legacy old graphics",
+     "aur": NVIDIA_LEGACY_AUR, "dkms": True},
+    {"id": "prime", "title": "NVIDIA on laptops with two graphics chips", "category": "Graphics", "glyph": "gpu",
+     "detail": "prime-run starts a game on the NVIDIA chip of a laptop that also has Intel or AMD graphics.",
+     "keywords": "nvidia prime optimus hybrid laptop switch", "packages": ["nvidia-prime"]},
+    {"id": "amd", "title": "AMD graphics driver", "category": "Graphics", "glyph": "gpu",
+     "detail": "The open-source driver for Radeon graphics (Mesa, RADV Vulkan), for games and the desktop.",
+     "keywords": "amd radeon rx vega graphics gpu vulkan mesa", "packages": ["mesa", "lib32-mesa", "vulkan-radeon", "lib32-vulkan-radeon"]},
+    {"id": "intel", "title": "Intel graphics driver", "category": "Graphics", "glyph": "gpu",
+     "detail": "The driver for Intel graphics (Mesa, ANV Vulkan) with video decoding.",
+     "keywords": "intel iris xe arc uhd graphics gpu vulkan video",
+     "packages": ["mesa", "lib32-mesa", "vulkan-intel", "lib32-vulkan-intel", "intel-media-driver"]},
+    {"id": "nvk", "title": "Open-source NVIDIA driver (Nouveau, NVK)", "category": "Graphics", "glyph": "gpu",
+     "detail": "Vulkan for NVIDIA cards without the NVIDIA driver; slower in games.",
+     "keywords": "nvidia nouveau nvk open source vulkan", "packages": ["vulkan-nouveau", "lib32-vulkan-nouveau"]},
+    {"id": "intel-compute", "title": "Intel OpenCL and Level Zero", "category": "Graphics", "glyph": "gpu",
+     "detail": "Computing on Intel graphics, for example for video editing and AI programs.",
+     "keywords": "intel opencl compute level zero arc", "packages": ["intel-compute-runtime"]},
+    {"id": "rocm", "title": "AMD OpenCL (ROCm)", "category": "Graphics", "glyph": "gpu",
+     "detail": "Computing on AMD graphics, for example for Blender and DaVinci Resolve.",
+     "keywords": "amd rocm opencl compute hip blender", "packages": ["rocm-opencl-runtime"]},
+    {"id": "broadcom", "title": "Broadcom Wi-Fi driver", "category": "Wi-Fi", "glyph": "wifi",
+     "detail": "For older Broadcom Wi-Fi chips (BCM43xx) that the kernel driver does not support.",
+     "keywords": "broadcom wifi wireless wlan bcm43 bcm4360 macbook", "packages": ["broadcom-wl-dkms"], "dkms": True},
+    {"id": "xpadneo", "title": "Xbox wireless controllers (Bluetooth)", "category": "Controllers", "glyph": "gamepad",
+     "detail": "Rumble, battery level, and all buttons of Xbox One and Series controllers over Bluetooth.",
+     "keywords": "xbox controller gamepad joystick bluetooth xpadneo", "aur": ["xpadneo-dkms"], "dkms": True},
+    {"id": "xone", "title": "Xbox wireless adapter", "category": "Controllers", "glyph": "gamepad",
+     "detail": "The Xbox Wireless Adapter for Windows (USB dongle) and wired Xbox controllers.",
+     "keywords": "xbox controller gamepad adapter dongle xone wireless", "aur": ["xone-dkms"], "dkms": True},
+    {"id": "openrazer", "title": "Razer devices", "category": "Accessories", "glyph": "mouse",
+     "detail": "Lighting, DPI, and battery of Razer mice, keyboards, and headsets.",
+     "keywords": "razer mouse keyboard rgb lighting openrazer", "packages": ["openrazer-daemon"]},
+    {"id": "solaar", "title": "Logitech devices", "category": "Accessories", "glyph": "mouse",
+     "detail": "Pairing, battery level, and buttons of Logitech mice and keyboards (Unifying, Bolt).",
+     "keywords": "logitech mouse keyboard unifying bolt receiver solaar", "packages": ["solaar"]},
+    {"id": "piper", "title": "Gaming mice", "category": "Accessories", "glyph": "mouse",
+     "detail": "Buttons, DPI, and lighting of gaming mice from Logitech, SteelSeries, Roccat, and others.",
+     "keywords": "gaming mouse dpi buttons steelseries roccat logitech piper", "packages": ["piper"]},
+    {"id": "wacom", "title": "Drawing tablets", "category": "Accessories", "glyph": "tablet",
+     "detail": "Settings for Wacom and other drawing tablets in System Settings.",
+     "keywords": "wacom tablet drawing pen huion xp-pen", "packages": ["wacomtablet"]},
+    {"id": "fingerprint", "title": "Fingerprint reader", "category": "Accessories", "glyph": "fingerprint",
+     "detail": "Log in and unlock the screen with the fingerprint reader of a laptop.",
+     "keywords": "fingerprint reader login unlock biometric", "packages": ["fprintd"]},
+    {"id": "hplip", "title": "HP printers and scanners", "category": "Printer", "glyph": "printer",
+     "detail": "Printing, scanning, and ink levels of HP printers.",
+     "keywords": "hp printer scanner print scan deskjet laserjet officejet envy", "packages": ["hplip"]},
+    {"id": "epson", "title": "Epson inkjet printers", "category": "Printer", "glyph": "printer",
+     "detail": "The Epson ESC/P-R driver for Epson inkjet printers.",
+     "keywords": "epson printer inkjet ecotank print", "packages": ["epson-inkjet-printer-escpr"]},
+    {"id": "epson2", "title": "Newer Epson inkjet printers", "category": "Printer", "glyph": "printer",
+     "detail": "The Epson ESC/P-R 2 driver for newer Epson inkjet printers. Built on this computer from the AUR.",
+     "keywords": "epson printer inkjet ecotank print escpr2", "aur": ["epson-inkjet-printer-escpr2"]},
+    {"id": "brother", "title": "Brother laser printers", "category": "Printer", "glyph": "printer",
+     "detail": "An open-source driver for Brother monochrome laser printers.",
+     "keywords": "brother printer laser print hl dcp mfc", "packages": ["brlaser"]},
+    {"id": "canon", "title": "Canon inkjet printers", "category": "Printer", "glyph": "printer",
+     "detail": "The Canon IJ driver for Canon PIXMA inkjet printers. Built on this computer from the AUR.",
+     "keywords": "canon printer pixma inkjet print", "aur": ["cnijfilter2"]},
+    {"id": "gutenprint", "title": "Many other printers (Gutenprint)", "category": "Printer", "glyph": "printer",
+     "detail": "Drivers for hundreds of printers from Canon, Epson, Lexmark, Sony, and others.",
+     "keywords": "printer canon epson lexmark sony photo print gutenprint", "packages": ["gutenprint"]},
+    {"id": "samsung", "title": "Samsung and Xerox laser printers", "category": "Printer", "glyph": "printer",
+     "detail": "The SpliX driver for Samsung, Xerox, and Dell laser printers.",
+     "keywords": "samsung xerox dell laser printer print splix", "packages": ["splix"]},
+    {"id": "scanners", "title": "Scanners", "category": "Scanner", "glyph": "printer",
+     "detail": "Network and USB scanners without an extra driver (eSCL and WSD).",
+     "keywords": "scanner scan sane airscan escl", "packages": ["sane-airscan", "ipp-usb"]},
+    {"id": "sound", "title": "Sound firmware", "category": "Audio", "glyph": "audio",
+     "detail": "Firmware for the sound of many laptops (Sound Open Firmware) and older sound cards.",
+     "keywords": "sound audio speaker microphone laptop firmware sof alsa", "packages": ["sof-firmware", "alsa-firmware"]},
+    {"id": "virtualcam", "title": "Virtual camera", "category": "Camera", "glyph": "camera",
+     "detail": "A virtual webcam, for example for OBS Studio in video calls.",
+     "keywords": "webcam camera virtual obs v4l2loopback", "packages": ["v4l2loopback-dkms"], "dkms": True},
+]
+
+
+def repo_sizes(names):
+    """Download sizes ("12.3 MiB") of packages of the repositories, from the package lists."""
+    sizes = {}
+    names = [n for n in names if PACKAGE_NAME.match(n)]
+    if not names:
+        return sizes
+    name = ""
+    for line in run(["pacman", "-Si", "--", *names], timeout=30, env=dict(os.environ, LC_ALL="C")).splitlines():
+        if line.startswith("Name"):
+            name = line.split(":", 1)[1].strip()
+        elif line.startswith("Download Size") and name:
+            sizes[name] = line.split(":", 1)[1].strip()
+    return sizes
+
+
+def size_bytes(text):
+    """Bytes of a size like "12.3 MiB"."""
+    try:
+        number, unit = text.split()
+        return float(number) * {"B": 1, "KiB": 1024, "MiB": 1024 ** 2, "GiB": 1024 ** 3}.get(unit, 1)
+    except ValueError:
+        return 0.0
+
+
+def search_drivers(term):
+    """Drivers for a search: the catalog first, then driver packages of the repositories and the
+    AUR. Returns (results, error)."""
+    term = " ".join(term.lower().split())
+    if len(term) < 2:
+        return [], ""
+    words = term.split()
+    have = installed_set()
+    results, seen = [], set()
+
+    def matches(entry):
+        text = " ".join([entry["title"], entry["detail"], entry["keywords"], entry["category"]] +
+                        entry.get("packages", []) + entry.get("aur", [])).lower()
+        return all(w in text for w in words)
+
+    catalog = [e for e in DRIVER_CATALOG if matches(e)]
+    repo_names = sorted({p for e in catalog for p in e.get("packages", [])})
+    sizes = repo_sizes(repo_names)
+    for e in catalog:
+        packages = list(e.get("packages", []))
+        aur = list(e.get("aur", []))
+        if packages and not all(p in sizes or p in have for p in packages):
+            continue                      # not in the repositories (any more)
+        extra = kernel_headers(have) if e.get("dkms") else []
+        total = sum(size_bytes(sizes.get(p, "")) for p in packages if p not in have)
+        results.append({"id": e["id"], "title": e["title"], "detail": e["detail"], "category": e["category"],
+                        "glyph": e["glyph"], "packages": packages + [h for h in extra if h not in have] if packages else [],
+                        "aur": aur + ([h for h in extra if h not in have] if aur else []),
+                        "source": "AUR" if aur else "Arch", "installed": all(p in have for p in packages + aur),
+                        "size": size_text(total) if packages and total else "", "featured": True})
+        seen.update(packages + aur)
+
+    # Driver packages of the repositories with the search in their name or description.
+    query = r"(?i)" + ".*".join(re.escape(w) for w in words)
+    found = []
+    name = ""
+    for line in run(["pacman", "-Ss", "--", query], timeout=30, env=dict(os.environ, LC_ALL="C")).splitlines():
+        if not line.startswith(" ") and "/" in line:
+            parts = line.split()
+            name = parts[0].split("/", 1)[1]
+            found.append([name, "", "[installed" in line])
+        elif found and line.startswith(" "):
+            found[-1][1] = line.strip()
+    found = [f for f in found if DRIVER_NAME.match(f[0]) and f[0] not in seen][:20]
+    sizes = repo_sizes([f[0] for f in found])
+    for pkg, summary, is_installed in found:
+        results.append({"id": "repo-" + pkg, "title": pkg, "detail": summary or "Driver package of Arch Linux.",
+                        "category": "Package", "glyph": "package", "source": "Arch",
+                        "packages": [pkg] + ([h for h in kernel_headers(have) if h not in have] if pkg.endswith("-dkms") else []),
+                        "aur": [], "installed": is_installed or pkg in have,
+                        "size": size_text(size_bytes(sizes.get(pkg, ""))) if sizes.get(pkg) else "",
+                        "featured": False})
+        seen.add(pkg)
+
+    # Driver packages of the AUR (built on this computer, as the user).
+    error = ""
+    if " " not in term:
+        aur, error = aur_search(term)
+        count = 0
+        for r in aur:
+            pkg = r["name"]
+            if pkg in seen or not DRIVER_NAME.match(pkg) or r.get("outOfDate"):
+                continue
+            results.append({"id": "aur-" + pkg, "title": pkg, "detail": r["summary"] or "Driver package of the AUR.",
+                            "category": "Package", "glyph": "package", "source": "AUR", "packages": [],
+                            "aur": [pkg] + ([h for h in kernel_headers(have) if h not in have] if "dkms" in pkg else []),
+                            "installed": pkg in have, "size": "", "featured": False, "votes": r.get("votes", 0)})
+            count += 1
+            if count >= 12:
+                break
+    if results:
+        error = ""
+    return results, error
+
+
 def annotate(devices, updates):
     """Adds the waiting updates of its packages to every device, and its state:
     missing (the recommended driver is not installed), outdated, attention, or ok."""
@@ -550,6 +763,22 @@ def annotate(devices, updates):
         else:
             d["state"] = "ok"
     return devices
+
+
+PERFORMANCE_CONF = Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config")) / "choutes" / "performance.conf"
+
+
+def kde_setting(group, key):
+    """A value of the kdeglobals of this user (or of the system)."""
+    for path in (Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config")) / "kdeglobals", Path("/etc/xdg/kdeglobals")):
+        config = configparser.ConfigParser(interpolation=None, strict=False)
+        try:
+            config.read(path, encoding="utf-8")
+        except (configparser.Error, OSError, UnicodeDecodeError):
+            continue
+        if config.has_option(group, key):
+            return config.get(group, key)
+    return ""
 
 
 def system_info():
@@ -1128,8 +1357,8 @@ def tell(updates):
     """The notification for one check: a new Choutes Project version first, otherwise the waiting
     updates. While a notification waits for an answer, no second one is shown (the updates
     are told at the next check). Returns True when a notification was shown."""
-    if not updates or _SHOWING.is_set():
-        return False
+    if not updates or _SHOWING.is_set() or update_waiting():
+        return False                  # (an update that waits for the next start is told by Software)
     release = release_update(updates)
     if release is not None:
         title, body = release_message(release, updates)
@@ -2076,37 +2305,40 @@ SAMPLE_STATE = {"flatpak": {"com.spotify.Client"}, "packages": {"steam", "firefo
 # Colours of the Choutes Project applications. The windows follow the colours of the system: the
 # dark palette with Choutes Project Dark (or any dark colour scheme), the light one otherwise.
 PALETTES = {
+    # Choutes Project 2026.11 design: calm graphite surfaces, the accent colour only where it
+    # matters (buttons, selection, progress), soft status colours.
     "dark": {
-        "bg": "#13111B", "sidebar": "#0F0D16", "surface": "#1B1826", "surfaceAlt": "#201C2D",
-        "surfaceHover": "#252136", "raised": "#28233A", "border": "#2C2741", "borderStrong": "#463E63",
-        "divider": "#252034", "track": "#2E2944",
-        "text": "#F4F2FA", "textMuted": "#ADA7C2", "textFaint": "#7C7694", "onAccent": "#FFFFFF",
+        "bg": "#121116", "sidebar": "#0E0D12", "surface": "#1A1920", "surfaceAlt": "#1F1E26",
+        "surfaceHover": "#24232C", "raised": "#27262F", "border": "#2A2932", "borderStrong": "#403E4B",
+        "divider": "#232229", "track": "#2C2B35",
+        "text": "#F2F1F6", "textMuted": "#A9A7B5", "textFaint": "#74727F", "onAccent": "#FFFFFF",
         "accent": "#7C46F3", "accentHover": "#8A5AF6", "accentPressed": "#6A33E0",
-        "accentSoft": "#261C45", "accentSoftBorder": "#4A3880", "accentText": "#C4ABFF",
-        "success": "#3DBE7C", "successSoft": "#13291D", "successBorder": "#24553A", "successText": "#6EE7A1",
-        "warning": "#F2B84B", "warningSoft": "#2C2312", "warningBorder": "#5C4B22", "warningText": "#F6CC77",
-        "danger": "#F0566A", "dangerSoft": "#2D1419", "dangerBorder": "#5E2530", "dangerText": "#FF8A99",
-        "heroTop": "#2A1560", "glow": "#335B18E5", "supportStart": "#33177A", "supportEnd": "#1E1832",
-        "codeBg": "#0E0C14", "codeText": "#B9B3CE",
-        "btnBg": "#221E30", "btnHover": "#2B263E", "btnPressed": "#342D4B", "btnBorder": "#3A3452",
-        "checkBorder": "#5A5370",
+        "accentSoft": "#221B36", "accentSoftBorder": "#43376B", "accentText": "#C4ABFF",
+        "success": "#3DBE7C", "successSoft": "#14251C", "successBorder": "#244B36", "successText": "#6EE7A1",
+        "warning": "#F2B84B", "warningSoft": "#2A2214", "warningBorder": "#55462A", "warningText": "#F6CC77",
+        "danger": "#F0566A", "dangerSoft": "#2B1519", "dangerBorder": "#59262F", "dangerText": "#FF8A99",
+        "heroTop": "#1E1A2B", "glow": "#2B7C46F3", "supportStart": "#251C3D", "supportEnd": "#1A1920",
+        "codeBg": "#0D0C11", "codeText": "#B9B6C8",
+        "btnBg": "#1F1E26", "btnHover": "#28272F", "btnPressed": "#302F39", "btnBorder": "#34333E",
+        "checkBorder": "#5A5866",
     },
     "light": {
-        "bg": "#F6F5FA", "sidebar": "#EFECF7", "surface": "#FFFFFF", "surfaceAlt": "#F7F6FB",
-        "surfaceHover": "#F4F1FC", "raised": "#F1EDFA", "border": "#E4E0EE", "borderStrong": "#C9C1DD",
-        "divider": "#E9E6F1", "track": "#E3DFEE",
-        "text": "#1E1B2A", "textMuted": "#5C5670", "textFaint": "#8A849C", "onAccent": "#FFFFFF",
+        "bg": "#F4F4F7", "sidebar": "#ECEBF0", "surface": "#FFFFFF", "surfaceAlt": "#F8F8FA",
+        "surfaceHover": "#F2F1F6", "raised": "#EFEEF3", "border": "#E2E1E8", "borderStrong": "#C8C6D1",
+        "divider": "#E8E7ED", "track": "#E2E1E8",
+        "text": "#18171D", "textMuted": "#575663", "textFaint": "#8A8995", "onAccent": "#FFFFFF",
         "accent": "#6A35EC", "accentHover": "#7845F2", "accentPressed": "#5A26D8",
-        "accentSoft": "#EFE8FF", "accentSoftBorder": "#CDBAFB", "accentText": "#5B24D6",
-        "success": "#1F9D5C", "successSoft": "#E5F6EC", "successBorder": "#B4E2C7", "successText": "#16784A",
-        "warning": "#C27C0E", "warningSoft": "#FDF4E2", "warningBorder": "#F0D59E", "warningText": "#8F5A06",
-        "danger": "#D92D45", "dangerSoft": "#FDEBED", "dangerBorder": "#F5BFC7", "dangerText": "#B4233A",
-        "heroTop": "#E4D6FF", "glow": "#296A35EC", "supportStart": "#EFE6FF", "supportEnd": "#FFFFFF",
-        "codeBg": "#F3F1F8", "codeText": "#4A4560",
-        "btnBg": "#FFFFFF", "btnHover": "#F4F1FB", "btnPressed": "#E9E4F7", "btnBorder": "#D9D3E7",
-        "checkBorder": "#B5AEC8",
+        "accentSoft": "#F0EAFF", "accentSoftBorder": "#D2C1FB", "accentText": "#5B24D6",
+        "success": "#1F9D5C", "successSoft": "#E6F5EC", "successBorder": "#B7E0C8", "successText": "#16784A",
+        "warning": "#C27C0E", "warningSoft": "#FCF3E3", "warningBorder": "#EED5A3", "warningText": "#8F5A06",
+        "danger": "#D92D45", "dangerSoft": "#FCECEE", "dangerBorder": "#F3C2CA", "dangerText": "#B4233A",
+        "heroTop": "#EFEAFB", "glow": "#1F6A35EC", "supportStart": "#F1EBFF", "supportEnd": "#FFFFFF",
+        "codeBg": "#F2F2F5", "codeText": "#4A4955",
+        "btnBg": "#FFFFFF", "btnHover": "#F3F2F7", "btnPressed": "#E9E8EF", "btnBorder": "#D8D7E0",
+        "checkBorder": "#B3B1BD",
     },
 }
+
 
 def _rgb(color):
     return tuple(int(color[i:i + 2], 16) for i in (1, 3, 5))
@@ -2160,13 +2392,13 @@ def palette(dark, accent):
         colours.update({
             "accent": a, "accentHover": _mix(a, white, 0.12), "accentPressed": _mix(a, black, 0.14),
             "accentSoft": _mix(bg, a, 0.2), "accentSoftBorder": _mix(bg, a, 0.5),
-            "accentText": _mix(a, white, 0.45), "heroTop": _mix(bg, a, 0.3),
-            "glow": "#33" + a[1:], "supportStart": _mix(bg, a, 0.45)})
+            "accentText": _mix(a, white, 0.45), "heroTop": _mix(bg, a, 0.1),
+            "glow": "#2B" + a[1:], "supportStart": _mix(bg, a, 0.18)})
     else:
         colours.update({
             "accent": a, "accentHover": _mix(a, white, 0.1), "accentPressed": _mix(a, black, 0.12),
             "accentSoft": _mix(white, a, 0.1), "accentSoftBorder": _mix(white, a, 0.35),
-            "accentText": _mix(a, black, 0.3), "heroTop": _mix(white, a, 0.18),
+            "accentText": _mix(a, black, 0.3), "heroTop": _mix(white, a, 0.08),
             "glow": "#29" + a[1:], "supportStart": _mix(white, a, 0.1)})
     return colours
 
@@ -2498,7 +2730,7 @@ SAMPLE_CLEANER = [
 def main():
     parser = argparse.ArgumentParser(description="Choutes Project desktop tools")
     parser.add_argument("--app", choices=list(APPS_QML) + ["update"], default="welcome")
-    parser.add_argument("--page", choices=PAGES, default="welcome")
+    parser.add_argument("--page", choices=PAGES + list(PAGE_ALIASES), default="welcome")
     parser.add_argument("--autostart", action="store_true")
     parser.add_argument("--background", action="store_true")
     parser.add_argument("--weekly", action="store_true")
@@ -2783,9 +3015,12 @@ def main():
         hardwareChanged = pyqtSignal()
         _relayRequest = pyqtSignal(object, object)
         showAtLoginChanged = pyqtSignal()
+        lookChanged = pyqtSignal()
         taskChanged = pyqtSignal()
         updatesChanged = pyqtSignal()
         _driversReady = pyqtSignal(str, str)
+        driverSearchChanged = pyqtSignal()
+        _driverSearchReady = pyqtSignal(str, str, str)
         _updatesReady = pyqtSignal(str, str)
         storeChanged = pyqtSignal()
         aurChanged = pyqtSignal()
@@ -2818,6 +3053,9 @@ def main():
             self._relay = None
             self._relayRequest.connect(self._relayed)
             self._driversReady.connect(self._setDevices)
+            self._driverResults, self._driverTerm, self._driverSearchError = "[]", "", ""
+            self._driverSearching = False
+            self._driverSearchReady.connect(self._setDriverResults)
             self._updatesReady.connect(self._setUpdates)
             self._store = None
             self._storeState = "loading"
@@ -2964,7 +3202,7 @@ def main():
 
         @pyqtProperty(str, constant=True)
         def startPage(self):
-            return args.page
+            return PAGE_ALIASES.get(args.page, args.page) if self._app == "welcome" else args.page
 
         @pyqtProperty(str, constant=True)
         def dataDir(self):
@@ -3001,6 +3239,66 @@ def main():
                 config.write(f)
             self.showAtLoginChanged.emit()
 
+        # Welcome: performance mode and look --------------------------------------------------
+        @pyqtProperty(str, notify=lookChanged)
+        def performanceMode(self):
+            """everyday, gaming, or automatic (choutesos-game-mode reads it every few seconds)."""
+            config = configparser.ConfigParser()
+            try:
+                config.read(PERFORMANCE_CONF)
+            except configparser.Error:
+                return "automatic"
+            value = config.get("Performance", "mode", fallback="automatic")
+            return value if value in ("everyday", "gaming", "automatic") else "automatic"
+
+        @pyqtSlot(str)
+        def setPerformanceMode(self, mode):
+            if mode not in ("everyday", "gaming", "automatic"):
+                return
+            config = configparser.ConfigParser()
+            config["Performance"] = {"mode": mode}
+            PERFORMANCE_CONF.parent.mkdir(parents=True, exist_ok=True)
+            with open(PERFORMANCE_CONF, "w", encoding="utf-8") as f:
+                config.write(f)
+            # The service may not run yet (first login after an update): start it.
+            QProcess.startDetached("systemctl", ["--user", "start", "choutesos-game-mode.service"])
+            self.lookChanged.emit()
+
+        @pyqtProperty(str, notify=lookChanged)
+        def colourScheme(self):
+            """light or dark: the colours of this user."""
+            name = kde_setting("General", "ColorScheme")
+            return "light" if "light" in name.lower() else "dark"
+
+        @pyqtProperty(str, notify=lookChanged)
+        def accentColour(self):
+            value = kde_setting("General", "AccentColor")
+            parts = [p.strip() for p in value.split(",")]
+            if len(parts) >= 3 and all(p.isdigit() for p in parts[:3]):
+                return "#%02X%02X%02X" % tuple(int(p) for p in parts[:3])
+            if re.fullmatch(r"#[0-9A-Fa-f]{6}", value):
+                return value.upper()
+            return "#9660F8"
+
+        @pyqtSlot(str)
+        def setColourScheme(self, scheme):
+            theme = "org.choutesos.light.desktop" if scheme == "light" else "org.choutesos.desktop"
+            def work():
+                subprocess.run(["plasma-apply-lookandfeel", "--apply", theme], stdout=subprocess.DEVNULL,
+                               stderr=subprocess.DEVNULL, timeout=60)
+                self.lookChanged.emit()
+            threading.Thread(target=work, daemon=True).start()
+
+        @pyqtSlot(str)
+        def setAccentColour(self, colour):
+            if not re.fullmatch(r"#[0-9A-Fa-f]{6}", colour):
+                return
+            def work():
+                subprocess.run(["plasma-apply-colorscheme", "--accent-color", colour], stdout=subprocess.DEVNULL,
+                               stderr=subprocess.DEVNULL, timeout=60)
+                self.lookChanged.emit()
+            threading.Thread(target=work, daemon=True).start()
+
         @pyqtSlot(str, result=bool)
         def launch(self, desktop_id):
             path = desktop_file(desktop_id)
@@ -3036,6 +3334,26 @@ def main():
         @pyqtSlot()
         def restartComputer(self):
             QProcess.startDetached("systemctl", ["reboot"])
+
+        @pyqtSlot()
+        def restartLater(self):
+            """Restart Later: the waiting update is installed at the next start of the computer."""
+            self._restart = False
+            if update_waiting():
+                self._result = "ok: The update waits. It is installed the next time the computer starts."
+            self.taskChanged.emit()
+
+        @pyqtProperty(bool, notify=taskChanged)
+        def updateWaiting(self):
+            return update_waiting()
+
+        @pyqtSlot()
+        def cancelWaitingUpdate(self):
+            if self._task or not update_waiting():
+                return
+            self._start("update", "pkexec", [UPDATE_HELPER, "offline-cancel"], restart=False,
+                        after=self._check, done="Cancelled. Nothing is installed at the restart.",
+                        status="Cancelling the update…")
 
         # Drivers --------------------------------------------------------------------
         @pyqtProperty(str, notify=hardwareChanged)
@@ -3088,6 +3406,61 @@ def main():
             self._driverUpdates = json.dumps(list({u["name"]: u for u in pending}.values()))
             self.hardwareChanged.emit()
 
+        # Driver search ----------------------------------------------------------------------
+        @pyqtProperty(str, notify=driverSearchChanged)
+        def driverResults(self):
+            return self._driverResults
+
+        @pyqtProperty(bool, notify=driverSearchChanged)
+        def driverSearching(self):
+            return self._driverSearching
+
+        @pyqtProperty(str, notify=driverSearchChanged)
+        def driverSearchError(self):
+            return self._driverSearchError
+
+        @pyqtProperty(str, notify=driverSearchChanged)
+        def driverSearchTerm(self):
+            return self._driverTerm
+
+        @pyqtSlot(str)
+        def searchDrivers(self, term):
+            term = " ".join(term.split())[:60]
+            self._driverTerm = term
+            if len(term) < 2:
+                self._driverResults, self._driverSearchError, self._driverSearching = "[]", "", False
+                self.driverSearchChanged.emit()
+                return
+            self._driverSearching = True
+            self.driverSearchChanged.emit()
+
+            def work():
+                results, error = search_drivers(term)
+                self._driverSearchReady.emit(term, json.dumps(results), error)
+            threading.Thread(target=work, daemon=True).start()
+
+        def _setDriverResults(self, term, results, error):
+            if term != self._driverTerm:
+                return                      # an older search; a newer one is running
+            self._driverResults, self._driverSearchError, self._driverSearching = results, error, False
+            self.driverSearchChanged.emit()
+
+        @pyqtSlot(str, str)
+        def installDriver(self, packages, aur):
+            """A driver from the search: packages of the repositories (driver-install, which also
+            installs the waiting updates) or of the AUR (paru, as the user)."""
+            repo = [p for p in packages.split() if DRIVER_NAME.match(p) or p.endswith("-headers")]
+            built = [p for p in aur.split() if DRIVER_NAME.match(p) or p.endswith("-headers")]
+            if self._task:
+                return
+            if built:
+                if not self.buildFromAur(" ".join(built)):
+                    self._result = "error: The AUR helper paru was not found, or another installation is running."
+                    self.taskChanged.emit()
+                return
+            if repo:
+                self.applyDrivers(" ".join(repo), "", "")
+
         @pyqtSlot(str, str, str)
         def applyDrivers(self, install, remove, firmware):
             """Space-separated package names to install and remove, and firmware files."""
@@ -3097,12 +3470,19 @@ def main():
                     argv += [flag, item]
             if len(argv) == 1:
                 return
-            self._start("drivers", "pkexec", [DRIVER_HELPER, *argv], restart=True, after=self.scanDrivers)
+            argv[0] = "prepare"           # installed at the restart, with the boot splash
+            self._start("drivers", "pkexec", [DRIVER_HELPER, *argv], restart=True,
+                        after=lambda: (self.scanDrivers(), self._restartNotice()),
+                        done="The drivers are ready. They are installed when the computer restarts.",
+                        status="Downloading the drivers…")
 
         @pyqtSlot()
         def updateDrivers(self):
-            """Driver updates come with all other updates, as Arch Linux requires (pacman -Syu)."""
-            self._start("drivers", "pkexec", [UPDATE_HELPER, "all"], restart=True, after=self.scanDrivers)
+            """Driver updates come with all other updates, as Arch Linux requires (pacman -Syu),
+            installed at a restart with the boot splash."""
+            if self._task:
+                return
+            self._offlineUpdate(True, False, False, task="drivers", after=self.scanDrivers)
 
         @pyqtSlot(str, result=bool)
         def buildFromAur(self, packages):
@@ -3111,9 +3491,9 @@ def main():
             names = [p for p in packages.split() if re.fullmatch(r"[a-z0-9@._+-]+", p)]
             if not names or not shutil.which("paru") or self._task:
                 return False
-            self._start("drivers", "paru", ["-S", "--needed", *self.PARU, *names], restart=True,
-                        after=self.scanDrivers, done="Done. Restart the computer to use the new driver.",
-                        status="Building the driver from the AUR. This takes a few minutes…")
+            # Built now, as the user; installed at the restart (kept by system-update while
+            # the update is prepared).
+            self._offlineUpdate(False, False, False, task="drivers", after=self.scanDrivers, aur_names=names)
             return True
 
         # Software Update -------------------------------------------------------------------
@@ -3261,13 +3641,14 @@ def main():
 
         @pyqtSlot(bool, bool, bool)
         def updateEverything(self, system, apps, aur):
-            """The system update and the applications; then the AUR packages in a terminal.
-            An update with a new kernel is installed after a restart instead (offline update)."""
+            """The system update and the applications; then the AUR packages.
+            The system update (and an AUR kernel) is installed at a restart: Restart Now or
+            Restart Later, with the progress on the boot splash (offline update)."""
             items = json.loads(self._updates)
             aur_items = [u["name"] for u in items if u.get("repo") == "aur"]
             kernels = [u for u in items if KERNEL_PACKAGE.match(u.get("name", "")) and u.get("repo") != "flatpak"
                        and (system or (aur and u.get("repo") == "aur"))]
-            if kernels and not self._task:
+            if (kernels or system) and not self._task:
                 self._offlineUpdate(system, apps, aur and bool(aur_items))
                 return
             if not (system or apps) and aur and aur_items:
@@ -3287,7 +3668,7 @@ def main():
 
         _afterUpdate = None
 
-        def _offlineUpdate(self, system, apps, aur):
+        def _offlineUpdate(self, system, apps, aur, task="update", after=None, aur_names=None):
             """A new kernel: everything is downloaded and built now, while the computer is online
             (restart and shut down wait); then the computer restarts and installs it before
             anyone logs in, with the progress on the boot splash, and restarts into the new
@@ -3299,25 +3680,28 @@ def main():
             def failed():
                 # Nothing is installed at the restart: what was prepared is removed again.
                 result = self._result
-                self._start("update", "pkexec", [UPDATE_HELPER, "offline-cancel"], restart=False,
-                            after=lambda: (setattr(self, "_result", result), self.taskChanged.emit(), self._check()),
+                self._start(task, "pkexec", [UPDATE_HELPER, "offline-cancel"], restart=False,
+                            after=lambda: (setattr(self, "_result", result), self.taskChanged.emit(),
+                                           (after or self._check)()),
                             status="Cancelling the update…")
 
             def arm():
                 if not self._result.startswith("ok: "):
                     failed()
                     return
-                self._start("update", "pkexec", [UPDATE_HELPER, "offline-arm"], restart=False,
-                            after=self._restartNotice,
-                            done="The computer restarts in 60 seconds to install the update. Save your work.",
-                            status="Getting ready to restart…")
+                def armed():
+                    self._restartNotice()
+                    (after or self._check)()
+                self._start(task, "pkexec", [UPDATE_HELPER, "offline-arm"], restart=True, after=armed,
+                            done="The update is ready. It is installed when the computer restarts.",
+                            status="Getting ready…")
 
             def flatpaks():
                 if not self._result.startswith("ok: "):
                     failed()
                     return
                 if apps:
-                    self._start("update", "flatpak", ["update", "-y", "--noninteractive"], restart=False,
+                    self._start(task, "flatpak", ["update", "-y", "--noninteractive"], restart=False,
                                 after=arm, status="Updating the applications…")
                 else:
                     arm()
@@ -3326,32 +3710,39 @@ def main():
                 if not self._result.startswith("ok: "):
                     failed()
                     return
-                if aur and shutil.which("paru"):
-                    self._start("update", "paru", ["-Sua", *self.PARU], restart=False, after=flatpaks,
+                if aur_names and shutil.which("paru"):
+                    self._start(task, "paru", ["-S", "--needed", *self.PARU, *aur_names], restart=False, after=flatpaks,
+                                status="Building the driver from the AUR (it is installed at the restart). "
+                                       "This takes a few minutes…")
+                elif aur and shutil.which("paru"):
+                    self._start(task, "paru", ["-Sua", *self.PARU], restart=False, after=flatpaks,
                                 status="Building the AUR updates (they are installed at the restart)…")
                 else:
                     flatpaks()
 
-            self._start("update", "pkexec", [UPDATE_HELPER, "offline-prepare", "system" if system else "none"],
+            self._start(task, "pkexec", [UPDATE_HELPER, "offline-prepare", "system" if system else "none"],
                         restart=False, after=build, status="Downloading the update…")
 
         def _restartNotice(self):
-            """Tells that the computer restarts in 60 seconds (offline-arm), with Restart Now and
-            Cancel the Update. Without an answer it restarts after the 60 seconds."""
+            """Tells that the update is ready (offline-arm), with Restart Now and Restart Later.
+            Later: the update is installed at the next start of the computer."""
             if not self._result.startswith("ok: "):
                 return
 
             def wait():
-                answer = notify("Choutes Project restarts in 60 seconds",
-                                "The update with the new kernel is installed during the restart, on a full "
-                                "screen. Save your work now, and do not turn off the computer until "
-                                "Choutes Project has started again.",
-                                [("now", "Restart Now"), ("cancel", "Cancel the Update")], urgency="critical")
-                if answer in ("now", "cancel"):
+                answer = notify("The update is ready",
+                                "It is installed while the computer restarts; the screen shows the progress. "
+                                "Save your work and restart now, or restart later: the update waits until "
+                                "the next start.",
+                                [("now", "Restart Now"), ("later", "Restart Later")], urgency="normal")
+                if answer in ("now", "later"):
                     self._restartAnswer.emit(answer)
             threading.Thread(target=wait, daemon=True).start()
 
         def _restartAnswered(self, answer):
+            if answer == "later":
+                self.restartLater()
+                return
             if self._task:
                 return
             if answer == "now":

@@ -8,7 +8,10 @@
    Helium and Dolphin themselves, in the same place of the list.
 2. ChoutesOS 2026.11.07: fewer favourites, only what is used every day. A menu that still has
    only the favourites of ChoutesOS 2026.11.06 gets the new list; a menu that the user changed
-   keeps everything except Konsole and Welcome to Choutes Project. Nothing else is changed."""
+   keeps everything except Konsole and Welcome to Choutes Project.
+3. Choutes Project 2026.11.13: Choutes Project Light has a dark panel and menus with light
+   windows (easier on the eyes than an all-white desktop). A user who uses Choutes Project Light
+   with the light Plasma style gets the dark one, once. Nothing else is changed."""
 import os
 import sqlite3
 from pathlib import Path
@@ -19,6 +22,7 @@ CONFIG = Path(os.environ.get("XDG_CONFIG_HOME", str(HOME / ".config")))
 DATA = Path(os.environ.get("XDG_DATA_HOME", str(HOME / ".local/share")))
 MARKER = STATE / "favorites-fixed"
 MARKER2 = STATE / "favorites-2026.11.07"
+MARKER3 = STATE / "light-panel-2026.11.13"
 AGENT = "org.kde.plasma.favorites.applications"
 REPLACE = {"preferred://browser": "applications:helium.desktop",
            "preferred://filemanager": "applications:org.kde.dolphin.desktop"}
@@ -131,6 +135,58 @@ def fix_order(rc):
         tmp.replace(rc)
 
 
+def ini_get(path, group, key):
+    """A value of a KDE configuration file ("" when it is not there)."""
+    if not path.is_file():
+        return ""
+    inside = False
+    for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
+        line = line.strip()
+        if line.startswith("["):
+            inside = line == f"[{group}]"
+        elif inside and line.split("=", 1)[0].strip() == key and "=" in line:
+            return line.split("=", 1)[1].strip()
+    return ""
+
+
+def ini_set(path, group, key, value):
+    """Sets one value of a KDE configuration file; everything else stays as it is."""
+    lines = path.read_text(encoding="utf-8", errors="replace").splitlines() if path.is_file() else []
+    out, inside, done, found_group = [], False, False, False
+    for line in lines:
+        stripped = line.strip()
+        if stripped.startswith("["):
+            if inside and not done:
+                out.append(f"{key}={value}")
+                done = True
+            inside = stripped == f"[{group}]"
+            found_group = found_group or inside
+        elif inside and not done and stripped.split("=", 1)[0].strip() == key and "=" in stripped:
+            out.append(f"{key}={value}")
+            done = True
+            continue
+        out.append(line)
+    if inside and not done:
+        out.append(f"{key}={value}")
+        done = True
+    if not found_group:
+        if out and out[-1].strip():
+            out.append("")
+        out += [f"[{group}]", f"{key}={value}"]
+    tmp = path.with_name(path.name + ".choutesos")
+    tmp.write_text("\n".join(out) + "\n", encoding="utf-8")
+    tmp.replace(path)
+
+
+def light_panel(config):
+    """Choutes Project Light with the light Plasma style: the dark one (dark panel and menus)."""
+    if ini_get(config / "kdeglobals", "General", "ColorScheme") != "ChoutesOSLight":
+        return
+    if ini_get(config / "plasmarc", "Theme", "name") not in ("", "default"):
+        return
+    ini_set(config / "plasmarc", "Theme", "name", "choutesos")
+
+
 def run_once(marker, steps):
     if marker.exists():
         return 0
@@ -154,6 +210,7 @@ def main():
     status = run_once(MARKER, [(fix_links, database), (fix_order, rc)])
     if status == 0:
         status = run_once(MARKER2, [(trim_links, database), (trim_order, rc)])
+    run_once(MARKER3, [(light_panel, CONFIG)])
     return status
 
 

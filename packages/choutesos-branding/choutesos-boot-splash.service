@@ -1,5 +1,5 @@
 [Unit]
-Description=Show the ChoutesOS boot splash in ChoutesOS Light or Dark
+Description=Show the Choutes Project boot splash in Choutes Project Light or Dark
 After=choutesos-greeter-sync.service
 ConditionPathExists=/usr/bin/mkinitcpio
 

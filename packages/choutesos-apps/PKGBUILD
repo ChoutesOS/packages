@@ -8,7 +8,7 @@
 pkgbase=choutesos-apps
 # About is part of Settings since 5.0 (Settings > About); Welcome replaces the old package.
 pkgname=('choutesos-app-base' 'choutesos-store' 'choutesos-driver-manager' 'choutesos-cleaner' 'choutesos-welcome')
-pkgver=5.1.0
+pkgver=5.2.0
 pkgrel=1
 arch=('any')
 url='https://choutes.com'
@@ -29,7 +29,6 @@ source=('choutesos-apps'
         'choutesos-store.desktop'
         'choutesos-store.svg'
         'choutesos-drivers.svg'
-        'choutesos-drivers-art.svg'
         'choutesos-welcome-autostart.desktop'
         'choutesos-driver-install'
         'choutesos-system-update'
@@ -40,6 +39,7 @@ source=('choutesos-apps'
         'choutesos-plasma-gate'
         'Cleaner.qml'
         'choutesos-cleaner.svg'
+        'choutesos-welcome.svg'
         'choutesos-cleaner.desktop'
         'choutesos-cleaner-autostart.desktop'
         'choutesos-cleaner-helper'
@@ -52,40 +52,40 @@ source=('choutesos-apps'
         'choutesos-update-result-autostart.desktop'
         'choutesos-aur-keys'
         'choutesos-system-packages')
-sha256sums=('a7d7f1816ebbeda9f2c83d4156b0af04d6bb3e8dd1d972180b6c7489d7ceba77'
+sha256sums=('b43ec9c22eee6388554c1d2365a6493418c3c1e7a415cf63fec597598add24a9'
             'bd978f4ca4d03bad1fd0073d8705d90d245d292583312df6574ac43baf2816e0'
-            'dc2b9973ff0c1d23af5825572ddccae311f493d8657948f8190c6cb9abcdb7f9'
-            '871114c8ce9522dcd0e3b1f542b33044e383567f86a73b727512b811bcebfdd0'
-            '1bcb1bf28e77f09350a05275f455f0c8325a03f0e2a6bc7b5ea65c229f948f63'
-            '58a2f30bc44545491b419cf98453986328e50f9676c96344841afdfb9a8d102f'
+            '687835e823751bf29efe087a559eb57666bb1e56147457255003a58dda5c6812'
+            '91758586ac273f9f1b42f9c6e6ad3f66e93583176c78985431b6cd1e41c00b26'
+            '69f1721f854c251da8646adc57f27816b856384c51650d839264adbb771c495a'
+            'd78882357da19f7407e8ba1a2a95cedc1cda4e4c26eeb9185e60b1724a80c3f7'
             'd147ef053692f0411c8191cacf33bdb9f3a5c4d1d4d13560594b9c2c381df66a'
             'b7092c33d35b93b38ebf85a5d95a354d1caebb63794b07e52b90cefae83dc2cb'
             '5ea4eeddc44ece9289d0170f0bbe73384ad0c956979dde5f58f6eb1c69465c74'
             'c76cc97eea4233cf267d94e0f6883b7a11ed6bf9af0c7068728459b3f1bf5d4e'
-            'a94735ed1b73e6108a200573a6082bfcf4f33c464bdc5c4800eb04ba32f712bf'
-            '6e98c0d5c852cdc2f0b92cdae595a94c22cf6b17f95e63926ab6e8bc615868fd'
+            'c74e737948069c387f2a6364c75cf97a66b407a88d45263ddea03053d3e4d98b'
+            '0a50d785ffec99dc869976c18bf1cac772750c43972269838b12b1b856b3ca21'
             '78903732569c8f76a2b0d419651e744486094ec610cc920e2e849bb311d92a97'
             '8a6e5fb4f6ee104d773f72b9bf8cae602fa340a0bdaa7a5975b1fe6558b7ccd1'
-            'e7cd2441e549275e8f855b9bf223b3a6513f94ffab6f85d8b1d259c655a93ce2'
-            '1421260f0f6de12527f492f5cbd42f92c4f0f0082c87f6e388883e4ed4bed0ff'
-            '1d0c4cda01afe13f3109be425f53fa22f039b1181029741e51115012d1085753'
-            '2e2909c37c4a3b23b0b9fa5ca0119c4e25c1cc51937aa59312e17bedaefed025'
-            'eae40f5fcbc1cffda55c92eec8d3e38ba089a13b31f0566acb48bbcc2915d8b1'
-            'd14a2f8efe58d1a3df7d507d908040f64cc5dc501278789ce043d6087acc3ec0'
+            '475ccc2a82e270a3d270cd3fc3cb49961be2e90d8396e28fdc53da410df21734'
+            '28b959aeb4ccf0b1034ff0434191acd3906d2e4801510e5db19ac8a1a0a05fc2'
+            '3416ad8418d2e4bc5dbdb65e2396b71d9a46644f787a93cf65295819eb5529d1'
+            'e76fb73c266345a2d554cdd66af88ac34c4a917650897506783ec574212187d8'
+            'a1496c2af08e965f4081db05c0f16a5c2f2351ed980e33aaccb9f47d9ba318bd'
             '284ff64ca9dcdd28cd266c07d3a6b8f42bef2b4a95aae61495097dd7aa57e4ee'
             'ecaa8e76b35b858c47d57a184bc8865407476640f62998b8127fa618e1fd6797'
             '0a5c4a311d0b632992a16e9aa5e6d705665ba21d66d2b4e1552acd241c04468b'
             'ee1a1180d33841eb940248d34fdeeeb2574f93085dea469d99581a14cf488775'
             '701b3b5d568f9c75ec451d7ed5a372654faafa0e1af445b4a1d2a59ddb7ddd17'
-            '211388ddabaabb5d99fdbd957a8156f28d6fb14bd281e76c769ddd1a5d34dcd2'
-            '1789098592ee42bb397593d45f4707af0bd1616acb3aa8cec39b8510d8677ebb'
+            '861ecdbc3d2e279a5be905457605e1dab4dc39103f06b0be9c83938ac90852a0'
+            'fdefda5ca8121e2a098ca1163a0036d7c879b449e9a41c9fdd476c1e5c8edcfe'
+            'b7abb29ee3991a7dcc1c75147aee361889a58c378d461a93939fea71b1e0d092'
             'fb42643ca78ff9261f4b0574384f3b00cbc6163ab898a1a0aa2410dd517386cb'
             'a3ac5f29702f2b560afe41e82b4f8294dfb5a34ab9d4de1f15b4b28b9178877f'
             '1f4612652bda4e7298a00f5e0c45d70befe0d9c9e7ce30adad35f70631b41b3f'
             '9053eb623307a93271cb4cedbe7b7c315fe94afbe5f51385cc18bf80970c0c79'
             'c862251e06252b4484861e64ba78af92c4fcef9512e817fe55d52d12d53af220'
             '0cf45ef4a73b95da9a25c5e44d86547e5f6905cf26db970b15b24ed4aec47e5a'
-            '0fb8e17559bd3d5fe1e4974577a5de93c58a5cdfb0852fcc6d64ee8e488caa1b'
+            'cc633da25ead2cefcf0c00b82bde06b6ebb2766cf9a3b129ebade9ad8bf17027'
             'fc5f315e63913beae423663acf5a891a5202660cb6cab39c5fa582f11c21d046'
             '274aa0384de7663c16827106ce8be7ecd05c2855720e76ac99a04fc3e054f99c'
             '9303de805fe1e1210f709943875585301efe5254c6397bdf0c97067936c50929'
@@ -168,7 +168,6 @@ package_choutesos-driver-manager() {
               'paru: the NVIDIA 580 legacy driver from the AUR')
   install -Dm755 choutesos-launcher "${pkgdir}/usr/bin/choutesos-driver-manager"
   install -Dm644 DriverManager.qml "${pkgdir}/${_share}/DriverManager.qml"
-  install -Dm644 choutesos-drivers-art.svg "${pkgdir}/${_share}/choutesos-drivers-art.svg"
   install -Dm644 choutesos-drivers.desktop "${pkgdir}/usr/share/applications/choutesos-drivers.desktop"
   install -Dm644 choutesos-drivers.svg "${pkgdir}/usr/share/icons/hicolor/scalable/apps/choutesos-drivers.svg"
   # Driver Manager installs as root through pkexec with this helper only.
@@ -202,6 +201,7 @@ package_choutesos-welcome() {
   replaces=('choutesos-about')
   install -Dm644 Main.qml "${pkgdir}/${_share}/Main.qml"
   install -Dm644 choutesos-welcome.desktop "${pkgdir}/usr/share/applications/choutesos-welcome.desktop"
+  install -Dm644 choutesos-welcome.svg "${pkgdir}/usr/share/icons/hicolor/scalable/apps/choutesos-welcome.svg"
   # Opens at each login until "Show this window at login" is turned off. At the first login of
   # every user it also adds Software to the autostart of that user (System Settings >
   # Autostart), which runs it in the background: it checks for updates of Choutes Project and the

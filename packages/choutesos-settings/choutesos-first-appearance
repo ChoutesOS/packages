@@ -1,0 +1,19 @@
+#!/usr/bin/bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# At the first login of an account: the look chosen on the Make It Yours page of Plasma Setup
+# (dark or light, and the accent colour), kept in /var/lib/choutes/setup/appearance.conf.
+# Runs once for every account; both can be changed later in System Settings.
+set -u
+CONF=/var/lib/choutes/setup/appearance.conf
+DONE="${XDG_STATE_HOME:-${HOME}/.local/state}/choutesos/first-appearance"
+[[ -f "${CONF}" && ! -e "${DONE}" ]] || exit 0
+mkdir -p "$(dirname "${DONE}")" && touch "${DONE}"
+scheme="$(sed -n 's/^scheme=//p' "${CONF}" | head -n 1)"
+accent="$(sed -n 's/^accent=//p' "${CONF}" | head -n 1 | tr -d '"')"
+if [[ "${scheme}" == light ]]; then
+  plasma-apply-lookandfeel --apply org.choutesos.light.desktop >/dev/null 2>&1 || true
+fi
+if [[ "${accent}" =~ ^#[0-9A-Fa-f]{6}$ && "${accent^^}" != "#9660F8" ]]; then
+  plasma-apply-colorscheme --accent-color "${accent}" >/dev/null 2>&1 || true
+fi
+exit 0

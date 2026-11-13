@@ -19,7 +19,7 @@ Rectangle {
     implicitHeight: compact ? 32 : 38
     width: implicitWidth
     height: implicitHeight
-    radius: compact ? 9 : 10
+    radius: height / 2
     opacity: active ? 1 : 0.45
     scale: area.pressed ? 0.97 : 1
     color: btn.primary

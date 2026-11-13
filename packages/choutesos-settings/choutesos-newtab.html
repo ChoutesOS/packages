@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>New Tab</title>
+<style>
+  :root { color-scheme: light dark; }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    font-family: "Inter", "Noto Sans", system-ui, sans-serif;
+    color: #fff;
+    background: #4b2aa8 url("newtab-wallpaper.jpg") center / cover no-repeat fixed;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    text-shadow: 0 1px 12px rgba(20, 8, 60, .35);
+  }
+  .clock { font-size: clamp(56px, 9vw, 112px); font-weight: 300; letter-spacing: -2px; line-height: 1; }
+  .greeting { margin: 10px 0 34px; font-size: 18px; opacity: .9; }
+  form { width: min(620px, 88vw); position: relative; }
+  input {
+    width: 100%; height: 54px; border-radius: 27px; border: 1px solid rgba(255,255,255,.35);
+    padding: 0 24px 0 54px; font: inherit; font-size: 16px; color: #fff;
+    background: rgba(255,255,255,.16); backdrop-filter: blur(18px); outline: none;
+    box-shadow: 0 10px 40px rgba(20, 8, 60, .25);
+  }
+  input::placeholder { color: rgba(255,255,255,.75); }
+  input:focus { border-color: rgba(255,255,255,.75); background: rgba(255,255,255,.22); }
+  form svg { position: absolute; left: 20px; top: 17px; opacity: .85; z-index: 1; pointer-events: none; }
+  nav { margin-top: 26px; display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+  nav a {
+    color: #fff; text-decoration: none; font-size: 14px; padding: 9px 16px; border-radius: 18px;
+    background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.2);
+  }
+  nav a:hover { background: rgba(255,255,255,.22); }
+  footer { position: fixed; bottom: 16px; font-size: 12px; opacity: .7; }
+</style>
+</head>
+<body>
+  <div class="clock" id="clock">--:--</div>
+  <div class="greeting" id="greeting">&nbsp;</div>
+  <form action="https://duckduckgo.com/" method="get" autocomplete="off">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+    <input name="q" placeholder="Search the web privately" autofocus aria-label="Search the web">
+  </form>
+  <nav>
+    <a href="https://choutes.com">Choutes Project</a>
+    <a href="https://help.choutes.com">Help</a>
+  </nav>
+  <footer>Choutes Project does not collect your data.</footer>
+<script>
+  const pad = n => String(n).padStart(2, "0");
+  function tick() {
+    const d = new Date(), h = d.getHours();
+    document.getElementById("clock").textContent = d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    document.getElementById("greeting").textContent =
+      h < 5 ? "Working late?" : h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening";
+  }
+  tick(); setInterval(tick, 1000 * 15);
+</script>
+</body>
+</html>

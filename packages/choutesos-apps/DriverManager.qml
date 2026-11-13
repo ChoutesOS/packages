@@ -72,6 +72,10 @@ Window {
     }
     property bool aurProblem: false
 
+    // Search: drivers that the user looks for by name (a printer, a controller, graphics).
+    readonly property var searchResults: JSON.parse(backend.driverResults || "[]")
+    readonly property bool searching: driverSearch.text.trim().length >= 2
+
     // Choices of the expanded cards: by default the driver in use (or the recommended one).
     property var choices: ({})
     property int revision: 0
@@ -229,27 +233,35 @@ Window {
             }
         }
 
-        // Picture: a graphics card on circuit lines (on wide enough windows).
-        Image {
+        // The mascot of Choutes Project: walks while drivers are checked or installed, jumps for
+        // joy when everything is up to date, waves when something needs attention.
+        AnimatedSprite {
             id: art
-            visible: root.width >= 960
+            visible: root.width >= 900
             anchors.right: actions.left
-            anchors.rightMargin: -40
+            anchors.rightMargin: 28
             anchors.verticalCenter: parent.verticalCenter
-            width: 420
             height: 132
-            source: "choutesos-drivers-art.svg"     // next to this file
-            sourceSize.width: 840
-            sourceSize.height: 264
+            width: Math.round(height * 220 / 340)
+            readonly property string mood: root.scanning || root.online || root.busy ? "walk"
+                                          : root.issueCount > 0 || root.offline ? "wave" : "celebrate"
+            source: "file:///usr/share/choutesos/mascot/" + mood + "-frames.png"
+            frameCount: mood === "walk" ? 16 : mood === "wave" ? 24 : 26
+            frameWidth: 220
+            frameHeight: 340
+            frameDuration: mood === "walk" ? 85 : 75
+            loops: AnimatedSprite.Infinite
+            running: root.visible
+            interpolate: false
             smooth: true
-            opacity: root.offline ? 0.45 : 1
+            onSourceChanged: restart()
         }
 
         Column {
             anchors.left: gauge.right
             anchors.leftMargin: 26
             anchors.right: art.visible ? art.left : actions.left
-            anchors.rightMargin: art.visible ? -150 : 20
+            anchors.rightMargin: 24
             anchors.verticalCenter: parent.verticalCenter
             spacing: 8
             Text {
@@ -263,13 +275,13 @@ Window {
             }
             Text {
                 width: parent.width
-                text: root.scanning ? qsTr("Scanning your hardware…")
-                      : root.offline ? qsTr("No internet connection")
-                      : root.busy ? qsTr("Installing drivers…")
-                      : root.missingCount > 0 ? qsTr("%n driver(s) missing", "", root.missingCount)
-                      : root.outdatedCount > 0 ? qsTr("%n driver(s) can be updated", "", root.outdatedCount)
-                      : root.online ? qsTr("Looking for newer drivers…")
-                      : qsTr("Your drivers are up to date")
+                text: root.scanning ? qsTr("Getting to know your hardware…")
+                      : root.offline ? qsTr("You are offline")
+                      : root.busy ? qsTr("Preparing your drivers…")
+                      : root.missingCount > 0 ? qsTr("%n driver(s) to add", "", root.missingCount)
+                      : root.outdatedCount > 0 ? qsTr("%n newer driver(s) ready", "", root.outdatedCount)
+                      : root.online ? qsTr("Checking for newer drivers…")
+                      : qsTr("Everything is running smoothly")
                 color: theme.c.text
                 font.family: "Inter"
                 font.pixelSize: 24
@@ -278,10 +290,10 @@ Window {
             }
             Text {
                 width: parent.width
-                text: root.scanning ? qsTr("Detecting the processor, graphics, network, sound, and other devices.")
-                      : root.offline ? qsTr("Drivers compares your drivers with the newest versions online. Connect to the internet, then try again.")
-                      : root.online ? qsTr("%n device(s) checked. Comparing your drivers with the newest versions…", "", root.devices.length)
-                      : qsTr("%n device(s) checked against the newest drivers of Choutes Project and Arch.", "", root.devices.length)
+                text: root.scanning ? qsTr("Looking at the processor, graphics, network, sound, and every other device.")
+                      : root.offline ? qsTr("Go online so Drivers can compare your drivers with the latest versions. Search still works with what is installed.")
+                      : root.online ? qsTr("%n device(s) found. Comparing them with the latest drivers…", "", root.devices.length)
+                      : qsTr("%n device(s) checked against the latest drivers. Search below for anything else you need.", "", root.devices.length)
                 color: theme.c.textMuted
                 font.family: "Inter"
                 font.pixelSize: 13
@@ -384,19 +396,195 @@ Window {
         anchors.right: parent.right
         anchors.top: header.bottom
         anchors.bottom: footer.top
-        contentHeight: (root.scanning ? skeleton.height : list.height) + 56
+        contentHeight: searchArea.height + (root.searching ? 0 : (root.scanning ? skeleton.height : list.height)) + 80
         clip: true
         boundsBehavior: Flickable.StopAtBounds
         Controls.ScrollBar.vertical: Controls.ScrollBar { }
+
+        // Search: find a driver by name, a brand, or a kind of device.
+        Column {
+            id: searchArea
+            x: 32
+            y: 24
+            width: flick.width - 64
+            spacing: 12
+
+            Rectangle {
+                width: parent.width
+                height: 46
+                radius: 23
+                color: theme.c.surface
+                border.width: driverSearch.activeFocus ? 2 : 1
+                border.color: driverSearch.activeFocus ? theme.c.accent : theme.c.border
+                Behavior on border.color { ColorAnimation { duration: 140 } }
+                ChoutesGlyph {
+                    id: driverSearchGlyph
+                    x: 16
+                    anchors.verticalCenter: parent.verticalCenter
+                    size: 18
+                    name: "search"
+                    color: theme.c.textFaint
+                }
+                TextInput {
+                    id: driverSearch
+                    anchors.left: driverSearchGlyph.right
+                    anchors.leftMargin: 10
+                    anchors.right: driverClear.left
+                    anchors.rightMargin: 8
+                    anchors.verticalCenter: parent.verticalCenter
+                    color: theme.c.text
+                    selectionColor: theme.c.accent
+                    selectedTextColor: theme.c.onAccent
+                    font.family: "Inter"
+                    font.pixelSize: 14
+                    clip: true
+                    maximumLength: 60
+                    onTextChanged: driverSearchTimer.restart()
+                    onAccepted: { driverSearchTimer.stop(); backend.searchDrivers(text); }
+                    Keys.onEscapePressed: text = ""
+                    Text {
+                        anchors.verticalCenter: parent.verticalCenter
+                        visible: driverSearch.text === ""
+                        text: qsTr("Search for a driver: a printer, a controller, Wi-Fi, NVIDIA…")
+                        color: theme.c.textFaint
+                        font: driverSearch.font
+                    }
+                }
+                ChoutesGlyph {
+                    id: driverClear
+                    anchors.right: parent.right
+                    anchors.rightMargin: 16
+                    anchors.verticalCenter: parent.verticalCenter
+                    size: 16
+                    name: "close"
+                    color: driverClearArea.containsMouse ? theme.c.text : theme.c.textFaint
+                    visible: driverSearch.text !== ""
+                    MouseArea {
+                        id: driverClearArea
+                        anchors.fill: parent
+                        anchors.margins: -8
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: driverSearch.text = ""
+                    }
+                }
+                Timer {
+                    id: driverSearchTimer
+                    interval: 450
+                    onTriggered: backend.searchDrivers(driverSearch.text)
+                }
+            }
+
+            // State of the search.
+            Text {
+                width: parent.width
+                visible: root.searching
+                text: backend.driverSearching ? qsTr("Searching…")
+                    : root.searchResults.length > 0
+                      ? qsTr("%n driver(s) for “%1”", "", root.searchResults.length).arg(backend.driverSearchTerm)
+                      : backend.driverSearchError !== "" ? backend.driverSearchError
+                      : qsTr("No driver found for “%1”. Try the name of the brand or the kind of device, for example “Epson”, “Xbox”, or “Wi-Fi”.").arg(driverSearch.text.trim())
+                color: theme.c.textMuted
+                font.family: "Inter"
+                font.pixelSize: 13
+                wrapMode: Text.WordWrap
+            }
+
+            Repeater {
+                model: root.searching && !backend.driverSearching ? root.searchResults : []
+                Rectangle {
+                    id: result
+                    required property var modelData
+                    readonly property var drv: modelData
+                    width: searchArea.width
+                    height: resultRow.implicitHeight + 28
+                    radius: 16
+                    color: theme.c.surface
+                    border.width: 1
+                    border.color: resultHover.hovered ? theme.c.borderStrong : theme.c.border
+                    HoverHandler { id: resultHover }
+                    Item {
+                        id: resultRow
+                        x: 18
+                        y: 14
+                        width: parent.width - 36
+                        implicitHeight: Math.max(46, resultText.implicitHeight)
+                        ChoutesIconTile {
+                            id: resultIcon
+                            size: 46
+                            glyph: result.drv.glyph
+                            tone: result.drv.installed ? "success" : "accent"
+                        }
+                        Column {
+                            id: resultText
+                            anchors.left: resultIcon.right
+                            anchors.leftMargin: 14
+                            anchors.right: resultButton.left
+                            anchors.rightMargin: 14
+                            spacing: 6
+                            Flow {
+                                width: parent.width
+                                spacing: 8
+                                Text {
+                                    text: result.drv.title
+                                    color: theme.c.text
+                                    font.family: "Inter"
+                                    font.pixelSize: 15
+                                    font.weight: Font.DemiBold
+                                }
+                                ChoutesBadge { text: result.drv.category; tone: "neutral" }
+                                ChoutesBadge { text: result.drv.source === "AUR" ? qsTr("AUR") : qsTr("Arch"); tone: "neutral" }
+                                ChoutesBadge { visible: result.drv.size !== ""; text: result.drv.size; tone: "neutral" }
+                            }
+                            Text {
+                                width: parent.width
+                                text: result.drv.detail
+                                color: theme.c.textMuted
+                                font.family: "Inter"
+                                font.pixelSize: 12
+                                wrapMode: Text.WordWrap
+                            }
+                            Text {
+                                width: parent.width
+                                text: (result.drv.packages.concat(result.drv.aur)).join(", ")
+                                color: theme.c.textFaint
+                                font.family: "JetBrains Mono"
+                                font.pixelSize: 11
+                                elide: Text.ElideRight
+                            }
+                        }
+                        ChoutesBadge {
+                            anchors.right: parent.right
+                            anchors.verticalCenter: resultIcon.verticalCenter
+                            visible: result.drv.installed
+                            text: qsTr("Installed")
+                            tone: "success"
+                        }
+                        ChoutesButton {
+                            id: resultButton
+                            anchors.right: parent.right
+                            anchors.verticalCenter: resultIcon.verticalCenter
+                            visible: !result.drv.installed
+                            primary: true
+                            compact: true
+                            label: qsTr("Install")
+                            glyph: "download"
+                            active: !root.busy
+                            onActivated: backend.installDriver(result.drv.packages.join(" "), result.drv.aur.join(" "))
+                        }
+                    }
+                }
+            }
+        }
 
         // While scanning: cards that shimmer where the devices will appear.
         Column {
             id: skeleton
             x: 32
-            y: 24
+            y: searchArea.y + searchArea.height + 16
             width: flick.width - 64
             spacing: 12
-            visible: root.scanning
+            visible: root.scanning && !root.searching
             Repeater {
                 model: 4
                 Rectangle {
@@ -425,10 +613,10 @@ Window {
         Column {
             id: list
             x: 32
-            y: 24
+            y: searchArea.y + searchArea.height + 16
             width: flick.width - 64
             spacing: 12
-            visible: !root.scanning
+            visible: !root.scanning && !root.searching
             opacity: visible ? 1 : 0
             Behavior on opacity { NumberAnimation { duration: 260 } }
 
@@ -858,6 +1046,12 @@ Window {
             spacing: 10
             ChoutesButton {
                 visible: backend.restartNeeded && !root.busy
+                label: qsTr("Restart Later")
+                onActivated: backend.restartLater()
+            }
+            ChoutesButton {
+                visible: backend.restartNeeded && !root.busy
+                primary: true
                 label: qsTr("Restart Now")
                 glyph: "power"
                 onActivated: backend.restartComputer()

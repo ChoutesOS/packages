@@ -511,22 +511,13 @@ Window {
                     tone: "accent"
                 }
             }
-            Column {
+            Text {
                 anchors.verticalCenter: parent.verticalCenter
-                Text {
-                    text: "Choutes Project"
-                    color: theme.c.textFaint
-                    font.family: "Inter"
-                    font.pixelSize: 11
-                    font.weight: Font.DemiBold
-                }
-                Text {
-                    text: qsTr("Store")
-                    color: theme.c.text
-                    font.family: "Inter"
-                    font.pixelSize: 17
-                    font.weight: Font.Bold
-                }
+                text: qsTr("Software")
+                color: theme.c.text
+                font.family: "Inter"
+                font.pixelSize: 19
+                font.weight: Font.Bold
             }
         }
         Item {
@@ -1730,7 +1721,7 @@ Window {
                                 : root.updating ? qsTr("Installing updates…")
                                 : root.updates.length > 0 ? qsTr("%n update(s) available", "", root.updates.length)
                                 : backend.checkError !== "" ? qsTr("Could not check for updates")
-                                : qsTr("Everything is up to date")
+                                : qsTr("You have the latest of everything")
                             color: theme.c.text
                             font.family: "Inter"
                             font.pixelSize: 21
@@ -1740,7 +1731,7 @@ Window {
                         Text {
                             width: parent.width
                             text: backend.checkError !== "" ? backend.checkError
-                                : (backend.checkedAt !== "" ? qsTr("Last checked: %1").arg(backend.checkedAt)
+                                : (backend.checkedAt !== "" ? qsTr("Checked %1").arg(backend.checkedAt)
                                                             : qsTr("Software checks for updates in the background and tells you about new ones."))
                                   + (root.totalBytes(root.updates) > 0 ? "  ·  " + qsTr("%1 to download").arg(backend.sizeText(root.totalBytes(root.updates))) : "")
                             color: backend.checkError !== "" ? theme.c.warningText : theme.c.textMuted
@@ -1775,6 +1766,66 @@ Window {
                     }
                 }
 
+                // An update that waits for the next start (Restart Later).
+                Rectangle {
+                    width: parent.width
+                    visible: backend.updateWaiting && backend.task === "" && !(root.done && backend.restartNeeded)
+                    height: waitRow.implicitHeight + 32
+                    radius: 16
+                    color: theme.c.accentSoft
+                    border.width: 1
+                    border.color: theme.c.accentSoftBorder
+                    Row {
+                        id: waitRow
+                        x: 18
+                        width: parent.width - 36
+                        anchors.verticalCenter: parent.verticalCenter
+                        spacing: 14
+                        ChoutesGlyph {
+                            anchors.verticalCenter: parent.verticalCenter
+                            size: 22
+                            name: "power"
+                            color: theme.c.accentText
+                        }
+                        Column {
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: parent.width - 22 - 14 - waitButtons.width - 14
+                            spacing: 3
+                            Text {
+                                width: parent.width
+                                text: qsTr("An update is ready")
+                                color: theme.c.accentText
+                                font.family: "Inter"
+                                font.pixelSize: 14
+                                font.weight: Font.DemiBold
+                            }
+                            Text {
+                                width: parent.width
+                                text: qsTr("It is installed the next time the computer starts, with the progress on the screen.")
+                                color: theme.c.accentText
+                                font.family: "Inter"
+                                font.pixelSize: 12
+                                wrapMode: Text.WordWrap
+                            }
+                        }
+                        Row {
+                            id: waitButtons
+                            anchors.verticalCenter: parent.verticalCenter
+                            spacing: 10
+                            ChoutesButton {
+                                label: qsTr("Cancel the Update")
+                                onActivated: backend.cancelWaitingUpdate()
+                            }
+                            ChoutesButton {
+                                primary: true
+                                label: qsTr("Restart Now")
+                                glyph: "power"
+                                onActivated: backend.restartComputer()
+                            }
+                        }
+                    }
+                }
+
                 // Result of the update: a restart applies every change.
                 Rectangle {
                     width: parent.width
@@ -1798,7 +1849,7 @@ Window {
                         }
                         Column {
                             anchors.verticalCenter: parent.verticalCenter
-                            width: parent.width - 22 - 14 - (restartButton.visible ? restartButton.width + 14 : 0)
+                            width: parent.width - 22 - 14 - (restartButtons.visible ? restartButtons.width + 14 : 0)
                             spacing: 3
                             Text {
                                 width: parent.width
@@ -1812,7 +1863,9 @@ Window {
                             Text {
                                 width: parent.width
                                 visible: root.done && backend.restartNeeded
-                                text: qsTr("Restart the computer now so that every change of the update is applied.")
+                                text: backend.updateWaiting
+                                      ? qsTr("Save your work, then restart. The progress is shown while the computer restarts. With Restart Later, the update waits until the next start.")
+                                      : qsTr("Restart the computer now so that every change of the update is applied.")
                                 color: theme.c.successText
                                 font.family: "Inter"
                                 font.pixelSize: 12
@@ -1846,14 +1899,21 @@ Window {
                                 }
                             }
                         }
-                        ChoutesButton {
-                            id: restartButton
+                        Row {
+                            id: restartButtons
                             anchors.verticalCenter: parent.verticalCenter
                             visible: root.done && backend.restartNeeded
-                            primary: true
-                            label: qsTr("Restart Now")
-                            glyph: "power"
-                            onActivated: backend.restartComputer()
+                            spacing: 10
+                            ChoutesButton {
+                                label: qsTr("Restart Later")
+                                onActivated: backend.restartLater()
+                            }
+                            ChoutesButton {
+                                primary: true
+                                label: qsTr("Restart Now")
+                                glyph: "power"
+                                onActivated: backend.restartComputer()
+                            }
                         }
                     }
                 }
@@ -1889,7 +1949,7 @@ Window {
                     }
                     Text {
                         width: parent.width - 26
-                        text: qsTr("Choutes Project and its system packages are always updated together, the safe way. On Btrfs, a snapshot is saved before and after the update, so it can be undone with Btrfs Assistant. A restart is asked for only when an update changes the system, such as the drivers or the desktop. An update with a new kernel is downloaded first, then a notification gives you 60 seconds to save your work before the computer restarts to install it.")
+                        text: qsTr("Choutes Project and its system packages are always updated together, the safe way. On Btrfs, a snapshot is saved before and after the update, so it can be undone with Btrfs Assistant. The system update is downloaded first and installed while the computer restarts, with the progress on the screen: choose Restart Now, or Restart Later and it is installed at the next start. Applications are updated at once.")
                         color: theme.c.textFaint
                         font.family: "Inter"
                         font.pixelSize: 12
@@ -1897,7 +1957,7 @@ Window {
                     }
                 }
                 ChoutesButton {
-                    visible: root.updates.length > 0
+                    visible: root.updates.length > 0 && !backend.updateWaiting
                     primary: true
                     glyph: "download"
                     label: qsTr("Update All (%1)").arg(root.updates.length)

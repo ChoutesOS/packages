@@ -1,5 +1,8 @@
 [Unit]
 Description=Show the Plasma settings of the user on the Choutes Project login and lock screens
+# Changing the global theme writes the settings many times in a few seconds: without a start
+# limit the watch keeps working (with the limit of systemd it stopped until the next start).
+StartLimitIntervalSec=0
 
 [Service]
 Type=oneshot

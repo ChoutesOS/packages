@@ -108,7 +108,7 @@ Window {
                         font.weight: Font.Bold
                     }
                     Text {
-                        text: qsTr("Keeps your storage clean and your computer light.")
+                        text: qsTr("Frees up space by clearing what your computer no longer needs.")
                         color: theme.c.textMuted
                         font.family: "Inter"
                         font.pixelSize: 14
@@ -133,10 +133,10 @@ Window {
                     spacing: 6
                     Text {
                         width: parent.width
-                        text: backend.cleanerState === "scanning" ? qsTr("Looking for files that are no longer needed…")
-                              : backend.cleanerState === "cleaning" ? qsTr("Cleaning…")
+                        text: backend.cleanerState === "scanning" ? qsTr("Searching for leftovers…")
+                              : backend.cleanerState === "cleaning" ? qsTr("Tidying up…")
                               : root.pickedBytes() > 0 ? qsTr("%1 can be freed").arg(root.sizeText(root.pickedBytes()))
-                              : qsTr("Your computer is clean")
+                              : qsTr("Spotless! Nothing to clear")
                         color: "#FFFFFF"
                         font.family: "Inter"
                         font.pixelSize: 24
@@ -146,7 +146,7 @@ Window {
                     Text {
                         width: parent.width
                         text: backend.cleanerState === "cleaning" ? backend.cleanerStatus
-                              : qsTr("Choose what to clean below. Nothing that you made yourself is removed.")
+                              : qsTr("Pick what to clear below. Your own files are never touched.")
                         color: "#E9E2FF"
                         font.family: "Inter"
                         font.pixelSize: 13
@@ -326,7 +326,7 @@ Window {
                         height: visible ? 120 : 0
                         Text {
                             anchors.centerIn: parent
-                            text: qsTr("Looking for files that are no longer needed…")
+                            text: qsTr("Searching for leftovers…")
                             color: theme.c.textMuted
                             font.family: "Inter"
                             font.pixelSize: 14

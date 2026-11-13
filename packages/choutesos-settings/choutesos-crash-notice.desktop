@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Choutes Project crash notice
+Exec=/usr/lib/choutesos/crash-notice
+NoDisplay=true
+X-KDE-autostart-phase=2
+OnlyShowIn=KDE;

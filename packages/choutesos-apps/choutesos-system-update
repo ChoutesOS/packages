@@ -14,12 +14,17 @@
 #                                      their dependencies (-S without -y/-u), mark (-D), or
 #                                      remove what was only needed to build (-R)
 #   system-update offline-prepare system|none
-#                                      an update with a new kernel, part 1: fresh package lists
-#                                      and the downloads (system: the system update, as "all";
-#                                      none: only AUR packages); AUR packages that paru builds
-#                                      next are kept for the restart instead of installed
-#   system-update offline-arm          part 2: restart and install it before anyone logs in
-#                                      (/usr/lib/choutesos/offline-update)
+#                                      a system update, part 1: fresh package lists and the
+#                                      downloads (system: the system update, as "all"; none: only
+#                                      AUR packages); AUR packages that paru builds next are kept
+#                                      for the restart instead of installed
+#   system-update offline-prepare drivers [--install PACKAGE]... [--remove PACKAGE]...
+#                                      the same for drivers (run by driver-install prepare, which
+#                                      checks the names): downloaded with the system update,
+#                                      installed or removed at the restart
+#   system-update offline-arm          part 2: the update is installed at the next start, before
+#                                      anyone logs in (/usr/lib/choutesos/offline-update), when
+#                                      the user chooses Restart Now or restarts later
 #   system-update offline-now          restart at once (after offline-arm)
 #   system-update flatpakref URL       an application from its developers' Flatpak repository
 #   system-update keyring              the keyring of pacman in the format that also works
@@ -306,15 +311,11 @@ case "${mode}" in
     [[ -d "${OFFLINE}" ]] || fail "The update was not prepared. Try again."
     shopt -s nullglob
     aur_files=("${OFFLINE}"/aur/*.pkg.tar.*)
-    [[ -f "${OFFLINE}/sync" || ${#aur_files[@]} -gt 0 ]] || { rm -rf "${OFFLINE}"; fail "There is nothing to install."; }
+    [[ -f "${OFFLINE}/sync" || -f "${OFFLINE}/remove" || ${#aur_files[@]} -gt 0 ]] || { rm -rf "${OFFLINE}"; fail "There is nothing to install."; }
     rm -f "${OFFLINE}/result.json"
     ln -sfn "${OFFLINE}" /system-update || fail "The restart could not be prepared."
-    echo "Everything is ready. Save your work: the computer restarts in 60 seconds and installs the update."
-    echo "Done. The computer restarts in 60 seconds to install the update. Save your work."
-    # After this helper (and its hold on restarts) has ended, and only while the update is still
-    # waiting (Cancel the Update removes /system-update).
-    setsid -f sh -c "sleep 60; [ \"\$(readlink /system-update)\" = '${OFFLINE}' ] && systemctl reboot --check-inhibitors=no" \
-      </dev/null >/dev/null 2>&1
+    # Restart Now or Restart Later: the update is installed at the next start, whenever that is.
+    echo "Done. The update is ready. It is installed when the computer restarts."
     exit 0
     ;;
   offline-now)
@@ -383,7 +384,37 @@ case "${mode}" in
       || fail "The keyring of pacman cannot be used before login, so the update cannot be installed at a restart. Send the log on the Choutes Project Discord server."
     rm -rf "${OFFLINE}"
     install -d -m 755 "${OFFLINE}" "${OFFLINE}/aur"
-    if [[ "${1:-}" == system ]]; then
+    if [[ "${1:-}" == drivers ]]; then
+      shift
+      add=() del=()
+      while (( $# >= 2 )); do
+        case "$1" in
+          --install) name_ok "$2" || fail "Not a package name: $2"; add+=("$2") ;;
+          --remove) name_ok "$2" || fail "Not a package name: $2"; del+=("$2") ;;
+          *) fail "Unknown option: $1" ;;
+        esac
+        shift 2
+      done
+      (( ${#add[@]} + ${#del[@]} > 0 )) || { rm -rf "${OFFLINE}"; fail "No driver was chosen."; }
+      if (( ${#add[@]} > 0 )); then
+        if [[ "${gate_state}" == held ]]; then
+          gate_text
+          echo "Downloading the drivers…"
+          pacman -Sw --needed --noconfirm -- "${add[@]}" || { rm -rf "${OFFLINE}"; fail "The drivers could not be downloaded. Check the internet connection and try again."; }
+          printf '%s\n' "${add[@]}" > "${OFFLINE}/sync"
+        else
+          echo "Downloading the drivers with the latest updates…"
+          pacman -Suw --needed --noconfirm -- "${add[@]}" || { rm -rf "${OFFLINE}"; fail "The drivers could not be downloaded. Check the internet connection and try again."; }
+          echo all > "${OFFLINE}/sync"
+          printf '%s\n' "${add[@]}" > "${OFFLINE}/install"
+        fi
+      fi
+      (( ${#del[@]} > 0 )) && printf '%s\n' "${del[@]}" > "${OFFLINE}/remove"
+      for p in "${add[@]}" "${del[@]}"; do
+        [[ "${p}" == nvidia* || "${p}" == lib32-nvidia* ]] && touch "${OFFLINE}/boot-images"
+      done
+      echo drivers > "${OFFLINE}/kind"
+    elif [[ "${1:-}" == system ]]; then
       if [[ "${gate_state}" == held ]]; then
         gate_text
         mapfile -t ours < <(comm -12 <(pacman -Qu 2>/dev/null | awk '{print $1}' | sort -u) \

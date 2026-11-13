@@ -1,0 +1,8 @@
+{
+  "HomepageLocation": "https://choutes.com",
+  "HomepageIsNewTabPage": false,
+  "ShowHomeButton": true,
+  "RestoreOnStartup": 4,
+  "RestoreOnStartupURLs": ["https://choutes.com"],
+  "NewTabPageLocation": "file:///usr/share/choutesos/browser/newtab.html"
+}

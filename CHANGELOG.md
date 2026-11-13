@@ -8,6 +8,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Choutes Project 2026.11.13
 
+- Boot splash: a real light version for the Light theme (with the same animation), and an update screen whose progress is shown by the dots of the C.
+- System and driver updates are installed while the computer restarts: Restart Now or Restart Later.
+- Drivers: search for any driver (printers, controllers, Wi-Fi, graphics) and install it.
+- New design and new icons for Software, Drivers, Cleaner, and Welcome; the mascot moves in the apps, the installer, and the first start.
+- Welcome: a short tour with Everyday, Gaming, or Both (gaming mode switches on by itself when a game runs), dark or light and an accent colour.
+- Windows App Support: .exe and .msi files open with a double-click (Wine, or Proton through Faugus Launcher for games).
+- New system sounds, window animations, a new fastfetch with the real logo, a browser start page, and a notice after a crash.
+- Plasma Setup: a Make It Yours page (dark or light and an accent colour).
+- The login and lock screens follow a change between Light and Dark at once.
 - Choutes Project everywhere: names of the themes, colours, icons, sounds, login screen, lock screen, and messages.
 - `choutesos-branding` 5.0.2: the Choutes Project mascot (`/usr/share/choutesos/mascot`) and a new background for the first start.
 - `choutesos-plasma-theme` 0.12.0: the purple logo on the menu button; login and lock screens on contour lines without the logo, with a larger and sharper logo; new previews of the themes.

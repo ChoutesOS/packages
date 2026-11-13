@@ -1,4 +1,4 @@
-# ChoutesOS: the boot splash is part of the boot images; after an update of the ChoutesOS
+# Choutes Project: the boot splash is part of the boot images; after an update of the Choutes Project
 # boot splash, the boot images are made again so that the new splash shows at the next start.
 [Trigger]
 Operation = Upgrade

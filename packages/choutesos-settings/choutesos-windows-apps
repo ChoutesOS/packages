@@ -1,0 +1,83 @@
+#!/usr/bin/bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Windows App Support of Choutes Project: opens Windows programs (.exe, .msi, .bat, .lnk) with
+# a double-click, as on Windows.
+#   Install or Run  Wine, in ~/.wine: installers work as on Windows, and the programs they
+#                   install appear in the application menu.
+#   Play as a Game  Faugus Launcher with Proton (DXVK and VKD3D for DirectX), the best choice
+#                   for games.
+# Without a file: shows what Windows App Support does and prepares it.
+set -u
+TITLE="Windows App Support"
+ICON=wine
+export WINEPREFIX="${WINEPREFIX:-${HOME}/.wine}"
+FAUGUS=io.github.Faugus.faugus-launcher
+
+say() { notify-send --app-name="${TITLE}" --icon="${ICON}" --expire-time=6000 "$1" "${2:-}" 2>/dev/null || true; }
+
+prepare() {   # the Windows environment, once
+  [[ -f "${WINEPREFIX}/system.reg" ]] && return 0
+  command -v wineboot >/dev/null || {
+    kdialog --title "${TITLE}" --error "Wine is not installed. Open Software, search for Wine, and install it."
+    return 1
+  }
+  say "Getting Windows App Support ready" "This happens only the first time and takes about a minute."
+  WINEDEBUG=-all wineboot --init >/dev/null 2>&1 || {
+    kdialog --title "${TITLE}" --error "Windows App Support could not be set up. Try again, or ask for help on help.choutes.com."
+    return 1
+  }
+}
+
+if (( $# == 0 )); then
+  if prepare; then
+    kdialog --title "${TITLE}" --msgbox "Windows App Support is ready.
+
+Double-click a Windows program (.exe or .msi) in Dolphin to install or run it. Programs that you install appear in the application menu.
+
+For Windows games, choose Play as a Game: Faugus Launcher runs them with Proton for the best performance.
+
+Not every Windows program works on Linux. Look for a Linux version in Software first."
+  fi
+  exit 0
+fi
+
+file="$(realpath -- "$1" 2>/dev/null || echo "$1")"
+[[ -f "${file}" ]] || { kdialog --title "${TITLE}" --error "The file was not found: $1"; exit 1; }
+name="$(basename -- "${file}")"
+
+choice=0
+if [[ "${name,,}" == *.lnk ]]; then
+  choice=0
+else
+  buttons=(--yes-label "Install or Run" --cancel-label "Cancel")
+  text="“${name}” is a Windows program.
+
+Install or Run: for applications and installers. What you install appears in the application menu.
+Play as a Game: for games, with Proton for the best performance.
+
+Open programs only from sources that you trust."
+  if flatpak info "${FAUGUS}" >/dev/null 2>&1; then
+    kdialog --title "${TITLE}" --icon "${ICON}" --warningyesnocancel "${text}" "${buttons[@]}" --no-label "Play as a Game"
+    choice=$?
+  else
+    kdialog --title "${TITLE}" --icon "${ICON}" --warningcontinuecancel "${text}" --continue-label "Install or Run"
+    [[ $? -eq 0 ]] && choice=0 || choice=2
+  fi
+fi
+
+case "${choice}" in
+  0)
+    prepare || exit 1
+    say "Opening ${name}" "With Windows App Support (Wine)."
+    cd "$(dirname -- "${file}")" || true
+    case "${name,,}" in
+      *.msi) exec env WINEDEBUG=-all wine msiexec /i "${file}" ;;
+      *) exec env WINEDEBUG=-all wine start /unix "${file}" ;;
+    esac
+    ;;
+  1)
+    say "Opening ${name} as a game" "Faugus Launcher prepares Proton the first time; this can take a few minutes."
+    exec flatpak run "${FAUGUS}" "${file}"
+    ;;
+  *) exit 0 ;;
+esac

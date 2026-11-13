@@ -2,6 +2,7 @@
 Description=Watch for changed Plasma settings of the users, new accounts, and the language of the system for the Choutes Project login and lock screens
 
 [Path]
+TriggerLimitIntervalSec=0
 # Notes of the users (choutesos-greeter-notify.service, at login and when a setting changes).
 DirectoryNotEmpty=/run/choutesos-greeter
 MakeDirectory=yes

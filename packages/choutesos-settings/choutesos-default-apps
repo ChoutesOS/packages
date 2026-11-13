@@ -25,7 +25,7 @@ DEFAULTS = [
 ]
 # (first image that has it, package of Arch Linux)
 NATIVE = [
-    ("2026.11.13", "gparted"),
+    ("2026.11.14", "fwupd"),
 ]
 # Choutes Project packages that were offered for a short time and are withdrawn (LXQt on X11).
 WITHDRAWN = ["choutesos-x11-session"]
