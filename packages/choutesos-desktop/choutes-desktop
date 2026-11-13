@@ -1,0 +1,689 @@
+#!/usr/bin/env python3
+"""The Choutes Project desktop: writes the settings of the session for this user and applies them.
+
+  choutes-desktop setup       at the start of the session (from the session script)
+  choutes-desktop apply       after a change in Settings: writes everything again and reloads
+                              the panel, the window manager, the effects, and the wallpaper
+  choutes-desktop wallpaper   sets the wallpaper again (also after a screen change)
+  choutes-desktop lock        locks the screen
+  choutes-desktop get KEY     prints one setting (theme, layout, accent, wallpaper, animations)
+  choutes-desktop set KEY=VALUE...   changes settings, then applies them
+
+The settings of the user are in ~/.config/choutes/desktop.conf; the defaults of this computer
+(chosen in the installer) are in /etc/choutes/desktop.conf.
+"""
+import configparser
+import fnmatch
+import os
+import random
+import shutil
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+HOME = Path.home()
+CONFIG = Path(os.environ.get("XDG_CONFIG_HOME") or HOME / ".config")
+STATE = Path(os.environ.get("XDG_STATE_HOME") or HOME / ".local/state") / "choutes"
+RUNTIME = Path(os.environ.get("XDG_RUNTIME_DIR") or f"/run/user/{os.getuid()}")
+USER_CONF = CONFIG / "choutes" / "desktop.conf"
+SYSTEM_CONF = Path("/etc/choutes/desktop.conf")
+SHARE = Path("/usr/share/choutes/desktop")
+WALLPAPERS = Path("/usr/share/backgrounds/choutesos")
+OVERRIDES = RUNTIME / "choutes-xdg"
+LOGO = "/usr/share/icons/hicolor/scalable/apps/choutesos.svg"
+
+DEFAULTS = {"theme": "dark", "layout": "windows11", "accent": "blue", "wallpaper": "",
+            "animations": "true", "font_size": "10"}
+LAYOUTS = ("windows11", "windows10", "macos", "cosmic")
+ACCENTS = {"blue": "#3d7eff", "teal": "#14a6a0", "green": "#2fa35a", "orange": "#e8792b",
+           "red": "#e0474c", "pink": "#d9468f", "purple": "#7c5cf0", "graphite": "#7a8394"}
+
+PALETTES = {
+    "dark": {"window": "#16181d", "base": "#1d2027", "alt": "#23272f", "button": "#262a33",
+             "text": "#e9ebf0", "dim": "#9aa1ad", "border": "#30343e", "panel": "rgba(18, 20, 25, 235)",
+             "panel_hover": "rgba(255, 255, 255, 22)", "panel_text": "#eef0f4",
+             "gtk": "adw-gtk3-dark", "icons": "Papirus-Dark", "openbox": "Choutes-Dark"},
+    "light": {"window": "#f3f4f6", "base": "#ffffff", "alt": "#f0f1f4", "button": "#ffffff",
+              "text": "#1b1d22", "dim": "#5f6672", "border": "#d6d9df", "panel": "rgba(246, 247, 249, 240)",
+              "panel_hover": "rgba(0, 0, 0, 18)", "panel_text": "#1b1d22",
+              "gtk": "adw-gtk3", "icons": "Papirus-Light", "openbox": "Choutes-Light"},
+}
+
+# Applications that are part of the desktop itself and are not shown in the menu.
+HIDDEN = ["lxqt-*", "pcmanfm-qt*", "openbox*", "obconf*", "picom*", "avahi-discover", "bssh", "bvnc",
+          "qv4l2", "qvidcap", "lstopo", "cmake-gui", "vim", "gvim", "htop", "nm-connection-editor",
+          "xdg-desktop-portal-*", "assistant", "designer", "linguist", "qdbusviewer", "uxterm", "xterm",
+          "nvtop", "lxqt", "org.kde.kuserfeedback-console", "kdesystemsettings", "org.kde.kinfocenter"]
+# Plain names for applications of the system.
+RENAMED = {"org.kde.dolphin": "Files", "org.kde.konsole": "Terminal", "org.kde.kate": "Text Editor",
+           "org.kde.ark": "Archives", "org.kde.spectacle": "Screenshot", "pavucontrol": "Sound Mixer",
+           "blueman-manager": "Bluetooth", "system-config-printer": "Printers",
+           "gparted": "Partition Editor", "org.gnome.DiskUtility": "Disks",
+           "btrfs-assistant": "Snapshots"}
+
+
+def read_conf():
+    values = dict(DEFAULTS)
+    for path in (SYSTEM_CONF, USER_CONF):
+        parser = configparser.ConfigParser()
+        try:
+            parser.read(path, encoding="utf-8")
+        except (OSError, configparser.Error):
+            continue
+        if parser.has_section("Desktop"):
+            values.update({k: v for k, v in parser.items("Desktop") if k in DEFAULTS})
+    if values["theme"] not in PALETTES:
+        values["theme"] = "dark"
+    if values["layout"] not in LAYOUTS:
+        values["layout"] = "windows11"
+    if values["accent"] not in ACCENTS:
+        values["accent"] = "blue"
+    if not values["font_size"].isdigit() or not 8 <= int(values["font_size"]) <= 16:
+        values["font_size"] = "10"
+    return values
+
+
+def write_conf(values):
+    parser = configparser.ConfigParser()
+    parser["Desktop"] = {k: str(values[k]) for k in DEFAULTS}
+    write(USER_CONF, None, parser=parser)
+
+
+def write(path, text, parser=None):
+    """Writes a file of the user atomically."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(f".{path.name}.tmp")
+    with open(tmp, "w", encoding="utf-8") as f:
+        if parser is not None:
+            parser.write(f)
+        else:
+            f.write(text)
+    os.replace(tmp, path)
+
+
+def wallpapers(theme):
+    suffix = "-gelap.jpg" if theme == "dark" else "-cerah.jpg"
+    return sorted(str(p) for p in WALLPAPERS.glob(f"*{suffix}"))
+
+
+def pick_wallpaper(values):
+    """The wallpaper of the user; at the first login a random one that fits the theme."""
+    current = values.get("wallpaper", "")
+    if current and Path(current).is_file():
+        return current
+    choices = wallpapers(values["theme"]) or sorted(str(p) for p in WALLPAPERS.glob("*.jpg"))
+    return random.choice(choices) if choices else ""
+
+
+def matching_wallpaper(path, theme):
+    """The same picture in the other theme (…-gelap.jpg / …-cerah.jpg), when there is one."""
+    if not path:
+        return path
+    for a, b in (("-gelap.jpg", "-cerah.jpg"), ("-cerah.jpg", "-gelap.jpg")):
+        want = "-gelap.jpg" if theme == "dark" else "-cerah.jpg"
+        if path.endswith(a) and b == want and Path(path[: -len(a)] + b).is_file():
+            return path[: -len(a)] + b
+    return path
+
+
+# ---------------------------------------------------------------------------------------------
+# Settings files
+
+
+def lxqt_conf(v):
+    p = PALETTES[v["theme"]]
+    accent = ACCENTS[v["accent"]]
+    return f"""[General]
+__userfile__=true
+icon_theme={p['icons']}
+theme=choutes-{v['theme']}
+single_click_activate=false
+tool_button_style=ToolButtonTextBesideIcon
+
+[Qt]
+style=Fusion
+font="Inter,{v['font_size']},-1,5,50,0,0,0,0,0"
+fixedFont="JetBrains Mono,{v['font_size']},-1,5,50,0,0,0,0,0"
+doubleClickInterval=400
+wheelScrollLines=3
+cursorFlashTime=1000
+
+[Palette]
+window_color={p['window']}
+base_color={p['base']}
+alternate_base_color={p['alt']}
+button_color={p['button']}
+window_text_color={p['text']}
+text_color={p['text']}
+highlight_color={accent}
+highlighted_text_color=#ffffff
+link_color={accent}
+link_visited_color={accent}
+tooltip_base_color={p['base']}
+tooltip_text_color={p['text']}
+
+[Screensaver]
+lock_command=/usr/lib/choutes/desktop/lock
+"""
+
+
+def session_conf(v):
+    return """[General]
+__userfile__=true
+window_manager=/usr/lib/choutes/desktop/wm
+leave_confirmation=true
+lock_screen_before_power_actions=true
+
+[Environment]
+GTK_CSD=0
+GTK_OVERLAY_SCROLLING=0
+QT_QPA_PLATFORMTHEME=lxqt
+
+[Mouse]
+cursor_theme=Bibata-Modern-Classic
+cursor_size=24
+acc_factor=20
+acc_threshold=10
+left_handed=false
+"""
+
+
+def pinned():
+    apps = ["org.kde.dolphin", "helium", "choutesos-store", "steam", "org.kde.konsole", "choutes-settings"]
+    found = []
+    for app in apps:
+        for d in data_dirs():
+            path = d / "applications" / f"{app}.desktop"
+            if readable_file(path):
+                found.append(str(path))
+                break
+    return found
+
+
+def quicklaunch(name, apps):
+    lines = [f"[{name}]", "type=quicklaunch", "alignment=Left"]
+    for i, app in enumerate(apps, 1):
+        lines.append(f"apps\\{i}\\desktop={app}")
+    lines.append(f"apps\\size={len(apps)}")
+    return "\n".join(lines) + "\n"
+
+
+def menu_type():
+    """The menu with search and power buttons when the panel has it, else the classic menu."""
+    for pattern in ("/usr/lib/lxqt-panel/*fancymenu*", "/usr/share/lxqt/lxqt-panel/fancymenu.desktop"):
+        try:
+            if any(Path("/").glob(pattern.lstrip("/"))):
+                return "fancymenu"
+        except OSError:
+            pass
+    return "mainmenu"
+
+
+def panel_conf(v):
+    layout = v["layout"]
+    menu = f"""[menu]
+type={menu_type()}
+alignment=Left
+icon={LOGO}
+ownIcon=true
+showText=false
+filterMenu=true
+filterShow=true
+"""
+    common = f"""
+{menu}
+[taskbar]
+type=taskbar
+alignment=Left
+buttonStyle={'IconText' if layout == 'windows10' else 'Icon'}
+buttonWidth={200 if layout == 'windows10' else 48}
+groupingEnabled=true
+showGroupOnHover=true
+raiseOnCurrentDesktop=false
+showOnlyOneDesktopTasks=true
+
+[tray]
+type=statusnotifier
+alignment=Right
+
+[volume]
+type=volume
+alignment=Right
+audioEngine=PulseAudio
+mixerCommand=pavucontrol
+
+[clock]
+type=worldclock
+alignment=Right
+formatType=custom
+customFormat="'<b>'HH:mm'</b><br/>'d MMM yyyy"
+
+[desktop]
+type=showdesktop
+alignment=Right
+
+{quicklaunch('pinned', pinned())}
+"""
+    if layout in ("windows11", "windows10"):
+        height = 48 if layout == "windows11" else 44
+        return f"""[General]
+__userfile__=true
+panels=panel1
+
+[panel1]
+alignment=0
+animation-duration=120
+desktop=0
+hidable=false
+iconSize={26 if layout == 'windows11' else 24}
+lineCount=1
+lockPanel=true
+panelSize={height}
+plugins=menu, pinned, taskbar, tray, volume, clock, desktop
+position=Bottom
+reserve-space=true
+width=100
+width-percent=true
+""" + common
+    if layout == "macos":
+        top = """[topbar]
+alignment=0
+desktop=0
+hidable=false
+iconSize=18
+lineCount=1
+lockPanel=true
+panelSize=30
+plugins=menu, spacer, tray, volume, clock
+position=Top
+reserve-space=true
+width=100
+width-percent=true
+
+[spacer]
+type=spacer
+expandable=true
+"""
+        dock = """[dock]
+alignment=0
+animation-duration=150
+desktop=0
+hidable=true
+show-delay=200
+iconSize=40
+lineCount=1
+lockPanel=true
+panelSize=58
+plugins=pinned, taskbar
+position=Bottom
+reserve-space=false
+visible-margin=true
+width=60
+width-percent=true
+"""
+        return "[General]\n__userfile__=true\npanels=topbar, dock\n\n" + top + "\n" + dock + common.replace(
+            "[clock]\ntype=worldclock", "[clock]\ntype=worldclock").replace(
+            "customFormat=\"'<b>'HH:mm'</b><br/>'d MMM yyyy\"", "customFormat=\"ddd d MMM  HH:mm\"")
+    # COSMIC: a thin bar at the top with the clock in the middle, and a dock that hides.
+    top = """[topbar]
+alignment=0
+desktop=0
+hidable=false
+iconSize=18
+lineCount=1
+lockPanel=true
+panelSize=32
+plugins=menu, spacer, clock, spacer2, tray, volume
+position=Top
+reserve-space=true
+width=100
+width-percent=true
+
+[spacer]
+type=spacer
+expandable=true
+
+[spacer2]
+type=spacer
+expandable=true
+"""
+    dock = """[dock]
+alignment=0
+animation-duration=150
+desktop=0
+hidable=true
+show-delay=200
+iconSize=40
+lineCount=1
+lockPanel=true
+panelSize=60
+plugins=pinned, taskbar
+position=Bottom
+reserve-space=false
+visible-margin=true
+width=50
+width-percent=true
+"""
+    return "[General]\n__userfile__=true\npanels=topbar, dock\n\n" + top + "\n" + dock + common.replace(
+        "customFormat=\"'<b>'HH:mm'</b><br/>'d MMM yyyy\"", "customFormat=\"ddd d MMM  HH:mm\"")
+
+
+def openbox_xml(v):
+    title = "CIMNL" if v["layout"] == "macos" else "NLIMC"
+    theme = PALETTES[v["theme"]]["openbox"]
+    template = (SHARE / "openbox.xml").read_text(encoding="utf-8")
+    return template.replace("@THEME@", theme).replace("@TITLELAYOUT@", title).replace(
+        "@FONTSIZE@", v["font_size"])
+
+
+def gtk_settings(v, version):
+    p = PALETTES[v["theme"]]
+    dark = "true" if v["theme"] == "dark" else "false"
+    theme = f"gtk-theme-name={p['gtk']}\n" if version == 3 else ""
+    return f"""[Settings]
+{theme}gtk-application-prefer-dark-theme={dark}
+gtk-icon-theme-name={p['icons']}
+gtk-cursor-theme-name=Bibata-Modern-Classic
+gtk-cursor-theme-size=24
+gtk-font-name=Inter {v['font_size']}
+gtk-decoration-layout={'close,minimize,maximize:' if v['layout'] == 'macos' else ':minimize,maximize,close'}
+"""
+
+
+def kdeglobals(v):
+    """Colours for the KDE applications of the system (Files, Terminal, Text Editor, …)."""
+    p = PALETTES[v["theme"]]
+    accent = ACCENTS[v["accent"]]
+
+    def rgb(c):
+        c = c.lstrip("#")
+        return ",".join(str(int(c[i:i + 2], 16)) for i in (0, 2, 4))
+
+    group = lambda bg, alt: (f"BackgroundNormal={rgb(bg)}\nBackgroundAlternate={rgb(alt)}\n"
+                             f"ForegroundNormal={rgb(p['text'])}\nForegroundInactive={rgb(p['dim'])}\n"
+                             f"ForegroundLink={rgb(accent)}\nForegroundVisited={rgb(accent)}\n"
+                             f"DecorationFocus={rgb(accent)}\nDecorationHover={rgb(accent)}\n")
+    out = "[General]\nColorScheme=Choutes\nwidgetStyle=Fusion\n\n[Icons]\nTheme=" + p["icons"] + "\n\n"
+    for name, bg, alt in (("Window", p["window"], p["alt"]), ("View", p["base"], p["alt"]),
+                          ("Button", p["button"], p["alt"]), ("Tooltip", p["base"], p["alt"]),
+                          ("Header", p["window"], p["alt"]), ("Complementary", p["window"], p["alt"])):
+        out += f"[Colors:{name}]\n" + group(bg, alt) + "\n"
+    out += (f"[Colors:Selection]\nBackgroundNormal={rgb(accent)}\nBackgroundAlternate={rgb(accent)}\n"
+            "ForegroundNormal=255,255,255\nForegroundInactive=230,230,230\n\n"
+            "[KDE]\nSingleClick=false\n")
+    return out
+
+
+def write_settings(v):
+    write(CONFIG / "lxqt" / "lxqt.conf", lxqt_conf(v))
+    write(CONFIG / "lxqt" / "session.conf", session_conf(v))
+    write(CONFIG / "lxqt" / "panel.conf", panel_conf(v))
+    write(CONFIG / "choutes" / "openbox.xml", openbox_xml(v))
+    write(CONFIG / "gtk-3.0" / "settings.ini", gtk_settings(v, 3))
+    write(CONFIG / "gtk-4.0" / "settings.ini", gtk_settings(v, 4))
+    write(CONFIG / "kdeglobals", kdeglobals(v))
+    # The panel: the colours of the theme with the accent colour of the user.
+    template = SHARE / "panel-qss.in"
+    if template.is_file():
+        write(HOME / f".local/share/lxqt/themes/choutes-{v['theme']}/lxqt-panel.qss", panel_qss(v, template))
+    # Terminal: the same colours.
+    write(HOME / ".local/share/konsole/Choutes.colorscheme", konsole_scheme(v))
+    profile = HOME / ".local/share/konsole/Choutes.profile"
+    if not profile.exists():
+        write(profile, "[Appearance]\nColorScheme=Choutes\nFont=JetBrains Mono,11\n\n[General]\nName=Choutes\n")
+    konsolerc = CONFIG / "konsolerc"
+    if not konsolerc.exists():
+        write(konsolerc, "[Desktop Entry]\nDefaultProfile=Choutes.profile\n")
+
+
+def panel_qss(v, template):
+    p = PALETTES[v["theme"]]
+    menu = p["base"]
+    values = {"@NAME@": v["theme"], "@PANEL@": p["panel"], "@TEXT@": p["panel_text"], "@HOVER@": p["panel_hover"],
+              "@ACCENT@": ACCENTS[v["accent"]], "@MENU@": menu, "@BORDER@": p["border"], "@FIELD@": p["alt"]}
+    text = template.read_text(encoding="utf-8")
+    for key, value in values.items():
+        text = text.replace(key, value)
+    return text
+
+
+def konsole_scheme(v):
+    p = PALETTES[v["theme"]]
+
+    def rgb(c):
+        c = c.lstrip("#")
+        return ",".join(str(int(c[i:i + 2], 16)) for i in (0, 2, 4))
+
+    return (f"[Background]\nColor={rgb(p['base'])}\n\n[Foreground]\nColor={rgb(p['text'])}\n\n"
+            f"[General]\nDescription=Choutes\nOpacity=1\n")
+
+
+# ---------------------------------------------------------------------------------------------
+# Menu: hidden and renamed applications
+
+
+def readable_file(path):
+    try:
+        return path.is_file() and os.access(path, os.R_OK)
+    except OSError:
+        return False
+
+
+def data_dirs():
+    dirs = os.environ.get("XDG_DATA_DIRS", "/usr/local/share:/usr/share").split(":")
+    out = [HOME / ".local/share"]
+    for d in dirs:
+        if d and Path(d) != OVERRIDES:
+            out.append(Path(d))
+    return out
+
+
+def write_overrides():
+    """Launchers in a folder of this session that comes first in XDG_DATA_DIRS."""
+    target = OVERRIDES / "applications"
+    shutil.rmtree(target, ignore_errors=True)
+    target.mkdir(parents=True, exist_ok=True)
+    seen = set()
+    for d in reversed(data_dirs()[1:]):
+        apps = d / "applications"
+        try:
+            entries = sorted(apps.glob("*.desktop")) if apps.is_dir() else []
+        except OSError:
+            continue
+        for path in entries:
+            if not readable_file(path):
+                continue
+            desktop_id = path.stem
+            if any(fnmatch.fnmatch(desktop_id, pattern) for pattern in HIDDEN):
+                (target / path.name).write_text(
+                    f"[Desktop Entry]\nType=Application\nName={desktop_id}\nExec=true\nNoDisplay=true\n",
+                    encoding="utf-8")
+                seen.add(path.name)
+            elif desktop_id in RENAMED and path.name not in seen:
+                lines = []
+                section = ""
+                for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
+                    if line.startswith("["):
+                        section = line
+                    if section == "[Desktop Entry]" and line.startswith("Name"):
+                        key = line.split("=", 1)[0]
+                        if key == "Name":
+                            line = f"Name={RENAMED[desktop_id]}"
+                        elif key.startswith("Name["):
+                            continue
+                    lines.append(line)
+                (target / path.name).write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
+# ---------------------------------------------------------------------------------------------
+# Running parts of the session
+
+
+def running(name):
+    return subprocess.run(["pgrep", "-u", str(os.getuid()), "-x", name],
+                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode == 0
+
+
+def spawn(args):
+    subprocess.Popen(args, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                     start_new_session=True)
+
+
+def set_wallpaper(v):
+    path = v.get("wallpaper") or ""
+    if not path or not Path(path).is_file() or not os.environ.get("DISPLAY"):
+        return
+    if shutil.which("xwallpaper"):
+        subprocess.run(["xwallpaper", "--zoom", path], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+def start_effects(v):
+    if not shutil.which("picom") or not os.environ.get("DISPLAY"):
+        return
+    subprocess.run(["pkill", "-u", str(os.getuid()), "-x", "picom"], stderr=subprocess.DEVNULL)
+    for _ in range(20):
+        if not running("picom"):
+            break
+        time.sleep(0.1)
+    conf = SHARE / ("picom.conf" if v["animations"] == "true" else "picom-plain.conf")
+    if vm_without_3d():
+        conf = SHARE / "picom-plain.conf"
+    spawn(["picom", "--config", str(conf)])
+
+
+def vm_without_3d():
+    """Virtual machines without 3D: OpenGL effects are slow, so the plain effects are used."""
+    try:
+        out = subprocess.run(["glxinfo", "-B"], capture_output=True, text=True, timeout=5).stdout
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+    return "llvmpipe" in out or "softpipe" in out
+
+
+def reload_session(v):
+    if running("openbox"):
+        subprocess.run(["openbox", "--reconfigure"], stderr=subprocess.DEVNULL)
+    if running("lxqt-panel"):
+        subprocess.run(["pkill", "-u", str(os.getuid()), "-x", "lxqt-panel"], stderr=subprocess.DEVNULL)
+        # The session starts the panel again; start it here when it does not.
+        for _ in range(40):
+            time.sleep(0.1)
+            if running("lxqt-panel"):
+                break
+        if not running("lxqt-panel"):
+            spawn(["lxqt-panel"])
+    start_effects(v)
+    set_wallpaper(v)
+    make_lock_picture(v, force=True)
+
+
+def make_lock_picture(v, force=False):
+    """A blurred copy of the wallpaper for the lock screen (PNG, as i3lock needs)."""
+    out = STATE / "lock.png"
+    if out.exists() and not force:
+        return out
+    path = v.get("wallpaper") or ""
+    if not path or not Path(path).is_file() or not shutil.which("ffmpeg"):
+        return None
+    size = screen_size()
+    STATE.mkdir(parents=True, exist_ok=True)
+    tmp = STATE / "lock.tmp.png"
+    cmd = ["ffmpeg", "-loglevel", "error", "-y", "-i", path, "-vf",
+           f"scale={size[0]}:{size[1]}:force_original_aspect_ratio=increase,crop={size[0]}:{size[1]},"
+           "boxblur=18:2,eq=brightness=-0.08", "-frames:v", "1", str(tmp)]
+    try:
+        if subprocess.run(cmd, timeout=30).returncode == 0:
+            os.replace(tmp, out)
+            return out
+    except (OSError, subprocess.TimeoutExpired):
+        pass
+    return None
+
+
+def screen_size():
+    try:
+        out = subprocess.run(["xrandr", "--current"], capture_output=True, text=True, timeout=5).stdout
+        for line in out.splitlines():
+            if line.startswith("Screen ") and "current" in line:
+                part = line.split("current", 1)[1].split(",", 1)[0]
+                w, h = part.replace(" ", "").split("x")
+                return int(w), int(h)
+    except (OSError, ValueError, subprocess.TimeoutExpired):
+        pass
+    return 1920, 1080
+
+
+def lock(v):
+    picture = make_lock_picture(v)
+    colour = PALETTES[v["theme"]]["window"].lstrip("#")
+    args = ["i3lock", "--nofork", "--show-failed-attempts", "--ignore-empty-password", "-c", colour]
+    if picture:
+        args += ["-i", str(picture)]
+    return subprocess.run(args).returncode
+
+
+def setup():
+    v = read_conf()
+    v["wallpaper"] = pick_wallpaper(v)
+    write_conf(v)
+    write_overrides()
+    write_settings(v)
+    return v
+
+
+def main(argv):
+    cmd = argv[1] if len(argv) > 1 else ""
+    if cmd == "setup":
+        setup()
+        return 0
+    if cmd == "defaults" and len(argv) == 3:   # system defaults, written when the package is built
+        v = dict(DEFAULTS)
+        out = {"lxqt.conf": lxqt_conf, "kdeglobals": kdeglobals}[argv[2]](v)
+        print(out.replace("__userfile__=true\n", ""), end="")
+        return 0
+    if cmd == "start":     # after the window manager is running (autostart of the session)
+        v = read_conf()
+        if shutil.which("choutes-settings"):   # the screens as they were saved in Settings
+            subprocess.run(["choutes-settings", "--display-restore"], timeout=30,
+                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        set_wallpaper(v)
+        start_effects(v)
+        make_lock_picture(v)
+        return 0
+    if cmd == "apply":
+        v = setup()
+        reload_session(v)
+        return 0
+    if cmd == "wallpaper":
+        set_wallpaper(read_conf())
+        return 0
+    if cmd == "lock":
+        return lock(read_conf())
+    if cmd == "get" and len(argv) == 3:
+        print(read_conf().get(argv[2], ""))
+        return 0
+    if cmd == "list-wallpapers":
+        print("\n".join(wallpapers(argv[2] if len(argv) > 2 else read_conf()["theme"])))
+        return 0
+    if cmd == "set" and len(argv) > 2:
+        v = read_conf()
+        old_theme = v["theme"]
+        for item in argv[2:]:
+            key, _, value = item.partition("=")
+            if key not in DEFAULTS:
+                print(f"unknown setting: {key}", file=sys.stderr)
+                return 2
+            v[key] = value
+        if v["theme"] != old_theme and not any(a.startswith("wallpaper=") for a in argv[2:]):
+            v["wallpaper"] = matching_wallpaper(v["wallpaper"], v["theme"])
+        write_conf(v)
+        v = setup()
+        reload_session(v)
+        return 0
+    print(__doc__.strip(), file=sys.stderr)
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

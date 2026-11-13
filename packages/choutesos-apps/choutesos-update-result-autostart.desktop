@@ -1,6 +1,6 @@
 [Desktop Entry]
 Type=Application
-Name=ChoutesOS update result
+Name=Choutes Project update result
 Comment=Tells once, after login, how the update installed at the last restart went
 Exec=/usr/lib/choutesos/update-result --delay
 Icon=choutesos-store

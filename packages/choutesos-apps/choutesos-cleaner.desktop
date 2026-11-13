@@ -1,6 +1,6 @@
 [Desktop Entry]
 Type=Application
-Name=ChoutesOS Cleaner
+Name=Cleaner
 GenericName=Free up space
 Comment=Remove old package versions, unused runtimes, caches, and old logs
 Exec=choutesos-cleaner

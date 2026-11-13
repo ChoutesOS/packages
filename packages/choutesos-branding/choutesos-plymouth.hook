@@ -7,7 +7,7 @@ Target = usr/share/plymouth/themes/choutesos/*
 Target = usr/share/plymouth/themes/choutesos-light/*
 
 [Action]
-Description = Updating the ChoutesOS boot splash in the boot images...
+Description = Updating the boot splash in the boot images...
 When = PostTransaction
 Depends = mkinitcpio
 Exec = /usr/bin/mkinitcpio -P

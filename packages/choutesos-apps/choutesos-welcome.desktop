@@ -1,6 +1,6 @@
 [Desktop Entry]
 Type=Application
-Name=Welcome to ChoutesOS
+Name=Welcome
 GenericName=First steps
 Comment=Drivers, updates, applications, and gaming in a few steps
 Exec=choutesos-welcome

@@ -1,8 +1,8 @@
 #!/usr/bin/python3 -I
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""ChoutesOS Cleaner, the part that runs as root: frees space that the system no longer needs.
+"""Cleaner, the part that runs as root: frees space that the system no longer needs.
 
-Usage (as root; through pkexec from ChoutesOS Cleaner, or from choutesos-cleaner.timer):
+Usage (as root; through pkexec from Cleaner, or from choutesos-cleaner.timer):
   cleaner clean ITEM...     clean these, print one JSON line with the space freed by each
   cleaner weekly            the weekly cleaning of choutesos-cleaner.timer: package cache,
                             unused Flatpak runtimes, and old system logs

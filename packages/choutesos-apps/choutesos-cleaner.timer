@@ -1,5 +1,5 @@
 [Unit]
-Description=ChoutesOS Cleaner, once a week
+Description=Cleaner, once a week
 
 [Timer]
 OnCalendar=weekly

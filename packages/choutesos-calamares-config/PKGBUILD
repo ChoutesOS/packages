@@ -1,15 +1,15 @@
-# Maintainer: ChoutesOS <https://github.com/ChoutesOS>
+# Maintainer: Choutes Project <admin@choutes.com>
 pkgname=choutesos-calamares-config
-pkgver=0.2.0
-pkgrel=23
-_commit=76dcdbfe54b91bdf508829c9b9602be819724507
-pkgdesc='ChoutesOS configuration, branding, and slideshow for the Calamares installer'
+pkgver=5.0.0
+pkgrel=1
+_commit=480131e9e41ae96e946194d887b9b35f725aa687
+pkgdesc='Choutes Project configuration, branding, and slideshow for the Calamares installer'
 arch=('any')
-url='https://github.com/ChoutesOS/choutesos-calamares-config'
+url='https://github.com/Choutes-Project/choutesos-calamares-config'
 license=('GPL-3.0-or-later')
 makedepends=('git')
 backup=('etc/calamares/settings.conf')
-source=("${pkgname}::git+${CHOUTESOS_CALAMARES_CONFIG_URL:-https://github.com/ChoutesOS/choutesos-calamares-config.git}#commit=${_commit}")
+source=("${pkgname}::git+${CHOUTESOS_CALAMARES_CONFIG_URL:-https://github.com/Choutes-Project/choutesos-calamares-config.git}#commit=${_commit}")
 sha256sums=('SKIP')
 
 package() {

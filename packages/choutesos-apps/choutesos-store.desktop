@@ -1,6 +1,6 @@
 [Desktop Entry]
 Type=Application
-Name=ChoutesOS Store
+Name=Software
 GenericName=Software Center
 Comment=Find, install, and update applications and games
 Exec=choutesos-store

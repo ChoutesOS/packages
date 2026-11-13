@@ -1,0 +1,289 @@
+#!/usr/bin/env python3
+"""Settings of Choutes Project: appearance, wallpaper, display, devices, system update, and
+information about this computer.
+
+  choutes-settings [PAGE]     PAGE: appearance, wallpaper, display, devices, update, about
+  choutes-settings --display-restore   applies the saved display settings (at login)
+"""
+import json
+import os
+import platform
+import re
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+HOME = Path.home()
+CONFIG = Path(os.environ.get("XDG_CONFIG_HOME") or HOME / ".config")
+DISPLAY_SAVE = CONFIG / "choutes" / "display.json"
+QML_DIR = Path(os.environ.get("CHOUTES_SETTINGS_QML") or "/usr/share/choutes/settings")
+PAGES = ["appearance", "wallpaper", "display", "devices", "update", "about"]
+
+
+def run(args, timeout=20):
+    try:
+        return subprocess.run(args, capture_output=True, text=True, timeout=timeout).stdout
+    except (OSError, subprocess.TimeoutExpired):
+        return ""
+
+
+def os_release():
+    info = {}
+    for path in ("/etc/os-release", "/usr/lib/os-release"):
+        try:
+            for line in Path(path).read_text(encoding="utf-8").splitlines():
+                if "=" in line:
+                    k, v = line.split("=", 1)
+                    info[k] = v.strip().strip('"')
+            break
+        except OSError:
+            continue
+    return info
+
+
+# ---------------------------------------------------------------------------------------------
+# Display (xrandr)
+
+
+def outputs():
+    """Connected screens: [{name, modes: [{size, rates: [..], current, preferred}], primary}]."""
+    text = run(["xrandr", "--query"])
+    result = []
+    current = None
+    for line in text.splitlines():
+        m = re.match(r"^(\S+) connected( primary)?", line)
+        if m:
+            current = {"name": m.group(1), "primary": bool(m.group(2)), "modes": [], "active": False}
+            result.append(current)
+            continue
+        if re.match(r"^\S", line):
+            current = None
+            continue
+        if current is None:
+            continue
+        m = re.match(r"^\s+(\d+x\d+)i?\s+(.*)$", line)
+        if not m:
+            continue
+        rates = []
+        active = preferred = False
+        for token in re.findall(r"[\d.]+[*+ ]*", m.group(2)):
+            value = token.strip()
+            rate = re.sub(r"[*+]", "", value)
+            if not rate:
+                continue
+            rates.append(rate)
+            if "*" in value:
+                active = True
+                current["active"] = True
+                current["rate"] = rate
+                current["size"] = m.group(1)
+            if "+" in value:
+                preferred = True
+        current["modes"].append({"size": m.group(1), "rates": rates, "current": active, "preferred": preferred})
+    return result
+
+
+def custom_mode(width, height, rate):
+    """A new mode for a screen that reports too few resolutions (for example a VGA adapter)."""
+    out = run(["cvt", str(width), str(height), str(rate)])
+    m = re.search(r'Modeline\s+"([^"]+)"\s+(.*)', out)
+    if not m:
+        return None
+    name = f"{width}x{height}_{rate}"
+    return name, m.group(2).split()
+
+
+def apply_display(settings):
+    """settings: [{name, size, rate, primary, custom: [timings]?}]. Returns an error or ""."""
+    args = ["xrandr"]
+    for s in settings:
+        if s.get("custom"):
+            subprocess.run(["xrandr", "--newmode", s["size"], *s["custom"]], capture_output=True)
+            subprocess.run(["xrandr", "--addmode", s["name"], s["size"]], capture_output=True)
+        args += ["--output", s["name"], "--mode", s["size"]]
+        if s.get("rate") and not s.get("custom"):
+            args += ["--rate", s["rate"]]
+        if s.get("primary"):
+            args.append("--primary")
+    result = subprocess.run(args, capture_output=True, text=True)
+    return result.stderr.strip() if result.returncode else ""
+
+
+def restore_display():
+    try:
+        settings = json.loads(DISPLAY_SAVE.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return 0
+    connected = {o["name"] for o in outputs()}
+    settings = [s for s in settings if s.get("name") in connected]
+    if settings:
+        apply_display(settings)
+    return 0
+
+
+# ---------------------------------------------------------------------------------------------
+# About this computer
+
+
+def about():
+    info = os_release()
+    mem = 0
+    try:
+        for line in Path("/proc/meminfo").read_text().splitlines():
+            if line.startswith("MemTotal:"):
+                mem = int(line.split()[1]) * 1024
+    except OSError:
+        pass
+    cpu = ""
+    try:
+        for line in Path("/proc/cpuinfo").read_text().splitlines():
+            if line.startswith("model name"):
+                cpu = line.split(":", 1)[1].strip()
+                break
+    except OSError:
+        pass
+    gpu = []
+    for line in run(["lspci"]).splitlines():
+        if re.search(r"VGA compatible|3D controller|Display controller", line):
+            gpu.append(re.sub(r"^.*?: ", "", line).replace(" Corporation", ""))
+    model = ""
+    for f in ("product_name", "board_name"):
+        try:
+            model = Path(f"/sys/class/dmi/id/{f}").read_text().strip()
+            if model and "To be filled" not in model:
+                break
+        except OSError:
+            continue
+    disk = shutil.disk_usage("/")
+    return {
+        "name": info.get("NAME", "Choutes Project"), "version": info.get("VERSION", ""),
+        "model": model, "cpu": cpu, "memory": mem, "graphics": gpu or ["Unknown"],
+        "disk_total": disk.total, "disk_free": disk.free, "kernel": platform.release(),
+        "session": "X11" if os.environ.get("XDG_SESSION_TYPE", "x11") == "x11" else "Wayland",
+        "hostname": platform.node(),
+    }
+
+
+def main():
+    if "--display-restore" in sys.argv:
+        return restore_display()
+
+    from PySide6.QtCore import QObject, Property, QProcess, QTimer, QUrl, Signal, Slot
+    from PySide6.QtGui import QGuiApplication, QIcon
+    from PySide6.QtQml import QQmlApplicationEngine
+    from PySide6.QtQuickControls2 import QQuickStyle
+
+    class Backend(QObject):
+        changed = Signal()
+        displayChanged = Signal()
+
+        def __init__(self):
+            super().__init__()
+            self._values = self._read()
+            self._outputs = outputs()
+
+        def _read(self):
+            values = {}
+            for key in ("theme", "layout", "accent", "wallpaper", "animations", "font_size"):
+                values[key] = run(["choutes-desktop", "get", key]).strip()
+            return values
+
+        @Property("QVariantMap", notify=changed)
+        def values(self):
+            return self._values
+
+        @Slot(str, str)
+        def set(self, key, value):
+            if self._values.get(key) == value:
+                return
+            self._values[key] = value
+            self.changed.emit()
+            QProcess.startDetached("choutes-desktop", ["set", f"{key}={value}"])
+
+        @Slot(str, result="QStringList")
+        def wallpapers(self, theme):
+            return [w for w in run(["choutes-desktop", "list-wallpapers", theme]).splitlines() if w]
+
+        @Property("QVariantList", notify=displayChanged)
+        def screens(self):
+            return self._outputs
+
+        @Slot()
+        def refreshScreens(self):
+            self._outputs = outputs()
+            self.displayChanged.emit()
+
+        @Slot(str, str, str, result=str)
+        def applyScreen(self, name, size, rate):
+            error = apply_display([{"name": name, "size": size, "rate": rate}])
+            self.refreshScreens()
+            return error
+
+        @Slot(str, int, int, int, result=str)
+        def addMode(self, name, width, height, rate):
+            mode = custom_mode(width, height, rate)
+            if not mode:
+                return "This resolution could not be made."
+            size, timings = mode
+            error = apply_display([{"name": name, "size": size, "custom": timings}])
+            if not error:
+                self._save([{"name": name, "size": size, "custom": timings}])
+            self.refreshScreens()
+            return error
+
+        @Slot(str, str, str)
+        def keepScreen(self, name, size, rate):
+            self._save([{"name": name, "size": size, "rate": rate}])
+
+        def _save(self, items):
+            try:
+                saved = json.loads(DISPLAY_SAVE.read_text(encoding="utf-8"))
+            except (OSError, ValueError):
+                saved = []
+            names = {i["name"] for i in items}
+            saved = [s for s in saved if s.get("name") not in names] + items
+            DISPLAY_SAVE.parent.mkdir(parents=True, exist_ok=True)
+            DISPLAY_SAVE.write_text(json.dumps(saved, indent=1), encoding="utf-8")
+
+        @Slot(str, result=bool)
+        def launch(self, command):
+            parts = command.split()
+            if not parts or not shutil.which(parts[0]):
+                return False
+            ok, _ = QProcess.startDetached(parts[0], parts[1:])
+            return bool(ok)
+
+        @Slot(result="QVariantMap")
+        def about(self):
+            return about()
+
+        @Slot(float, result=str)
+        def size(self, value):
+            for unit in ("B", "KB", "MB", "GB", "TB"):
+                if value < 1000 or unit == "TB":
+                    return f"{value:.0f} {unit}" if unit in ("B", "KB") else f"{value:.1f} {unit}"
+                value /= 1000
+            return ""
+
+    QQuickStyle.setStyle("Basic")
+    app = QGuiApplication(sys.argv)
+    app.setApplicationName("Settings")
+    app.setOrganizationName("Choutes Project")
+    app.setDesktopFileName("choutes-settings")
+    app.setWindowIcon(QIcon.fromTheme("choutes-settings"))
+    backend = Backend()
+    engine = QQmlApplicationEngine()
+    page = next((a for a in sys.argv[1:] if a in PAGES), "appearance")
+    engine.rootContext().setContextProperty("backend", backend)
+    engine.rootContext().setContextProperty("startPage", PAGES.index(page))
+    engine.load(QUrl.fromLocalFile(str(QML_DIR / "Settings.qml")))
+    if not engine.rootObjects():
+        return 1
+    if os.environ.get("CHOUTES_SETTINGS_SMOKE") == "1":   # opens and closes (for checks)
+        QTimer.singleShot(1500, app.quit)
+    return app.exec()
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1,6 +1,6 @@
 /*
-    Welcome to ChoutesOS: the first steps for new users, an overview of the computer, and
-    quick ways to the ChoutesOS tools. Follows the colours and the accent colour of the system.
+    Welcome to Choutes Project: the first steps for new users, an overview of the computer, and
+    quick ways to the Choutes Project tools. Follows the colours and the accent colour of the system.
     SPDX-License-Identifier: GPL-3.0-or-later
 */
 import QtQuick
@@ -16,7 +16,7 @@ Window {
     minimumHeight: 640
     visible: true
     color: theme.c.bg
-    title: qsTr("Welcome to ChoutesOS")
+    title: qsTr("Welcome to Choutes Project")
 
     readonly property var pageNames: ["welcome", "drivers", "updates", "apps", "gaming", "help"]
     readonly property var pageTitles: [qsTr("Welcome"), qsTr("Drivers"), qsTr("Updates"),
@@ -244,7 +244,7 @@ Window {
         }
     }
 
-    // Sidebar with the ChoutesOS logo and the pages ------------------------------------------
+    // Sidebar with the Choutes Project logo and the pages ------------------------------------------
     Rectangle {
         id: sidebar
         width: 240
@@ -355,7 +355,7 @@ Window {
             anchors.bottomMargin: 24
             spacing: 4
             Text {
-                text: root.info.version !== "" ? qsTr("ChoutesOS %1").arg(root.info.version) : "ChoutesOS"
+                text: root.info.version !== "" ? qsTr("Choutes Project %1").arg(root.info.version) : "Choutes Project"
                 color: theme.c.textMuted
                 font.family: "Inter"
                 font.pixelSize: 12
@@ -363,7 +363,7 @@ Window {
             }
             Text {
                 width: parent.width
-                text: root.info.plasma !== "" ? qsTr("KDE Plasma %1").arg(root.info.plasma) : qsTr("KDE Plasma")
+                text: qsTr("Desktop %1").arg(root.info.version)
                 color: theme.c.textFaint
                 font.family: "Inter"
                 font.pixelSize: 11
@@ -439,11 +439,11 @@ Window {
                         width: parent.width - 32 - heroLogo.width - 80
                         spacing: 10
                         ChoutesBadge {
-                            text: root.info.version !== "" ? qsTr("ChoutesOS %1").arg(root.info.version) : qsTr("ChoutesOS")
+                            text: root.info.version !== "" ? qsTr("Choutes Project %1").arg(root.info.version) : qsTr("Choutes Project")
                         }
                         Text {
                             width: parent.width
-                            text: qsTr("Welcome to ChoutesOS")
+                            text: qsTr("Welcome to Choutes Project")
                             color: theme.c.text
                             font.family: "Inter"
                             font.pixelSize: 30
@@ -498,11 +498,11 @@ Window {
                         anchors.rightMargin: 14
                         anchors.verticalCenter: parent.verticalCenter
                         text: parent.outdated
-                              ? qsTr("ChoutesOS %1 is available. This version is out of date; update now.").arg(root.summary.release)
+                              ? qsTr("Choutes Project %1 is available. This version is out of date; update now.").arg(root.summary.release)
                               : root.summary.count > 0
-                              ? qsTr("%n update(s) are waiting. Installing them keeps ChoutesOS fast and secure.", "", root.summary.count)
+                              ? qsTr("%n update(s) are waiting. Installing them keeps Choutes Project fast and secure.", "", root.summary.count)
                               : root.summary.checked !== ""
-                                ? qsTr("ChoutesOS is up to date (checked %1).").arg(root.summary.checked)
+                                ? qsTr("Choutes Project is up to date (checked %1).").arg(root.summary.checked)
                                 : qsTr("Check for updates once you are connected to the internet.")
                         color: parent.outdated ? theme.c.warningText : root.summary.count > 0 ? theme.c.accentText : theme.c.successText
                         font.family: "Inter"
@@ -542,7 +542,7 @@ Window {
                     QuickTile {
                         width: parent.cell
                         glyph: "cpu"
-                        title: qsTr("Driver Manager")
+                        title: qsTr("Drivers")
                         text: qsTr("Find missing and outdated drivers, including NVIDIA.")
                         onTriggered: backend.openApp("drivers")
                     }
@@ -556,7 +556,7 @@ Window {
                     QuickTile {
                         width: parent.cell
                         glyph: "store"
-                        title: qsTr("ChoutesOS Store")
+                        title: qsTr("Software")
                         text: qsTr("Applications and games from Flathub and the AUR.")
                         onTriggered: backend.openApp("store")
                     }
@@ -570,21 +570,21 @@ Window {
                     QuickTile {
                         width: parent.cell
                         glyph: "settings"
-                        title: qsTr("System Settings")
+                        title: qsTr("Settings")
                         text: qsTr("Display, sound, network, theme, and more.")
-                        onTriggered: backend.launch("systemsettings")
+                        onTriggered: backend.launch("choutes-settings")
                     }
                     QuickTile {
                         width: parent.cell
                         glyph: "users"
                         title: qsTr("Help and community")
-                        text: qsTr("Ask questions on the ChoutesOS Discord server.")
+                        text: qsTr("Ask questions on the Choutes Project Discord server.")
                         onTriggered: root.page = 5
                     }
                 }
             }
 
-            // 2. Drivers: Driver Manager is its own application.
+            // 2. Drivers: Drivers is its own application.
             Column {
                 id: driversPage
                 width: parent.width
@@ -592,13 +592,13 @@ Window {
                 spacing: 14
                 Heading { text: qsTr("Drivers") }
                 Body {
-                    text: qsTr("ChoutesOS includes the open-source drivers for AMD, Intel, and NVIDIA graphics and for most network, sound, and printing devices. Driver Manager scans your hardware, shows which drivers are missing or out of date, and installs them in one click. For NVIDIA graphics it offers the NVIDIA driver.")
+                    text: qsTr("Choutes Project includes the open-source drivers for AMD, Intel, and NVIDIA graphics and for most network, sound, and printing devices. Drivers scans your hardware, shows which drivers are missing or out of date, and installs them in one click. For NVIDIA graphics it offers the NVIDIA driver.")
                 }
                 Step {
                     number: 1
                     title: qsTr("Scan your hardware")
-                    text: qsTr("Driver Manager checks every device against the newest drivers for ChoutesOS.")
-                    action: qsTr("Open Driver Manager")
+                    text: qsTr("Drivers checks every device against the newest drivers for Choutes Project.")
+                    action: qsTr("Open Drivers")
                     actionGlyph: "search"
                     onTriggered: backend.openApp("drivers")
                 }
@@ -610,7 +610,7 @@ Window {
                 Step {
                     number: 3
                     title: qsTr("NVIDIA graphics")
-                    text: qsTr("GeForce 16, RTX 20, and newer cards get the NVIDIA driver. Older GeForce 900 and 10 cards get the 580 legacy driver, built from the AUR in Driver Manager.")
+                    text: qsTr("GeForce 16, RTX 20, and newer cards get the NVIDIA driver. Older GeForce 900 and 10 cards get the 580 legacy driver, built from the AUR in Drivers.")
                 }
             }
 
@@ -620,14 +620,14 @@ Window {
                 width: parent.width
                 visible: root.page === 2
                 spacing: 14
-                Heading { text: qsTr("Keep ChoutesOS up to date") }
+                Heading { text: qsTr("Keep Choutes Project up to date") }
                 Body {
-                    text: qsTr("Updates bring new features, security fixes, and new versions of the ChoutesOS desktop. You never need to download ChoutesOS again to stay current.")
+                    text: qsTr("Updates bring new features, security fixes, and new versions of the Choutes Project desktop. You never need to download Choutes Project again to stay current.")
                 }
                 Step {
                     number: 1
                     title: qsTr("Update the system")
-                    text: qsTr("The ChoutesOS Store runs in the background: it checks ChoutesOS and your applications at every start, notifies you when updates or a new ChoutesOS version are ready, installs everything with one click, and asks for a restart only when an update changes the system.")
+                    text: qsTr("Software runs in the background: it checks Choutes Project and your applications at every start, notifies you when updates or a new Choutes Project version are ready, installs everything with one click, and asks for a restart only when an update changes the system.")
                     action: qsTr("Updates")
                     actionGlyph: "download"
                     onTriggered: backend.openApp("update")
@@ -635,8 +635,8 @@ Window {
                 Step {
                     number: 2
                     title: qsTr("Find new applications")
-                    text: qsTr("The ChoutesOS Store installs applications and games from Flathub and the AUR, with their pictures, descriptions, and developers.")
-                    action: qsTr("Open the ChoutesOS Store")
+                    text: qsTr("Software installs applications and games from Flathub and the AUR, with their pictures, descriptions, and developers.")
+                    action: qsTr("Open Software")
                     actionGlyph: "store"
                     onTriggered: backend.openApp("store")
                 }
@@ -657,7 +657,7 @@ Window {
                 visible: root.page === 3
                 spacing: 14
                 Heading { text: qsTr("Your applications") }
-                Body { text: qsTr("These applications are installed. Click one to open it. Find more in the ChoutesOS Store.") }
+                Body { text: qsTr("These applications are installed. Click one to open it. Find more in Software.") }
                 Flow {
                     width: parent.width
                     spacing: 12
@@ -728,7 +728,7 @@ Window {
                 visible: root.page === 4
                 spacing: 14
                 Heading { text: qsTr("Set up gaming") }
-                Body { text: qsTr("ChoutesOS is ready for games. These steps get the best results.") }
+                Body { text: qsTr("Choutes Project is ready for games. These steps get the best results.") }
                 Step {
                     number: 1
                     title: qsTr("Play Windows games on Steam")
@@ -761,8 +761,8 @@ Window {
                 Step {
                     number: 5
                     title: qsTr("The best graphics driver")
-                    text: qsTr("With NVIDIA graphics, install the NVIDIA driver in Driver Manager for the full performance in games.")
-                    action: qsTr("Driver Manager")
+                    text: qsTr("With NVIDIA graphics, install the NVIDIA driver in Drivers for the full performance in games.")
+                    action: qsTr("Drivers")
                     actionGlyph: "cpu"
                     onTriggered: backend.openApp("drivers")
                 }
@@ -775,11 +775,11 @@ Window {
                 visible: root.page === 5
                 spacing: 14
                 Heading { text: qsTr("Get help") }
-                Body { text: qsTr("Questions, problems, or ideas? The ChoutesOS community on Discord is here to help.") }
+                Body { text: qsTr("Questions, problems, or ideas? The Choutes Project community on Discord is here to help.") }
                 Step {
                     number: 1
-                    title: qsTr("ChoutesOS website")
-                    text: qsTr("Guides and the download of ChoutesOS on choutes.com.")
+                    title: qsTr("Choutes Project website")
+                    text: qsTr("Guides and the download of Choutes Project on choutes.com.")
                     action: qsTr("Visit")
                     actionGlyph: "globe"
                     onTriggered: backend.openUrl("https://choutes.com")
@@ -787,26 +787,26 @@ Window {
                 Step {
                     number: 2
                     title: qsTr("Help and bug reports")
-                    text: qsTr("Ask questions, report problems, and chat with other ChoutesOS users on the ChoutesOS Discord server. Run <b>choutesos-diag</b> in Konsole and attach the file it creates.")
+                    text: qsTr("Ask questions, report problems, and chat with other Choutes Project users on the Choutes Project Discord server. Run <b>choutesos-diag</b> in Konsole and attach the file it creates.")
                     action: qsTr("Join")
                     actionGlyph: "users"
                     onTriggered: backend.openUrl("https://discord.gg/nYdsKv7Fra")
                 }
                 Step {
                     number: 3
-                    title: qsTr("Support ChoutesOS")
-                    text: qsTr("ChoutesOS is free. Donations help its development.")
+                    title: qsTr("Support Choutes Project")
+                    text: qsTr("Choutes Project is free. Donations help its development.")
                     action: qsTr("Donate")
                     actionGlyph: "heart"
                     onTriggered: backend.openUrl("https://sociabuzz.com/choutesos/donate")
                 }
                 Step {
                     number: 4
-                    title: qsTr("About ChoutesOS")
-                    text: qsTr("Why ChoutesOS exists, where it is made, and the version you use.")
+                    title: qsTr("About Choutes Project")
+                    text: qsTr("The version you use and the parts of this computer.")
                     action: qsTr("About")
                     actionGlyph: "info"
-                    onTriggered: backend.openApp("about")
+                    onTriggered: backend.launch("choutes-settings")
                 }
             }
         }

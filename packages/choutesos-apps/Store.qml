@@ -1,7 +1,7 @@
 /*
-    ChoutesOS Store: applications from Flathub and packages from the AUR, with their
+    Software: applications from Flathub and packages from the AUR, with their
     official icons, screenshots, and developers; install, open, and remove them; and the
-    updates of the whole system (one ChoutesOS system update, the Flatpak applications, and the
+    updates of the whole system (one Choutes Project system update, the Flatpak applications, and the
     AUR packages). A restart is asked for only when an update changes the system (kernel,
     drivers, desktop). Follows the colours and the accent colour of the system.
     SPDX-License-Identifier: GPL-3.0-or-later
@@ -18,7 +18,7 @@ Window {
     minimumHeight: 640
     visible: true
     color: theme.c.bg
-    title: qsTr("ChoutesOS Store")
+    title: qsTr("Software")
 
     // home, category, search, details, installed, updates
     property string view: backend.startPage === "updates" ? "updates" : "home"
@@ -50,6 +50,25 @@ Window {
                                     : backend.flathubError === "" && (onlineApps.length > 0 || backend.aurSearching) ? onlineApps
                                     : (rev >= 0 ? JSON.parse(backend.storeSearch(query)) : [])
     readonly property var detail: rev >= 0 && detailKey !== "" ? JSON.parse(backend.storeDetails(detailKey)) : ({})
+    // Suggestions under the search bar (the list on this computer, while typing).
+    property string suggestQuery: ""
+    property bool suggestOpen: false
+    property int suggestIndex: -1
+    readonly property var suggestions: rev >= 0 && suggestQuery !== "" ? JSON.parse(backend.storeSearch(suggestQuery)).slice(0, 6) : []
+    function runSearch(text) {
+        text = text.trim();
+        root.suggestOpen = false;
+        root.query = text;
+        backend.searchOnline(text);
+        if (text !== "")
+            root.go("search");
+        else if (root.view === "search")
+            root.go("home");
+    }
+    function pickSuggestion(app) {
+        root.suggestOpen = false;
+        root.openApp(app.key);
+    }
     readonly property var installedAll: rev >= 0 && view === "installed" ? JSON.parse(backend.storeInstalled()) : []
     readonly property var installedApps: showEverything ? installedAll : installedAll.filter(function(a) { return a.app; })
     readonly property var aurApps: JSON.parse(backend.aurResults)
@@ -78,7 +97,7 @@ Window {
         flick.contentY = 0;
     }
     function sourceName(source) {
-        return source === "flatpak" ? qsTr("Flathub") : source === "flatpakref" ? qsTr("Flatpak") : source === "choutesos" ? qsTr("ChoutesOS")
+        return source === "flatpak" ? qsTr("Flathub") : source === "flatpakref" ? qsTr("Flatpak") : source === "choutesos" ? qsTr("Choutes Project")
              : source === "aur" ? qsTr("AUR") : qsTr("System");
     }
     function totalBytes(list) {
@@ -87,7 +106,7 @@ Window {
         return n;
     }
 
-    // An application icon of the catalogue, or a ChoutesOS tile when it has none.
+    // An application icon of the catalogue, or a Choutes Project tile when it has none.
     component AppIcon: Item {
         id: appIcon
         property string source
@@ -129,7 +148,7 @@ Window {
             id: sourceText
             anchors.centerIn: parent
             text: sourceLabel.source === "flatpak" ? qsTr("Flathub") : sourceLabel.source === "flatpakref" ? qsTr("Flatpak")
-                : sourceLabel.source === "choutesos" ? qsTr("ChoutesOS")
+                : sourceLabel.source === "choutesos" ? qsTr("Choutes Project")
                 : sourceLabel.source === "aur" ? qsTr("AUR") : qsTr("System")
             color: sourceLabel.source === "aur" ? theme.c.warningText : sourceLabel.source.indexOf("flatpak") === 0 ? theme.c.accentText : theme.c.textMuted
             font.family: "Inter"
@@ -495,7 +514,7 @@ Window {
             Column {
                 anchors.verticalCenter: parent.verticalCenter
                 Text {
-                    text: "ChoutesOS"
+                    text: "Choutes Project"
                     color: theme.c.textFaint
                     font.family: "Inter"
                     font.pixelSize: 11
@@ -602,7 +621,7 @@ Window {
                 }
             }
         }
-        // The sources of the ChoutesOS Store.
+        // The sources of Software.
         Column {
             anchors.left: parent.left
             anchors.right: parent.right
@@ -668,8 +687,27 @@ Window {
                 font.family: "Inter"
                 font.pixelSize: 14
                 clip: true
-                onTextChanged: searchTimer.restart()
-                Keys.onEscapePressed: text = ""
+                onTextChanged: { root.suggestIndex = -1; suggestTimer.restart(); }
+                Keys.onEscapePressed: {
+                    if (root.suggestOpen)
+                        root.suggestOpen = false;
+                    else
+                        text = "";
+                }
+                Keys.onDownPressed: {
+                    if (root.suggestions.length > 0) {
+                        root.suggestOpen = true;
+                        root.suggestIndex = Math.min(root.suggestIndex + 1, root.suggestions.length - 1);
+                    }
+                }
+                Keys.onUpPressed: root.suggestIndex = Math.max(root.suggestIndex - 1, -1)
+                onAccepted: {
+                    if (root.suggestOpen && root.suggestIndex >= 0 && root.suggestIndex < root.suggestions.length) {
+                        root.pickSuggestion(root.suggestions[root.suggestIndex]);
+                        return;
+                    }
+                    root.runSearch(text);
+                }
                 Text {
                     anchors.verticalCenter: parent.verticalCenter
                     visible: searchInput.text === ""
@@ -697,16 +735,109 @@ Window {
                 }
             }
             Timer {
-                id: searchTimer
-                interval: 300
+                id: suggestTimer
+                interval: 120
                 onTriggered: {
                     var text = searchInput.text.trim();
-                    root.query = text;
-                    backend.searchOnline(text);
-                    if (text !== "")
-                        root.go("search");
-                    else if (root.view === "search")
+                    root.suggestQuery = text;
+                    root.suggestOpen = text !== "" && searchInput.activeFocus;
+                    if (text === "" && root.view === "search")
                         root.go("home");
+                }
+            }
+        }
+    }
+
+    // Suggestions ----------------------------------------------------------------------------
+    Rectangle {
+        id: suggestBox
+        z: 20
+        visible: root.suggestOpen && root.suggestQuery !== "" && searchInput.activeFocus
+        x: topBar.x + searchBox.x
+        y: topBar.y + searchBox.y + searchBox.height + 6
+        width: searchBox.width
+        height: suggestColumn.implicitHeight + 12
+        radius: 16
+        color: theme.c.surface
+        border.width: 1
+        border.color: theme.c.border
+        Column {
+            id: suggestColumn
+            x: 6
+            y: 6
+            width: parent.width - 12
+            Repeater {
+                model: root.suggestions
+                Rectangle {
+                    id: suggestRow
+                    required property var modelData
+                    required property int index
+                    width: suggestColumn.width
+                    height: 52
+                    radius: 12
+                    color: index === root.suggestIndex || suggestArea.containsMouse ? theme.c.surfaceHover : "transparent"
+                    AppIcon {
+                        id: suggestIcon
+                        x: 10
+                        size: 32
+                        anchors.verticalCenter: parent.verticalCenter
+                        source: suggestRow.modelData.icon || ""
+                    }
+                    Column {
+                        anchors.left: suggestIcon.right
+                        anchors.leftMargin: 12
+                        anchors.right: parent.right
+                        anchors.rightMargin: 12
+                        anchors.verticalCenter: parent.verticalCenter
+                        spacing: 2
+                        Text {
+                            width: parent.width
+                            text: suggestRow.modelData.name || ""
+                            color: theme.c.text
+                            font.family: "Inter"
+                            font.pixelSize: 14
+                            font.weight: Font.DemiBold
+                            elide: Text.ElideRight
+                        }
+                        Text {
+                            width: parent.width
+                            text: suggestRow.modelData.summary || ""
+                            color: theme.c.textMuted
+                            font.family: "Inter"
+                            font.pixelSize: 12
+                            elide: Text.ElideRight
+                        }
+                    }
+                    MouseArea {
+                        id: suggestArea
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: root.pickSuggestion(suggestRow.modelData)
+                    }
+                }
+            }
+            // The last row: every result, also from Flathub and the AUR on the internet.
+            Rectangle {
+                width: suggestColumn.width
+                height: 40
+                radius: 12
+                color: allArea.containsMouse ? theme.c.surfaceHover : "transparent"
+                Text {
+                    x: 12
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: qsTr("Show all results for \u201c%1\u201d  (Enter)").arg(root.suggestQuery)
+                    color: theme.c.accentText
+                    font.family: "Inter"
+                    font.pixelSize: 13
+                    font.weight: Font.DemiBold
+                }
+                MouseArea {
+                    id: allArea
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: root.runSearch(searchInput.text)
                 }
             }
         }
@@ -1128,7 +1259,7 @@ Window {
                         width: parent.width
                         text: backend.aurSearching ? qsTr("Searching the AUR…")
                             : backend.aurError !== "" ? backend.aurError
-                            : qsTr("Packages of the community, not checked by ChoutesOS. They are built on this computer; your password is asked before they are installed.")
+                            : qsTr("Packages made by the community, built on this computer. Open one to see whether many people trust it.")
                         color: backend.aurError !== "" ? theme.c.warningText : theme.c.textMuted
                         font.family: "Inter"
                         font.pixelSize: 12
@@ -1159,6 +1290,10 @@ Window {
                 readonly property var variants: root.detail.variants || []
                 readonly property var variant: variants.length > 0 ? variants[Math.min(root.variantIndex, variants.length - 1)] : ({})
                 readonly property bool busy: backend.storeBusy !== "" && backend.storeBusy === (variant.source + ":" + variant.id)
+                readonly property bool openable: !!variant.id && root.rev >= 0 && backend.storeCanOpen(variant.source || "", variant.id || "")
+                // Sizes, read in the background (redrawn with storeRevision).
+                readonly property var sizes: root.rev >= 0 && !!variant.id && !variant.ref
+                                             ? JSON.parse(backend.storeSizes(variant.source || "", variant.id || "")) : ({})
 
                 ChoutesButton {
                     compact: true
@@ -1226,6 +1361,29 @@ Window {
                                 tone: "warning"
                             }
                         }
+                        Text {
+                            width: parent.width
+                            visible: text !== ""
+                            text: {
+                                var z = details.sizes || {};
+                                if (details.variant.installed)
+                                    return z.installed ? qsTr("Uses %1 on this computer").arg(z.installed) : "";
+                                var parts = [];
+                                if (z.download)
+                                    parts.push(qsTr("Download %1").arg(z.download));
+                                if (z.installed)
+                                    parts.push(qsTr("Installed %1").arg(z.installed));
+                                if (z.extra)
+                                    parts.push(qsTr("plus %1 of shared parts").arg(z.extra));
+                                if (parts.length === 0 && details.variant.source === "aur")
+                                    return qsTr("Built on this computer; the size is known after it is built");
+                                return parts.join("  ·  ");
+                            }
+                            color: theme.c.textMuted
+                            font.family: "Inter"
+                            font.pixelSize: 13
+                            elide: Text.ElideRight
+                        }
                     }
                     Row {
                         id: detailButtons
@@ -1240,6 +1398,7 @@ Window {
                         }
                         ChoutesButton {
                             primary: true
+                            visible: !details.variant.installed || details.openable
                             glyph: details.variant.installed ? "rocket" : "download"
                             label: details.busy ? qsTr("Working…") : details.variant.installed ? qsTr("Open") : qsTr("Install")
                             active: !details.busy && (!!details.variant.installed || backend.task === "")
@@ -1296,22 +1455,55 @@ Window {
                         }
                     }
                 }
-                // AUR: a warning before building packages of the community.
+                // A part of the system: shown, but never removed here.
                 Rectangle {
                     width: parent.width
-                    visible: details.variant.source === "aur"
-                    height: aurNote.implicitHeight + 24
+                    visible: !!details.variant.system
+                    height: systemNote.implicitHeight + 24
                     radius: 12
                     color: theme.c.warningSoft
                     border.width: 1
                     border.color: theme.c.warningBorder
+                    Row {
+                        id: systemNote
+                        x: 16
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: parent.width - 32
+                        spacing: 10
+                        ChoutesGlyph {
+                            size: 16
+                            name: "shield"
+                            color: theme.c.warningText
+                        }
+                        Text {
+                            width: parent.width - 26
+                            text: qsTr("This is a system package of Choutes Project. It is part of the system, so it cannot be removed. It is kept up to date with the system updates.")
+                            color: theme.c.warningText
+                            font.family: "Inter"
+                            font.pixelSize: 12
+                            wrapMode: Text.WordWrap
+                        }
+                    }
+                }
+                // AUR packages (not part of the system): trusted ones get a note, new or
+                // little-used ones a warning.
+                Rectangle {
+                    width: parent.width
+                    visible: details.variant.source === "aur" && !details.variant.system
+                    height: aurNote.implicitHeight + 24
+                    radius: 12
+                    color: root.detail.trusted ? theme.c.surfaceAlt : theme.c.warningSoft
+                    border.width: 1
+                    border.color: root.detail.trusted ? theme.c.border : theme.c.warningBorder
                     Text {
                         id: aurNote
                         x: 16
                         anchors.verticalCenter: parent.verticalCenter
                         width: parent.width - 32
-                        text: qsTr("This package comes from the AUR, made by the community and not checked by ChoutesOS. It is built on this computer, which takes a few minutes; your password is asked before it is installed. Install it only if you trust it.")
-                        color: theme.c.warningText
+                        text: root.detail.trusted
+                              ? qsTr("This package comes from the AUR. It has been used by many people for a long time and has a maintainer. It is built on this computer, which takes a few minutes.")
+                              : qsTr("Be careful: this AUR package is new, used by few people, or has no maintainer. Harmful packages have appeared in the AUR this way. Install it only if you know and trust it; it is built on this computer.")
+                        color: root.detail.trusted ? theme.c.textMuted : theme.c.warningText
                         font.family: "Inter"
                         font.pixelSize: 12
                         wrapMode: Text.WordWrap
@@ -1401,7 +1593,7 @@ Window {
                 visible: root.view === "updates"
                 spacing: 16
 
-                // A new version of ChoutesOS: this one is out of date.
+                // A new version of Choutes Project: this one is out of date.
                 Rectangle {
                     width: parent.width
                     visible: backend.releaseUpdate !== "" && !root.done
@@ -1428,7 +1620,7 @@ Window {
                             spacing: 4
                             Text {
                                 width: parent.width
-                                text: qsTr("ChoutesOS %1 is available").arg(backend.releaseUpdate)
+                                text: qsTr("Choutes Project %1 is available").arg(backend.releaseUpdate)
                                 color: theme.c.text
                                 font.family: "Inter"
                                 font.pixelSize: 17
@@ -1437,8 +1629,8 @@ Window {
                             }
                             Text {
                                 width: parent.width
-                                text: (backend.currentVersion !== "" ? qsTr("This computer runs ChoutesOS %1, which is out of date. ").arg(backend.currentVersion)
-                                                                    : qsTr("The ChoutesOS on this computer is out of date. "))
+                                text: (backend.currentVersion !== "" ? qsTr("This computer runs Choutes Project %1, which is out of date. ").arg(backend.currentVersion)
+                                                                    : qsTr("The Choutes Project on this computer is out of date. "))
                                       + qsTr("Older versions can have bugs and security problems that are already fixed. Update All installs the new version.")
                                 color: theme.c.warningText
                                 font.family: "Inter"
@@ -1449,7 +1641,7 @@ Window {
                     }
                 }
 
-                // A KDE Plasma version that ChoutesOS is testing: the system updates wait for it.
+                // A KDE Plasma version that Choutes Project is testing: the system updates wait for it.
                 Rectangle {
                     id: plasmaHold
                     readonly property var hold: backend.plasmaHold !== "" ? JSON.parse(backend.plasmaHold) : null
@@ -1488,7 +1680,7 @@ Window {
                             Text {
                                 width: parent.width
                                 text: plasmaHold.hold
-                                      ? qsTr("Every new KDE Plasma version is tested with this desktop before it is installed. Until it is released, %n system update(s) wait; applications and ChoutesOS packages still update. The wait ends by %1 at the latest.", "", plasmaHold.hold.waiting).arg(plasmaHold.hold.until)
+                                      ? qsTr("Every new KDE Plasma version is tested with this desktop before it is installed. Until it is released, %n system update(s) wait; applications and Choutes Project packages still update. The wait ends by %1 at the latest.", "", plasmaHold.hold.waiting).arg(plasmaHold.hold.until)
                                       : ""
                                 color: theme.c.textMuted
                                 font.family: "Inter"
@@ -1549,7 +1741,7 @@ Window {
                             width: parent.width
                             text: backend.checkError !== "" ? backend.checkError
                                 : (backend.checkedAt !== "" ? qsTr("Last checked: %1").arg(backend.checkedAt)
-                                                            : qsTr("The ChoutesOS Store checks for updates in the background and tells you about new ones."))
+                                                            : qsTr("Software checks for updates in the background and tells you about new ones."))
                                   + (root.totalBytes(root.updates) > 0 ? "  ·  " + qsTr("%1 to download").arg(backend.sizeText(root.totalBytes(root.updates))) : "")
                             color: backend.checkError !== "" ? theme.c.warningText : theme.c.textMuted
                             font.family: "Inter"
@@ -1562,10 +1754,24 @@ Window {
                         anchors.right: parent.right
                         anchors.rightMargin: 24
                         anchors.verticalCenter: parent.verticalCenter
-                        label: qsTr("Check Now")
+                        property real now: Date.now()
+                        readonly property int wait: Math.max(0, Math.ceil((backend.checkAgainAt - now) / 1000))
+                        label: backend.checking ? qsTr("Checking…")
+                             : wait > 0 ? qsTr("Check again in %1").arg(Math.floor(wait / 60) + ":" + ("0" + (wait % 60)).slice(-2))
+                             : qsTr("Check Now")
                         glyph: "refresh"
-                        active: backend.task === "" && !backend.checking
+                        active: backend.task === "" && !backend.checking && wait === 0
                         onActivated: backend.checkNow()
+                        Timer {
+                            interval: 1000
+                            repeat: true
+                            running: checkButton.visible && (checkButton.wait > 0 || backend.checking)
+                            onTriggered: checkButton.now = Date.now()
+                        }
+                        Connections {
+                            target: backend
+                            function onUpdatesChanged() { checkButton.now = Date.now(); }
+                        }
                     }
                 }
 
@@ -1616,7 +1822,7 @@ Window {
                             Text {
                                 width: parent.width
                                 visible: !root.done && backend.hasLog
-                                text: qsTr("Copy the log and send it on the ChoutesOS Discord server, and we will help.")
+                                text: qsTr("Copy the log and send it on the Choutes Project Discord server, and we will help.")
                                 color: theme.c.warningText
                                 font.family: "Inter"
                                 font.pixelSize: 12
@@ -1634,7 +1840,7 @@ Window {
                                 }
                                 ChoutesButton {
                                     compact: true
-                                    label: qsTr("ChoutesOS Discord")
+                                    label: qsTr("Choutes Project Discord")
                                     glyph: "users"
                                     onActivated: backend.openUrl("https://discord.gg/nYdsKv7Fra")
                                 }
@@ -1653,8 +1859,8 @@ Window {
                 }
 
                 UpdateGroup {
-                    title: qsTr("ChoutesOS system update")
-                    subtitle: qsTr("%n package(s) of ChoutesOS and the system, installed together", "", root.systemUpdates.length)
+                    title: qsTr("Choutes Project system update")
+                    subtitle: qsTr("%n package(s) of Choutes Project and the system, installed together", "", root.systemUpdates.length)
                               + (root.totalBytes(root.systemUpdates) > 0 ? "  ·  " + backend.sizeText(root.totalBytes(root.systemUpdates)) : "")
                     glyph: "sparkles"
                     items: root.systemUpdates
@@ -1683,7 +1889,7 @@ Window {
                     }
                     Text {
                         width: parent.width - 26
-                        text: qsTr("ChoutesOS and its system packages are always updated together, the safe way. On Btrfs, a snapshot is saved before and after the update, so it can be undone with Btrfs Assistant. A restart is asked for only when an update changes the system, such as the drivers or the desktop. An update with a new kernel is downloaded first, then a notification gives you 60 seconds to save your work before the computer restarts to install it.")
+                        text: qsTr("Choutes Project and its system packages are always updated together, the safe way. On Btrfs, a snapshot is saved before and after the update, so it can be undone with Btrfs Assistant. A restart is asked for only when an update changes the system, such as the drivers or the desktop. An update with a new kernel is downloaded first, then a notification gives you 60 seconds to save your work before the computer restarts to install it.")
                         color: theme.c.textFaint
                         font.family: "Inter"
                         font.pixelSize: 12

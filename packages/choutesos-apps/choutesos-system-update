@@ -1,16 +1,16 @@
 #!/usr/bin/bash
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Installs updates and applications for the ChoutesOS Store. Runs as root through pkexec
+# Installs updates and applications for Software. Runs as root through pkexec
 # (polkit action org.choutesos.system-update):
-#   system-update all                  the ChoutesOS system update: ChoutesOS and Arch together
+#   system-update all                  the Choutes Project system update: Choutes Project and Arch together
 #                                      (pacman -Syyu; the only mode Software Update uses)
-#   system-update choutesos PACKAGE... only these ChoutesOS packages, with what they need
-#   system-update arch PACKAGE...      Arch updates; these ChoutesOS packages wait
-#   system-update install PACKAGE      install an application from the Arch or ChoutesOS
+#   system-update choutesos PACKAGE... only these Choutes Project packages, with what they need
+#   system-update arch PACKAGE...      Arch updates; these Choutes Project packages wait
+#   system-update install PACKAGE      install an application from the Arch or Choutes Project
 #                                      repositories (with the updates it needs)
-#   system-update remove PACKAGE       remove an application (never a part of ChoutesOS)
+#   system-update remove PACKAGE       remove an application (never a part of Choutes Project)
 #   system-update pacman ARGUMENTS...  what paru asks for while it builds AUR packages in the
-#                                      ChoutesOS Store: install the packages it built (-U),
+#                                      Software: install the packages it built (-U),
 #                                      their dependencies (-S without -y/-u), mark (-D), or
 #                                      remove what was only needed to build (-R)
 #   system-update offline-prepare system|none
@@ -21,19 +21,20 @@
 #   system-update offline-arm          part 2: restart and install it before anyone logs in
 #                                      (/usr/lib/choutesos/offline-update)
 #   system-update offline-now          restart at once (after offline-arm)
+#   system-update flatpakref URL       an application from its developers' Flatpak repository
 #   system-update keyring              the keyring of pacman in the format that also works
 #                                      before login (see pacman_keyring); done by itself too
 #   system-update offline-cancel       nothing is installed at the restart
-#   system-update session              one password for 20 minutes for the ChoutesOS Store
-#                                      and Driver Manager (root-session: a socket of this
+#   system-update session              one password for 20 minutes for Software
+#                                      and Drivers (root-session: a socket of this
 #                                      user that runs this helper and driver-install, until
 #                                      20 minutes after the last task)
-# KDE Plasma updates wait until ChoutesOS releases them (/usr/lib/choutesos/plasma-gate): while
+# KDE Plasma updates wait until Choutes Project releases them (/usr/lib/choutesos/plasma-gate): while
 # Arch has a newer Plasma than the released one, the system updates wait (at most 14 days) and
-# only the ChoutesOS packages are installed.
+# only the Choutes Project packages are installed.
 # Btrfs snapshots are taken before and after by snap-pac, as for every update.
-# pacman runs with the key of the ChoutesOS pacman guard (/usr/lib/choutesos/pacman-guard),
-# so that the updates of the ChoutesOS Store are allowed.
+# pacman runs with the key of the Choutes Project pacman guard (/usr/lib/choutesos/pacman-guard),
+# so that the updates of Software are allowed.
 set -u
 export LC_ALL=C.UTF-8
 
@@ -41,7 +42,7 @@ fail() { echo "$*"; exit 1; }
 name_ok() { [[ "$1" =~ ^[a-z0-9@._+-]+$ ]]; }
 
 # The Plasma gate, after fresh package lists: gate_state is "held" while a KDE Plasma version
-# waits for ChoutesOS (gate_version, gate_until), otherwise "free".
+# waits for Choutes Project (gate_version, gate_until), otherwise "free".
 gate_state=free; gate_version=""; gate_until=""
 plasma_gate() {
   gate_state=free; gate_version=""; gate_until=""
@@ -62,9 +63,68 @@ keyring_classic() {
   [[ -d "${g}" ]] || return 0
   ! grep -qs '^[[:space:]]*use-keyboxd' "${g}/common.conf" && [[ -s "${g}/pubring.gpg" ]]
 }
+# Computers installed with an image up to 2026.11.07 kept two units of the install medium
+# (archiso): etc-pacman.d-gnupg.mount puts the keyring of pacman in memory (tmpfs) at every start,
+# and pacman-init.service makes it again there. Before login (system-update.target) these do not
+# run, so pacman finds the keyring folder on the disk empty: "Public keyring not found" and "key
+# ... is unknown", and an update with a new kernel cannot be installed. The keyring is made on
+# the disk once (pacman-key --init and --populate, under the memory keyring through a bind mount
+# of /), and the two units are moved to /var/lib/choutesos/live-units; from the next start pacman
+# uses the keyring on the disk. Never on the install medium itself.
+LIVE_MOUNT=/etc/systemd/system/etc-pacman.d-gnupg.mount
+CHOUTESOS_KEY=45EE66CD70D6F24F3188C04B9E96425D7F3A3F8A
+disk_keyring_ok() {   # disk_keyring_ok DIR: a keyring there that pacman can use before login
+  [[ -s "$1/pubring.gpg" && -s "$1/trustdb.gpg" ]] || return 1
+  ! grep -qs '^[[:space:]]*use-keyboxd' "$1/common.conf" || return 1
+  gpg --homedir "$1" --batch --list-keys "${CHOUTESOS_KEY}" >/dev/null 2>&1
+}
+keyring_in_memory() {   # the keyring is still made in memory at every start
+  [[ ! -e /run/archiso ]] && grep -qs '^Where=/etc/pacman.d/gnupg' "${LIVE_MOUNT}"
+}
+persist_keyring() {
+  keyring_in_memory || return 0
+  local tmp d old ok=1 unit
+  echo "Keeping the keyring of pacman on the disk (once)…"
+  tmp="$(mktemp -d)"
+  mount --bind / "${tmp}" || { rmdir "${tmp}"; echo "The keyring could not be reached on the disk."; return 1; }
+  d="${tmp}/etc/pacman.d/gnupg"
+  if ! disk_keyring_ok "${d}"; then
+    if [[ -d "${d}" ]] && [[ -n "$(ls -A "${d}")" ]]; then
+      # What is there is kept; the folder itself stays (it is where the memory keyring is mounted).
+      old="${tmp}/var/lib/choutesos/pacman-gnupg-disk-before-$(date +%Y%m%d-%H%M%S)"
+      install -d -m 755 "${old}"
+      find "${d}" -mindepth 1 -maxdepth 1 -exec mv -t "${old}" {} +
+    fi
+    install -d -m 755 "${d}"
+    : > "${d}/common.conf"      # no keyboxd: pacman reads pubring.gpg before login too
+    if pacman-key --gpgdir "${d}" --init >/dev/null 2>&1 && pacman-key --gpgdir "${d}" --populate >/dev/null 2>&1; then
+      :
+    fi
+    gpgconf --homedir "${d}" --kill all >/dev/null 2>&1
+  fi
+  disk_keyring_ok "${d}" && ok=0
+  gpgconf --homedir "${d}" --kill all >/dev/null 2>&1
+  sleep 1
+  umount "${tmp}" 2>/dev/null || umount -l "${tmp}"
+  rmdir "${tmp}" 2>/dev/null
+  if (( ok != 0 )); then
+    echo "The keyring of pacman could not be made on the disk; nothing else was changed."
+    return 1
+  fi
+  install -d -m 755 /var/lib/choutesos/live-units
+  for unit in "${LIVE_MOUNT}" /etc/systemd/system/pacman-init.service \
+              /etc/systemd/system/multi-user.target.wants/pacman-init.service; do
+    [[ -e "${unit}" || -L "${unit}" ]] && mv -f "${unit}" /var/lib/choutesos/live-units/
+  done
+  systemctl daemon-reload >/dev/null 2>&1
+  echo "The keyring of pacman is kept on the disk from the next start on."
+  return 0
+}
+
 pacman_keyring() {
   local g=/etc/pacman.d/gnupg tmp backup
   [[ -d "${g}" ]] || return 0
+  persist_keyring || return 1
   keyring_classic && return 0
   echo "Repairing the keyring of pacman (once)…"
   tmp="$(mktemp -d)"
@@ -101,8 +161,22 @@ pacman_keyring() {
   return 1
 }
 
+# System packages of newer images, for computers installed with an older one: installed right
+# after a full system update (never alone, so never as a partial upgrade). fwupd: the Firmware
+# Security page of Info Center and firmware updates.
+ADDED_PACKAGES=(fwupd)
+added_packages() {
+  local missing=() p
+  for p in "${ADDED_PACKAGES[@]}"; do
+    pacman -Q -- "${p}" >/dev/null 2>&1 || missing+=("${p}")
+  done
+  (( ${#missing[@]} > 0 )) || return 0
+  echo "Adding new system parts: ${missing[*]}"
+  pacman -S --needed --noconfirm --asexplicit -- "${missing[@]}" || echo "Not added now: ${missing[*]} (next time)"
+}
+
 gate_text() {
-  echo "KDE Plasma ${gate_version} is being tested for ChoutesOS. The system updates wait until it is released (by ${gate_until} at the latest)."
+  echo "KDE Plasma ${gate_version} is being tested for Choutes Project. The system updates wait until it is released (by ${gate_until} at the latest)."
 }
 
 (( EUID == 0 )) || fail "This helper must run as root."
@@ -110,7 +184,7 @@ gate_text() {
 if [[ "${1:-}" != session && -z "${CHOUTESOS_INHIBITED:-}" ]] && command -v systemd-inhibit >/dev/null 2>&1; then
   export CHOUTESOS_INHIBITED=1
   exec systemd-inhibit --what=shutdown:sleep:handle-power-key:handle-suspend-key:handle-reboot-key \
-    --who="ChoutesOS Store" --why="Installing updates" --mode=block "$0" "$@"
+    --who="Software" --why="Installing updates" --mode=block "$0" "$@"
 fi
 OFFLINE=/var/lib/choutesos/offline-update
 STAGING=/run/choutesos/offline-staging     # AUR packages that paru builds go to OFFLINE/aur
@@ -126,7 +200,7 @@ mode="${1:-}"; shift || true
 
 case "${mode}" in
   session)
-    # One password for 20 minutes for the ChoutesOS Store and Driver Manager together
+    # One password for 20 minutes for Software and Drivers together
     # (/usr/lib/choutesos/root-session, a socket that only this user can open).
     exec /usr/bin/python3 -I /usr/lib/choutesos/root-session
     ;;
@@ -158,7 +232,7 @@ case "${mode}" in
     done
     (( ${#files[@]} > 0 )) || fail "Nothing to do."
     uid="${PKEXEC_UID:-}"
-    [[ "${uid}" =~ ^[0-9]+$ ]] || fail "The ChoutesOS Store must ask for this."
+    [[ "${uid}" =~ ^[0-9]+$ ]] || fail "Software must ask for this."
     case "${op}" in
       U)
         for f in "${files[@]}"; do
@@ -189,7 +263,7 @@ case "${mode}" in
         for p in "${files[@]}"; do
           name_ok "${p}" || fail "Not a package name: ${p}"
           [[ "${p}" =~ ^(base|base-devel|linux.*|systemd.*|glibc|pacman.*|plasma.*|kwin.*|sddm.*|choutesos-.*|grub|mkinitcpio.*|networkmanager.*|sudo|polkit.*|mesa|lib32-mesa|nvidia.*|paru.*|steam)$ ]] \
-            && fail "${p} is a part of ChoutesOS and is not removed."
+            && fail "${p} is a part of Choutes Project and is not removed."
         done
         pacman -R "${args[@]}" -- "${files[@]}" ;;
       *) fail "Not allowed for AUR packages." ;;
@@ -199,6 +273,19 @@ case "${mode}" in
 esac
 
 case "${mode}" in
+  flatpakref)
+    # An application from the Flatpak repository of its developers (Software):
+    # adding that repository needs the administrator. Only the files listed here are accepted.
+    ref="${1:-}"
+    case "${ref}" in
+      https://elyprismlauncher.github.io/flatpak/elyprismlauncher.flatpakref) ;;
+      *) fail "Not an application that Software offers: ${ref}" ;;
+    esac
+    flatpak remote-add --system --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+    flatpak install --system -y --noninteractive "${ref}" || fail "The application could not be installed."
+    echo "Done. The application is installed."
+    exit 0
+    ;;
   keyring)
     choutesos_pacman_token
     if pacman_keyring; then
@@ -245,7 +332,7 @@ if pgrep -x pacman >/dev/null; then
   fail "Another installation or update is running. Wait until it ends, then try again."
 fi
 
-# Applications of the ChoutesOS Store: no new package lists first (that would be a partial update);
+# Applications of Software: no new package lists first (that would be a partial update);
 # when the package lists are too old to download the package, the whole system is updated with it.
 case "${mode}" in
   install)
@@ -259,7 +346,7 @@ case "${mode}" in
         gate_text
         pacman -S --needed --noconfirm -- "$1" || fail "${1} needs newer system packages. Try again after the next system update."
       else
-        pacman -Su --needed --noconfirm -- "$1" || fail "${1} could not be installed. Send a screenshot on the ChoutesOS Discord server, and we will help."
+        pacman -Su --needed --noconfirm -- "$1" || fail "${1} could not be installed. Send a screenshot on the Choutes Project Discord server, and we will help."
       fi
     fi
     echo "Done. ${1} is installed."
@@ -267,8 +354,10 @@ case "${mode}" in
     ;;
   remove)
     (( $# == 1 )) || fail "Choose one application."
+    grep -qxF -- "$1" /usr/share/choutesos/system-packages 2>/dev/null \
+      && fail "${1} is a part of Choutes Project and cannot be removed here."
     [[ "$1" =~ ^(base|base-devel|linux.*|systemd.*|glibc|pacman.*|plasma.*|kwin.*|sddm.*|choutesos-.*|grub|mkinitcpio.*|networkmanager.*|pipewire.*|wireplumber|sudo|polkit.*|dolphin|konsole|systemsettings|flatpak|xdg-desktop-portal.*|mesa|lib32-mesa|nvidia.*|calamares.*|kio.*|breeze.*|qt6-.*|kf6-.*|python.*|paru.*|steam)$ ]] \
-      && fail "${1} is a part of ChoutesOS and cannot be removed here."
+      && fail "${1} is a part of Choutes Project and cannot be removed here."
     pacman -Q -- "$1" >/dev/null 2>&1 || fail "${1} is not installed."
     echo "Removing ${1}…"
     pacman -Rns --noconfirm -- "$1" || fail "${1} could not be removed: other installed software needs it."
@@ -280,7 +369,7 @@ esac
 # Before the package lists: a keyring that pacman can also use before login.
 pacman_keyring || true
 echo "Connecting to the package repositories…"
-# -Syy: fresh package lists from every repository (ChoutesOS and Arch), as pacman -Syyu.
+# -Syy: fresh package lists from every repository (Choutes Project and Arch), as pacman -Syyu.
 pacman -Syy --noconfirm >/dev/null 2>&1 || fail "Could not reach the package repositories. Connect to the internet and try again."
 # New signing keys first, so that the updates can be verified.
 pacman -S --needed --noconfirm archlinux-keyring choutesos-keyring >/dev/null 2>&1 || true
@@ -290,7 +379,8 @@ case "${mode}" in
   offline-prepare)
     # The update is installed before login: without a classic keyring pacman cannot read the
     # package lists there, so the computer would restart for nothing.
-    keyring_classic || fail "The keyring of pacman cannot be used before login, so the update cannot be installed at a restart. Send the log on the ChoutesOS Discord server."
+    { keyring_classic && ! keyring_in_memory; } \
+      || fail "The keyring of pacman cannot be used before login, so the update cannot be installed at a restart. Send the log on the Choutes Project Discord server."
     rm -rf "${OFFLINE}"
     install -d -m 755 "${OFFLINE}" "${OFFLINE}/aur"
     if [[ "${1:-}" == system ]]; then
@@ -299,12 +389,12 @@ case "${mode}" in
         mapfile -t ours < <(comm -12 <(pacman -Qu 2>/dev/null | awk '{print $1}' | sort -u) \
                                      <(pacman -Slq choutesos 2>/dev/null | sort -u))
         if (( ${#ours[@]} > 0 )); then
-          echo "Downloading the ChoutesOS updates…"
+          echo "Downloading the Choutes Project updates…"
           pacman -Sw --noconfirm -- "${ours[@]}" || { rm -rf "${OFFLINE}"; fail "The update could not be downloaded. Check the internet connection and try again."; }
           printf '%s\n' "${ours[@]}" > "${OFFLINE}/sync"
         fi
       else
-        echo "Downloading the ChoutesOS system update…"
+        echo "Downloading the Choutes Project system update…"
         pacman -Suw --noconfirm || { rm -rf "${OFFLINE}"; fail "The update could not be downloaded. Check the internet connection and try again."; }
         echo all > "${OFFLINE}/sync"
       fi
@@ -320,31 +410,32 @@ case "${mode}" in
       mapfile -t ours < <(comm -12 <(pacman -Qu 2>/dev/null | awk '{print $1}' | sort -u) \
                                    <(pacman -Slq choutesos 2>/dev/null | sort -u))
       if (( ${#ours[@]} > 0 )); then
-        echo "Installing the ChoutesOS updates…"
-        pacman -S --needed --noconfirm -- "${ours[@]}" || fail "The update failed. Send a screenshot on the ChoutesOS Discord server, and we will help."
+        echo "Installing the Choutes Project updates…"
+        pacman -S --needed --noconfirm -- "${ours[@]}" || fail "The update failed. Send a screenshot on the Choutes Project Discord server, and we will help."
       fi
-      done_text="Done. The ChoutesOS packages are up to date; the system updates follow with KDE Plasma ${gate_version}."
+      done_text="Done. The Choutes Project packages are up to date; the system updates follow with KDE Plasma ${gate_version}."
     else
-      echo "Installing the ChoutesOS system update…"
-      pacman -Su --noconfirm || fail "The update failed. Send a screenshot on the ChoutesOS Discord server, and we will help."
+      echo "Installing the Choutes Project system update…"
+      pacman -Su --noconfirm || fail "The update failed. Send a screenshot on the Choutes Project Discord server, and we will help."
+      added_packages
       done_text="Done. Your system is up to date."
     fi
     ;;
   choutesos)
-    (( $# > 0 )) || fail "No ChoutesOS package was chosen."
+    (( $# > 0 )) || fail "No Choutes Project package was chosen."
     for p in "$@"; do
-      pacman -Sl choutesos 2>/dev/null | awk '{print $2}' | grep -qx -- "${p}" || fail "Not a ChoutesOS package: ${p}"
+      pacman -Sl choutesos 2>/dev/null | awk '{print $2}' | grep -qx -- "${p}" || fail "Not a Choutes Project package: ${p}"
     done
-    echo "Installing the ChoutesOS updates…"
-    pacman -S --needed --noconfirm -- "$@" || fail "The update failed. Send a screenshot on the ChoutesOS Discord server, and we will help."
-    done_text="Done. The ChoutesOS updates are installed."
+    echo "Installing the Choutes Project updates…"
+    pacman -S --needed --noconfirm -- "$@" || fail "The update failed. Send a screenshot on the Choutes Project Discord server, and we will help."
+    done_text="Done. The Choutes Project updates are installed."
     ;;
   arch)
     [[ "${gate_state}" == held ]] && fail "$(gate_text)"
     ignore=()
     for p in "$@"; do ignore+=(--ignore "${p}"); done
     echo "Installing the Arch updates…"
-    pacman -Su --noconfirm "${ignore[@]}" || fail "The update failed. Send a screenshot on the ChoutesOS Discord server, and we will help."
+    pacman -Su --noconfirm "${ignore[@]}" || fail "The update failed. Send a screenshot on the Choutes Project Discord server, and we will help."
     done_text="Done. The Arch updates are installed."
     ;;
   *)

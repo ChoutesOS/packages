@@ -1,19 +1,21 @@
 # Maintainer: ChoutesOS <https://github.com/ChoutesOS>
 pkgname=choutesos-release
-pkgver=2026.11.07
+# The epoch keeps 5.0 newer than the date versions of the earlier releases (2026.11.07).
+epoch=1
+pkgver=5.0
 pkgrel=1
-pkgdesc='ChoutesOS system identity and version (os-release), package mirror list and os-release hook'
+pkgdesc='Choutes Project system identity and version (os-release), package mirror list and os-release hook'
 arch=('any')
-url='https://choutes.com'
+url='https://choutes.com/os'
 license=('GPL-3.0-or-later')
 depends=('choutesos-keyring')
 backup=('etc/pacman.d/choutesos-mirrorlist')
 source=('os-release'
         'choutesos-mirrorlist'
         'choutesos-os-release.hook')
-sha256sums=('901f47868dfaadb8a6648efecd45ffde786d09edae2641b7a19a633d7fb3158b'
-            '7e40a794064f3663df2554b0e300a45f9d03d9a306fd866fbb11f81c2fa26ac9'
-            'c176efb9970cf13d496a756aa9ba5ad541593c51e02fbbd82b34e08912d26e8e')
+sha256sums=('38622c04069682c281ddcb3ea1f2ce88fee52321143bc96d48b531f3669b032d'
+            '8f5b277570a6965adba571c3bde056a91cda20ff63005f6d5dff3a95774dac11'
+            'bfb4ceeebd3ed1bd085baa3e6b201a4f281319300836c281d7bca6e66656a728')
 
 # The version of this package is the version of ChoutesOS (YYYY.MM.DD, the date of the release).
 # A new ChoutesOS release updates it on every installed system: the App Store then tells the

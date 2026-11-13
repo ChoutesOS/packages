@@ -1,5 +1,5 @@
 /*
-    ChoutesOS Driver Manager: scans the hardware, shows for every device whether its driver is
+    Drivers: scans the hardware, shows for every device whether its driver is
     installed, missing, or out of date, and installs or updates drivers, firmware, and processor
     microcode in one click. NVIDIA graphics get the NVIDIA driver (Turing and newer) or the 580
     legacy driver from the AUR (Maxwell, Pascal, Volta). Follows the light or dark colours of
@@ -18,7 +18,7 @@ Window {
     minimumHeight: 600
     visible: true
     color: theme.c.bg
-    title: qsTr("Driver Manager")
+    title: qsTr("Drivers")
 
     readonly property var devices: backend.devices === "" ? null : JSON.parse(backend.devices)
     readonly property bool scanning: root.devices === null
@@ -253,7 +253,7 @@ Window {
             anchors.verticalCenter: parent.verticalCenter
             spacing: 8
             Text {
-                text: qsTr("Driver Manager")
+                text: qsTr("Drivers")
                 color: theme.c.accentText
                 font.family: "Inter"
                 font.pixelSize: 12
@@ -279,9 +279,9 @@ Window {
             Text {
                 width: parent.width
                 text: root.scanning ? qsTr("Detecting the processor, graphics, network, sound, and other devices.")
-                      : root.offline ? qsTr("Driver Manager compares your drivers with the newest versions online. Connect to the internet, then try again.")
+                      : root.offline ? qsTr("Drivers compares your drivers with the newest versions online. Connect to the internet, then try again.")
                       : root.online ? qsTr("%n device(s) checked. Comparing your drivers with the newest versions…", "", root.devices.length)
-                      : qsTr("%n device(s) checked against the newest drivers of ChoutesOS and Arch.", "", root.devices.length)
+                      : qsTr("%n device(s) checked against the newest drivers of Choutes Project and Arch.", "", root.devices.length)
                 color: theme.c.textMuted
                 font.family: "Inter"
                 font.pixelSize: 13
@@ -359,7 +359,7 @@ Window {
             Text {
                 width: parent.width
                 horizontalAlignment: Text.AlignHCenter
-                text: qsTr("Missing and newer drivers are found by comparing this computer with the ChoutesOS and Arch repositories. Your installed drivers keep working in the meantime.")
+                text: qsTr("Missing and newer drivers are found by comparing this computer with the Choutes Project and Arch repositories. Your installed drivers keep working in the meantime.")
                 color: theme.c.textMuted
                 font.family: "Inter"
                 font.pixelSize: 13
@@ -799,7 +799,7 @@ Window {
                 }
                 Text {
                     width: parent.width - 26
-                    text: qsTr("Drivers come from the Arch and ChoutesOS repositories and are updated together with the system. The NVIDIA 580 legacy driver for older GeForce cards is built from the AUR.")
+                    text: qsTr("Drivers come from the Arch and Choutes Project repositories and are updated together with the system. The NVIDIA 580 legacy driver for older GeForce cards is built from the AUR.")
                     color: theme.c.textFaint
                     font.family: "Inter"
                     font.pixelSize: 12

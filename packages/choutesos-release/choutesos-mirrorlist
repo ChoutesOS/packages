@@ -1,4 +1,4 @@
 # ChoutesOS package repository.
 # The signed packages and the repository database are published as assets of the
-# repo-x86_64 release of https://github.com/ChoutesOS/packages.
-Server = https://github.com/ChoutesOS/packages/releases/download/repo-$arch
+# repo-x86_64 release of https://github.com/Choutes-Project/packages.
+Server = https://github.com/Choutes-Project/packages/releases/download/repo-$arch

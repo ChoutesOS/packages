@@ -1,6 +1,6 @@
 #!/usr/bin/python3 -I
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Starts a ChoutesOS application by the name it is called with: choutesos-store,
+"""Starts a Choutes Project application by the name it is called with: choutesos-store,
 choutesos-driver-manager, choutesos-about, choutesos-cleaner, or choutesos-welcome. All of them are run by one
 program, /usr/lib/choutesos/apps/choutesos-apps (package choutesos-app-base). Options are
 passed on unchanged, for example: choutesos-store --background. (A Python file, so that

@@ -1,108 +1,136 @@
 {
-  "choutesos-welcome": {
-    "2.2.0-1": "Driver Manager scans every device and shows which drivers are missing or out of date, with Install, Update, and Fix All. NVIDIA graphics get the NVIDIA driver (GeForce 16, RTX 20, and newer) or the 580 legacy driver from the AUR (GeForce 900 and 10). Software Update tells what every update is, what kind of update it is, and its size. Welcome shows an overview of the computer and quick actions. New icons that look right in ChoutesOS Dark and ChoutesOS Light.",
-    "2.2.1-1": "The check mark of Software Update and the other icons stay upright after a check. The ChoutesOS logo on the Welcome page no longer moves, and the Welcome card has clean rounded corners.",
-    "2.2.2-1": "Software Update shows the time of the last check in the 12 or 24 hour format chosen in Plasma.",
-    "2.3.0-1": "Software Update is now one ChoutesOS system update: ChoutesOS and Arch are installed together (pacman -Syyu), and your Flatpak applications are updated in the same window. Updates are checked after you log in and every 12 hours. The ChoutesOS applications follow the accent colour chosen in System Settings.",
-    "2.4.0-1": "New ChoutesOS App Store: applications and games from Flathub, Arch Linux, and the AUR with their official icons and screenshots; install, open, and remove them. The Updates page installs the ChoutesOS system update, the applications, and the AUR packages, and recommends a restart afterwards. It replaces Bazaar and Software Update.",
-    "2.5.0-1": "App Store: search finds every Flathub application (online, with icons), plus the AUR. AUR packages are built in the App Store itself, without a terminal; the password is asked by the system and the details are hidden until you show them. Updates are checked in the background at every start (ChoutesOS and applications; Arch Linux once a week), with a notification when new updates arrive.",
-    "2.6.0-1": "The App Store now runs in the background (System Settings > Autostart): it checks ChoutesOS and your applications at every start and tells you about waiting updates and new ChoutesOS versions, with an Update Now button. It installs from Flathub and the AUR, shows the developer of every application, has a new Discover page with popular and new applications, and Installed shows only applications unless you choose Everything. New About ChoutesOS window and Driver Manager icon; the NVIDIA 580 legacy driver is built in Driver Manager without a terminal.",
-    "2.7.0-1": "App Store is now the ChoutesOS Store. One password for 20 minutes; a restart only after system changes; Copy Log on failures; short notes for every update; Driver Manager needs the internet to check drivers.",
-    "2.7.1-1": "App Store is now the ChoutesOS Store. One password for 20 minutes, shared by the ChoutesOS Store and Driver Manager, also after they are reopened; a restart only after system changes; Copy Log on failures; short notes for every update; Driver Manager needs the internet to check drivers.",
-    "2.8.0-1": "New KDE Plasma versions are tested before they reach your computer. While a new version is being tested, the ChoutesOS Store shows it, the system updates wait (at most 14 days), and applications and ChoutesOS packages keep updating.",
-    "2.8.1-1": "The ChoutesOS Store no longer says that it cannot reach the package repositories after a check was stopped, or while another check is running.",
-    "3.0.0-1": "The ChoutesOS applications are now packages of their own: choutesos-store (ChoutesOS Store), choutesos-driver-manager (Driver Manager), choutesos-about (About ChoutesOS), and choutesos-welcome (Welcome), with their shared parts in choutesos-app-base. They are installed together with this update; they look and work as before.",
-    "3.1.0-1": "Every ChoutesOS application is now a package of its own (choutesos-store, choutesos-driver-manager, choutesos-about, choutesos-cleaner, and choutesos-welcome), and ChoutesOS Cleaner is new. They are installed together with this update.",
-    "3.1.1-1": "Updated together with ChoutesOS Cleaner 3.1.1; nothing changes in how it looks or works.",
-    "3.2.0-1": "Updated together with the ChoutesOS Store 3.2.0; nothing changes in how it looks or works.",
-    "3.2.1-1": "Updated together with the ChoutesOS Store 3.2.1. Nothing changes in how it looks or works.",
-    "3.2.2-1": "Updated together with the ChoutesOS Store 3.2.2; nothing changes in how it looks or works.",
-    "3.2.3-1": "Updated together with the ChoutesOS Store 3.2.3; nothing changes in how it looks or works."
-  },
-  "choutesos-release": {
-    "0.3.0-1": "ChoutesOS packages are now downloaded from the new ChoutesOS package repository.",
-    "2026.11.06-1": "ChoutesOS 2026.11.06. The version of ChoutesOS now comes with this package, so every new ChoutesOS version reaches your computer as a normal update.",
-    "2026.11.07-1": "ChoutesOS 2026.11.07: fixes for the installer, the login and lock screens, the ChoutesOS Store, and Driver Manager."
-  },
-  "choutesos-plasma-theme": {
-    "0.7.0-9": "New ChoutesOS login screen: a large clock, a login card with your picture, the password field with a Caps Lock warning, user and session choice, and Sleep, Restart, and Shut Down, on the ChoutesOS contour lines. It replaces the Breeze login screen.",
-    "0.7.0-10": "A more modern ChoutesOS login screen: frosted glass card, a greeting, soft moving light, round power buttons, and short animations when it appears, while it checks the password, and when the session starts. The clock follows the 12 or 24 hour setting of each user in Plasma.",
-    "0.8.0-1": "New ChoutesOS window decorations (ChoutesOS and ChoutesOS Light) with Windows-style minimise, maximise, and close buttons. A complete set of modern ChoutesOS system sounds. A new login splash with the ChoutesOS mark and a spinner, with its preview in System Settings. The default wallpaper now follows light and dark, so ChoutesOS Light shows the white contour lines. The login screen follows the light or dark colours and the accent colour of each user, lists the accounts at the bottom left with Other user, offers larger text and a keyboard layout switch, fits every screen size, and no longer moves in the background. More favourites in the application menu.",
-    "0.8.1-1": "New login splash: the horizontal ChoutesOS logo with the ChoutesOS orbit, a light that travels around a ring like the one of the ChoutesOS mark. The window decoration is Breeze again. The App Store replaces Bazaar and Software Update on the panel and in the application menu.",
-    "0.8.2-1": "Login splash: the ChoutesOS logo with a thin progress bar; nothing turns any more.",
-    "0.9.0-1": "The login splash has a soft sheen of light across the logo and a progress bar with a glowing end. The panel size follows your screen (smaller on small screens), and Helium and Dolphin each appear once in the favourites of the menu.",
-    "0.10.0-1": "New ChoutesOS lock screen. The login screen clock follows Plasma (12 or 24 hours, PG/PTG). Fewer favourites, Konsole unpinned, larger splash logo.",
-    "0.10.0-2": "New ChoutesOS lock screen. The login screen clock follows Plasma (12 or 24 hours, PG/PTG). Fewer favourites, Konsole unpinned, larger splash logo.",
-    "0.10.0-3": "New lock screen that looks exactly like the login screen. The login screen clock and date follow Plasma (12 or 24 hours, PG/PTG). Fewer favourites, Konsole unpinned, larger splash logo.",
-    "0.10.0-4": "New lock screen that looks exactly like the login screen, with the same user picture. The login screen clock and date follow Plasma (12 or 24 hours, PG/PTG). Fewer favourites, Konsole unpinned, larger splash logo.",
-    "0.10.0-5": "The boot splash and the login screen follow the colour scheme of KDE Plasma again: with ChoutesOS Dark they are dark, also when older colours were left in the settings."
-  },
-  "choutesos-branding": {
-    "0.4.0-1": "New boot splash: the ChoutesOS mark with a soft purple light and a spinner, sized for every screen, with \"Shutting down\" and \"Restarting\" at the end and a rounded field for the passphrase of an encrypted disk.",
-    "0.5.0-1": "New boot splash: the horizontal ChoutesOS logo, larger, with the ChoutesOS orbit below it instead of the spinner.",
-    "0.6.0-1": "Boot splash: the ChoutesOS logo with a thin progress bar that fills smoothly while the computer starts.",
-    "0.7.0-1": "New boot splash: a soft sheen of light glides across the ChoutesOS logo, the light behind it breathes slowly, and the progress bar has a glowing end.",
-    "0.8.0-1": "The boot logo is larger and follows the size of the screen.",
-    "0.9.0-1": "The boot splash follows ChoutesOS Light and ChoutesOS Dark, with a larger logo that fits every screen.",
-    "0.9.1-1": "The boot splash shows updates that are installed at a restart: \"Updating ChoutesOS\", a progress bar, and the last lines of the update, in the light and dark ChoutesOS colours."
-  },
-  "choutesos-wallpapers": {
-    "0.2.0-2": "New default wallpaper \"ChoutesOS (light and dark)\": white contour lines with ChoutesOS Light, black ones with ChoutesOS Dark."
-  },
-  "choutesos-settings": {
-    "0.11.0-3": "The terminal update (System Update) runs pacman -Syyu and then updates the Flatpak applications.",
-    "0.11.0-4": "The terminal update points to the App Store.",
-    "0.12.0-1": "System updates are installed only in the ChoutesOS Store, and other desktop environments cannot be installed, so ChoutesOS stays stable.",
-    "0.12.1-1": "System updates are installed only in the ChoutesOS Store: pacman -Syu, paru, and yay are stopped in the terminal. Other desktop environments cannot be installed, so ChoutesOS stays stable.",
-    "0.13.0-1": "ChoutesOS packages now come first, so that a package of the same name from Arch never replaces one that ChoutesOS has changed.",
-    "0.14.0-1": "Computers installed with an earlier image of ChoutesOS get GNOME Boxes for virtual machines, like new installations.",
-    "0.16.0-1": "After a restart into a new XanMod kernel, the files of the old kernel are removed by themselves, only when the new kernel is installed and running. LXQt (X11) is no longer offered and is removed from computers that have it; KDE Plasma stays the desktop of ChoutesOS."
-  },
-  "plasma-setup": {
-    "6.8.2-4": "The first start wizard has no Restart or Shut Down buttons on its welcome screen."
-  },
-  "choutesos-store": {
-    "3.0.0-1": "The ChoutesOS Store is now a package of its own.",
-    "3.1.0-1": "Updated together with the new ChoutesOS Cleaner; nothing changes in how it looks or works.",
-    "3.1.1-1": "Clicking a notification about updates opens the updates in the ChoutesOS Store.",
-    "3.2.0-1": "Updates with a new kernel are installed at a restart: the ChoutesOS Store downloads everything first, then the computer restarts into a full-screen update with its progress and details, and restarts again into the new kernel. Restart and shut down wait while an update is installed. A notification tells the result after login. New in the Store: PineconeMC, a Minecraft launcher with Ely.by accounts.",
-    "3.2.1-1": "AUR updates, for example the XanMod kernel, no longer stop with \"failed to run: gpg --recv-keys\": the signing keys they need are downloaded first.",
-    "3.2.2-1": "Kernel updates at a restart work before login: the installation no longer depends on the login service, which does not run then. A notification now gives 60 seconds to save your work before the restart, with Restart Now and Cancel the Update. When an update cannot be installed, the reason stays on the screen and is shown in the notification after login.",
-    "3.2.3-1": "Kernel updates at a restart work: on computers whose pacman keyring was made in the newer keyboxd format, which cannot be used before login, the ChoutesOS Store copies the keys into the classic format once (the old keyring is kept). Before this, the update stopped with \"Public keyring not found\" and the computer started as it was."
-  },
-  "choutesos-driver-manager": {
-    "3.0.0-1": "Driver Manager is now a package of its own.",
-    "3.1.0-1": "Updated together with the new ChoutesOS Cleaner; nothing changes in how it looks or works.",
-    "3.1.1-1": "Updated together with ChoutesOS Cleaner 3.1.1; nothing changes in how it looks or works.",
-    "3.2.0-1": "Updated together with the ChoutesOS Store 3.2.0; nothing changes in how it looks or works.",
-    "3.2.1-1": "Updated together with the ChoutesOS Store 3.2.1. The NVIDIA 580 legacy driver from the AUR gets its signing keys first.",
-    "3.2.2-1": "Updated together with the ChoutesOS Store 3.2.2; nothing changes in how it looks or works.",
-    "3.2.3-1": "Updated together with the ChoutesOS Store 3.2.3; nothing changes in how it looks or works."
-  },
-  "choutesos-about": {
-    "3.0.0-1": "About ChoutesOS is now a package of its own.",
-    "3.1.0-1": "Updated together with the new ChoutesOS Cleaner; nothing changes in how it looks or works.",
-    "3.1.1-1": "Updated together with ChoutesOS Cleaner 3.1.1; nothing changes in how it looks or works.",
-    "3.2.0-1": "Updated together with the ChoutesOS Store 3.2.0; nothing changes in how it looks or works.",
-    "3.2.1-1": "Updated together with the ChoutesOS Store 3.2.1. Nothing changes in how it looks or works.",
-    "3.2.2-1": "Updated together with the ChoutesOS Store 3.2.2; nothing changes in how it looks or works.",
-    "3.2.3-1": "Updated together with the ChoutesOS Store 3.2.3; nothing changes in how it looks or works."
-  },
-  "choutesos-app-base": {
-    "3.0.0-1": "The shared parts of the ChoutesOS applications: the program, the window parts, and the system helpers.",
-    "3.1.0-1": "Updated together with the new ChoutesOS Cleaner; nothing changes in how it looks or works.",
-    "3.1.1-1": "Updated together with ChoutesOS Cleaner 3.1.1; nothing changes in how it looks or works.",
-    "3.2.0-1": "Updated together with the ChoutesOS Store 3.2.0; nothing changes in how it looks or works.",
-    "3.2.1-1": "The signing keys of AUR packages are downloaded before they are built, for the ChoutesOS Store and Driver Manager.",
-    "3.2.2-1": "Updated together with the ChoutesOS Store 3.2.2; nothing changes in how it looks or works.",
-    "3.2.3-1": "Updated together with the ChoutesOS Store 3.2.3; nothing changes in how it looks or works."
-  },
-  "choutesos-cleaner": {
-    "3.1.0-1": "New: ChoutesOS Cleaner frees space by removing old versions of packages, unused Flatpak runtimes, old logs, old thumbnails, and AUR build files. It also cleans by itself once a week and tells you how much space was freed.",
-    "3.1.1-1": "Clicking the weekly notification of ChoutesOS Cleaner opens its window, and the notification shows the name and icon of ChoutesOS Cleaner.",
-    "3.2.0-1": "Updated together with the ChoutesOS Store 3.2.0; nothing changes in how it looks or works.",
-    "3.2.1-1": "Updated together with the ChoutesOS Store 3.2.1. Nothing changes in how it looks or works.",
-    "3.2.2-1": "Updated together with the ChoutesOS Store 3.2.2; nothing changes in how it looks or works.",
-    "3.2.3-1": "Updated together with the ChoutesOS Store 3.2.3; nothing changes in how it looks or works."
-  }
+    "choutesos-welcome": {
+        "2.2.0-1": "Driver Manager scans every device and shows which drivers are missing or out of date, with Install, Update, and Fix All. NVIDIA graphics get the NVIDIA driver (GeForce 16, RTX 20, and newer) or the 580 legacy driver from the AUR (GeForce 900 and 10). Software Update tells what every update is, what kind of update it is, and its size. Welcome shows an overview of the computer and quick actions. New icons that look right in ChoutesOS Dark and ChoutesOS Light.",
+        "2.2.1-1": "The check mark of Software Update and the other icons stay upright after a check. The ChoutesOS logo on the Welcome page no longer moves, and the Welcome card has clean rounded corners.",
+        "2.2.2-1": "Software Update shows the time of the last check in the 12 or 24 hour format chosen in Plasma.",
+        "2.3.0-1": "Software Update is now one ChoutesOS system update: ChoutesOS and Arch are installed together (pacman -Syyu), and your Flatpak applications are updated in the same window. Updates are checked after you log in and every 12 hours. The ChoutesOS applications follow the accent colour chosen in System Settings.",
+        "2.4.0-1": "New ChoutesOS App Store: applications and games from Flathub, Arch Linux, and the AUR with their official icons and screenshots; install, open, and remove them. The Updates page installs the ChoutesOS system update, the applications, and the AUR packages, and recommends a restart afterwards. It replaces Bazaar and Software Update.",
+        "2.5.0-1": "App Store: search finds every Flathub application (online, with icons), plus the AUR. AUR packages are built in the App Store itself, without a terminal; the password is asked by the system and the details are hidden until you show them. Updates are checked in the background at every start (ChoutesOS and applications; Arch Linux once a week), with a notification when new updates arrive.",
+        "2.6.0-1": "The App Store now runs in the background (System Settings > Autostart): it checks ChoutesOS and your applications at every start and tells you about waiting updates and new ChoutesOS versions, with an Update Now button. It installs from Flathub and the AUR, shows the developer of every application, has a new Discover page with popular and new applications, and Installed shows only applications unless you choose Everything. New About ChoutesOS window and Driver Manager icon; the NVIDIA 580 legacy driver is built in Driver Manager without a terminal.",
+        "2.7.0-1": "App Store is now the ChoutesOS Store. One password for 20 minutes; a restart only after system changes; Copy Log on failures; short notes for every update; Driver Manager needs the internet to check drivers.",
+        "2.7.1-1": "App Store is now the ChoutesOS Store. One password for 20 minutes, shared by the ChoutesOS Store and Driver Manager, also after they are reopened; a restart only after system changes; Copy Log on failures; short notes for every update; Driver Manager needs the internet to check drivers.",
+        "2.8.0-1": "New KDE Plasma versions are tested before they reach your computer. While a new version is being tested, the ChoutesOS Store shows it, the system updates wait (at most 14 days), and applications and ChoutesOS packages keep updating.",
+        "2.8.1-1": "The ChoutesOS Store no longer says that it cannot reach the package repositories after a check was stopped, or while another check is running.",
+        "3.0.0-1": "The ChoutesOS applications are now packages of their own: choutesos-store (ChoutesOS Store), choutesos-driver-manager (Driver Manager), choutesos-about (About ChoutesOS), and choutesos-welcome (Welcome), with their shared parts in choutesos-app-base. They are installed together with this update; they look and work as before.",
+        "3.1.0-1": "Every ChoutesOS application is now a package of its own (choutesos-store, choutesos-driver-manager, choutesos-about, choutesos-cleaner, and choutesos-welcome), and ChoutesOS Cleaner is new. They are installed together with this update.",
+        "3.1.1-1": "Updated together with ChoutesOS Cleaner 3.1.1; nothing changes in how it looks or works.",
+        "3.2.0-1": "Updated together with the ChoutesOS Store 3.2.0; nothing changes in how it looks or works.",
+        "3.2.1-1": "Updated together with the ChoutesOS Store 3.2.1. Nothing changes in how it looks or works.",
+        "3.2.2-1": "Updated together with the ChoutesOS Store 3.2.2; nothing changes in how it looks or works.",
+        "3.2.3-1": "Updated together with the ChoutesOS Store 3.2.3; nothing changes in how it looks or works.",
+        "3.3.0-1": "Updated together with the ChoutesOS Store 3.3.0.",
+        "5.0.0-1": "Choutes Project 5.0: new names (Software, Drivers, Cleaner, Welcome) and new icons. About is now part of Settings."
+    },
+    "choutesos-release": {
+        "0.3.0-1": "ChoutesOS packages are now downloaded from the new ChoutesOS package repository.",
+        "2026.11.06-1": "ChoutesOS 2026.11.06. The version of ChoutesOS now comes with this package, so every new ChoutesOS version reaches your computer as a normal update.",
+        "2026.11.07-1": "ChoutesOS 2026.11.07: fixes for the installer, the login and lock screens, the ChoutesOS Store, and Driver Manager.",
+        "1:5.0-1": "Choutes Project 5.0, the first release with version numbers instead of dates."
+    },
+    "choutesos-plasma-theme": {
+        "0.7.0-9": "New ChoutesOS login screen: a large clock, a login card with your picture, the password field with a Caps Lock warning, user and session choice, and Sleep, Restart, and Shut Down, on the ChoutesOS contour lines. It replaces the Breeze login screen.",
+        "0.7.0-10": "A more modern ChoutesOS login screen: frosted glass card, a greeting, soft moving light, round power buttons, and short animations when it appears, while it checks the password, and when the session starts. The clock follows the 12 or 24 hour setting of each user in Plasma.",
+        "0.8.0-1": "New ChoutesOS window decorations (ChoutesOS and ChoutesOS Light) with Windows-style minimise, maximise, and close buttons. A complete set of modern ChoutesOS system sounds. A new login splash with the ChoutesOS mark and a spinner, with its preview in System Settings. The default wallpaper now follows light and dark, so ChoutesOS Light shows the white contour lines. The login screen follows the light or dark colours and the accent colour of each user, lists the accounts at the bottom left with Other user, offers larger text and a keyboard layout switch, fits every screen size, and no longer moves in the background. More favourites in the application menu.",
+        "0.8.1-1": "New login splash: the horizontal ChoutesOS logo with the ChoutesOS orbit, a light that travels around a ring like the one of the ChoutesOS mark. The window decoration is Breeze again. The App Store replaces Bazaar and Software Update on the panel and in the application menu.",
+        "0.8.2-1": "Login splash: the ChoutesOS logo with a thin progress bar; nothing turns any more.",
+        "0.9.0-1": "The login splash has a soft sheen of light across the logo and a progress bar with a glowing end. The panel size follows your screen (smaller on small screens), and Helium and Dolphin each appear once in the favourites of the menu.",
+        "0.10.0-1": "New ChoutesOS lock screen. The login screen clock follows Plasma (12 or 24 hours, PG/PTG). Fewer favourites, Konsole unpinned, larger splash logo.",
+        "0.10.0-2": "New ChoutesOS lock screen. The login screen clock follows Plasma (12 or 24 hours, PG/PTG). Fewer favourites, Konsole unpinned, larger splash logo.",
+        "0.10.0-3": "New lock screen that looks exactly like the login screen. The login screen clock and date follow Plasma (12 or 24 hours, PG/PTG). Fewer favourites, Konsole unpinned, larger splash logo.",
+        "0.10.0-4": "New lock screen that looks exactly like the login screen, with the same user picture. The login screen clock and date follow Plasma (12 or 24 hours, PG/PTG). Fewer favourites, Konsole unpinned, larger splash logo.",
+        "0.10.0-5": "The boot splash and the login screen follow the colour scheme of KDE Plasma again: with ChoutesOS Dark they are dark, also when older colours were left in the settings."
+    },
+    "choutesos-branding": {
+        "0.4.0-1": "New boot splash: the ChoutesOS mark with a soft purple light and a spinner, sized for every screen, with \"Shutting down\" and \"Restarting\" at the end and a rounded field for the passphrase of an encrypted disk.",
+        "0.5.0-1": "New boot splash: the horizontal ChoutesOS logo, larger, with the ChoutesOS orbit below it instead of the spinner.",
+        "0.6.0-1": "Boot splash: the ChoutesOS logo with a thin progress bar that fills smoothly while the computer starts.",
+        "0.7.0-1": "New boot splash: a soft sheen of light glides across the ChoutesOS logo, the light behind it breathes slowly, and the progress bar has a glowing end.",
+        "0.8.0-1": "The boot logo is larger and follows the size of the screen.",
+        "0.9.0-1": "The boot splash follows ChoutesOS Light and ChoutesOS Dark, with a larger logo that fits every screen.",
+        "0.9.1-1": "The boot splash shows updates that are installed at a restart: \"Updating ChoutesOS\", a progress bar, and the last lines of the update, in the light and dark ChoutesOS colours.",
+        "5.0.0-1": "The new Choutes Project logo and boot splash, with messages of the system during start."
+    },
+    "choutesos-wallpapers": {
+        "0.2.0-2": "New default wallpaper \"ChoutesOS (light and dark)\": white contour lines with ChoutesOS Light, black ones with ChoutesOS Dark."
+    },
+    "choutesos-settings": {
+        "0.11.0-3": "The terminal update (System Update) runs pacman -Syyu and then updates the Flatpak applications.",
+        "0.11.0-4": "The terminal update points to the App Store.",
+        "0.12.0-1": "System updates are installed only in the ChoutesOS Store, and other desktop environments cannot be installed, so ChoutesOS stays stable.",
+        "0.12.1-1": "System updates are installed only in the ChoutesOS Store: pacman -Syu, paru, and yay are stopped in the terminal. Other desktop environments cannot be installed, so ChoutesOS stays stable.",
+        "0.13.0-1": "ChoutesOS packages now come first, so that a package of the same name from Arch never replaces one that ChoutesOS has changed.",
+        "0.14.0-1": "Computers installed with an earlier image of ChoutesOS get GNOME Boxes for virtual machines, like new installations.",
+        "0.16.0-1": "After a restart into a new XanMod kernel, the files of the old kernel are removed by themselves, only when the new kernel is installed and running. LXQt (X11) is no longer offered and is removed from computers that have it; KDE Plasma stays the desktop of ChoutesOS."
+    },
+    "plasma-setup": {
+        "6.8.2-4": "The first start wizard has no Restart or Shut Down buttons on its welcome screen."
+    },
+    "choutesos-store": {
+        "3.0.0-1": "The ChoutesOS Store is now a package of its own.",
+        "3.1.0-1": "Updated together with the new ChoutesOS Cleaner; nothing changes in how it looks or works.",
+        "3.1.1-1": "Clicking a notification about updates opens the updates in the ChoutesOS Store.",
+        "3.2.0-1": "Updates with a new kernel are installed at a restart: the ChoutesOS Store downloads everything first, then the computer restarts into an update screen with its progress and details, and restarts again into the new kernel. Restart and shut down wait while an update is installed. A notification tells the result after login. New in the Store: PineconeMC, a Minecraft launcher with Ely.by accounts.",
+        "3.2.1-1": "AUR updates, for example the XanMod kernel, no longer stop with \"failed to run: gpg --recv-keys\": the signing keys they need are downloaded first.",
+        "3.2.2-1": "Kernel updates at a restart work before login: the installation no longer depends on the login service, which does not run then. A notification now gives 60 seconds to save your work before the restart, with Restart Now and Cancel the Update. When an update cannot be installed, the reason stays on the screen and is shown in the notification after login.",
+        "3.2.3-1": "Kernel updates at a restart work: on computers whose pacman keyring was made in the newer keyboxd format, which cannot be used before login, the ChoutesOS Store copies the keys into the classic format once (the old keyring is kept). Before this, the update stopped with \"Public keyring not found\" and the computer started as it was.",
+        "3.3.0-1": "The ChoutesOS Store: suggestions appear under the search bar while you type, and Enter shows every result. Each application shows how much it downloads and how much space it uses before you install it. System packages of ChoutesOS (such as Helium and the Bibata cursor) are shown with a note and cannot be removed; packages without a window have no Open button. The ChoutesOS applications, such as ChoutesOS Cleaner, can be found in the Store. AUR packages that many people have used for a long time are marked as trusted; new or little-used ones show a warning. PineconeMC has its icon and picture and installs correctly. Check Now can be used again after two minutes, and opening the Store does not check again within 15 minutes, so the servers are not asked too often. \"No internet\" is no longer shown by mistake when the internet works. Firmware Security in Info Center works after the next system update.",
+        "5.0.0-1": "Choutes Project 5.0: new names (Software, Drivers, Cleaner, Welcome) and new icons. About is now part of Settings."
+    },
+    "choutesos-driver-manager": {
+        "3.0.0-1": "Driver Manager is now a package of its own.",
+        "3.1.0-1": "Updated together with the new ChoutesOS Cleaner; nothing changes in how it looks or works.",
+        "3.1.1-1": "Updated together with ChoutesOS Cleaner 3.1.1; nothing changes in how it looks or works.",
+        "3.2.0-1": "Updated together with the ChoutesOS Store 3.2.0; nothing changes in how it looks or works.",
+        "3.2.1-1": "Updated together with the ChoutesOS Store 3.2.1. The NVIDIA 580 legacy driver from the AUR gets its signing keys first.",
+        "3.2.2-1": "Updated together with the ChoutesOS Store 3.2.2; nothing changes in how it looks or works.",
+        "3.2.3-1": "Updated together with the ChoutesOS Store 3.2.3; nothing changes in how it looks or works.",
+        "3.3.0-1": "\"No internet\" is no longer shown by mistake when the internet works.",
+        "5.0.0-1": "Choutes Project 5.0: new names (Software, Drivers, Cleaner, Welcome) and new icons. About is now part of Settings."
+    },
+    "choutesos-about": {
+        "3.0.0-1": "About ChoutesOS is now a package of its own.",
+        "3.1.0-1": "Updated together with the new ChoutesOS Cleaner; nothing changes in how it looks or works.",
+        "3.1.1-1": "Updated together with ChoutesOS Cleaner 3.1.1; nothing changes in how it looks or works.",
+        "3.2.0-1": "Updated together with the ChoutesOS Store 3.2.0; nothing changes in how it looks or works.",
+        "3.2.1-1": "Updated together with the ChoutesOS Store 3.2.1. Nothing changes in how it looks or works.",
+        "3.2.2-1": "Updated together with the ChoutesOS Store 3.2.2; nothing changes in how it looks or works.",
+        "3.2.3-1": "Updated together with the ChoutesOS Store 3.2.3; nothing changes in how it looks or works.",
+        "3.3.0-1": "Updated together with the ChoutesOS Store 3.3.0."
+    },
+    "choutesos-app-base": {
+        "3.0.0-1": "The shared parts of the ChoutesOS applications: the program, the window parts, and the system helpers.",
+        "3.1.0-1": "Updated together with the new ChoutesOS Cleaner; nothing changes in how it looks or works.",
+        "3.1.1-1": "Updated together with ChoutesOS Cleaner 3.1.1; nothing changes in how it looks or works.",
+        "3.2.0-1": "Updated together with the ChoutesOS Store 3.2.0; nothing changes in how it looks or works.",
+        "3.2.1-1": "The signing keys of AUR packages are downloaded before they are built, for the ChoutesOS Store and Driver Manager.",
+        "3.2.2-1": "Updated together with the ChoutesOS Store 3.2.2; nothing changes in how it looks or works.",
+        "3.2.3-1": "Updated together with the ChoutesOS Store 3.2.3; nothing changes in how it looks or works.",
+        "3.3.0-1": "Updated together with the ChoutesOS Store 3.3.0.",
+        "5.0.0-1": "Choutes Project 5.0: new names (Software, Drivers, Cleaner, Welcome) and new icons. About is now part of Settings."
+    },
+    "choutesos-cleaner": {
+        "3.1.0-1": "New: ChoutesOS Cleaner frees space by removing old versions of packages, unused Flatpak runtimes, old logs, old thumbnails, and AUR build files. It also cleans by itself once a week and tells you how much space was freed.",
+        "3.1.1-1": "Clicking the weekly notification of ChoutesOS Cleaner opens its window, and the notification shows the name and icon of ChoutesOS Cleaner.",
+        "3.2.0-1": "Updated together with the ChoutesOS Store 3.2.0; nothing changes in how it looks or works.",
+        "3.2.1-1": "Updated together with the ChoutesOS Store 3.2.1. Nothing changes in how it looks or works.",
+        "3.2.2-1": "Updated together with the ChoutesOS Store 3.2.2; nothing changes in how it looks or works.",
+        "3.2.3-1": "Updated together with the ChoutesOS Store 3.2.3; nothing changes in how it looks or works.",
+        "3.3.0-1": "Updated together with the ChoutesOS Store 3.3.0.",
+        "5.0.0-1": "Choutes Project 5.0: new names (Software, Drivers, Cleaner, Welcome) and new icons. About is now part of Settings."
+    },
+    "choutesos-backgrounds": {
+        "5.0.0-1": "Fourteen wallpapers in a dark and a light version."
+    },
+    "choutesos-desktop": {
+        "5.0.0-1": "The Choutes Project desktop: four layouts, dark and light themes, accent colours, window animations, a lock screen, and a login screen of its own."
+    },
+    "choutesos-system-settings": {
+        "5.0.0-1": "Settings: appearance, wallpaper, display (with resolutions that a screen does not report), devices, system update, and information about this computer."
+    },
+    "choutesos-first-start": {
+        "5.0.0-1": "The first start creates your account, the administrator password, and the computer name, checks the system files once, and opens the desktop."
+    },
+    "choutesos-calamares-config": {
+        "5.0.0-1": "The installer of Choutes Project 5.0: the internet connection with a password you can show, and new slides."
+    }
 }

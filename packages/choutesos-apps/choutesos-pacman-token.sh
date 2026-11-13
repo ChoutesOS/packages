@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# ChoutesOS: the key that lets pacman install updates for the ChoutesOS Store and installer
+# Choutes Project: the key that lets pacman install updates for Software and installer
 # (see /usr/lib/choutesos/pacman-guard). Sourced by root helpers. choutesos_pacman_token makes
 # a random key (once per helper), keeps it in /run/choutesos/pacman-tokens (readable by root
 # only), exports it as CHOUTESOS_PACMAN_TOKEN, and removes it when the helper ends.

@@ -1,6 +1,6 @@
 #!/usr/bin/bash
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Applies the choices of the ChoutesOS Driver Manager. Runs as root through pkexec (polkit
+# Applies the choices of the Drivers. Runs as root through pkexec (polkit
 # action org.choutesos.driver-install) and handles only the driver packages it knows:
 #   driver-install apply [--install PACKAGE]... [--remove PACKAGE]... [--firmware FILE]...
 # Packages are installed together with the latest updates (pacman -Syu), as Arch Linux requires.
@@ -26,14 +26,14 @@ allowed() { [[ "$1" =~ ^linux-firmware(-[a-z0-9]+)*$ ]] || in_list "$1" "${ALLOW
 (( EUID == 0 )) || fail "This helper must run as root."
 # shellcheck source=/dev/null
 . /usr/lib/choutesos/pacman-token.sh
-choutesos_pacman_token      # the ChoutesOS pacman guard allows the drivers and their updates
+choutesos_pacman_token      # the Choutes Project pacman guard allows the drivers and their updates
 held=0
 [[ "${1:-}" == apply ]] || fail "Usage: driver-install apply [--install P] [--remove P] [--firmware F]"
 shift
 install=() remove=() firmware=()
 while (( $# >= 2 )); do
   case "$1" in
-    --install) allowed "$2" || fail "Not a driver package of ChoutesOS: $2"; install+=("$2") ;;
+    --install) allowed "$2" || fail "Not a driver package of Choutes Project: $2"; install+=("$2") ;;
     --remove) in_list "$2" "${REMOVABLE[@]}" || fail "This package cannot be removed here: $2"; remove+=("$2") ;;
     --firmware)
       [[ "$2" =~ ^[A-Za-z0-9._+-]+(/[A-Za-z0-9._+-]+)*$ && "$2" != *..* ]] || fail "Not a firmware file name: $2"
@@ -58,7 +58,7 @@ if (( ${#install[@]} + ${#firmware[@]} > 0 )); then
   pacman -Sy --noconfirm >/dev/null 2>&1 || fail "Could not reach the package repository. Connect to the internet and try again."
   # New signing keys first, so that the packages can be verified.
   pacman -S --needed --noconfirm archlinux-keyring choutesos-keyring >/dev/null 2>&1 || true
-  # KDE Plasma updates wait until ChoutesOS releases them (/usr/lib/choutesos/plasma-gate): while
+  # KDE Plasma updates wait until Choutes Project releases them (/usr/lib/choutesos/plasma-gate): while
   # one waits, the drivers are installed without the system updates.
   if [[ -x /usr/lib/choutesos/plasma-gate ]] \
      && [[ "$(/usr/lib/choutesos/plasma-gate --brief --cache /var/lib/choutesos/plasma-approved.json 2>/dev/null)" == held* ]]; then
@@ -101,11 +101,11 @@ if (( ${#install[@]} > 0 )); then
   if (( held )); then
     echo "Installing ${install[*]}…"
     pacman -S --needed --noconfirm -- "${install[@]}" \
-      || fail "The installation failed. Send a screenshot on the ChoutesOS Discord server, and we will help."
+      || fail "The installation failed. Send a screenshot on the Choutes Project Discord server, and we will help."
   else
     echo "Installing ${install[*]} and the latest updates…"
     pacman -Su --needed --noconfirm -- "${install[@]}" \
-      || fail "The installation failed. Send a screenshot on the ChoutesOS Discord server, and we will help."
+      || fail "The installation failed. Send a screenshot on the Choutes Project Discord server, and we will help."
   fi
   remake_images
   echo "Done. Installed: ${install[*]}"

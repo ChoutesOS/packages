@@ -1,0 +1,84 @@
+# Maintainer: Choutes Project <admin@choutes.com>
+pkgname=choutesos-desktop
+pkgver=5.0.0
+pkgrel=1
+pkgdesc='The Choutes Project desktop: panel, menu, window manager, effects, lock screen, and login screen'
+arch=('any')
+url='https://choutes.com/os'
+license=('GPL-3.0-or-later')
+depends=('choutesos-backgrounds' 'choutesos-branding' 'ffmpeg' 'i3lock' 'inter-font' 'lxqt-globalkeys'
+         'lxqt-menu-data' 'lxqt-notificationd' 'lxqt-panel' 'lxqt-policykit' 'lxqt-powermanagement'
+         'lxqt-qtplugin' 'lxqt-runner' 'lxqt-session' 'mesa-utils' 'network-manager-applet' 'openbox'
+         'papirus-icon-theme' 'fastfetch' 'pavucontrol' 'picom' 'python' 'sddm' 'xf86-input-libinput' 'xorg-server'
+         'xorg-xrandr' 'xorg-xsetroot' 'xwallpaper')
+optdepends=('adw-gtk-theme: the same look in GTK applications'
+            'xdg-desktop-portal-lxqt: file dialogs of Flatpak applications')
+# The settings of the earlier desktop (a different look and the same fastfetch file).
+conflicts=('choutesos-settings')
+backup=('etc/sddm.conf.d/10-choutes.conf' 'etc/xdg/lxqt/globalkeyshortcuts.conf'
+        'etc/xdg/lxqt/lxqt-powermanagement.conf')
+source=('choutes-desktop' 'choutes-session' 'choutes-wm' 'choutes-lock' 'choutes.desktop' 'openbox.xml'
+        'themerc-dark' 'themerc-light' 'panel-qss.in' 'picom.conf' 'picom-plain.conf' '10-choutes.conf'
+        'lxqt-powermanagement.conf' 'globalkeyshortcuts.conf' 'settings.ini'
+        'sddm-Main.qml' 'sddm-metadata.desktop' 'sddm-theme.conf' 'fastfetch.jsonc' 'fastfetch-logo.txt')
+sha256sums=('ba817e82e2f4fe2c3db5024d558775f38c9cb8bbad8f54b60246e71783293d14'
+            '7be9afaf8e060ba614d7289a0343dbff95b8e80c4f29c1a7c7185482449590ab'
+            'd44f3f3a3e69509c8d8d4498c01a3edc7d8b944e43845b6fa88834c7ea0d909f'
+            'e9458b4695c16fddea25017a2972be95c1e070f23a432f751dbc12984fa6151f'
+            '095fc385c215fe592b9d79ba7b82d62c217adf23b3c3d3ab2c21e18ce28f541c'
+            '2139fad99e1e95734fe4ad71c41bfa9dc0b0af27d2dda9c3043144053552fcbc'
+            '83ce259e43f2d58a95a31428482e7f77e96bee016f718269c72f5dcdc7ca2ad3'
+            '8fbb84e2b876f789228bc873942ef90ba5cd1081c9597a712512cfa769215ccc'
+            'f3a997dc785a8123e33067df42ef30a2b1502d9b07584253747d43158b203fcf'
+            '740ab64b7ea6e1880ad2eeb601d401f495f651cc42345fde45dd49d8f81274d3'
+            'a2d5cfb5a3795442d5bdd41bb7565c4ef7533ead1a41031ca5e95971c4f1be36'
+            '6bc85e52ed19d9a8a0e28c2f9fbcd33feb0343f125dce6e250952a910ce90a88'
+            '3e2c61f27762aa652c3461ba7e7594cdc369a28c4fbe3083e9935780dc6adeb2'
+            '19bfd93ac3783e76fdd9e1c9553968a3953564e5a248ff74ece1ea01d245e303'
+            'c397b369a0f79b1658b1bbd24e12e10d23f2e2981f779e9430350a1aac557553'
+            '49552252f19ffa6d5011e9c2f22d2ac295be055f0c01a4b1826f816894a74211'
+            '48172375f9d39f61eb8058e10a17b367fc1256d47a5bb652d27788955fb355dd'
+            '6243d557aaaccf83a2aeabe29fa6a26a79a011e56386a0ba0bec010051717869'
+            'd5990f321f4063c8e6923e665fde06199079358453a688334362f6d68885974b'
+            '6ee8fb40b1ffd352d1bceb8340cee0c286c1f10a1fc7ec1a4734f9a0422e0e34')
+
+package() {
+  install -Dm755 choutes-desktop "${pkgdir}/usr/bin/choutes-desktop"
+  install -Dm755 choutes-session "${pkgdir}/usr/lib/choutes/desktop/session"
+  install -Dm755 choutes-wm "${pkgdir}/usr/lib/choutes/desktop/wm"
+  install -Dm755 choutes-lock "${pkgdir}/usr/lib/choutes/desktop/lock"
+  # The login screen offers only this desktop (SessionDir in 10-choutes.conf).
+  install -Dm644 choutes.desktop "${pkgdir}/usr/share/choutes/xsessions/choutes.desktop"
+  install -Dm644 choutes.desktop "${pkgdir}/usr/share/xsessions/choutes.desktop"
+  install -d "${pkgdir}/usr/share/choutes/wayland-sessions"
+  local share="${pkgdir}/usr/share/choutes/desktop"
+  install -Dm644 openbox.xml "${share}/openbox.xml"
+  install -Dm644 panel-qss.in "${share}/panel-qss.in"
+  install -Dm644 picom.conf "${share}/picom.conf"
+  install -Dm644 picom-plain.conf "${share}/picom-plain.conf"
+  install -Dm644 themerc-dark "${pkgdir}/usr/share/themes/Choutes-Dark/openbox-3/themerc"
+  install -Dm644 themerc-light "${pkgdir}/usr/share/themes/Choutes-Light/openbox-3/themerc"
+  local theme
+  for theme in dark light; do
+    install -d "${pkgdir}/usr/share/lxqt/themes/choutes-${theme}"
+  done
+  sed -e 's/@NAME@/dark/; s/@PANEL@/rgba(18, 20, 25, 235)/g; s/@TEXT@/#eef0f4/g; s/@HOVER@/rgba(255, 255, 255, 22)/g' \
+      -e 's/@ACCENT@/#3d7eff/g; s/@MENU@/#1d2027/g; s/@BORDER@/#30343e/g; s/@FIELD@/#23272f/g' \
+      panel-qss.in > "${pkgdir}/usr/share/lxqt/themes/choutes-dark/lxqt-panel.qss"
+  sed -e 's/@NAME@/light/; s/@PANEL@/rgba(246, 247, 249, 240)/g; s/@TEXT@/#1b1d22/g; s/@HOVER@/rgba(0, 0, 0, 18)/g' \
+      -e 's/@ACCENT@/#3d7eff/g; s/@MENU@/#ffffff/g; s/@BORDER@/#d6d9df/g; s/@FIELD@/#f0f1f4/g' \
+      panel-qss.in > "${pkgdir}/usr/share/lxqt/themes/choutes-light/lxqt-panel.qss"
+  install -Dm644 10-choutes.conf "${pkgdir}/etc/sddm.conf.d/10-choutes.conf"
+  install -Dm644 lxqt-powermanagement.conf "${pkgdir}/etc/xdg/lxqt/lxqt-powermanagement.conf"
+  install -Dm644 globalkeyshortcuts.conf "${pkgdir}/etc/xdg/lxqt/globalkeyshortcuts.conf"
+  # Defaults for every account and for programs that run as root (the installer, GParted).
+  install -d "${pkgdir}/etc/xdg/lxqt" "${pkgdir}/etc/xdg/gtk-3.0"
+  python3 choutes-desktop defaults lxqt.conf > "${pkgdir}/etc/xdg/lxqt/lxqt.conf"
+  python3 choutes-desktop defaults kdeglobals > "${pkgdir}/etc/xdg/kdeglobals"
+  install -m644 settings.ini "${pkgdir}/etc/xdg/gtk-3.0/settings.ini"
+  install -Dm644 sddm-Main.qml "${pkgdir}/usr/share/sddm/themes/choutes/Main.qml"
+  install -Dm644 sddm-metadata.desktop "${pkgdir}/usr/share/sddm/themes/choutes/metadata.desktop"
+  install -Dm644 sddm-theme.conf "${pkgdir}/usr/share/sddm/themes/choutes/theme.conf"
+  install -Dm644 fastfetch.jsonc "${pkgdir}/etc/xdg/fastfetch/config.jsonc"
+  install -Dm644 fastfetch-logo.txt "${pkgdir}/usr/share/choutes/fastfetch/logo.txt"
+}

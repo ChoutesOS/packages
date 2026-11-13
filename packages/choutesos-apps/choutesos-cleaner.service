@@ -1,5 +1,5 @@
 [Unit]
-Description=ChoutesOS Cleaner: weekly cleaning of the package cache, unused Flatpak runtimes, and old logs
+Description=Cleaner: weekly cleaning of the package cache, unused Flatpak runtimes, and old logs
 Documentation=https://wiki.choutes.com/cleaner.html
 ConditionACPower=true
 

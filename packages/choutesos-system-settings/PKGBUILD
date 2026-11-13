@@ -1,0 +1,22 @@
+# Maintainer: Choutes Project <admin@choutes.com>
+pkgname=choutesos-system-settings
+pkgver=5.0.0
+pkgrel=1
+pkgdesc='Settings of Choutes Project: appearance, wallpaper, display, devices, system update, and about'
+arch=('any')
+url='https://choutes.com/os'
+license=('custom')
+depends=('choutesos-desktop' 'pciutils' 'pyside6' 'python' 'qt6-declarative' 'xorg-xrandr')
+optdepends=('blueman: Bluetooth' 'system-config-printer: printers' 'network-manager-applet: network connections')
+source=('choutes-settings' 'Settings.qml' 'choutes-settings.desktop' 'choutes-settings.svg')
+sha256sums=('2067f6ca4154d009009f0b4918f62ab3b95edbae2516875dcc6ecb8994334eea'
+            '1bb23bb17281c1e20b20257c1366e54875c5734cc1a695448ab30959b8b33868'
+            '1b5e9f848a0d63e04180af4c552dbd267a439580faf424198f782fb2190c585d'
+            '032628dce6e9226bfeb67837ddbbece70473824c70cdcfa646692559f3dc74d3')
+
+package() {
+  install -Dm755 choutes-settings "${pkgdir}/usr/bin/choutes-settings"
+  install -Dm644 Settings.qml "${pkgdir}/usr/share/choutes/settings/Settings.qml"
+  install -Dm644 choutes-settings.desktop "${pkgdir}/usr/share/applications/choutes-settings.desktop"
+  install -Dm644 choutes-settings.svg "${pkgdir}/usr/share/icons/hicolor/scalable/apps/choutes-settings.svg"
+}

@@ -1,6 +1,6 @@
 [Desktop Entry]
 Type=Application
-Name=ChoutesOS Cleaner
+Name=Cleaner
 Comment=Cleans the caches of this user once a week and tells how much space was freed
 Exec=choutesos-cleaner --weekly
 Icon=choutesos-cleaner

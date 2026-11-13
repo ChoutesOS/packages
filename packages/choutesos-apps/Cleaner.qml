@@ -1,5 +1,5 @@
 /*
-    ChoutesOS Cleaner: frees space that the system and this user no longer need (old versions of
+    Cleaner: frees space that the system and this user no longer need (old versions of
     packages, unused Flatpak runtimes, old logs, old thumbnails, AUR build files, packages no
     longer needed, the Trash). Cleans by itself once a week; follows the light or dark colours.
     SPDX-License-Identifier: GPL-3.0-or-later
@@ -16,7 +16,7 @@ Window {
     minimumHeight: 560
     visible: true
     color: theme.c.bg
-    title: qsTr("ChoutesOS Cleaner")
+    title: qsTr("Cleaner")
 
     readonly property var items: JSON.parse(backend.cleanerItems)
     readonly property var result: backend.cleanerResult !== "" ? JSON.parse(backend.cleanerResult) : null
@@ -101,7 +101,7 @@ Window {
                     anchors.verticalCenter: parent.verticalCenter
                     spacing: 4
                     Text {
-                        text: qsTr("ChoutesOS Cleaner")
+                        text: qsTr("Cleaner")
                         color: theme.c.text
                         font.family: "Inter"
                         font.pixelSize: 26

@@ -1,15 +1,14 @@
-# Maintainer: ChoutesOS <https://github.com/ChoutesOS>
+# Maintainer: Choutes Project <admin@choutes.com>
 # The ChoutesOS applications, each a package of its own:
 #   choutesos-store           ChoutesOS Store: applications, games, and the updates of the system
 #   choutesos-driver-manager  Driver Manager: graphics, Wi-Fi, printer, and processor drivers
-#   choutesos-about           About ChoutesOS
 #   choutesos-cleaner         ChoutesOS Cleaner: frees space, also by itself once a week
 #   choutesos-welcome         Welcome to ChoutesOS: the first steps, with links to the others
 #   choutesos-app-base        the program, the shared window parts, and the helpers they use
 pkgbase=choutesos-apps
-pkgname=('choutesos-app-base' 'choutesos-store' 'choutesos-driver-manager' 'choutesos-about' 'choutesos-cleaner'
-         'choutesos-welcome')
-pkgver=3.2.3
+# About is part of Settings since 5.0 (Settings > About); Welcome replaces the old package.
+pkgname=('choutesos-app-base' 'choutesos-store' 'choutesos-driver-manager' 'choutesos-cleaner' 'choutesos-welcome')
+pkgver=5.0.0
 pkgrel=1
 arch=('any')
 url='https://choutes.com'
@@ -19,7 +18,6 @@ source=('choutesos-apps'
         'Main.qml'
         'DriverManager.qml'
         'Store.qml'
-        'About.qml'
         'ChoutesButton.qml'
         'ChoutesCheck.qml'
         'ChoutesBadge.qml'
@@ -32,7 +30,6 @@ source=('choutesos-apps'
         'choutesos-store.svg'
         'choutesos-drivers.svg'
         'choutesos-drivers-art.svg'
-        'choutesos-about.desktop'
         'choutesos-welcome-autostart.desktop'
         'choutesos-driver-install'
         'choutesos-system-update'
@@ -53,47 +50,47 @@ source=('choutesos-apps'
         'choutesos-offline-update.service'
         'choutesos-update-result'
         'choutesos-update-result-autostart.desktop'
-        'choutesos-aur-keys')
-sha256sums=('5d5e0188174153a35d6560f3dd153724d0e77068443f45d50fbfa882bab047d9'
-            'd1923b3443c95598f2eed8b9f3753d80a7a0fab1fd077b68928b3812190b426d'
-            'b9d76890d6a66245870b99847c732ff7f2e3bba0575372d4dff9226834583798'
-            'd9ed0c53fe3bcd3f13ff78e505d71e61550776ef8967692a7737b80ffa5731ee'
-            '8efe49d2151b59d269712937c6d3c0070082fb14ff74c6c61f004d8367eff9be'
-            'f2d49bb865056608cfe80ba7a82fbf0b7b38e4cdcb12e5cd65f579dbb005dc8d'
-            '9852275f1b2713f7e82beb2ed98bb23ee65a271f3636481a6d0e96502696b54d'
-            '8d981bdff00921299e142531eb227fdca5b4103434325369486523c893565073'
-            '72ea8a58ec78f22a19b218b1c7b379da9cf354aee09eb74bc9b6f9288ebbfab2'
-            'ba28417b97bc8702a01e8dba0ae260e66c3cec788c58cdc8ee3765285e860da3'
-            'c712dc1070981107ef22e5cbba9555cb2691f93e40b57aa6db3acff7a80866ff'
-            '373d3a501a62f5946f43b3dddbc1bb35e7bf44c0e371e0617f8fea7a51fe0918'
-            '6163d603b9f5e70aaab454a95be83638eb1a62a7b006890eb2e01444c3b0f595'
-            '7f18136d22f71f6e85dc2f80a16f9ce7726121043d0305ef8565b8ad3a5f7107'
-            '3cecd5a418b2bc913d57306b373a46d2b009b592970fcd84d69fc8c701e752d8'
-            '51bb5c1541f88a2c697bd40f410f8707651fff0b16bd73cd699fd413ec57e42f'
-            '25c054c0eb4194b6daee777a0150dbd5bdc3c6ca54d3a66a108ec8796b3a508a'
+        'choutesos-aur-keys'
+        'choutesos-system-packages')
+sha256sums=('96a0bce9e41dec82aa66aff7a2e285fe3a6cd31e14e53878694d04f6497460e8'
+            'bd978f4ca4d03bad1fd0073d8705d90d245d292583312df6574ac43baf2816e0'
+            '298f36261dfe79d5dabbf64e3df5d6448a6eb29f759bc20003c14c22e18613c0'
+            '871114c8ce9522dcd0e3b1f542b33044e383567f86a73b727512b811bcebfdd0'
+            '1bcb1bf28e77f09350a05275f455f0c8325a03f0e2a6bc7b5ea65c229f948f63'
+            '58a2f30bc44545491b419cf98453986328e50f9676c96344841afdfb9a8d102f'
+            'd147ef053692f0411c8191cacf33bdb9f3a5c4d1d4d13560594b9c2c381df66a'
+            'b7092c33d35b93b38ebf85a5d95a354d1caebb63794b07e52b90cefae83dc2cb'
+            '5ea4eeddc44ece9289d0170f0bbe73384ad0c956979dde5f58f6eb1c69465c74'
+            'c76cc97eea4233cf267d94e0f6883b7a11ed6bf9af0c7068728459b3f1bf5d4e'
+            'a94735ed1b73e6108a200573a6082bfcf4f33c464bdc5c4800eb04ba32f712bf'
+            '6e98c0d5c852cdc2f0b92cdae595a94c22cf6b17f95e63926ab6e8bc615868fd'
+            '78903732569c8f76a2b0d419651e744486094ec610cc920e2e849bb311d92a97'
+            '8a6e5fb4f6ee104d773f72b9bf8cae602fa340a0bdaa7a5975b1fe6558b7ccd1'
+            'e7cd2441e549275e8f855b9bf223b3a6513f94ffab6f85d8b1d259c655a93ce2'
+            '1421260f0f6de12527f492f5cbd42f92c4f0f0082c87f6e388883e4ed4bed0ff'
             '1d0c4cda01afe13f3109be425f53fa22f039b1181029741e51115012d1085753'
-            '09b6868ca4f5a3f6c5844a6b020877495c11a8380160bf8ffe49b3cee2617f66'
-            '5b01c9320ce1ac90b96fc4fe5e4d555c1dcb9dc41ee4d5640f33a2c455626d6f'
-            'a1d372676c438316df8365a309913d7cdfa1a6641b166607f1158c03cf38d94f'
-            '5c5b07e837d23f53db2cafd58e46978c6eeef4d55a712e7ebf4179315320ac75'
-            '1a198d934fa6d2e7729b9c3948ff628a223e8fe507e1d817255955eed349fcea'
-            'e315c964f04618f5082fe1c8a5ace89b02b5551b1ec616a2afa8300c7daefab5'
-            '395a6f900680fa00ec45938872d4132e944ad0a279021a067565ddde81b7c589'
-            '9f6a49211c60c78ccabd039edd1d479805fc285ad0d7e33874a1954d5b08c26e'
-            '55fc42d969ece5ccbbc997298642f872c8121fbecded514e0d374a7ed8c3e8ff'
-            '16b2ec6ffcd195c493f60cf91a365d7a1229e0e1dad098d4d51185fc1a815a18'
-            '59327515519c18478aac0dd0a75c62954282870f898bd40a75fa87160b69f657'
-            '15efa02493c1f266f0045d9944a52f7b3e54b2b1d3e47989f020982d9d51e27a'
-            'e6f830cac0adeff523fe153537bb4d59639ced90fe0cf47093e357a4b8e5d6e7'
-            '512696d55319f56a128506f26c2bf6d31aa606e14d9dfbc2103f0a0ce6c3742c'
-            'f4276365d9c0a3814414f505b9526b2369b06d9f8b192dcc5af3414dab16d8d9'
-            '117446ab2281d313700d11e1f67fa64b6bb75fe23cd4a9dad5a9be8f22cbeb89'
-            '9e78e44055f848808da14ab1b144299a7b973a7e92f842f85aeda465cba46f16'
-            'd752b2fc855c6c639a154b6411a2af6f13f15f99f92539f4d08f2e8b857f45bd'
-            '4136d4a482817083a9eb7aae94a398da5fdf1b1898b5c5b12385053425b0655f'
-            '60026b9cdfa06cd1f6f0df8e157e4ea9a14a6cec45662fd5e5bd5aa5dc387c51'
-            'fe2190fbe6dcc6615b34ea692e0b808a502fb2449b6bb6612f036fad0dca1ab1'
-            'c9cc6ba95a4ffc73241995ed289cdaa77e0f1875e3990bb4ba04729e06655b41')
+            '2e2909c37c4a3b23b0b9fa5ca0119c4e25c1cc51937aa59312e17bedaefed025'
+            'eae40f5fcbc1cffda55c92eec8d3e38ba089a13b31f0566acb48bbcc2915d8b1'
+            'd14a2f8efe58d1a3df7d507d908040f64cc5dc501278789ce043d6087acc3ec0'
+            '284ff64ca9dcdd28cd266c07d3a6b8f42bef2b4a95aae61495097dd7aa57e4ee'
+            'ecaa8e76b35b858c47d57a184bc8865407476640f62998b8127fa618e1fd6797'
+            '0a5c4a311d0b632992a16e9aa5e6d705665ba21d66d2b4e1552acd241c04468b'
+            'ee1a1180d33841eb940248d34fdeeeb2574f93085dea469d99581a14cf488775'
+            '701b3b5d568f9c75ec451d7ed5a372654faafa0e1af445b4a1d2a59ddb7ddd17'
+            '211388ddabaabb5d99fdbd957a8156f28d6fb14bd281e76c769ddd1a5d34dcd2'
+            '1789098592ee42bb397593d45f4707af0bd1616acb3aa8cec39b8510d8677ebb'
+            'fb42643ca78ff9261f4b0574384f3b00cbc6163ab898a1a0aa2410dd517386cb'
+            'a3ac5f29702f2b560afe41e82b4f8294dfb5a34ab9d4de1f15b4b28b9178877f'
+            '1f4612652bda4e7298a00f5e0c45d70befe0d9c9e7ce30adad35f70631b41b3f'
+            '9053eb623307a93271cb4cedbe7b7c315fe94afbe5f51385cc18bf80970c0c79'
+            'c862251e06252b4484861e64ba78af92c4fcef9512e817fe55d52d12d53af220'
+            '0cf45ef4a73b95da9a25c5e44d86547e5f6905cf26db970b15b24ed4aec47e5a'
+            '0fb8e17559bd3d5fe1e4974577a5de93c58a5cdfb0852fcc6d64ee8e488caa1b'
+            'fc5f315e63913beae423663acf5a891a5202660cb6cab39c5fa582f11c21d046'
+            '274aa0384de7663c16827106ce8be7ecd05c2855720e76ac99a04fc3e054f99c'
+            '9303de805fe1e1210f709943875585301efe5254c6397bdf0c97067936c50929'
+            'b04401f26b0e7307146db724b946cf9bd256c57c96d98d2412ba343cb8f9b3b1'
+            '20afcf791e79017dc00f8b25152468765149790971807f2536dddac44f4b7c3e')
 
 _share=usr/share/choutesos/apps
 
@@ -131,6 +128,8 @@ package_choutesos-app-base() {
   # paru runs through this: it gets the signing keys of AUR packages first (keyserver.ubuntu.com,
   # keys.openpgp.org, the web key directory of kernel.org).
   install -Dm755 choutesos-aur-keys "${pkgdir}/usr/lib/choutesos/aur-keys"
+  # The packages of the image: the ChoutesOS Store shows them, never removes them.
+  install -Dm644 choutesos-system-packages "${pkgdir}/usr/share/choutesos/system-packages"
   install -Dm644 org.choutesos.tools.policy "${pkgdir}/usr/share/polkit-1/actions/org.choutesos.tools.policy"
 }
 
@@ -176,14 +175,6 @@ package_choutesos-driver-manager() {
   install -Dm755 choutesos-driver-install "${pkgdir}/usr/lib/choutesos/driver-install"
 }
 
-package_choutesos-about() {
-  pkgdesc='About ChoutesOS: the version, the computer, and the story of ChoutesOS'
-  depends=("choutesos-app-base=${pkgver}-${pkgrel}")
-  install -Dm755 choutesos-launcher "${pkgdir}/usr/bin/choutesos-about"
-  install -Dm644 About.qml "${pkgdir}/${_share}/About.qml"
-  install -Dm644 choutesos-about.desktop "${pkgdir}/usr/share/applications/choutesos-about.desktop"
-}
-
 package_choutesos-cleaner() {
   pkgdesc='ChoutesOS Cleaner: frees space by removing old package versions, unused runtimes, caches, and old logs'
   depends=("choutesos-app-base=${pkgver}-${pkgrel}" 'pacman-contrib' 'flatpak' 'glib2')
@@ -206,8 +197,9 @@ package_choutesos-welcome() {
   pkgdesc='Welcome to ChoutesOS: the first steps after the installation'
   # Welcome opens the other applications.
   depends=("choutesos-app-base=${pkgver}-${pkgrel}" "choutesos-store=${pkgver}-${pkgrel}"
-           "choutesos-driver-manager=${pkgver}-${pkgrel}" "choutesos-about=${pkgver}-${pkgrel}"
-           "choutesos-cleaner=${pkgver}-${pkgrel}")
+           "choutesos-driver-manager=${pkgver}-${pkgrel}" "choutesos-cleaner=${pkgver}-${pkgrel}")
+  conflicts=('choutesos-about')
+  replaces=('choutesos-about')
   install -Dm644 Main.qml "${pkgdir}/${_share}/Main.qml"
   install -Dm644 choutesos-welcome.desktop "${pkgdir}/usr/share/applications/choutesos-welcome.desktop"
   # Opens at each login until "Show this window at login" is turned off. At the first login of

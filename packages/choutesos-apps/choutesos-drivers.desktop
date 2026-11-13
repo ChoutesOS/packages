@@ -1,6 +1,6 @@
 [Desktop Entry]
 Type=Application
-Name=Driver Manager
+Name=Drivers
 GenericName=Drivers
 Comment=Find and install the drivers your computer needs
 Exec=choutesos-driver-manager

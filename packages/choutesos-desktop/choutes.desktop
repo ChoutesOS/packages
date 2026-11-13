@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=XSession
+Name=Choutes Project
+Comment=The Choutes Project desktop
+Exec=/usr/lib/choutes/desktop/session
+TryExec=/usr/lib/choutes/desktop/session
+DesktopNames=LXQt

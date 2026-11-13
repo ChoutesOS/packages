@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Settings
+Comment=Appearance, wallpaper, display, devices, and system updates
+Exec=choutes-settings
+Icon=choutes-settings
+Categories=Settings;System;
+Keywords=theme;dark;light;wallpaper;display;resolution;screen;update;about;
+StartupNotify=true

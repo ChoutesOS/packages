@@ -1,7 +1,7 @@
 #!/usr/bin/bash
 # SPDX-License-Identifier: GPL-3.0-or-later
-# ChoutesOS: gets the signing keys that AUR packages need, then runs paru with the same options.
-#   aur-keys PARU-OPTIONS...              (as the user; the ChoutesOS Store and Driver Manager use it)
+# Choutes Project: gets the signing keys that AUR packages need, then runs paru with the same options.
+#   aur-keys PARU-OPTIONS...              (as the user; Software and Drivers use it)
 #   aur-keys --keys-only PARU-OPTIONS...  only the keys, paru is not run
 # Many AUR packages check the signature of what they download (validpgpkeys in the PKGBUILD,
 # for example the key of Linus Torvalds for the XanMod kernel). paru asks gpg for a missing key

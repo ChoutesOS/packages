@@ -1,0 +1,3 @@
+#!/bin/sh
+# Locks the screen of the Choutes Project desktop.
+exec /usr/bin/choutes-desktop lock

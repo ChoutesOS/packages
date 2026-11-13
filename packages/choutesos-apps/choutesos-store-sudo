@@ -1,9 +1,9 @@
 #!/usr/bin/python3
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""ChoutesOS Store: what paru calls instead of sudo while the ChoutesOS Store builds AUR
-packages. It passes the request (pacman with its arguments) to the ChoutesOS Store that
+"""Software: what paru calls instead of sudo while Software builds AUR
+packages. It passes the request (pacman with its arguments) to Software that
 started paru, which runs it as root with the password already given (one password for 20
-minutes). It works only for the ChoutesOS Store that started paru (its socket and key)."""
+minutes). It works only for Software that started paru (its socket and key)."""
 import json
 import os
 import socket
@@ -17,7 +17,7 @@ if args in (["true"], ["/usr/bin/true"]):
 path = os.environ.get("CHOUTESOS_STORE_SOCKET", "")
 key = os.environ.get("CHOUTESOS_STORE_KEY", "")
 if not args or not path or not key:
-    print("AUR packages are installed in the ChoutesOS Store.")
+    print("AUR packages are installed in Software.")
     sys.exit(1)
 try:
     conn = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
@@ -30,5 +30,5 @@ try:
         sys.stdout.buffer.write(line)
         sys.stdout.flush()
 except (OSError, ValueError) as error:
-    print(f"The ChoutesOS Store could not install this: {error}")
+    print(f"Software could not install this: {error}")
 sys.exit(1)

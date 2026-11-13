@@ -5,12 +5,12 @@
 #
 # Environment: PACKAGES (package folders), REMOVE (packages that ChoutesOS no longer offers: their
 # folder is gone; they are taken out of the database and the release), GPG_SIGNING_KEY (the
-# signing subkey, from the repository secret), GH_TOKEN (may upload to ChoutesOS/packages).
+# signing subkey, from the repository secret), GH_TOKEN (may upload to Choutes-Project/packages).
 set -euo pipefail
 
 REPO_NAME="choutesos"
 TAG="repo-x86_64"
-GH_REPO="${PUBLISH_REPOSITORY:-ChoutesOS/packages}"
+GH_REPO="${PUBLISH_REPOSITORY:-Choutes-Project/packages}"
 FPR="45EE66CD70D6F24F3188C04B9E96425D7F3A3F8A"
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 WORK="$(mktemp -d)"

@@ -1,11 +1,11 @@
 #!/usr/bin/bash
 # SPDX-License-Identifier: GPL-3.0-or-later
-# ChoutesOS: installs an update after a restart, before anyone logs in (systemd offline update:
+# Choutes Project: installs an update after a restart, before anyone logs in (systemd offline update:
 # /system-update points to /var/lib/choutesos/offline-update; choutesos-offline-update.service of
-# system-update.target). Used for updates with a new kernel: the ChoutesOS Store downloads and
+# system-update.target). Used for updates with a new kernel: Software downloads and
 # builds everything first, while the computer is online, then restarts into this.
 #
-# The boot splash shows "Updating ChoutesOS", the progress, and the last lines of the update. The
+# The boot splash shows "Updating Choutes Project", the progress, and the last lines of the update. The
 # power button, restart, and shut down are held until it is done. Then the computer restarts by
 # itself into the new kernel, and a notification tells the result after login.
 set -u
@@ -18,7 +18,7 @@ export OFFLINE_LINES=/run/choutesos-offline-update.lines     # the lines of pacm
 # The update runs once: the link goes first, so that a failure never starts it again.
 rm -f /system-update
 exec > >(tee -a "${LOG}") 2>&1
-echo "== ChoutesOS offline update, $(date '+%Y-%m-%d %H:%M:%S')"
+echo "== Choutes Project offline update, $(date '+%Y-%m-%d %H:%M:%S')"
 
 have_plymouth() { command -v plymouth >/dev/null 2>&1 && plymouth --ping 2>/dev/null; }
 say() {      # a line on the screen (the boot splash) and in the log
@@ -103,24 +103,24 @@ run_pacman() {   # run_pacman FROM TO ARGUMENTS...
 inhibit=()
 if systemctl -q is-active systemd-logind.service 2>/dev/null; then
   inhibit=(systemd-inhibit --what=shutdown:sleep:idle:handle-power-key:handle-suspend-key:handle-hibernate-key:handle-reboot-key:handle-lid-switch
-           --who="ChoutesOS" --why="Installing an update" --mode=block)
+           --who="Choutes Project" --why="Installing an update" --mode=block)
 fi
 echo "logind: $(systemctl is-active systemd-logind.service 2>/dev/null); holding the power keys: $(( ${#inhibit[@]} > 0 ))"
 
 # pacman needs its keyring in the classic format here (keyboxd does not work before login; the
-# ChoutesOS Store repairs the keyring before it prepares an update).
+# Software repairs the keyring before it prepares an update).
 g=/etc/pacman.d/gnupg
 if grep -qs '^[[:space:]]*use-keyboxd' "${g}/common.conf" || [[ ! -s "${g}/pubring.gpg" ]]; then
   ls -la "${g}" 2>&1 | head -n 20
-  finish failed "The keyring of pacman cannot be used before login. Open the ChoutesOS Store and update again: it repairs the keyring first."
+  finish failed "The keyring of pacman cannot be used before login. Open Software and update again: it repairs the keyring first."
 fi
 
-# 1. The packages of Arch Linux and ChoutesOS, downloaded before the restart.
+# 1. The packages of Arch Linux and Choutes Project, downloaded before the restart.
 if [[ -f "${DIR}/sync" ]]; then
   say "Installing the system update…"
   if [[ "$(head -n 1 "${DIR}/sync")" == all ]]; then
     sync_args="-Su --noconfirm"
-  else      # while KDE Plasma waits for ChoutesOS: only the ChoutesOS packages
+  else      # while KDE Plasma waits for Choutes Project: only the Choutes Project packages
     sync_args="-S --needed --noconfirm -- $(grep -E '^[a-z0-9@._+-]+$' "${DIR}/sync" | tr '\n' ' ')"
   fi
   if ! "${inhibit[@]}" bash -c "$(declare -f run_pacman say progress have_plymouth); run_pacman 5 70 ${sync_args}"; then
@@ -135,7 +135,7 @@ if [[ -f "${DIR}/sync" ]]; then
       done
     fi
     if ! "${inhibit[@]}" bash -c "$(declare -f run_pacman say progress have_plymouth); run_pacman 5 70 ${sync_args}"; then
-      finish failed "The update could not be installed. Your computer is as it was before; try the update again in the ChoutesOS Store."
+      finish failed "The update could not be installed. Your computer is as it was before; try the update again in Software."
     fi
   fi
 fi
@@ -149,7 +149,7 @@ done
 if (( ${#files[@]} > 0 )); then
   say "Installing the packages built from the AUR…"
   if ! "${inhibit[@]}" bash -c "$(declare -f run_pacman say progress have_plymouth); run_pacman 70 98 -U --noconfirm --needed -- $(printf '%q ' "${files[@]}")"; then
-    finish failed "An AUR package could not be installed. The other updates are installed; try the update again in the ChoutesOS Store."
+    finish failed "An AUR package could not be installed. The other updates are installed; try the update again in Software."
   fi
 fi
 

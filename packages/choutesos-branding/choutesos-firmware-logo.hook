@@ -1,0 +1,12 @@
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Type = Package
+Target = plymouth
+Target = mkinitcpio
+Target = linux*
+
+[Action]
+Description = Updating the firmware logo of the boot splash...
+When = PreTransaction
+Exec = /usr/lib/choutesos/firmware-logo-hook
