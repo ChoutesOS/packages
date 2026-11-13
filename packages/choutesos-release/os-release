@@ -1,11 +1,10 @@
 NAME="Choutes Project"
-PRETTY_NAME="Choutes Project 5.0"
+PRETTY_NAME="Choutes Project 2026.11.13"
 ID=choutesos
 ID_LIKE=arch
-VERSION="5.0"
-VERSION_ID=5.0
-VERSION_CODENAME=five
-BUILD_ID=5.0
+VERSION="2026.11.13"
+VERSION_ID=2026.11.13
+BUILD_ID=rolling
 ANSI_COLOR="38;2;106;45;235"
 HOME_URL="https://choutes.com/os"
 DOCUMENTATION_URL="https://help.choutes.com/"

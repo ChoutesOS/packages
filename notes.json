@@ -19,13 +19,13 @@
         "3.2.2-1": "Updated together with the ChoutesOS Store 3.2.2; nothing changes in how it looks or works.",
         "3.2.3-1": "Updated together with the ChoutesOS Store 3.2.3; nothing changes in how it looks or works.",
         "3.3.0-1": "Updated together with the ChoutesOS Store 3.3.0.",
-        "5.0.0-1": "Choutes Project 5.0: new names (Software, Drivers, Cleaner, Welcome) and new icons. About is now part of Settings."
+        "5.0.0-1": "new names (Software, Drivers, Cleaner, Welcome) and new icons. About is now part of Settings."
     },
     "choutesos-release": {
         "0.3.0-1": "ChoutesOS packages are now downloaded from the new ChoutesOS package repository.",
         "2026.11.06-1": "ChoutesOS 2026.11.06. The version of ChoutesOS now comes with this package, so every new ChoutesOS version reaches your computer as a normal update.",
         "2026.11.07-1": "ChoutesOS 2026.11.07: fixes for the installer, the login and lock screens, the ChoutesOS Store, and Driver Manager.",
-        "1:5.0-1": "Choutes Project 5.0, the first release with version numbers instead of dates."
+        "2026.11.13-1": "Choutes Project 2026.11.13: the new name, logo, boot splash, wallpapers, and login screen."
     },
     "choutesos-plasma-theme": {
         "0.7.0-9": "New ChoutesOS login screen: a large clock, a login card with your picture, the password field with a Caps Lock warning, user and session choice, and Sleep, Restart, and Shut Down, on the ChoutesOS contour lines. It replaces the Breeze login screen.",
@@ -74,7 +74,7 @@
         "3.2.2-1": "Kernel updates at a restart work before login: the installation no longer depends on the login service, which does not run then. A notification now gives 60 seconds to save your work before the restart, with Restart Now and Cancel the Update. When an update cannot be installed, the reason stays on the screen and is shown in the notification after login.",
         "3.2.3-1": "Kernel updates at a restart work: on computers whose pacman keyring was made in the newer keyboxd format, which cannot be used before login, the ChoutesOS Store copies the keys into the classic format once (the old keyring is kept). Before this, the update stopped with \"Public keyring not found\" and the computer started as it was.",
         "3.3.0-1": "The ChoutesOS Store: suggestions appear under the search bar while you type, and Enter shows every result. Each application shows how much it downloads and how much space it uses before you install it. System packages of ChoutesOS (such as Helium and the Bibata cursor) are shown with a note and cannot be removed; packages without a window have no Open button. The ChoutesOS applications, such as ChoutesOS Cleaner, can be found in the Store. AUR packages that many people have used for a long time are marked as trusted; new or little-used ones show a warning. PineconeMC has its icon and picture and installs correctly. Check Now can be used again after two minutes, and opening the Store does not check again within 15 minutes, so the servers are not asked too often. \"No internet\" is no longer shown by mistake when the internet works. Firmware Security in Info Center works after the next system update.",
-        "5.0.0-1": "Choutes Project 5.0: new names (Software, Drivers, Cleaner, Welcome) and new icons. About is now part of Settings."
+        "5.0.0-1": "new names (Software, Drivers, Cleaner, Welcome) and new icons. About is now part of Settings."
     },
     "choutesos-driver-manager": {
         "3.0.0-1": "Driver Manager is now a package of its own.",
@@ -85,7 +85,7 @@
         "3.2.2-1": "Updated together with the ChoutesOS Store 3.2.2; nothing changes in how it looks or works.",
         "3.2.3-1": "Updated together with the ChoutesOS Store 3.2.3; nothing changes in how it looks or works.",
         "3.3.0-1": "\"No internet\" is no longer shown by mistake when the internet works.",
-        "5.0.0-1": "Choutes Project 5.0: new names (Software, Drivers, Cleaner, Welcome) and new icons. About is now part of Settings."
+        "5.0.0-1": "new names (Software, Drivers, Cleaner, Welcome) and new icons. About is now part of Settings."
     },
     "choutesos-about": {
         "3.0.0-1": "About ChoutesOS is now a package of its own.",
@@ -106,7 +106,7 @@
         "3.2.2-1": "Updated together with the ChoutesOS Store 3.2.2; nothing changes in how it looks or works.",
         "3.2.3-1": "Updated together with the ChoutesOS Store 3.2.3; nothing changes in how it looks or works.",
         "3.3.0-1": "Updated together with the ChoutesOS Store 3.3.0.",
-        "5.0.0-1": "Choutes Project 5.0: new names (Software, Drivers, Cleaner, Welcome) and new icons. About is now part of Settings."
+        "5.0.0-1": "new names (Software, Drivers, Cleaner, Welcome) and new icons. About is now part of Settings."
     },
     "choutesos-cleaner": {
         "3.1.0-1": "New: ChoutesOS Cleaner frees space by removing old versions of packages, unused Flatpak runtimes, old logs, old thumbnails, and AUR build files. It also cleans by itself once a week and tells you how much space was freed.",
@@ -116,7 +116,7 @@
         "3.2.2-1": "Updated together with the ChoutesOS Store 3.2.2; nothing changes in how it looks or works.",
         "3.2.3-1": "Updated together with the ChoutesOS Store 3.2.3; nothing changes in how it looks or works.",
         "3.3.0-1": "Updated together with the ChoutesOS Store 3.3.0.",
-        "5.0.0-1": "Choutes Project 5.0: new names (Software, Drivers, Cleaner, Welcome) and new icons. About is now part of Settings."
+        "5.0.0-1": "new names (Software, Drivers, Cleaner, Welcome) and new icons. About is now part of Settings."
     },
     "choutesos-backgrounds": {
         "5.0.0-1": "Fourteen wallpapers in a dark and a light version."
@@ -131,6 +131,6 @@
         "5.0.0-1": "The first start creates your account, the administrator password, and the computer name, checks the system files once, and opens the desktop."
     },
     "choutesos-calamares-config": {
-        "5.0.0-1": "The installer of Choutes Project 5.0: the internet connection with a password you can show, and new slides."
+        "5.0.0-1": "The installer of the internet connection with a password you can show, and new slides."
     }
 }

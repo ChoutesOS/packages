@@ -1,8 +1,6 @@
 # Maintainer: ChoutesOS <https://github.com/ChoutesOS>
 pkgname=choutesos-release
-# The epoch keeps 5.0 newer than the date versions of the earlier releases (2026.11.07).
-epoch=1
-pkgver=5.0
+pkgver=2026.11.13
 pkgrel=1
 pkgdesc='Choutes Project system identity and version (os-release), package mirror list and os-release hook'
 arch=('any')
@@ -13,7 +11,7 @@ backup=('etc/pacman.d/choutesos-mirrorlist')
 source=('os-release'
         'choutesos-mirrorlist'
         'choutesos-os-release.hook')
-sha256sums=('38622c04069682c281ddcb3ea1f2ce88fee52321143bc96d48b531f3669b032d'
+sha256sums=('b7900cd33881b212a32552278f98f3cd6722266ddbd1a50130daa755d6f50af0'
             '8f5b277570a6965adba571c3bde056a91cda20ff63005f6d5dff3a95774dac11'
             'bfb4ceeebd3ed1bd085baa3e6b201a4f281319300836c281d7bca6e66656a728')
 
