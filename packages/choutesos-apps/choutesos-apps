@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""The Choutes Project applications: Welcome, Software, Drivers, and About Choutes Project.
+"""The Choutes Project applications: Welcome, Software, Drivers, and Cleaner.
 
 One program (/usr/lib/choutesos/apps/choutesos-apps, package choutesos-app-base) runs each of
 them; every application is a package of its own with its window, launcher, and menu entry:
@@ -18,7 +18,6 @@ them; every application is a package of its own with its window, launcher, and m
                                             notification tells about waiting updates and about a new
                                             version of Choutes Project, with "Update Now"
   choutesos-driver-manager                  Drivers (package choutesos-driver-manager)
-  choutesos-about                           About Choutes Project (package choutesos-about)
   choutesos-apps --selftest DIR               draw every window to DIR without a display and fail on
                                             any QML warning (used when the packages are checked)
 The program also takes the options of the launchers directly (--app store, --app drivers, ...).
@@ -43,8 +42,8 @@ CACHE_DIR = Path(os.environ.get("XDG_CACHE_HOME", str(Path.home() / ".cache"))) 
 # The steps of Welcome; the older page names still open the step that has replaced them.
 PAGES = ["welcome", "performance", "look", "system", "apps", "done"]
 PAGE_ALIASES = {"drivers": "system", "updates": "system", "gaming": "performance", "help": "done"}
-APPS_QML = {"welcome": "Main.qml", "drivers": "DriverManager.qml", "store": "Store.qml", "about": "About.qml",
-            "cleaner": "Cleaner.qml"}
+APPS_QML = {"welcome": "Main.qml", "drivers": "DriverManager.qml", "store": "Store.qml",
+            "cleaner": "Cleaner.qml"}   # About is part of Settings since 5.0
 DRIVER_HELPER = "/usr/lib/choutesos/driver-install"
 AUR_KEYS = "/usr/lib/choutesos/aur-keys"     # gets the signing keys of AUR packages, then runs paru
 UPDATE_HELPER = "/usr/lib/choutesos/system-update"
@@ -4172,12 +4171,12 @@ def main():
 
     app_name = "welcome" if args.autostart else args.app
     titles = {"welcome": "Welcome to Choutes Project", "drivers": "Drivers", "store": "Software",
-              "about": "About Choutes Project", "cleaner": "Cleaner"}
+              "cleaner": "Cleaner"}
     app = QGuiApplication(sys.argv)
     app.setApplicationName(f"choutesos-{app_name}")
     app.setApplicationDisplayName(titles[app_name])
     app.setDesktopFileName({"welcome": "choutesos-welcome", "drivers": "choutesos-drivers",
-                            "store": "choutesos-store", "about": "choutesos-about",
+                            "store": "choutesos-store",
                             "cleaner": "choutesos-cleaner"}[app_name])
     app.setWindowIcon(QIcon.fromTheme({"store": "choutesos-store", "drivers": "choutesos-drivers",
                                        "cleaner": "choutesos-cleaner"}.get(app_name, "choutesos")))
@@ -4320,12 +4319,6 @@ def main():
                     draw(window, f"{mode}/cleaner-clean.png")
                     backend._cleanerResult = ""
                     backend._cleanerLoaded("ready", json.dumps(SAMPLE_CLEANER), "")
-                if name == "about":
-                    for tab in (1, 2, 3):
-                        window.setProperty("tab", tab)
-                        draw(window, f"{mode}/about-{tab + 1}.png")
-                        check_scroll(window, f"{mode}/about-{tab + 1}.png")
-                    window.setProperty("tab", 0)
                 if name == "drivers":
                     # Every state of a device: missing, from the AUR, up to date, outdated, attention;
                     # then the hardware check and the search for newer drivers.
