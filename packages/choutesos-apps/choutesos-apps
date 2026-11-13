@@ -44,10 +44,11 @@ CACHE_DIR = Path(os.environ.get("XDG_CACHE_HOME", str(Path.home() / ".cache"))) 
 PAGES = ["welcome", "performance", "look", "system", "apps", "done"]
 PAGE_ALIASES = {"drivers": "system", "updates": "system", "gaming": "performance", "help": "done"}
 APPS_QML = {"welcome": "Main.qml", "drivers": "DriverManager.qml", "store": "Store.qml",
-            "cleaner": "Cleaner.qml"}   # About is part of Settings since 5.0
+            "cleaner": "Cleaner.qml", "reset": "Reset.qml"}   # About is part of Settings since 5.0
 DRIVER_HELPER = "/usr/lib/choutesos/driver-install"
 AUR_KEYS = "/usr/lib/choutesos/aur-keys"     # gets the signing keys of AUR packages, then runs paru
 UPDATE_HELPER = "/usr/lib/choutesos/system-update"
+RESET_HELPER = "/usr/lib/choutesos/system-reset"       # Reset System (choutesos-app-base)
 ACCENT_FOLDERS = "/usr/lib/choutesos/accent-folders"   # folders in the accent colour (choutesos-plasma-theme)
 PLASMA_GATE = "/usr/lib/choutesos/plasma-gate"    # KDE Plasma updates wait until Choutes Project releases them
 STORE_SUDO = "/usr/lib/choutesos/store-sudo"      # what paru calls instead of sudo (see RootSession)
@@ -3449,6 +3450,80 @@ def main():
                 self.lookChanged.emit()
             threading.Thread(target=work, daemon=True).start()
 
+        # Reset System -------------------------------------------------------------------
+        resetChanged = pyqtSignal()
+        _resetInfo = ""
+        _resetArmed = False
+
+        @pyqtProperty(str, notify=resetChanged)
+        def resetInfo(self):
+            """{"possible": bool, "reason": "layout"|"factory"|"", "factory": date}"""
+            if not self._resetInfo:
+                self.refreshReset()
+            return self._resetInfo or json.dumps({"possible": False, "reason": "checking", "factory": ""})
+
+        @pyqtProperty(bool, notify=resetChanged)
+        def resetArmed(self):
+            return self._resetArmed
+
+        @pyqtSlot()
+        def refreshReset(self):
+            text = run([RESET_HELPER, "status"], timeout=20) if os.access(RESET_HELPER, os.X_OK) else ""
+            try:
+                info = json.loads(text)
+            except ValueError:
+                info = {"possible": False, "reason": "layout", "factory": ""}
+            # Power: on battery a reset is not started (it can take long).
+            on_battery = False
+            for supply in Path("/sys/class/power_supply").glob("*"):
+                try:
+                    if (supply / "type").read_text().strip() == "Mains":
+                        on_battery = on_battery or (supply / "online").read_text().strip() == "0"
+                except OSError:
+                    pass
+            info["battery"] = on_battery
+            self._resetInfo = json.dumps(info)
+            self.resetChanged.emit()
+
+        @pyqtSlot()
+        def startReset(self):
+            """Downloads what the fresh system needs and arms the reset; then restarts."""
+            if self._task:
+                return
+            self._start("reset", "pkexec", [RESET_HELPER, "prepare"], restart=False, after=self._resetReady,
+                        done="Ready. The computer restarts and resets now.",
+                        status="Waiting for your password…")
+
+        def _resetReady(self):
+            self._resetArmed = True
+            self.resetChanged.emit()
+            QTimer.singleShot(6000, lambda: subprocess.Popen(["systemctl", "reboot"], stdout=subprocess.DEVNULL,
+                                                             stderr=subprocess.DEVNULL))
+
+        @pyqtSlot()
+        def resetLook(self):
+            """Choutes Project Dark with its own purple (no accent colour of the user), and the
+            purple folders."""
+            self._schemeChosen, self._accentChosen = "", ""
+
+            def work():
+                writer = shutil.which("kwriteconfig6")
+                if writer:
+                    for key in ("AccentColor", "LastUsedCustomAccentColor"):
+                        subprocess.run([writer, "--file", "kdeglobals", "--group", "General", "--key", key, "--delete"],
+                                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=30)
+                    subprocess.run([writer, "--file", "kdeglobals", "--group", "General", "--key",
+                                    "accentColorFromWallpaper", "--type", "bool", "false"],
+                                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=30)
+                subprocess.run(["plasma-apply-lookandfeel", "--apply", "org.choutesos.desktop"],
+                               stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=60)
+                subprocess.run(["plasma-apply-colorscheme", "ChoutesOSDark"],
+                               stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=60)
+                if os.access(ACCENT_FOLDERS, os.X_OK):
+                    subprocess.run([ACCENT_FOLDERS], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=60)
+                self.lookChanged.emit()
+            threading.Thread(target=work, daemon=True).start()
+
         @pyqtSlot(str)
         def openSettings(self, module):
             """A page of System Settings (Colours, Global Theme)."""
@@ -4311,7 +4386,7 @@ def main():
             self._cancelling, self._taskProgram, self._taskArgv = False, str(program), [str(a) for a in argv]
             # Flatpak, downloads of a coming update, and AUR builds can be stopped; the quick
             # steps of an update that is already downloaded cannot.
-            quick = {"offline-arm", "offline-cancel", "offline-now", "remove", "session"}
+            quick = {"offline-arm", "offline-cancel", "offline-now", "remove", "session", "cancel"}
             self._cancellable = not (quick & set(self._taskArgv)) and not (program == "flatpak" and argv[:1] == ["uninstall"])
             self._lastTask = " ".join([os.path.basename(str(program)), *[os.path.basename(str(a)) for a in argv]])[:200]
             self._fullLog = []
@@ -4350,7 +4425,13 @@ def main():
                     self._result = "error: Cancelled. Nothing was installed."
                     self.taskChanged.emit()
                     # The rest of a chain (the next steps of an update) is not started.
-                    if "offline-prepare" in self._taskArgv:
+                    if self._taskArgv[:2] == [RESET_HELPER, "prepare"]:
+                        self._result = "error: Cancelled. Nothing was erased."
+                        self.taskChanged.emit()
+                        self._start("reset", "pkexec", [RESET_HELPER, "cancel"], restart=False,
+                                    after=self.refreshReset, done="Cancelled. Nothing was erased.",
+                                    status="Cancelling…")
+                    elif "offline-prepare" in self._taskArgv:
                         self._start("update", "pkexec", [UPDATE_HELPER, "offline-cancel"], restart=False,
                                     after=self._check, done="Cancelled. Nothing will be installed.",
                                     status="Cancelling the update…")
@@ -4373,7 +4454,7 @@ def main():
 
             if program == "pkexec":
                 # Root tasks share one password for 20 minutes (RootSession).
-                tool = "driver" if argv and argv[0] == DRIVER_HELPER else "update"
+                tool = {DRIVER_HELPER: "driver", RESET_HELPER: "reset"}.get(argv[0] if argv else "", "update")
                 self._rootIdent = self._root.run(tool, list(argv[1:]), output, finished)
                 return
 
@@ -4411,15 +4492,15 @@ def main():
 
     app_name = "welcome" if args.autostart else args.app
     titles = {"welcome": "Welcome to Choutes Project", "drivers": "Drivers", "store": "Software",
-              "cleaner": "Cleaner"}
+              "cleaner": "Cleaner", "reset": "Reset System"}
     app = QGuiApplication(sys.argv)
     app.setApplicationName(f"choutesos-{app_name}")
     app.setApplicationDisplayName(titles[app_name])
     app.setDesktopFileName({"welcome": "choutesos-welcome", "drivers": "choutesos-drivers",
                             "store": "choutesos-store",
-                            "cleaner": "choutesos-cleaner"}[app_name])
+                            "cleaner": "choutesos-cleaner", "reset": "choutesos-reset"}[app_name])
     app.setWindowIcon(QIcon.fromTheme({"store": "choutesos-store", "drivers": "choutesos-drivers",
-                                       "cleaner": "choutesos-cleaner"}.get(app_name, "choutesos")))
+                                       "cleaner": "choutesos-cleaner", "reset": "choutesos-reset"}.get(app_name, "choutesos")))
 
     theme = Theme(app)
 

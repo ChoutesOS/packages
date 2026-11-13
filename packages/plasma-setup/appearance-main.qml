@@ -194,6 +194,15 @@ PlasmaSetupComponents.SetupModule {
                             height: 32
                             radius: 16
                             color: swatch.modelData.color
+                            Kirigami.Icon {
+                                anchors.centerIn: parent
+                                width: 18
+                                height: 18
+                                visible: swatch.chosen
+                                source: "checkmark"
+                                color: "white"
+                                isMask: true
+                            }
                         }
                         MouseArea {
                             anchors.fill: parent
@@ -204,6 +213,19 @@ PlasmaSetupComponents.SetupModule {
                             ToolTip.text: swatch.modelData.name
                         }
                     }
+                }
+            }
+
+            // Back to the look of Choutes Project: dark, purple.
+            Button {
+                Layout.alignment: Qt.AlignHCenter
+                Layout.topMargin: Kirigami.Units.largeSpacing
+                icon.name: "edit-reset"
+                text: i18n("Reset to the Choutes Project look")
+                enabled: root.scheme !== "dark" || root.accent.toUpperCase() !== root.accents[0].color.toUpperCase()
+                onClicked: {
+                    root.scheme = "dark";
+                    root.accent = root.accents[0].color;
                 }
             }
         }

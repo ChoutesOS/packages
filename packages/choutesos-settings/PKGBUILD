@@ -1,7 +1,7 @@
 # Maintainer: Choutes Project <admin@choutes.com>
 pkgname=choutesos-settings
 pkgver=0.19.0
-pkgrel=4
+pkgrel=5
 pkgdesc='Choutes Project system settings: kernel and gaming tuning, zram, I/O scheduler, ntsync, defaults, Fastfetch, Helium first start, diagnostics, and update helper'
 arch=('any')
 url='https://choutes.com'
@@ -54,6 +54,7 @@ source=('60-choutesos-xdg.conf'
         'choutesos-newtab.html'
         'choutesos-newtab-wallpaper.jpg'
         'choutesos-newtab-logo.png'
+        'choutesos-newtab-icon.png'
         'choutesos-browser-policy.json'
         'choutesos-crash-check'
         'choutesos-crash-check.service'
@@ -105,9 +106,10 @@ sha256sums=('868fa83715af458ff2569bd0284af0f6be21505e0914d32ab3ac24e9c0191a67'
             '26ef336c97baf9d60ab6d582e0d5153dc7c59cd276b39ea28adc3314abb101df'
             '23cbd77f7ec22a69430542a65824e1c9c440660cb3bccb515057f23fc7485e91'
             'bd67803f04f4b21d784b8b3e4d80472ea4cf86071fb791f9e3b8a670155c7c99'
-            '0b27cf1ee79151504b5be08472951bac1db5dda0012ec8b11d50029e963ca884'
+            '2b72fe93215921e78e7a320a087b546209699d733d52ef35df94828a9b996187'
             'e475112ef2cee9ef5d37a29f41799e19d372867a3c76770a9e03ef5745f3d7dd'
-            '5fdc131eed3533096a5cec56b5d6d7f8bf4be4afeee86b9a0a4f575f724989b2'
+            '272ed7cb77244b77545eb05c083fcf9417a4f78dceb4550990eec8743799296f'
+            '96b828ed01ff92bf578ff21db84edeff42a45f4079d35ca70b4aa6e0c9cb49e5'
             'b0260f40265db2dd35d6f9d83f3efc0bb8109a391e28cc19147c82eae611f77d'
             '9a89ed3b24bd50d1c9d83c3d848f400f575a4ef81b72b2280795c281917d61b0'
             '2b147b7c3e9d126b448f35d6e485e739d7eeae406b2f0fd19b63e321257cd50b'
@@ -144,6 +146,7 @@ package() {
   install -Dm644 choutesos-newtab.html "${pkgdir}/usr/share/choutesos/browser/newtab.html"
   install -Dm644 choutesos-newtab-wallpaper.jpg "${pkgdir}/usr/share/choutesos/browser/newtab-wallpaper.jpg"
   install -Dm644 choutesos-newtab-logo.png "${pkgdir}/usr/share/choutesos/browser/newtab-logo.png"
+  install -Dm644 choutesos-newtab-icon.png "${pkgdir}/usr/share/choutesos/browser/newtab-icon.png"
   # After a kernel panic: the report is kept, and the user is told at the next login.
   install -Dm755 choutesos-crash-check "${pkgdir}/usr/lib/choutesos/crash-check"
   install -Dm644 choutesos-crash-check.service "${pkgdir}/usr/lib/systemd/system/choutesos-crash-check.service"

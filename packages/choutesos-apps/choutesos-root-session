@@ -26,7 +26,8 @@ import time
 
 IDLE = 20 * 60
 RUN = "/run/choutesos"
-TOOLS = {"update": "/usr/lib/choutesos/system-update", "driver": "/usr/lib/choutesos/driver-install"}
+TOOLS = {"update": "/usr/lib/choutesos/system-update", "driver": "/usr/lib/choutesos/driver-install",
+         "reset": "/usr/lib/choutesos/system-reset"}
 
 
 def main():

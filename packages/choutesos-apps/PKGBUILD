@@ -9,7 +9,7 @@ pkgbase=choutesos-apps
 # About is part of Settings since 5.0 (Settings > About); Welcome replaces the old package.
 pkgname=('choutesos-app-base' 'choutesos-store' 'choutesos-driver-manager' 'choutesos-cleaner' 'choutesos-welcome')
 pkgver=5.2.0
-pkgrel=5
+pkgrel=6
 arch=('any')
 url='https://choutes.com'
 license=('GPL-3.0-or-later')
@@ -38,6 +38,11 @@ source=('choutesos-apps'
         'choutesos-pacman-token.sh'
         'choutesos-plasma-gate'
         'Cleaner.qml'
+        'Reset.qml'
+        'choutesos-reset.svg'
+        'choutesos-reset.desktop'
+        'choutesos-system-reset'
+        'choutesos-reset-cleanup.service'
         'choutesos-cleaner.svg'
         'choutesos-welcome.svg'
         'choutesos-cleaner.desktop'
@@ -52,9 +57,9 @@ source=('choutesos-apps'
         'choutesos-update-result-autostart.desktop'
         'choutesos-aur-keys'
         'choutesos-system-packages')
-sha256sums=('1c9b63fd40c9990f92d25b0c70160855798e3f9681a0f5a7d426695510b67913'
-            'ee791dcaf407fa403c2d49fad41258d6b18891111ece66939c46b6ed0def76b3'
-            'c1ad1798e9656f1d2df7b5825b19e7dedd1d755dc8be834c154d2158d2c62533'
+sha256sums=('49e2da1486227dd46c676128b7ba8759f72d3724270cf1f19d542fc7b33fb306'
+            '9d7af44fef20023eee0bcb663573af66fa54ae28a514598a7c36908abc69edf7'
+            'da201ba6e8b7a7a063d9710604416414fa9867ae8eec1828d4edef8fb4eb42a8'
             '8447bb8225b18cbea4e7452f170e89016ed33d08944d2d92c9c51804f5f10512'
             'ea7384e0a5c36bbac7c28e9b6a1d842feaa0ac1c041444b1a399afd9142684df'
             'd78882357da19f7407e8ba1a2a95cedc1cda4e4c26eeb9185e60b1724a80c3f7'
@@ -73,10 +78,15 @@ sha256sums=('1c9b63fd40c9990f92d25b0c70160855798e3f9681a0f5a7d426695510b67913'
             'a1496c2af08e965f4081db05c0f16a5c2f2351ed980e33aaccb9f47d9ba318bd'
             '284ff64ca9dcdd28cd266c07d3a6b8f42bef2b4a95aae61495097dd7aa57e4ee'
             'ecaa8e76b35b858c47d57a184bc8865407476640f62998b8127fa618e1fd6797'
-            '0f8c2d860ab84dc67cac1c3fb654fd0643080c5b9e1e7998c4620f70a1aae4ef'
+            'a75b81ab9a6ff84758e1d364b1106ac365446168e08b86994f5cd61ff4bf64d4'
             'ee1a1180d33841eb940248d34fdeeeb2574f93085dea469d99581a14cf488775'
             '701b3b5d568f9c75ec451d7ed5a372654faafa0e1af445b4a1d2a59ddb7ddd17'
             '861ecdbc3d2e279a5be905457605e1dab4dc39103f06b0be9c83938ac90852a0'
+            'f7a5a11409ebb328a945fb8dad1aa7269ae89390874164e6beeaf6e17efc5c23'
+            'bd0cefbbfd2ef10096efb03bb1c583370f8243ab874f5a9269e36af1d0b4de6a'
+            '65d5c8fd8ae1eb37912f30c93f13ea6b1191aacb376eba4217c1c4d25cc90de6'
+            'b218c1a4d8552688cdc7efc4cde1229cbefbd371acd54b1b4ee60fd2a801db64'
+            '342cd32e2343c8d9b1763c86aa61bef62ced9612f361d94d597e240e4a1e6e02'
             'fdefda5ca8121e2a098ca1163a0036d7c879b449e9a41c9fdd476c1e5c8edcfe'
             'b7abb29ee3991a7dcc1c75147aee361889a58c378d461a93939fea71b1e0d092'
             'fb42643ca78ff9261f4b0574384f3b00cbc6163ab898a1a0aa2410dd517386cb'
@@ -85,7 +95,7 @@ sha256sums=('1c9b63fd40c9990f92d25b0c70160855798e3f9681a0f5a7d426695510b67913'
             '9053eb623307a93271cb4cedbe7b7c315fe94afbe5f51385cc18bf80970c0c79'
             'c862251e06252b4484861e64ba78af92c4fcef9512e817fe55d52d12d53af220'
             '0cf45ef4a73b95da9a25c5e44d86547e5f6905cf26db970b15b24ed4aec47e5a'
-            'cc633da25ead2cefcf0c00b82bde06b6ebb2766cf9a3b129ebade9ad8bf17027'
+            'bdbef971ae2b5a7ab0678e633ba431f86fa3b7415ab65dbc07cd9b6deb601722'
             'fc5f315e63913beae423663acf5a891a5202660cb6cab39c5fa582f11c21d046'
             '274aa0384de7663c16827106ce8be7ecd05c2855720e76ac99a04fc3e054f99c'
             '9303de805fe1e1210f709943875585301efe5254c6397bdf0c97067936c50929'
@@ -131,6 +141,19 @@ package_choutesos-app-base() {
   # The packages of the image: Software shows them, never removes them.
   install -Dm644 choutesos-system-packages "${pkgdir}/usr/share/choutesos/system-packages"
   install -Dm644 org.choutesos.tools.policy "${pkgdir}/usr/share/polkit-1/actions/org.choutesos.tools.policy"
+  # Reset System: back to a fresh, up-to-date Choutes Project (the factory copy @factory that
+  # the installer keeps). The reset itself runs at the start (choutesos-offline-update.service
+  # hands it over); the old system is deleted after the fresh one has started.
+  install -Dm755 choutesos-launcher "${pkgdir}/usr/bin/choutesos-reset"
+  install -Dm644 Reset.qml "${pkgdir}/${_share}/Reset.qml"
+  install -Dm644 choutesos-reset.svg "${pkgdir}/${_share}/choutesos-reset.svg"
+  install -Dm644 choutesos-reset.svg "${pkgdir}/usr/share/icons/hicolor/scalable/apps/choutesos-reset.svg"
+  install -Dm644 choutesos-reset.desktop "${pkgdir}/usr/share/applications/choutesos-reset.desktop"
+  install -Dm755 choutesos-system-reset "${pkgdir}/usr/lib/choutesos/system-reset"
+  install -Dm644 choutesos-reset-cleanup.service "${pkgdir}/usr/lib/systemd/system/choutesos-reset-cleanup.service"
+  install -d "${pkgdir}/usr/lib/systemd/system/multi-user.target.wants"
+  ln -s ../choutesos-reset-cleanup.service \
+    "${pkgdir}/usr/lib/systemd/system/multi-user.target.wants/choutesos-reset-cleanup.service"
 }
 
 package_choutesos-store() {

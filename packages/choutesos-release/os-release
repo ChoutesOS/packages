@@ -1,9 +1,9 @@
 NAME="Choutes Project"
-PRETTY_NAME="Choutes Project 2026.11.13"
+PRETTY_NAME="Choutes Project 2026.11.14"
 ID=choutesos
 ID_LIKE=arch
-VERSION="2026.11.13"
-VERSION_ID=2026.11.13
+VERSION="2026.11.14"
+VERSION_ID=2026.11.14
 BUILD_ID=rolling
 ANSI_COLOR="38;2;106;45;235"
 HOME_URL="https://choutes.com"

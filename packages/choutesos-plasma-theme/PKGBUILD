@@ -1,7 +1,7 @@
 # Maintainer: Choutes Project <admin@choutes.com>
 pkgname=choutesos-plasma-theme
 pkgver=0.13.0
-pkgrel=3
+pkgrel=4
 _assets=0.7.0
 _extras=0.11.0
 pkgdesc='Choutes Project global themes (Dark and Light): colours, Plasma style, icons, sounds, fonts, splash, login screen, panel layout, and Konsole profile'
@@ -18,7 +18,6 @@ backup=('etc/xdg/kdeglobals' 'etc/xdg/kcminputrc' 'etc/xdg/kscreenlockerrc'
 _whitesur_commit=73d8040da51a9ed74e47c7366e7e9ff437601a5c  # WhiteSur-icon-theme 2026-09-10
 source=("${pkgname}-assets-${_assets}.tar.gz"
         "${pkgname}-extras-${_extras}.tar.gz"
-        'choutes-sounds-1.0.0.tar.gz'
         'kwinrc'
         "WhiteSur-icon-theme::git+https://github.com/vinceliuice/WhiteSur-icon-theme.git#commit=${_whitesur_commit}"
         'ChoutesOSLight.colors'
@@ -61,7 +60,6 @@ source=("${pkgname}-assets-${_assets}.tar.gz"
         'choutesos-accent-folders')
 sha256sums=('a5b0a29e67d1b8c6203ba99898b17543d5a14add74f9960b0a9ea6b20a16c2c1'
             '8ec8fc1ee7d3be6750e6d011700ddb1db9c88682736f387d0676a910b3330d79'
-            '55d833e7a930c71d1cf2df74d001609b1e3eb04e780ee77293d86c8ad2bb4559'
             'f020dc2e9204077fbfcabdb49fa25ce48b7fbd48fbebac9447cda299addae339'
             'SKIP'
             'd36d395b56daadac226e7a102b426a772b766f15dd7e49d7e2ef5fe85fa4b710'
@@ -183,8 +181,9 @@ PY
   # falls back to Ocean any more.
   local sounds="${pkgdir}/usr/share/sounds/choutesos"
   rm -f "${sounds}"/stereo/*
-  # The sounds of Choutes Project (2026.11.13): one family of soft glass and mallet tones.
-  install -m644 "${srcdir}"/sounds/*.oga "${sounds}/stereo/"
+  # The modern sounds of 2026.11.06 and 2026.11.07 (the glass and mallet tones of the first
+  # 2026.11.13 test images were too much like bells).
+  install -m644 "${extras}"/sounds/*.oga "${sounds}/stereo/"
   install -Dm644 "${srcdir}/kwinrc" "${pkgdir}/etc/xdg/kwinrc"
   printf '[Sound Theme]\nName=ChoutesOS\nComment=Modern ChoutesOS system sounds\nInherits=freedesktop\nDirectories=stereo\n\n[stereo]\nOutputProfile=stereo\n' \
     > "${sounds}/index.theme"

@@ -16,6 +16,11 @@ LOG=/var/log/choutesos-offline-update.log
 RESULT="${DIR}/result.json"
 export OFFLINE_LINES=/run/choutesos-offline-update.lines     # the lines of pacman, for the reason of a failure
 
+# Reset System uses the same start (system-update.target): it has its own helper.
+if [[ -f /var/lib/choutesos/reset/armed && -x /usr/lib/choutesos/system-reset ]]; then
+  exec /usr/lib/choutesos/system-reset run
+fi
+
 # The update runs once: the link goes first, so that a failure never starts it again.
 rm -f /system-update
 exec > >(tee -a "${LOG}") 2>&1

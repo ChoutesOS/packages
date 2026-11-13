@@ -46,6 +46,7 @@ Window {
         NumberAnimation { target: pages; property: "opacity"; from: 0; to: 1; duration: 240; easing.type: Easing.OutCubic }
         NumberAnimation { target: pagesShift; property: "x"; from: 28; to: 0; duration: 320; easing.type: Easing.OutCubic }
     }
+    property bool lookResetting: false
     // White on the coloured side bar.
     readonly property color sideText: "#FFFFFF"
     readonly property color sideMuted: Qt.rgba(1, 1, 1, 0.72)
@@ -744,6 +745,35 @@ Window {
                         font.family: "Inter"
                         font.pixelSize: 12
                         wrapMode: Text.WordWrap
+                    }
+                }
+                Item { width: 1; height: 6 }
+                // Back to the look of Choutes Project (dark, purple, purple folders).
+                Row {
+                    spacing: 14
+                    ChoutesButton {
+                        anchors.verticalCenter: parent.verticalCenter
+                        glyph: "refresh"
+                        label: qsTr("Reset to the Choutes Project Look")
+                        active: !root.lookResetting
+                        onActivated: {
+                            root.lookResetting = true;
+                            backend.resetLook();
+                            lookResetTimer.restart();
+                        }
+                    }
+                    Text {
+                        anchors.verticalCenter: parent.verticalCenter
+                        visible: root.lookResetting
+                        text: qsTr("Putting back Choutes Project Dark and purple…")
+                        color: theme.c.textMuted
+                        font.family: "Inter"
+                        font.pixelSize: 12
+                    }
+                    Timer {
+                        id: lookResetTimer
+                        interval: 6000
+                        onTriggered: root.lookResetting = false
                     }
                 }
             }

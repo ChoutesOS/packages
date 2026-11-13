@@ -6,7 +6,7 @@
 # Update pkgver and _commit together with Plasma (see the Plasma update policy).
 pkgname=plasma-setup
 pkgver=6.8.2
-pkgrel=7
+pkgrel=8
 _commit=1f7fee06103f2b0207a851da9b258c7c241bbb1e  # tag v6.8.2
 pkgdesc='Plasma first start wizard: language, keyboard, time zone, network, and the first user account'
 arch=('x86_64')
@@ -40,7 +40,7 @@ source=("${pkgname}::git+https://invent.kde.org/plasma/plasma-setup.git#commit=$
         'choutes-setup.tmpfiles')
 sha256sums=('SKIP'
             '9c2082263de8d72fc9c9167417c365c537672f5e6bac36f8e51f4876cdf160ac'
-            '5612d81dece107d50a166ad4e8e543b625eb90be4e4eb3b0b1e5ba22ced3e4d4'
+            'ce88ba8a4da555cc4d124abd1064f317be635aefc46278ad87367b29d25a87b0'
             '39ff000fed8468f8f25ef36ddacff86f5a7462da3fbf63468fc1b10ca50f6d9b'
             '795a44ba91b03cef79f886fa8f2d03004d8d314152b4da7ead4d10948a507215')
 
@@ -70,6 +70,16 @@ package() {
   install -Dm644 "${srcdir}/appearance-metadata.json" "${page}/metadata.json"
   install -Dm644 "${srcdir}/appearance-main.qml" "${page}/contents/ui/main.qml"
   install -Dm644 "${srcdir}/choutes-setup.tmpfiles" "${pkgdir}/usr/lib/tmpfiles.d/choutes-setup.conf"
+
+  # The installer has already set the language, the keyboard, the time zone, and the internet
+  # connection: Plasma Setup does not ask again (only the account, the name of the computer,
+  # and the look).
+  local page_id
+  for page_id in language keyboard time wifi; do
+    test -d "${pkgdir}/usr/share/plasma/packages/org.kde.plasmasetup.${page_id}" \
+      || { echo "the page ${page_id} of Plasma Setup was not found" >&2; return 1; }
+    rm -rf "${pkgdir}/usr/share/plasma/packages/org.kde.plasmasetup.${page_id}"
+  done
 
   # The wizard must run once at the first start, and only then.
   grep -q 'ConditionPathExists=!/etc/plasma-setup-done' \
