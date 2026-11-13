@@ -1,10 +1,10 @@
-# Maintainer: ChoutesOS <https://github.com/ChoutesOS>
+# Maintainer: Choutes Project <admin@choutes.com>
 pkgname=choutesos-plasma-theme
-pkgver=0.11.0
-pkgrel=2
+pkgver=0.12.0
+pkgrel=1
 _assets=0.7.0
 _extras=0.11.0
-pkgdesc='ChoutesOS global themes (Dark and Light): colours, Plasma style, icons, sounds, fonts, splash, ChoutesOS login screen, panel layout, and Konsole profile'
+pkgdesc='Choutes Project global themes (Dark and Light): colours, Plasma style, icons, sounds, fonts, splash, login screen, panel layout, and Konsole profile'
 arch=('any')
 url='https://choutes.com'
 license=('GPL-3.0-or-later' 'custom:ChoutesOS-Artwork')
@@ -22,6 +22,11 @@ source=("${pkgname}-assets-${_assets}.tar.gz"
         'ChoutesOSLight.colors'
         'light-preview.png'
         'light-fullscreenpreview.jpg'
+        'dark-preview.png'
+        'dark-fullscreenpreview.jpg'
+        'choutes-menu.svg'
+        'sddm-background-light.jpg'
+        'sddm-background-light-blur.jpg'
         'sddm-Main.qml'
         'sddm-Avatar.qml'
         'sddm-Tip.qml'
@@ -55,37 +60,42 @@ sha256sums=('a5b0a29e67d1b8c6203ba99898b17543d5a14add74f9960b0a9ea6b20a16c2c1'
             '8ec8fc1ee7d3be6750e6d011700ddb1db9c88682736f387d0676a910b3330d79'
             'SKIP'
             'd5b56c3a77960b1e4a283f7e17e9d9db4d2c71c3c36082822a85f92f393dc0cd'
-            'c51ab607da5561ec0b1af50a98fa491b8610e183053bfd01d4da09271e0adbef'
-            '36b723f86342ddd3df8579c9cc4a9429237e9ce4053a65558a4af52b61bfb96d'
-            '679b6429daaeb482042ee7d83286581e0ab658c4867fd03033216cfb68c5dfce'
-            'd203ba7340db58cc1954bcd7254da3ceda5ad64ea725192c86287e151d1e06c7'
-            'ae39bd26823dd84dd1ed162d81c31022a5237cb813d553a92affd0f9782f921e'
-            '0ce2083762971a4f3564b94860615a36e710010ce60cd8c1ec869739d1f7e56a'
-            '87b4c755b65f9f19991193c5fb7c2dd9558487b88f09561f901ceae1b92f5c58'
+            '1ea7b0811ef4a60db9f785bdb3970ab31a6663cf046004db7e3993cfe9f9fa61'
+            '1e8b99571c2098adbfc00ffbbb21ff49277a8b5c72184cf8162e6fb01f3cc665'
+            '6f84f132daff525e4bca88afbbc071d2d8c4ab819336e34e05ea1e27d965bf26'
+            '566a151c373e87e045914f2ee3de09c8f6417df3fcf3e9a1f10f61bddcc29365'
+            '529d2130308b10f2250cd2406a12e176771753a5e60b2cafbc81927ca1a92e70'
+            '7e8a1f3ab09608eb2c4a6e6f98c70f856a8692f522ca043c264da01bf9d7db5d'
+            'f9b54a582d0526617ff4ed7f6c4993acf022478e60a3b1e7bf2bf20e2db77cbf'
+            'db4f3f4e8b6a5e68bd8ec793c9035a97786642d59103329c2993a3d2a55b75e0'
+            '76c1837ad8ce49836ca53b71024866015750d9391ab1ae1975967555a7dfd446'
+            'a8d049837dceb4a96cc6e3028a3235c2935307a052b133b994cc98402f5809ad'
+            'f0cd4f37317a66bbfdf2c4f78f7582cc9ae9a81c9615d70ab03a8b12041271bf'
+            'd1df66c82f716cc919b9ce3519a84c3e8c10405e2740f7a86def11e57ef27423'
             '42cf14ef7fc23ceff837c0f2d2ce05470e8c66662e51e401b139cb1099fc7fd3'
-            '55bc84690e34b0d62200e4f65291ccb735052edc60445ce515c5dbdea9ab1921'
-            '2e64017a8493d4c15df6d04c7ed5733c91cf62b551b7695f403b08565f3e9713'
-            '4804ad938e5c99d4753705f765283b3c2d2428951230aed975fcc785421889ce'
+            '2f3821f2e3d5c678dabd6fce597c1fba53efdc75f540f830217689435e1c92a8'
+            '943478f0d9e93bb44752df04a7940f03a00fb28b0914bce384d7ee2e3a134dcf'
+            '7283cda23f6353184a7cc2f0a303a72f317c0e0c7dbb199818faae0ad7b12b92'
             '35a76f021ea306983980328e0ff4eae4a386653fb55fc2fd02ecf69dc7680f4f'
             '0227a79e2cb68a6d5f041bdc6d8c0f37e45fbf986072774a7465705421aca22b'
-            '4132a13161458b590c4223e0b7996da9ce54c72ed25af2d30a8cc4ab392d0024'
-            'b1cbe74a308076d60b8ed46c46cef723f85d2bd753f439c6192843c1c1f2773b'
-            'c363574e459b64f3105f4cf9854c2d22d387f87c514164f11d9d00fc54f6ba4e'
-            '68f5a2c67741344e9c21a608452447446418765f34cb23f08ccfa33d11569560'
-            '1cc546ba4bd91411e4cbd7074433ddd93380abd9b2b35b4f778ba9b7838a8c29'
-            'aac53f515bca0c67650283fb0d866c65f311718415ade1f2038167fd7b888e4d'
-            'e07b5aafdc796b4b4e2c13021aba52296bae9c565af0a6dde1564da1017389a2'
-            '6f49829dfc1499ccab1e0635cf7fcce5855ca5c8fff2e0b79e8c18aec0300c6e'
-            '3e87d486311535159319b6d83c420fd5812fe02ca0b09082da7d07b5051d6434'
-            '46f5c145b48f47ebc968267db18b21130efdc1adeb898ebf4614ee56f29dedd6'
-            '58a3c7696c73e2dcc03bd6e1b9c6d1b19d338e6129bc2175c6025fe596ab4ec0'
-            '0cc45ae6432210c2c2dd86c02fd1daa3b9b24a9ab56a8dd23eafdab8de0a1043'
-            '85f86a1adf7e7488fa47237ce92e8a9a3c3810c7df061b034599b39a042e2523'
-            'cc720e86d34f256972bcebaf5ed72eed32a265eb9c204f82110d9d0525fa2570'
-            'e146bb6eb1bf6ae43486f9bd8c2bb84c8cab8708d647b27c8c6611ed938ea2da'
-            '9b8c31fa92a3de1b9c61eed0f44a86502f8c0d9dfc5af5d12bd378d4493ea705'
-            'eb417c4c490391b292a61f9b755d7db2b04e71cbbafb2d6b2df32b50a0439aa1'
-            '52a4375a1345e4afec5802bc1edd3e3baa9a622fd25b2bf5b902a3e0a4195fa0')
+            '311557f07c91310d2c636d96ed057ed5f7050c6c7564d395d86d0ab40570ca58'
+            'c0fbd57d81cea74f379991872bf57b2466293223cd66b862a50a215ed9d38f39'
+            'c105795b11c005c0b59acdeeca7933bc4c2791f08dd979c37a2d6860518e35d1'
+            'dd0844013171323b45d773064da067c606370be415411750a35d26dd4440c226'
+            '3fa2ac530bdfcd80da4f4f6d0c8cd2a92a09be93f97f66994a8f2a07ca64f8ca'
+            '1807328b119a81189fb6964602eccd35abb1b9deacc865869497c40f6d4634e4'
+            'b89c2df90fa5bdfb0118ccc2026024f0b1713c987765bd89fdcb0907bafc0a7f'
+            'c868ccde8e2a69bf4cb9b256426869528cc7088c2edc47116dd09283e8dba80f'
+            '75497b368b55fdd8d2adadfac1e6e54441e6be92bc21513489d07286d4351950'
+            'af50953a10cfc6a08338067fd65a33a395b0b8cecf2310b2445a50cf6b34930c'
+            '834b0d41db50a259cfcffd67d19ad696a453a9f2c025c89288355756096e7629'
+            '7cca4d582b16d545ba2ee331b7b55d53eaf89cabc3209ae92065c262ff6214e9'
+            '9a5afbb56c4e09931b44f8e6c69a1856beff4cdb82b17d0706c4ec72b8e57072'
+            '9f69c492a526fa58d53de907074f0bcbb771765179c684cca99e25ded73c31ed'
+            '9f6a93d5308e9658039aff6c72412fe04281227dd780d250565a77b8be3a1326'
+            'c9c2258d9587009db2724eeb42e7804713793f92e464f3f67b40c7a7332cfb40'
+            '85e47aea5d6ac7a1f930eeb448c46443fc47822eaccd0e5df893638ed440cfa0'
+            '9eee91abb2292ba87c78c66625076d358ec204730d2f078cc659c627c4659f5d')
 
 package() {
   cd "${srcdir}/assets"
@@ -180,6 +190,8 @@ PY
     "${extras}"/splash/sheen-{dark,light}-*.png -Dt "${lnf_dark}/contents/splash/images"
   [[ -f "${lnf_dark}/contents/splash/images/sheen-light-27.png" ]] || { echo "the login splash has no sheen" >&2; return 1; }
   install -m644 "${extras}/splash/splash-dark.png" "${lnf_dark}/contents/previews/splash.png"
+  install -m644 "${srcdir}/dark-preview.png" "${lnf_dark}/contents/previews/preview.png"
+  install -m644 "${srcdir}/dark-fullscreenpreview.jpg" "${lnf_dark}/contents/previews/fullscreenpreview.jpg"
   install -Dm644 LICENSE-ARTWORK "${pkgdir}/usr/share/licenses/${pkgname}/LICENSE-ARTWORK"
 
   # Login screen: the ChoutesOS theme of SDDM (/usr/share/sddm/themes/choutesos) instead of
@@ -193,7 +205,8 @@ PY
   done
   # Light and dark: the login screen uses the colours, the accent colour, and the clock
   # format of the chosen user (copied by choutesos-greeter-sync).
-  install -m644 "${extras}/sddm/background-light.jpg" "${extras}/sddm/background-light-blur.jpg" "${sddm_theme}/"
+  install -m644 "${srcdir}/sddm-background-light.jpg" "${sddm_theme}/background-light.jpg"
+  install -m644 "${srcdir}/sddm-background-light-blur.jpg" "${sddm_theme}/background-light-blur.jpg"
   # The login and lock screens follow the Plasma settings of each user (12 or 24 hours, the
   # time format of Region & Language, light or dark, accent colour): copied as root at boot,
   # and by choutesos-greeter-sync.path when a user logs in or changes them (a note of the
@@ -315,14 +328,11 @@ EOF
   for name in org.kde.dolphin system-file-manager; do
     ln -s /usr/share/icons/Papirus/64x64/places/folder-violet.svg "${light_icons}/scalable/apps/${name}.svg"
   done
-  # The start menu logo (hicolor) is white, made for dark panels. ChoutesOS Light has a light
-  # panel, so its icon theme has the same logo in the dark text colour of ChoutesOS Light.
+  # The start menu logo: the purple Choutes Project logo, the same on dark and light panels.
   local menu_logo="${pkgdir}/usr/share/icons/hicolor/scalable/apps/choutesos-menu.svg"
-  grep -q 'fill="#fff"' "${menu_logo}" || { echo "the start menu logo is not white" >&2; return 1; }
-  sed 's/fill="#fff"/fill="#1e1b2a"/g' "${menu_logo}" > "${light_icons}/scalable/apps/choutesos-menu.svg"
-  if grep -q 'fill="#fff"' "${light_icons}/scalable/apps/choutesos-menu.svg"; then
-    echo "the start menu logo of ChoutesOS Light is still white" >&2; return 1
-  fi
+  install -m644 "${srcdir}/choutes-menu.svg" "${menu_logo}"
+  install -m644 "${srcdir}/choutes-menu.svg" "${light_icons}/scalable/apps/choutesos-menu.svg"
+  grep -q '#6A2DEB' "${menu_logo}" || { echo "the start menu logo is not the purple logo" >&2; return 1; }
 
   # Global themes: "ChoutesOS Dark" (the existing theme) and "ChoutesOS Light". Both are
   # complete themes of their own; Plasma's day and night switching uses them as well.
@@ -373,4 +383,40 @@ EOF
     target="$(readlink -f "${dark}/${name}.svg")"
     [[ -f "${target}" ]] && grep -qi '#9660f8' "${target}" || { echo "${name} is not ChoutesOS purple" >&2; return 1; }
   done
+
+  # Names shown in System Settings, Konsole, and the sound settings: Choutes Project. The file
+  # names and the IDs stay the same, so the settings of existing users keep working.
+  sed -i -e 's/"Name": "ChoutesOS Dark"/"Name": "Choutes Project Dark"/' \
+         -e 's/"Description": "Dark global theme for ChoutesOS"/"Description": "Dark global theme of Choutes Project"/' \
+         -e 's/"Name": "ChoutesOS"/"Name": "Choutes Project"/' \
+    "${lnf}/org.choutesos.desktop/metadata.json"
+  sed -i -e 's/"Name": "ChoutesOS Light"/"Name": "Choutes Project Light"/' \
+         -e 's/"Description": "Light global theme for ChoutesOS"/"Description": "Light global theme of Choutes Project"/' \
+         -e 's/"Name": "ChoutesOS"/"Name": "Choutes Project"/' \
+    "${lnf}/org.choutesos.light.desktop/metadata.json"
+  sed -i -e 's/"Name": "ChoutesOS"/"Name": "Choutes Project"/' -e '/"Description"/ s/ChoutesOS/Choutes Project/g' \
+    "${pkgdir}/usr/share/plasma/desktoptheme/choutesos/metadata.json"
+  sed -i -e 's/^Name=ChoutesOS Dark$/Name=Choutes Project Dark/' -e 's/^Name=ChoutesOS$/Name=Choutes Project Dark/' \
+    "${pkgdir}/usr/share/color-schemes/ChoutesOSDark.colors"
+  sed -i 's/^Name=ChoutesOS Light$/Name=Choutes Project Light/' "${pkgdir}/usr/share/color-schemes/ChoutesOSLight.colors"
+  sed -i -e 's/^Name=ChoutesOS$/Name=Choutes Project/' -e 's/^Description=ChoutesOS$/Description=Choutes Project/' \
+    "${pkgdir}/usr/share/konsole/ChoutesOS.colorscheme" "${pkgdir}/usr/share/konsole/ChoutesOS.profile"
+  sed -i -e 's/^Name=ChoutesOS$/Name=Choutes Project/' -e 's/^Comment=ChoutesOS icon theme.*/Comment=Choutes Project icon theme, based on WhiteSur with purple folders/' \
+    "${icons}/ChoutesOS/index.theme"
+  sed -i -e 's/^Name=ChoutesOS Light$/Name=Choutes Project Light/' -e 's/^Comment=ChoutesOS light icon theme.*/Comment=Choutes Project light icon theme, based on WhiteSur with purple folders/' \
+    "${icons}/ChoutesOS-Light/index.theme"
+  sed -i 's/^Name=ChoutesOS Base/Name=Choutes Project Base/' \
+    "${icons}/ChoutesOS-purple/index.theme" "${icons}/ChoutesOS-purple-dark/index.theme" "${icons}/ChoutesOS-purple-light/index.theme"
+  sed -i -e 's/^Name=ChoutesOS$/Name=Choutes Project/' -e 's/^Comment=Modern ChoutesOS system sounds$/Comment=Choutes Project system sounds/' \
+    "${pkgdir}/usr/share/sounds/choutesos/index.theme"
+  sed -i 's/ChoutesOS login screen cursor/Choutes Project login screen cursor/' "${pkgdir}/usr/share/choutesos/sddm/index.theme"
+  local shown
+  for shown in "${lnf}"/*/metadata.json "${pkgdir}"/usr/share/color-schemes/ChoutesOS*.colors \
+               "${icons}/ChoutesOS/index.theme" "${icons}/ChoutesOS-Light/index.theme" \
+               "${pkgdir}/usr/share/sounds/choutesos/index.theme" "${pkgdir}/usr/share/sddm/themes/choutesos/metadata.desktop"; do
+    if grep -E '^Name=ChoutesOS|"Name": "ChoutesOS' "${shown}"; then
+      echo "${shown} still shows the old name" >&2; return 1
+    fi
+  done
+
 }

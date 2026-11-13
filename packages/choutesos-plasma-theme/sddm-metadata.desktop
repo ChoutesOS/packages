@@ -1,8 +1,8 @@
 [SddmGreeterTheme]
-Name=ChoutesOS
-Description=The login screen of ChoutesOS
-Author=ChoutesOS
-Copyright=© 2026 ChoutesOS
+Name=Choutes Project
+Description=The login screen of Choutes Project
+Author=Choutes Project
+Copyright=© 2026 Choutes Project
 License=GPL-3.0-or-later
 Type=sddm-theme
 Version=2.0

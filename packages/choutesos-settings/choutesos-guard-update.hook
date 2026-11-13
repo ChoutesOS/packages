@@ -1,11 +1,11 @@
-# ChoutesOS: updates are installed in the ChoutesOS Store (see /usr/lib/choutesos/pacman-guard).
+# Choutes Project: updates are installed in Software (see /usr/lib/choutesos/pacman-guard).
 [Trigger]
 Type = Package
 Operation = Upgrade
 Target = *
 
 [Action]
-Description = Checking that this update comes from the ChoutesOS Store...
+Description = Checking that this update comes from Software...
 When = PreTransaction
 Exec = /usr/lib/choutesos/pacman-guard update
 NeedsTargets

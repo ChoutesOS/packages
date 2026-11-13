@@ -6,6 +6,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Choutes Project 2026.11.13
+
+- Choutes Project everywhere: names of the themes, colours, icons, sounds, login screen, lock screen, and messages.
+- `choutesos-branding` 5.0.2: the Choutes Project mascot (`/usr/share/choutesos/mascot`) and a new background for the first start.
+- `choutesos-plasma-theme` 0.12.0: the purple logo on the menu button; login and lock screens on contour lines without the logo, with a larger and sharper logo; new previews of the themes.
+- `plasma-setup` 6.8.2-5: Choutes Project Setup with the waving mascot, the new background, and the celebrating mascot when it is done.
+- `choutesos-settings` 0.18.0: computers installed with an older image get ONLYOFFICE, qBittorrent, Haruna, and GParted once.
+- `choutesos-apps` 5.1.0: Welcome shows the mascot of Choutes Project.
+
 ### ChoutesOS 2026.11.07
 
 - `choutesos-welcome` 2.7.1: the App Store is renamed the ChoutesOS Store. Everything that needs the administrator password (updates, applications, drivers, AUR packages) goes through one root session (`system-update session`, `root-session`: a socket that only the user can open, ending 20 minutes after its last task), so the password is asked once and remembered for 20 minutes, for the ChoutesOS Store and Driver Manager together, also after they are reopened; paru installs the AUR packages it builds through `store-sudo`. A restart is asked for only when an update changes the system. A failed task offers Copy Log and the ChoutesOS Discord server. Every update shows its short release notes (ChoutesOS notes, Flathub release notes), or nothing. The status icon turns only while checking. Driver Manager has a picture and checks drivers only when the computer is online.

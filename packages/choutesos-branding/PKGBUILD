@@ -1,24 +1,32 @@
 # Maintainer: Choutes Project <admin@choutes.com>
 pkgname=choutesos-branding
-pkgver=5.0.1
+pkgver=5.0.2
 pkgrel=1
 pkgdesc='Choutes Project logo, icons, and boot splash'
 arch=('any')
 url='https://choutes.com'
 license=("custom:Choutes-Project-Artwork")
 depends=('plymouth')
-source=("${pkgname}-assets-${pkgver}.tar.gz"
+source=("${pkgname}-assets-5.0.1.tar.gz"
         'choutesos-plymouth.hook'
         'choutesos-boot-splash'
         'choutesos-boot-splash.service'
         'choutesos-firmware-logo.hook'
-        'choutesos-firmware-logo-hook')
+        'choutesos-firmware-logo-hook'
+        'setup-background.jpg'
+        'mascot-stand.svg'
+        'mascot-wave.svg'
+        'mascot-celebrate.svg')
 sha256sums=('aba6209440617dc300c139a30670e25b46adb7124ff4457b001bdabb3af373c5'
             '8a84101855f4e02f4b7057a14acb4a70e549384c654d355bacf56ca231bc8b4a'
             'a28912d0d1edbc0dc9ef8182aa2ebc1a13305ab1a0ceb5c03911adbbe87cf6b6'
             '82e25f5a9077d60f6ada023925415883f1990b405c58aaa86c21e02f50a35e81'
             'ded0eef62cc25626a6ae1747267608dfe8aeb45437ec668c4befe046bbd9648b'
-            'e6e255b1995c26ad9c4bc5c907b13fe4df6bdbfac7bdd65a3bfc65daf4e09b84')
+            'e6e255b1995c26ad9c4bc5c907b13fe4df6bdbfac7bdd65a3bfc65daf4e09b84'
+            '943478f0d9e93bb44752df04a7940f03a00fb28b0914bce384d7ee2e3a134dcf'
+            '6b307ce4d01393babcb85f231ce7a74b5c052f2d4e064ef75fa9bee721e17da0'
+            '0bda97d6d0357d7cb6ffc807347ebae9d53f1359e1b2360c24f1e9f834e74192'
+            '407faf0a524fe20205974c37e7c996fa13b12dc292b4a5e1f0c9697aa71133e8')
 
 package() {
   cd "${srcdir}/assets"
@@ -35,7 +43,13 @@ package() {
 
   install -d "${pkgdir}/usr/share/choutesos/logo"
   install -m644 logo/* "${pkgdir}/usr/share/choutesos/logo/"
-  install -Dm644 setup/setup-background.jpg "${pkgdir}/usr/share/choutesos/setup-background.jpg"
+  # Background of the first start (Plasma Setup): the contour lines without the logo.
+  install -Dm644 "${srcdir}/setup-background.jpg" "${pkgdir}/usr/share/choutesos/setup-background.jpg"
+  # The Choutes Project mascot, the figure of the boot splash: standing, waving, and celebrating.
+  local pose
+  for pose in stand wave celebrate; do
+    install -Dm644 "${srcdir}/mascot-${pose}.svg" "${pkgdir}/usr/share/choutesos/mascot/${pose}.svg"
+  done
 
   # Boot splash: the Choutes Project figure, with messages of the system at the bottom. The light
   # theme name stays for computers that chose it earlier.

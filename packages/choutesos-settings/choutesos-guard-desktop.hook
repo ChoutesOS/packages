@@ -1,4 +1,4 @@
-# ChoutesOS: no other desktop environment or window manager (see /usr/lib/choutesos/pacman-guard).
+# Choutes Project: no other desktop environment or window manager (see /usr/lib/choutesos/pacman-guard).
 [Trigger]
 Type = Package
 Operation = Install
@@ -50,7 +50,7 @@ Target = ukui-session-manager
 Target = liri-shell
 
 [Action]
-Description = Checking that ChoutesOS keeps its own desktop...
+Description = Checking that Choutes Project keeps its own desktop...
 When = PreTransaction
 Exec = /usr/lib/choutesos/pacman-guard desktop
 NeedsTargets

@@ -1,6 +1,6 @@
 #!/usr/bin/bash
 # Removes the "Loading Linux ..." and "Loading initial ramdisk ..." lines that GRUB prints
-# before the boot splash, so startup shows only the ChoutesOS splash. Runs after every GRUB
+# before the boot splash, so startup shows only the Choutes Project splash. Runs after every GRUB
 # update, which replaces /etc/grub.d/10_linux, and regenerates the GRUB menu of an
 # installed system when something changed.
 set -u

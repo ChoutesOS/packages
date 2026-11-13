@@ -1,6 +1,6 @@
-// ChoutesOS: runs once for every user, when Plasma starts after the update to
+// Choutes Project: runs once for every user, when Plasma starts after the update to
 // choutesos-plasma-theme 0.8.1.
-// 1. The window decoration is Breeze again: users who got the ChoutesOS window decoration
+// 1. The window decoration is Breeze again: users who got the Choutes Project window decoration
 //    of version 0.8.0 get Breeze back at the next login.
 // 2. The App Store replaces Bazaar and Software Update: on the panel and in the favourites of
 //    the application menu.
@@ -13,7 +13,7 @@ try {
         deco.writeEntry("theme", "Breeze");
     }
 } catch (error) {
-    print("ChoutesOS: " + error);
+    print("Choutes Project: " + error);
 }
 
 var bars = panels();

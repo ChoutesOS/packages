@@ -1,7 +1,7 @@
-# Maintainer: ChoutesOS <https://github.com/ChoutesOS>
+# Maintainer: Choutes Project <admin@choutes.com>
 pkgname=choutesos-release
 pkgver=2026.11.13
-pkgrel=1
+pkgrel=2
 pkgdesc='Choutes Project system identity and version (os-release), package mirror list and os-release hook'
 arch=('any')
 url='https://choutes.com/os'
@@ -12,11 +12,11 @@ source=('os-release'
         'choutesos-mirrorlist'
         'choutesos-os-release.hook')
 sha256sums=('b7900cd33881b212a32552278f98f3cd6722266ddbd1a50130daa755d6f50af0'
-            '8f5b277570a6965adba571c3bde056a91cda20ff63005f6d5dff3a95774dac11'
+            '9c81d5df84e61e7ba95dc288c6b30fc2f78bf0e2987e612fcf4c2f8c9dd988fa'
             'bfb4ceeebd3ed1bd085baa3e6b201a4f281319300836c281d7bca6e66656a728')
 
-# The version of this package is the version of ChoutesOS (YYYY.MM.DD, the date of the release).
-# A new ChoutesOS release updates it on every installed system: the App Store then tells the
+# The version of this package is the version of Choutes Project (YYYY.MM.DD, the date of the release).
+# A new Choutes Project release updates it on every installed system: the App Store then tells the
 # users of older versions that a new version is available.
 package() {
   install -Dm644 os-release "${pkgdir}/usr/share/choutesos/os-release"

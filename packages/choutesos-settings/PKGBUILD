@@ -1,8 +1,8 @@
-# Maintainer: ChoutesOS <https://github.com/ChoutesOS>
+# Maintainer: Choutes Project <admin@choutes.com>
 pkgname=choutesos-settings
-pkgver=0.17.0
+pkgver=0.18.0
 pkgrel=1
-pkgdesc='ChoutesOS system settings: kernel and gaming tuning, zram, I/O scheduler, ntsync, defaults, Fastfetch, Helium first start, diagnostics, and update helper'
+pkgdesc='Choutes Project system settings: kernel and gaming tuning, zram, I/O scheduler, ntsync, defaults, Fastfetch, Helium first start, diagnostics, and update helper'
 arch=('any')
 url='https://choutes.com'
 license=('GPL-3.0-or-later')
@@ -45,40 +45,40 @@ source=('60-choutesos-xdg.conf'
         'choutesos-kernel-cleanup'
         'choutesos-kernel-cleanup.service'
         'choutesos-kernel-cleanup.timer')
-sha256sums=('435a8529f8ee64d40d95e887286efd2e275f1b57b8e77af9de1b90171c51a82f'
+sha256sums=('868fa83715af458ff2569bd0284af0f6be21505e0914d32ab3ac24e9c0191a67'
             '04101f05ea2dbc16120270b8ac1f0b223d62119ffb466c9f54ce87ce6c0d4a71'
-            'cade079277359aa580fc9a902b66c0b3946c3a2017c9032fe1a1241c8b48f46f'
+            'cc36374c3718c81ec81e6d84dd24077f6096e0bd8208fa63231b466dd1e90071'
             '21cfbb1e94bc8696a4fcbf40def47b8078d34a844de1cb753dc79c5e798b9a55'
             '4681b0637aa9acee9b4708950d766efd86f312cfa6d445b08eb445af2d269c1f'
-            '8578fe16a6469a80fe400f79be27005c7b72a90d4337b52bdee58b381bbbe44d'
+            '70a96643370c5649f34e38757ccb5a8584e657ce870551bd9e7eb6bb3ddd72e8'
             '47cfd2dae0a985b36588c5d5dc1c6738b92fcbbf84cd25608f54f122ff080844'
-            '1d761d0adcaad382a666fd0c335742772235e478b71086b6ad535b5d73751de7'
+            'c172ca0853f63eeef2e1c680deceb7331397f90b5f96408467f0bf49eb7a92e5'
             '160aaab64d4983cb261661bf5747c9201377e68369bf5be50ff42e6e9af84e30'
-            'd78ef7e64d82f58645a127c653253e0b989dc5b11ef1becc356b22d7aca579e2'
+            '88fe0636423adb84eb546afedfd455579e8854bc1df5431381ad8fbadc1d2e8f'
             '8f2dea9fd0ea797437520c6b44113ec2cd8ce543168c790a097d82ffbf68905d'
-            'dbfdebbd28ada8adb38acabd3b78b81893db16590006d9a485f24ab525255276'
-            '9bf36ac8594dd0dcc24a8d29f0d075d2a1f9891002f14d03d001f22108f153f5'
+            '04ce690397fb532ccc777cd36fcda09efc338ce86ae9e19b57da74758d05cf4c'
+            '20136d9b7e8e1dd1b56b7dc6b27b306c17d671761d54dc80bca8e93494295168'
             '34e61acda74a581aa3160218fffa91b7526ffb724d5efe9a7fa006c176875442'
             'aed96e8728ab0eda3a913c411f17db72ddfcdf0f85391fc605d985b4f01950ee'
-            '94593af7085b88140ee5be6d336050c246c9e9bba7b955985dc0cdf127f55178'
-            'c9958e65742b7c3bfcd1f71fd268c9e7f77959e204abab9b0808b806577c965e'
-            '31d1ff4b508f048a63ec6e86a9082b5518df50352571add3b7f23295a4f067e9'
-            '1f69f344c90c479e52867579875abadf85783d20f13104a08d8ebd9dd403adf8'
-            'f712faa8d3db1a8bef3657dd368b8cfd88a1fbab8c7e558cbc4686e96cb6bac9'
-            'e087dfd5bfbf89f93359428d2a78a412604e46d07df3077d7f4126c41a5ff72c'
+            'ced25c21c9155ab92fcd1e32e56f6528849f5982278d1bf8376b8dd8b77b3351'
+            'f8f927455cc375b0180dd262e25ec674464d5fd478a19135d7c2d0459acb556d'
+            '2e75c0138ce87d5dadc3a01f3bccd8970b3c45566b300df33045af5e3d5a583d'
+            'b462e914f0266879f3b0865a1995e916a01658be2f1ef7ab5d48c666d8bcb89a'
+            '0c1a2396ebba3a89db438cc6c991ea5b58f9956f7ec544fb2181822a72962e82'
+            '46e8c3c439b6fac556cb93acf7fb898cb9f6f4ebf5d4ad4b695fba7760ea2877'
             '361f7aa5ae8879c271f84bde1fdcd130589fa40eafaa619dd5566f5c884b9869'
             '6ee8fb40b1ffd352d1bceb8340cee0c286c1f10a1fc7ec1a4734f9a0422e0e34'
             'd38025a0ec814c40cd74aff886b424ed34f71ea29752a8611cc109c126a3e16a'
-            '52f7ba098a79f8d93c53f5a90249fd4a2b09667368ce62aee011aa341bb81db1'
+            '3fc24c423a1095c2a8e4706a3e39f32b20a6cd761535f7696fceed49164d88d9'
             '10512740e425d40a16d6d3dee52e5b87301b60446649a56c98237be9aeb6bdf7'
             'cebb99758b413387b5226d8cecadeaec922b8fa3d86e5e9554610853af80c1f2'
             'e88f7b2adaa9ec01d8cd7a01ebc6e5501058fd1f0b7d38886e098b46e7890a30'
-            '72524f96e7a3a45b1cb3bca419d9dc1452554b88b785804a18a22252cc1d22b9'
-            'c0a6b8c9939a703679600b04f0f5d77edc7abdd5462fb56081265f14558a44e7'
-            '2d584dd70df2caff5fcb0487df3018f009c8a3df3e8fe982c8c8db3f945a3d81'
-            '3b5c284c5923cbae4d77c2ecf5d140545cb24ad7642096a4055375ec021218c1'
-            '0a5692006d4f917ce26a520ea0769c3c8f7525f978323ccbdef040a13fc33e3f'
-            '31fdd8cdcb48f3109521b92b1ac0c09a2ae942930da5453b7aee026420096a28'
+            'c6eb25be192f35ecc84a5590803215b6275c322c782e16d6e4feba88767557ba'
+            'ecfc40352e5825f3e9a78cd72385f12817c8bf0a0af8b6fdbbf1d59b6c0883d1'
+            '65973b872d9f2b6cc5d639101e324c51d3a629fb5b0ababc5a6ef275828ed87e'
+            'f30ab80c123b92639759d03f3f3a8885e80eaa97532eec3b077b7f816794b878'
+            '5d35bbb6f65a9e71a67982e26e600f06c24d1094c953e555bc00ae0defb3d675'
+            '33eb496241c4c7dd64689e4d8cfdd738a57d9772845d598d06d1930013b7acb0'
             '891a60be6f6e4014fd711e493c69369dc6d97e62790e1e904debd53ac34f2dbc'
             'ea95ffe09ea5ff6b51ddfe3c3feff2611aceb60d498ce054e3fd03249c381a52')
 
@@ -96,7 +96,7 @@ package() {
   install -Dm755 choutesos-diag "${pkgdir}/usr/bin/choutesos-diag"
   install -Dm755 choutesos-update "${pkgdir}/usr/bin/choutesos-update"
   install -Dm644 choutesos-update.desktop "${pkgdir}/usr/share/applications/choutesos-update.desktop"
-  # pacman guard: updates only from the ChoutesOS Store and installer; no other desktop
+  # pacman guard: updates only from Software and installer; no other desktop
   # environment. Installing new applications with pacman stays possible.
   install -Dm755 choutesos-pacman-guard "${pkgdir}/usr/lib/choutesos/pacman-guard"
   install -Dm644 choutesos-guard-update.hook "${pkgdir}/usr/share/libalpm/hooks/00-choutesos-guard-update.hook"
@@ -104,7 +104,7 @@ package() {
   # "pacman" in a terminal (also with sudo, paru, and yay): system updates and fresh package
   # lists are stopped before anything is downloaded; everything else goes to /usr/bin/pacman.
   install -Dm755 choutesos-pacman-command "${pkgdir}/usr/local/bin/pacman"
-  # ChoutesOS packages come before the Arch packages in /etc/pacman.conf, so that a ChoutesOS
+  # Choutes Project packages come before the Arch packages in /etc/pacman.conf, so that a Choutes Project
   # package (plasma-setup) is never replaced by an Arch package with the same name.
   install -Dm755 choutesos-repo-priority "${pkgdir}/usr/lib/choutesos/repo-priority"
   install -Dm644 choutesos-repo-priority.hook "${pkgdir}/usr/share/libalpm/hooks/choutesos-repo-priority.hook"

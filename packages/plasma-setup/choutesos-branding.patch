@@ -1,20 +1,39 @@
+diff --git a/modules/finished/contents/ui/main.qml b/modules/finished/contents/ui/main.qml
+index 92c1d9f..92be039 100644
+--- a/modules/finished/contents/ui/main.qml
++++ b/modules/finished/contents/ui/main.qml
+@@ -57,8 +57,13 @@ PlasmaSetupComponents.SetupModule {
+                 Layout.alignment: Qt.AlignHCenter
+                 Layout.topMargin: Kirigami.Units.gridUnit
+                 Layout.maximumHeight: mainColumn.height - finishedMessage.height - Kirigami.Units.gridUnit
++                Layout.preferredHeight: Kirigami.Units.gridUnit * 12
+                 fillMode: Image.PreserveAspectFit
+-                source: "konqi-calling.png"
++                // Choutes Project: the figure of Choutes Project celebrates.
++                source: "file:///usr/share/choutesos/mascot/celebrate.svg"
++                sourceSize.width: Kirigami.Units.gridUnit * 16
++                sourceSize.height: Kirigami.Units.gridUnit * 24
++                smooth: true
+             }
+         }
+     }
 diff --git a/modules/prepare/contents/ui/main.qml b/modules/prepare/contents/ui/main.qml
-index 422088a..9382521 100644
+index 422088a..1b36587 100644
 --- a/modules/prepare/contents/ui/main.qml
 +++ b/modules/prepare/contents/ui/main.qml
 @@ -19,6 +19,10 @@ PlasmaSetupComponents.SetupModule {
  
      nextEnabled: true
  
-+    // ChoutesOS: this page only has the "Dark Theme" switch, which would replace the
-+    // ChoutesOS theme with Breeze, so the page is skipped.
++    // Choutes Project: this page only has the "Dark Theme" switch, which would replace the
++    // Choutes Project theme with Breeze, so the page is skipped.
 +    available: false
 +
      contentItem: ColumnLayout {
  
          ColumnLayout {
 diff --git a/src/initialstartutil.cpp b/src/initialstartutil.cpp
-index 0669cae..0bb9677 100644
+index 0669cae..3e17af6 100644
 --- a/src/initialstartutil.cpp
 +++ b/src/initialstartutil.cpp
 @@ -57,7 +57,8 @@ void InitialStartUtil::doUserCreationSteps()
@@ -22,13 +41,13 @@ index 0669cae..0bb9677 100644
  
      DisplayUtil displayUtil;
 -    displayUtil.setGlobalThemeForNewUser(m_window, m_accountController->username());
-+    // ChoutesOS: the global theme of the setup session is not copied to the new user. The
-+    // new user starts with the ChoutesOS defaults of /etc/xdg, including the panel layout.
++    // Choutes Project: the global theme of the setup session is not copied to the new user. The
++    // new user starts with the Choutes Project defaults of /etc/xdg, including the panel layout.
      displayUtil.setScalingForNewUser(m_window, m_accountController->username());
  }
  
 diff --git a/src/qml/LandingComponent.qml b/src/qml/LandingComponent.qml
-index 24d8c89..c70d5ed 100644
+index 24d8c89..492d053 100644
 --- a/src/qml/LandingComponent.qml
 +++ b/src/qml/LandingComponent.qml
 @@ -50,11 +50,12 @@ Item {
@@ -37,7 +56,7 @@ index 24d8c89..c70d5ed 100644
          source: {
 -            const landscapeFile = "5120x2880.png";
 -            const portraitFile  = "1440x2960.png";
-+            // ChoutesOS: the ChoutesOS setup background (choutesos-branding) instead of Next.
++            // Choutes Project: the setup background of choutesos-branding instead of Next.
 +            const landscapeFile = "setup-background.jpg";
 +            const portraitFile  = "setup-background.jpg";
  
@@ -48,18 +67,57 @@ index 24d8c89..c70d5ed 100644
              const themedFolder = Prepare.PrepareUtil.usingDarkTheme ? darkFolder : lightFolder;
  
              function locate(file) {
-@@ -131,9 +132,7 @@ Item {
+@@ -129,26 +130,53 @@ Item {
+             Layout.alignment: Qt.AlignHCenter
+             spacing: Kirigami.Units.largeSpacing
  
++            // Choutes Project: the figure of Choutes Project greets the new user.
++            Image {
++                id: mascot
++                Layout.alignment: Qt.AlignHCenter
++                Layout.preferredWidth: Kirigami.Units.gridUnit * 6
++                Layout.preferredHeight: Kirigami.Units.gridUnit * 9
++                source: "file:///usr/share/choutesos/mascot/wave.svg"
++                sourceSize.width: Kirigami.Units.gridUnit * 12
++                sourceSize.height: Kirigami.Units.gridUnit * 18
++                fillMode: Image.PreserveAspectFit
++                smooth: true
++                transform: Translate { id: mascotFloat }
++                SequentialAnimation {
++                    running: true
++                    loops: Animation.Infinite
++                    NumberAnimation { target: mascotFloat; property: "y"; from: 0; to: -8; duration: 1400; easing.type: Easing.InOutSine }
++                    NumberAnimation { target: mascotFloat; property: "y"; from: -8; to: 0; duration: 1400; easing.type: Easing.InOutSine }
++                }
++            }
++
              Label {
                  Layout.fillWidth: true
 -                text: Kirigami.Settings.isMobile
 -                    ? i18n("Welcome to<br/><b>Plasma Mobile</b>")
 -                    : i18n("Welcome to<br/><b>Plasma Desktop</b>")
-+                text: i18n("Welcome to<br/><b>ChoutesOS</b>")
++                text: i18n("Welcome to<br/><b>Choutes Project</b>")
  
                  horizontalAlignment: Text.AlignHCenter
                  wrapMode: Text.Wrap
-@@ -148,7 +147,7 @@ Item {
+ 
+-                font.pointSize: 18
++                font.pointSize: 22
+                 color: "white"
+             }
+ 
++            Label {
++                Layout.fillWidth: true
++                text: i18n("A few steps and your computer is ready.")
++                horizontalAlignment: Text.AlignHCenter
++                wrapMode: Text.Wrap
++                font.pointSize: 11
++                color: Qt.rgba(1, 1, 1, 0.75)
++            }
++
+             Button {
+                 id: button
+                 Layout.alignment: Qt.AlignHCenter
  
                  opacity: root.contentOpacity
                  text: i18n("Begin Setup")
@@ -68,11 +126,23 @@ index 24d8c89..c70d5ed 100644
  
                  onClicked: {
                      backgroundImage.scale = scaleSteps;
-@@ -191,8 +190,11 @@ Item {
+@@ -176,9 +204,11 @@ Item {
+                 ? poweredBy.implicitHeight + Kirigami.Units.smallSpacing + sessionMenu.implicitHeight
+                 : Math.max(poweredBy.implicitHeight, sessionMenu.implicitHeight)
+ 
++            // Choutes Project: no "Powered by" line.
+             Kirigami.Heading {
+                 id: poweredBy
+ 
++                visible: false
+                 opacity: root.contentOpacity
+                 width: parent.width
+                 y: root.isNarrow ? 0 : (parent.height - height) / 2
+@@ -191,8 +221,11 @@ Item {
                  color: "white"
              }
  
-+            // ChoutesOS: no Restart and Shut Down on the welcome screen of the first start.
++            // Choutes Project: no Restart and Shut Down on the welcome screen of the first start.
              SessionMenu {
                  id: sessionMenu
 +                visible: false
@@ -81,7 +151,7 @@ index 24d8c89..c70d5ed 100644
                  y: root.isNarrow ? poweredBy.height + Kirigami.Units.smallSpacing : (parent.height - height) / 2
              }
 diff --git a/src/qml/Main.qml b/src/qml/Main.qml
-index 0b18735..8675399 100644
+index 0b18735..2923887 100644
 --- a/src/qml/Main.qml
 +++ b/src/qml/Main.qml
 @@ -10,7 +10,7 @@ import org.kde.plasmasetup
@@ -89,7 +159,7 @@ index 0b18735..8675399 100644
      id: root
  
 -    title: i18n("Plasma Setup")
-+    title: i18n("ChoutesOS Setup")
++    title: i18n("Choutes Project Setup")
  
      visibility: Window.FullScreen
  

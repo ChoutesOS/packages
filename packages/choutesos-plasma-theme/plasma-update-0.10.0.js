@@ -1,7 +1,7 @@
-// ChoutesOS: runs once for every user, when Plasma starts after the update to
+// Choutes Project: runs once for every user, when Plasma starts after the update to
 // choutesos-plasma-theme 0.10.0 (ChoutesOS 2026.11.07).
 // Konsole is no longer pinned to the task manager: updates and applications are found in the
-// ChoutesOS Store. Everything else the user pinned stays. The favourites of the menu are
+// Software. Everything else the user pinned stays. The favourites of the menu are
 // changed before Plasma starts (/usr/lib/choutesos/favorites-fix).
 
 var bars = panels();

@@ -6,6 +6,6 @@ Operation = Remove
 Target = usr/share/applications/helium.desktop
 
 [Action]
-Description = Updating the ChoutesOS Helium launcher...
+Description = Updating the Choutes Project Helium launcher...
 When = PostTransaction
 Exec = /usr/lib/choutesos/helium-desktop

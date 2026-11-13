@@ -1,12 +1,12 @@
 #!/usr/bin/bash
 # SPDX-License-Identifier: GPL-3.0-or-later
-# ChoutesOS: "pacman" as typed in a terminal (/usr/local/bin comes before /usr/bin, also for
+# Choutes Project: "pacman" as typed in a terminal (/usr/local/bin comes before /usr/bin, also for
 # sudo, paru, and yay). System updates and fresh package lists (pacman -Syu, -Syyu, -Sy,
-# -Su, paru, yay) are stopped here, before anything is downloaded: ChoutesOS is updated in the
-# ChoutesOS Store only. Everything else goes to /usr/bin/pacman unchanged, also installing
+# -Su, paru, yay) are stopped here, before anything is downloaded: Choutes Project is updated in the
+# Software only. Everything else goes to /usr/bin/pacman unchanged, also installing
 # and removing applications. Updates that reach /usr/bin/pacman in another way are still
 # stopped by the pacman guard (/usr/lib/choutesos/pacman-guard) before they change anything.
-# The ChoutesOS Store, Driver Manager, and installer pass with their one-time key.
+# Software, Driver Manager, and installer pass with their one-time key.
 REAL=/usr/bin/pacman
 DISCORD="https://discord.gg/nYdsKv7Fra"
 
@@ -51,14 +51,14 @@ done
 if (( sync && (refresh || upgrade) && ! other_db )) && ! allowed; then
   cat >&2 <<TEXT
 
-  ChoutesOS updates are installed in the ChoutesOS Store, not with pacman, paru, or yay.
+  Choutes Project updates are installed in Software, not with pacman, paru, or yay.
 
-  The ChoutesOS Store installs every update of ChoutesOS together, the tested way, with a
+  Software installs every update of Choutes Project together, the tested way, with a
   snapshot before and after on Btrfs. Updating a part of the system from a terminal can
-  break ChoutesOS, so it is stopped here. Nothing was changed.
+  break Choutes Project, so it is stopped here. Nothing was changed.
 
-  Open the ChoutesOS Store and choose Updates. If an update fails there, choose Copy Log
-  and send it on the ChoutesOS Discord server: ${DISCORD}
+  Open Software and choose Updates. If an update fails there, choose Copy Log
+  and send it on the Choutes Project Discord server: ${DISCORD}
 
   Installing a new application stays possible, for example: sudo pacman -S name
 

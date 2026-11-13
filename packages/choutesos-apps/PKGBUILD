@@ -1,14 +1,14 @@
 # Maintainer: Choutes Project <admin@choutes.com>
-# The ChoutesOS applications, each a package of its own:
-#   choutesos-store           ChoutesOS Store: applications, games, and the updates of the system
+# The Choutes Project applications, each a package of its own:
+#   choutesos-store           Software: applications, games, and the updates of the system
 #   choutesos-driver-manager  Driver Manager: graphics, Wi-Fi, printer, and processor drivers
-#   choutesos-cleaner         ChoutesOS Cleaner: frees space, also by itself once a week
-#   choutesos-welcome         Welcome to ChoutesOS: the first steps, with links to the others
+#   choutesos-cleaner         Choutes Project Cleaner: frees space, also by itself once a week
+#   choutesos-welcome         Welcome to Choutes Project: the first steps, with links to the others
 #   choutesos-app-base        the program, the shared window parts, and the helpers they use
 pkgbase=choutesos-apps
 # About is part of Settings since 5.0 (Settings > About); Welcome replaces the old package.
 pkgname=('choutesos-app-base' 'choutesos-store' 'choutesos-driver-manager' 'choutesos-cleaner' 'choutesos-welcome')
-pkgver=5.0.0
+pkgver=5.1.0
 pkgrel=1
 arch=('any')
 url='https://choutes.com'
@@ -54,7 +54,7 @@ source=('choutesos-apps'
         'choutesos-system-packages')
 sha256sums=('a7d7f1816ebbeda9f2c83d4156b0af04d6bb3e8dd1d972180b6c7489d7ceba77'
             'bd978f4ca4d03bad1fd0073d8705d90d245d292583312df6574ac43baf2816e0'
-            '8c474a34b0804ed65985266caac4cb9e177654e087f7b28868762107f16aee01'
+            'dc2b9973ff0c1d23af5825572ddccae311f493d8657948f8190c6cb9abcdb7f9'
             '871114c8ce9522dcd0e3b1f542b33044e383567f86a73b727512b811bcebfdd0'
             '1bcb1bf28e77f09350a05275f455f0c8325a03f0e2a6bc7b5ea65c229f948f63'
             '58a2f30bc44545491b419cf98453986328e50f9676c96344841afdfb9a8d102f'
@@ -95,7 +95,7 @@ sha256sums=('a7d7f1816ebbeda9f2c83d4156b0af04d6bb3e8dd1d972180b6c7489d7ceba77'
 _share=usr/share/choutesos/apps
 
 package_choutesos-app-base() {
-  pkgdesc='Shared parts of the ChoutesOS applications: the program, window parts, and system helpers'
+  pkgdesc='Shared parts of the Choutes Project applications: the program, window parts, and system helpers'
   depends=('choutesos-branding'
            'fakeroot'
            'glib2'
@@ -118,23 +118,23 @@ package_choutesos-app-base() {
   for qml in ChoutesButton.qml ChoutesCheck.qml ChoutesBadge.qml ChoutesIconTile.qml ChoutesProgress.qml ChoutesGlyph.qml; do
     install -Dm644 "${qml}" "${pkgdir}/${_share}/${qml}"
   done
-  # The one password for 20 minutes, shared by the ChoutesOS Store and Driver Manager: a root
-  # session behind a socket of the user, and the key of the ChoutesOS pacman guard.
+  # The one password for 20 minutes, shared by Software and Driver Manager: a root
+  # session behind a socket of the user, and the key of the Choutes Project pacman guard.
   install -Dm755 choutesos-root-session "${pkgdir}/usr/lib/choutesos/root-session"
   install -Dm644 choutesos-pacman-token.sh "${pkgdir}/usr/lib/choutesos/pacman-token.sh"
-  # KDE Plasma updates wait until ChoutesOS releases them (choutesos-plasma.json next to the
-  # package repository); used by the ChoutesOS Store and Driver Manager.
+  # KDE Plasma updates wait until Choutes Project releases them (choutesos-plasma.json next to the
+  # package repository); used by Software and Driver Manager.
   install -Dm755 choutesos-plasma-gate "${pkgdir}/usr/lib/choutesos/plasma-gate"
   # paru runs through this: it gets the signing keys of AUR packages first (keyserver.ubuntu.com,
   # keys.openpgp.org, the web key directory of kernel.org).
   install -Dm755 choutesos-aur-keys "${pkgdir}/usr/lib/choutesos/aur-keys"
-  # The packages of the image: the ChoutesOS Store shows them, never removes them.
+  # The packages of the image: Software shows them, never removes them.
   install -Dm644 choutesos-system-packages "${pkgdir}/usr/share/choutesos/system-packages"
   install -Dm644 org.choutesos.tools.policy "${pkgdir}/usr/share/polkit-1/actions/org.choutesos.tools.policy"
 }
 
 package_choutesos-store() {
-  pkgdesc='ChoutesOS Store: applications and games from Flathub and the AUR, and the updates of ChoutesOS'
+  pkgdesc='Software: applications and games from Flathub and the AUR, and the updates of Choutes Project'
   depends=("choutesos-app-base=${pkgver}-${pkgrel}" 'archlinux-appstream-data' 'flatpak')
   optdepends=('paru: applications from the AUR'
               'plymouth: the progress of updates installed at a restart')
@@ -142,7 +142,7 @@ package_choutesos-store() {
   install -Dm644 Store.qml "${pkgdir}/${_share}/Store.qml"
   install -Dm644 choutesos-store.desktop "${pkgdir}/usr/share/applications/choutesos-store.desktop"
   install -Dm644 choutesos-store.svg "${pkgdir}/usr/share/icons/hicolor/scalable/apps/choutesos-store.svg"
-  # The ChoutesOS Store installs as root through pkexec with these helpers only.
+  # The Software installs as root through pkexec with these helpers only.
   install -Dm755 choutesos-system-update "${pkgdir}/usr/lib/choutesos/system-update"
   install -Dm755 choutesos-store-sudo "${pkgdir}/usr/lib/choutesos/store-sudo"
   # Updates with a new kernel are installed at a restart, before anyone logs in (a systemd
@@ -176,7 +176,7 @@ package_choutesos-driver-manager() {
 }
 
 package_choutesos-cleaner() {
-  pkgdesc='ChoutesOS Cleaner: frees space by removing old package versions, unused runtimes, caches, and old logs'
+  pkgdesc='Cleaner: frees space by removing old package versions, unused runtimes, caches, and old logs'
   depends=("choutesos-app-base=${pkgver}-${pkgrel}" 'pacman-contrib' 'flatpak' 'glib2')
   install=choutesos-cleaner.install
   install -Dm755 choutesos-launcher "${pkgdir}/usr/bin/choutesos-cleaner"
@@ -194,7 +194,7 @@ package_choutesos-cleaner() {
 }
 
 package_choutesos-welcome() {
-  pkgdesc='Welcome to ChoutesOS: the first steps after the installation'
+  pkgdesc='Welcome to Choutes Project: the first steps after the installation'
   # Welcome opens the other applications.
   depends=("choutesos-app-base=${pkgver}-${pkgrel}" "choutesos-store=${pkgver}-${pkgrel}"
            "choutesos-driver-manager=${pkgver}-${pkgrel}" "choutesos-cleaner=${pkgver}-${pkgrel}")
@@ -203,8 +203,8 @@ package_choutesos-welcome() {
   install -Dm644 Main.qml "${pkgdir}/${_share}/Main.qml"
   install -Dm644 choutesos-welcome.desktop "${pkgdir}/usr/share/applications/choutesos-welcome.desktop"
   # Opens at each login until "Show this window at login" is turned off. At the first login of
-  # every user it also adds the ChoutesOS Store to the autostart of that user (System Settings >
-  # Autostart), which runs it in the background: it checks for updates of ChoutesOS and the
+  # every user it also adds Software to the autostart of that user (System Settings >
+  # Autostart), which runs it in the background: it checks for updates of Choutes Project and the
   # applications at every start and tells about them with a notification.
   install -Dm644 choutesos-welcome-autostart.desktop "${pkgdir}/etc/xdg/autostart/choutesos-welcome.desktop"
 }

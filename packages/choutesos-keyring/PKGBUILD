@@ -1,8 +1,8 @@
-# Maintainer: ChoutesOS <https://github.com/ChoutesOS>
+# Maintainer: Choutes Project <admin@choutes.com>
 pkgname=choutesos-keyring
 pkgver=20261101
-pkgrel=1
-pkgdesc='ChoutesOS package signing keyring'
+pkgrel=2
+pkgdesc='Choutes Project package signing keyring'
 arch=('any')
 url='https://choutes.com'
 license=('GPL-3.0-or-later')

@@ -1,10 +1,10 @@
 #!/usr/bin/bash
-# ChoutesOS system update: opens the Updates page of the ChoutesOS Store, which installs every
-# update of ChoutesOS together (the tested way, with snapshots on Btrfs). Updates are not
-# installed from a terminal on ChoutesOS (see /usr/lib/choutesos/pacman-guard).
+# Choutes Project system update: opens the Updates page of Software, which installs every
+# update of Choutes Project together (the tested way, with snapshots on Btrfs). Updates are not
+# installed from a terminal on Choutes Project (see /usr/lib/choutesos/pacman-guard).
 if [[ -n "${WAYLAND_DISPLAY:-}${DISPLAY:-}" ]] && command -v choutesos-welcome >/dev/null; then
   exec choutesos-welcome --app update
 fi
-echo "ChoutesOS updates are installed in the ChoutesOS Store: open it from the application menu"
+echo "Choutes Project updates are installed in Software: open it from the application menu"
 echo "and choose Updates."
 exit 1

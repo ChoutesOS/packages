@@ -1,7 +1,7 @@
 [Desktop Entry]
 Type=Application
 Name=System Update
-Comment=Install the ChoutesOS updates in the ChoutesOS Store
+Comment=Install the Choutes Project updates in Software
 Exec=choutesos-update
 Icon=system-software-update
 Terminal=false

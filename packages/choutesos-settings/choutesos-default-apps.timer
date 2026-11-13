@@ -1,5 +1,5 @@
 [Unit]
-Description=ChoutesOS default applications, a few minutes after start
+Description=Choutes Project default applications, a few minutes after start
 
 [Timer]
 OnBootSec=5min

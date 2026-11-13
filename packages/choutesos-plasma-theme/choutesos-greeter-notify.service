@@ -1,5 +1,5 @@
 [Unit]
-Description=Show the Plasma settings of the user on the ChoutesOS login and lock screens
+Description=Show the Plasma settings of the user on the Choutes Project login and lock screens
 
 [Service]
 Type=oneshot

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""ChoutesOS: runs once for every user, before Plasma starts (plasma-workspace/env).
+"""Choutes Project: runs once for every user, before Plasma starts (plasma-workspace/env).
 
 1. The favourites of the application menu named the browser and the file manager as
    "preferred://browser" and "preferred://filemanager". Some systems showed both as Helium, so
@@ -8,7 +8,7 @@
    Helium and Dolphin themselves, in the same place of the list.
 2. ChoutesOS 2026.11.07: fewer favourites, only what is used every day. A menu that still has
    only the favourites of ChoutesOS 2026.11.06 gets the new list; a menu that the user changed
-   keeps everything except Konsole and Welcome to ChoutesOS. Nothing else is changed."""
+   keeps everything except Konsole and Welcome to Choutes Project. Nothing else is changed."""
 import os
 import sqlite3
 from pathlib import Path

@@ -403,7 +403,7 @@ Window {
                 Rectangle {
                     id: hero
                     width: parent.width
-                    height: 184
+                    height: 196
                     radius: 20
                     gradient: Gradient {
                         orientation: Gradient.Horizontal
@@ -412,26 +412,32 @@ Window {
                     }
                     border.width: 1
                     border.color: theme.c.accentSoftBorder
-                    // Soft light behind the logo, kept inside the rounded card.
+                    // The Choutes Project mascot waves from the card, on a soft light.
                     Rectangle {
                         anchors.centerIn: heroLogo
-                        width: 156
-                        height: 156
-                        radius: 78
+                        width: 164
+                        height: 164
+                        radius: 82
                         color: theme.c.glow
                     }
                     Image {
                         id: heroLogo
                         anchors.right: parent.right
-                        anchors.rightMargin: 44
+                        anchors.rightMargin: 48
                         anchors.verticalCenter: parent.verticalCenter
-                        width: 116
-                        height: 116
-                        source: "file:///usr/share/icons/hicolor/256x256/apps/choutesos.png"
-                        sourceSize.width: 232
-                        sourceSize.height: 232
+                        width: 120
+                        height: 150
+                        source: "file:///usr/share/choutesos/mascot/wave.svg"
+                        sourceSize.height: 300
+                        fillMode: Image.PreserveAspectFit
                         smooth: true
-                        mipmap: true
+                        transform: Translate { id: heroFloat }
+                        SequentialAnimation {
+                            running: root.page === 0 && root.visible
+                            loops: Animation.Infinite
+                            NumberAnimation { target: heroFloat; property: "y"; from: 0; to: -6; duration: 1500; easing.type: Easing.InOutSine }
+                            NumberAnimation { target: heroFloat; property: "y"; from: -6; to: 0; duration: 1500; easing.type: Easing.InOutSine }
+                        }
                     }
                     Column {
                         x: 32

@@ -1,4 +1,4 @@
-# ChoutesOS: the ChoutesOS repository comes first in /etc/pacman.conf, so that ChoutesOS packages
+# Choutes Project: the Choutes Project repository comes first in /etc/pacman.conf, so that Choutes Project packages
 # always take the place of Arch packages with the same name (see /usr/lib/choutesos/repo-priority).
 [Trigger]
 Type = Path
@@ -8,6 +8,6 @@ Target = etc/pacman.conf
 Target = usr/lib/choutesos/repo-priority
 
 [Action]
-Description = Giving the ChoutesOS packages priority...
+Description = Giving the Choutes Project packages priority...
 When = PostTransaction
 Exec = /usr/lib/choutesos/repo-priority

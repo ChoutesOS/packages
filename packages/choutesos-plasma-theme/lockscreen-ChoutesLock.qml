@@ -1,5 +1,5 @@
 /*
-    ChoutesOS lock screen: the same screen as the ChoutesOS login screen (SDDM theme), shown over
+    Choutes Project lock screen: the same screen as the Choutes Project login screen (SDDM theme), shown over
     the lock screen of Plasma by /usr/lib/choutesos/lockscreen-build.
 
     - Background, logo, computer name, version, clock and date, the card with the user picture,
@@ -282,7 +282,7 @@ Item {
     }
     readonly property bool canSleep: root.lockRoot !== null && root.lockRoot.suspendToRamSupported === true
 
-    // --- Background: the ChoutesOS contour lines of the login screen ----------------------
+    // --- Background: the Choutes Project contour lines of the login screen ----------------------
     Rectangle {
         anchors.fill: parent
         color: root.light ? "#F5F4F9" : "#0B0A12"
@@ -335,10 +335,11 @@ Item {
         Image {
             x: root.margin
             y: root.margin
-            height: root.px(30)
-            width: root.px(170)
+            height: root.px(58)
+            width: root.px(172)
             source: root.light ? "@LOGO@choutesos-horizontal.svg" : "@LOGO@choutesos-horizontal-white.svg"
-            sourceSize.height: 128
+            sourceSize.height: 680
+            mipmap: true
             fillMode: Image.PreserveAspectFit
             horizontalAlignment: Image.AlignLeft
             smooth: true
