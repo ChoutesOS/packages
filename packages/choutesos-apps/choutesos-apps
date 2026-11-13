@@ -3459,7 +3459,8 @@ def main():
         def resetInfo(self):
             """{"possible": bool, "reason": "layout"|"factory"|"", "factory": date}"""
             if not self._resetInfo:
-                self.refreshReset()
+                # Read after this binding (a signal inside the read made a binding loop).
+                QTimer.singleShot(0, self.refreshReset)
             return self._resetInfo or json.dumps({"possible": False, "reason": "checking", "factory": ""})
 
         @pyqtProperty(bool, notify=resetChanged)

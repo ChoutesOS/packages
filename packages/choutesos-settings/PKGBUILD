@@ -1,7 +1,7 @@
 # Maintainer: Choutes Project <admin@choutes.com>
 pkgname=choutesos-settings
 pkgver=0.19.0
-pkgrel=5
+pkgrel=6
 pkgdesc='Choutes Project system settings: kernel and gaming tuning, zram, I/O scheduler, ntsync, defaults, Fastfetch, Helium first start, diagnostics, and update helper'
 arch=('any')
 url='https://choutes.com'
@@ -75,7 +75,7 @@ sha256sums=('868fa83715af458ff2569bd0284af0f6be21505e0914d32ab3ac24e9c0191a67'
             'c172ca0853f63eeef2e1c680deceb7331397f90b5f96408467f0bf49eb7a92e5'
             '160aaab64d4983cb261661bf5747c9201377e68369bf5be50ff42e6e9af84e30'
             '88fe0636423adb84eb546afedfd455579e8854bc1df5431381ad8fbadc1d2e8f'
-            'a2e09b1c9906613c22fec3274568a247bf4e94d11597d183ba5bd24a1ddc32d3'
+            '8b917986028a9400da63ff52e2ed3cd5cb5ed7871e099e80a77ce821d86df84a'
             '04ce690397fb532ccc777cd36fcda09efc338ce86ae9e19b57da74758d05cf4c'
             '20136d9b7e8e1dd1b56b7dc6b27b306c17d671761d54dc80bca8e93494295168'
             '34e61acda74a581aa3160218fffa91b7526ffb724d5efe9a7fa006c176875442'
@@ -110,7 +110,7 @@ sha256sums=('868fa83715af458ff2569bd0284af0f6be21505e0914d32ab3ac24e9c0191a67'
             'e475112ef2cee9ef5d37a29f41799e19d372867a3c76770a9e03ef5745f3d7dd'
             '272ed7cb77244b77545eb05c083fcf9417a4f78dceb4550990eec8743799296f'
             '96b828ed01ff92bf578ff21db84edeff42a45f4079d35ca70b4aa6e0c9cb49e5'
-            'b0260f40265db2dd35d6f9d83f3efc0bb8109a391e28cc19147c82eae611f77d'
+            '23a35371700327d47aae40da75ef75d43c75d80abaf684058471b7728ba4731d'
             '9a89ed3b24bd50d1c9d83c3d848f400f575a4ef81b72b2280795c281917d61b0'
             '2b147b7c3e9d126b448f35d6e485e739d7eeae406b2f0fd19b63e321257cd50b'
             'ce1cdc3d02c50e0fdafece2792b7a8c6625d167ae3224d5b370a3031bbc92fa7'
@@ -141,7 +141,8 @@ package() {
   # Windows App Support: .exe and .msi files open with a double-click (Wine, or Proton for games).
   install -Dm755 choutesos-windows-apps "${pkgdir}/usr/lib/choutesos/windows-apps"
   install -Dm644 choutesos-windows-apps.desktop "${pkgdir}/usr/share/applications/choutesos-windows-apps.desktop"
-  # The start page and the new tab page of the browser (recommended settings: users can change them).
+  # The browser starts on the Choutes Project new tab page, which is also the home page
+  # (recommended settings: users can change them).
   install -Dm644 choutesos-browser-policy.json "${pkgdir}/etc/chromium/policies/recommended/choutes-project.json"
   install -Dm644 choutesos-newtab.html "${pkgdir}/usr/share/choutesos/browser/newtab.html"
   install -Dm644 choutesos-newtab-wallpaper.jpg "${pkgdir}/usr/share/choutesos/browser/newtab-wallpaper.jpg"
@@ -201,7 +202,7 @@ package() {
   install -Dm755 choutesos-grub-quiet "${pkgdir}/usr/lib/choutesos/grub-quiet"
   install -Dm644 choutesos-grub-quiet.hook "${pkgdir}/usr/share/libalpm/hooks/choutesos-grub-quiet.hook"
 
-  # Helium opens https://choutes.com the first time each user starts it.
+  # Helium: the launcher and the hooks that keep its desktop entry (it starts on the new tab page).
   install -Dm755 choutesos-helium-launch "${pkgdir}/usr/lib/choutesos/helium-launch"
   install -Dm755 choutesos-helium-desktop "${pkgdir}/usr/lib/choutesos/helium-desktop"
   install -Dm644 choutesos-helium.hook "${pkgdir}/usr/share/libalpm/hooks/choutesos-helium.hook"

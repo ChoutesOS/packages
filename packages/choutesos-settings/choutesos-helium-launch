@@ -1,5 +1,5 @@
 #!/bin/sh
-# Starts Helium. Its start page (https://choutes.com) and new tab page come from the
+# Starts Helium. It opens on the Choutes Project new tab page (also the home page), set by the
 # recommended browser settings of Choutes Project (/etc/chromium/policies/recommended); users
 # can change them in the settings of Helium.
 exec helium-browser "$@"
