@@ -29,6 +29,7 @@ import os
 import re
 import shutil
 import subprocess
+import signal
 import sys
 import tempfile
 import threading
@@ -47,6 +48,7 @@ APPS_QML = {"welcome": "Main.qml", "drivers": "DriverManager.qml", "store": "Sto
 DRIVER_HELPER = "/usr/lib/choutesos/driver-install"
 AUR_KEYS = "/usr/lib/choutesos/aur-keys"     # gets the signing keys of AUR packages, then runs paru
 UPDATE_HELPER = "/usr/lib/choutesos/system-update"
+ACCENT_FOLDERS = "/usr/lib/choutesos/accent-folders"   # folders in the accent colour (choutesos-plasma-theme)
 PLASMA_GATE = "/usr/lib/choutesos/plasma-gate"    # KDE Plasma updates wait until Choutes Project releases them
 STORE_SUDO = "/usr/lib/choutesos/store-sudo"      # what paru calls instead of sudo (see RootSession)
 ROOT_IDLE = 20 * 60                               # one password for 20 minutes
@@ -136,6 +138,26 @@ def run(cmd, timeout=6, env=None):
         return result.stdout if result.returncode == 0 else ""
     except (OSError, subprocess.SubprocessError):
         return ""
+
+
+def process_tree(pid):
+    """A process and all processes it started (children first after their parent)."""
+    children = {}
+    for entry in Path("/proc").iterdir():
+        if not entry.name.isdigit():
+            continue
+        try:
+            stat = (entry / "stat").read_text()
+            ppid = int(stat.rsplit(")", 1)[1].split()[1])
+        except (OSError, ValueError, IndexError):
+            continue
+        children.setdefault(ppid, []).append(int(entry.name))
+    tree, todo = [], [pid]
+    while todo:
+        current = todo.pop(0)
+        tree.append(current)
+        todo.extend(children.get(current, []))
+    return tree
 
 
 def installed(package):
@@ -802,15 +824,25 @@ PERFORMANCE_CONF = Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config
 
 
 def kde_setting(group, key):
-    """A value of the kdeglobals of this user (or of the system)."""
+    """A value of the kdeglobals of this user (or of the system). Read line by line like KDE
+    does: a strict INI reader gave up on the kdeglobals that Plasma writes, and Welcome then
+    showed the settings of the system instead of the choices of the user."""
     for path in (Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config")) / "kdeglobals", Path("/etc/xdg/kdeglobals")):
-        config = configparser.ConfigParser(interpolation=None, strict=False)
         try:
-            config.read(path, encoding="utf-8")
-        except (configparser.Error, OSError, UnicodeDecodeError):
+            lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
+        except OSError:
             continue
-        if config.has_option(group, key):
-            return config.get(group, key)
+        inside, found = False, None
+        for line in lines:
+            line = line.strip()
+            if line.startswith("["):
+                inside = line == f"[{group}]"
+            elif inside and "=" in line:
+                name, value = line.split("=", 1)
+                if name.strip() == key or name.strip().startswith(key + "[$"):
+                    found = value.strip()
+        if found is not None:
+            return found
     return ""
 
 
@@ -2027,6 +2059,39 @@ def _flatpak_sizes(ref, remote="flathub"):
     return fields
 
 
+def _format_bytes(value):
+    """1234567 -> "1.2 MB" (the way Flatpak writes sizes)."""
+    value = float(value)
+    for unit in ("bytes", "kB", "MB", "GB"):
+        if value < 1000 or unit == "GB":
+            return f"{value:.0f} {unit}" if unit == "bytes" else f"{value:.1f} {unit}"
+        value /= 1000
+    return ""
+
+
+def _flathub_sizes(app_id, arch):
+    """Download and installed size of a Flathub application from the Flathub website, when
+    Flatpak cannot tell (for example while another installation runs)."""
+    try:
+        data = _get_json("https://flathub.org/api/v2/summary/" + app_id)
+    except (OSError, ValueError):
+        return {}
+    if not isinstance(data, dict):
+        return {}
+    found = {}
+    arches = data.get("arches") if isinstance(data.get("arches"), dict) else {}
+    for source in (arches.get(arch) or {}, data):
+        if not isinstance(source, dict):
+            continue
+        for key, name in (("download_size", "Download"), ("installed_size", "Installed")):
+            if name not in found and isinstance(source.get(key), (int, float)) and source[key] > 0:
+                found[name] = _format_bytes(source[key])
+    runtime = ((data.get("metadata") or {}).get("runtime") or "") if isinstance(data.get("metadata"), dict) else ""
+    if runtime:
+        found["Runtime"] = runtime
+    return found
+
+
 def package_sizes(source, ident):
     """How big an application is: {"download": "85.3 MB", "installed": "250 MB", "extra": ...}."""
     sizes = {}
@@ -2037,7 +2102,11 @@ def package_sizes(source, ident):
                 sizes["installed"] = line.split(":", 1)[1].strip()
         if sizes:
             return sizes
-        fields = _flatpak_sizes(ident)
+        import platform
+        arch = {"x86_64": "x86_64", "aarch64": "aarch64"}.get(platform.machine(), "x86_64")
+        fields = _flatpak_sizes(f"app/{ident}/{arch}/stable") or _flatpak_sizes(ident)
+        if not fields.get("Download"):
+            fields.update(_flathub_sizes(ident, arch))
         if fields.get("Download"):
             sizes["download"] = fields["Download"]
         if fields.get("Installed"):
@@ -2894,6 +2963,31 @@ def main():
             self._counter += 1
             self._queue.append((self._counter, tool, [str(a) for a in args], on_output, on_done))
             QTimer.singleShot(0, self._next)
+            return self._counter
+
+        def cancel(self, ident):
+            """Stops a task: a waiting one is dropped, a running one gets Ctrl+C in the session."""
+            for item in list(self._queue):
+                if item[0] == ident:
+                    self._queue.remove(item)
+                    QTimer.singleShot(0, lambda: item[4](130))
+                    return
+            if self._current is None or self._current[0] != ident:
+                return
+
+            def work():
+                sock = self._connect()
+                if sock is None:
+                    return
+                try:
+                    sock.settimeout(10)
+                    sock.sendall(f"0\tcancel\t{ident}\n".encode())
+                    sock.recv(256)
+                except OSError:
+                    pass
+                finally:
+                    sock.close()
+            threading.Thread(target=work, daemon=True).start()
 
         def _next(self):
             if self._current is not None or not self._queue:
@@ -3297,14 +3391,22 @@ def main():
             QProcess.startDetached("systemctl", ["--user", "start", "choutesos-game-mode.service"])
             self.lookChanged.emit()
 
+        # The last choice in this window: shown at once, while Plasma applies it.
+        _schemeChosen = ""
+        _accentChosen = ""
+
         @pyqtProperty(str, notify=lookChanged)
         def colourScheme(self):
             """light or dark: the colours of this user."""
+            if self._schemeChosen:
+                return self._schemeChosen
             name = kde_setting("General", "ColorScheme")
             return "light" if "light" in name.lower() else "dark"
 
         @pyqtProperty(str, notify=lookChanged)
         def accentColour(self):
+            if self._accentChosen:
+                return self._accentChosen
             value = kde_setting("General", "AccentColor")
             parts = [p.strip() for p in value.split(",")]
             if len(parts) >= 3 and all(p.isdigit() for p in parts[:3]):
@@ -3316,9 +3418,14 @@ def main():
         @pyqtSlot(str)
         def setColourScheme(self, scheme):
             theme = "org.choutesos.light.desktop" if scheme == "light" else "org.choutesos.desktop"
+            self._schemeChosen = "light" if scheme == "light" else "dark"
+            self.lookChanged.emit()
             def work():
                 subprocess.run(["plasma-apply-lookandfeel", "--apply", theme], stdout=subprocess.DEVNULL,
                                stderr=subprocess.DEVNULL, timeout=60)
+                # The global theme sets its own icons: the folders in the accent colour again.
+                if os.access(ACCENT_FOLDERS, os.X_OK):
+                    subprocess.run([ACCENT_FOLDERS], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=60)
                 self.lookChanged.emit()
             threading.Thread(target=work, daemon=True).start()
 
@@ -3326,9 +3433,14 @@ def main():
         def setAccentColour(self, colour):
             if not re.fullmatch(r"#[0-9A-Fa-f]{6}", colour):
                 return
+            self._accentChosen = colour.upper()
+            self.lookChanged.emit()
             def work():
                 subprocess.run(["plasma-apply-colorscheme", "--accent-color", colour], stdout=subprocess.DEVNULL,
                                stderr=subprocess.DEVNULL, timeout=60)
+                # The folders in the accent colour (also done by the watch of kdeglobals).
+                if os.access(ACCENT_FOLDERS, os.X_OK):
+                    subprocess.run([ACCENT_FOLDERS], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=60)
                 self.lookChanged.emit()
             threading.Thread(target=work, daemon=True).start()
 
@@ -4053,18 +4165,26 @@ def main():
             key = f"{source}:{ident}"
             if key in self._sizes:
                 return json.dumps(self._sizes[key])
-            if os.environ.get("QT_QPA_PLATFORM") == "offscreen" or key in self._sizing:
+            if os.environ.get("QT_QPA_PLATFORM") == "offscreen":
                 return "{}"
+            if key in self._sizing:
+                return json.dumps({"loading": True})
             self._sizing.add(key)
 
             def work():
                 self._sizesReady.emit(key, json.dumps(package_sizes(source, ident)))
             threading.Thread(target=work, daemon=True).start()
-            return "{}"
+            return json.dumps({"loading": True})
 
         def _sizesLoaded(self, key, data):
             self._sizing.discard(key)
-            self._sizes[key] = json.loads(data)
+            found = json.loads(data)
+            if found:
+                self._sizes[key] = found
+            else:
+                # Nothing now (offline, or Flatpak busy): asked again when the page is shown again.
+                self._sizes[key] = {"unknown": True}
+                QTimer.singleShot(60000, lambda: self._sizes.pop(key, None) if self._sizes.get(key) == {"unknown": True} else None)
             self._storeRevision += 1
             self.storeChanged.emit()
 
@@ -4129,11 +4249,59 @@ def main():
             self._root.run("update", ["pacman", *args], output, done)
 
         _lastTask = ""
+        # Cancel: possible while a task downloads or builds, never while pacman changes the system.
+        _cancelling = False
+        _cancellable = False
+        _rootIdent = 0
+        _taskProgram = ""
+        _taskArgv = []
+        INSTALLING = re.compile(r"(^\(\s*\d+/\d+\)\s+(installing|upgrading|reinstalling|downgrading|removing)\b"
+                                r"|Processing package changes|Running pre-transaction hooks"
+                                r"|checking package integrity|loading package files"
+                                r"|checking for file conflicts|checking available disk space)", re.I)
+
+        @pyqtProperty(bool, notify=taskChanged)
+        def canCancel(self):
+            return bool(self._task) and self._cancellable and not self._cancelling
+
+        @pyqtSlot()
+        def cancelTask(self):
+            if not self.canCancel:
+                return
+            self._cancelling = True
+            self._status = "Cancelling…"
+            self.taskChanged.emit()
+            if self._taskProgram == "pkexec":
+                self._root.cancel(self._rootIdent)
+                return
+            process = self._process
+            if process is None or process.state() == QProcess.ProcessState.NotRunning:
+                return
+            pids = process_tree(int(process.processId()))
+            for pid in reversed(pids):
+                try:
+                    os.kill(pid, signal.SIGINT)
+                except OSError:
+                    pass
+
+            def harder():
+                if process.state() != QProcess.ProcessState.NotRunning:
+                    for pid in reversed(process_tree(int(process.processId()))):
+                        try:
+                            os.kill(pid, signal.SIGTERM)
+                        except OSError:
+                            pass
+            QTimer.singleShot(10000, harder)
 
         def _start(self, name, program, argv, restart, after, done="Done.", status="Waiting for your password…"):
             if self._task:
                 return
             self._task, self._status, self._log, self._result = name, status, "", ""
+            self._cancelling, self._taskProgram, self._taskArgv = False, str(program), [str(a) for a in argv]
+            # Flatpak, downloads of a coming update, and AUR builds can be stopped; the quick
+            # steps of an update that is already downloaded cannot.
+            quick = {"offline-arm", "offline-cancel", "offline-now", "remove", "session"}
+            self._cancellable = not (quick & set(self._taskArgv)) and not (program == "flatpak" and argv[:1] == ["uninstall"])
             self._lastTask = " ".join([os.path.basename(str(program)), *[os.path.basename(str(a)) for a in argv]])[:200]
             self._fullLog = []
             self.taskChanged.emit()
@@ -4144,7 +4312,12 @@ def main():
                     line = line.strip()
                     if line:
                         lines.append(line)
-                        self._status = line[:160]
+                        if not self._cancelling:
+                            self._status = line[:160]
+                        # pacman now changes the system: no more Cancel (a download of a coming
+                        # update installs nothing, so it stays possible there).
+                        if self._cancellable and "offline-prepare" not in self._taskArgv and self.INSTALLING.search(line):
+                            self._cancellable = False
                 del lines[:-2000]
                 self._log = "\n".join(lines[-12:])
                 self.taskChanged.emit()
@@ -4154,6 +4327,22 @@ def main():
                     self._relay.close()
                     self._relay = None
                 last = lines[-1] if lines else ""
+                if self._cancelling and code != 0:
+                    self._cancelling, self._cancellable = False, False
+                    self._task, self._status = "", ""
+                    self._result = "error: Cancelled. Nothing was installed."
+                    self.taskChanged.emit()
+                    # The rest of a chain (the next steps of an update) is not started.
+                    if "offline-prepare" in self._taskArgv:
+                        self._start("update", "pkexec", [UPDATE_HELPER, "offline-cancel"], restart=False,
+                                    after=self._check, done="Cancelled. Nothing will be installed.",
+                                    status="Cancelling the update…")
+                    elif name == "store":
+                        self._refreshInstalled()
+                    elif name == "update":
+                        self._check()
+                    return
+                self._cancelling = False
                 if code == 0:
                     self._result = "ok: " + (last if last.startswith("Done") else done)
                     self._restart = self._restart or restart
@@ -4168,7 +4357,7 @@ def main():
             if program == "pkexec":
                 # Root tasks share one password for 20 minutes (RootSession).
                 tool = "driver" if argv and argv[0] == DRIVER_HELPER else "update"
-                self._root.run(tool, list(argv[1:]), output, finished)
+                self._rootIdent = self._root.run(tool, list(argv[1:]), output, finished)
                 return
 
             process = QProcess(self)

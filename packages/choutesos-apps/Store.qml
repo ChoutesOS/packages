@@ -1368,6 +1368,10 @@ Window {
                                     parts.push(qsTr("plus %1 of shared parts").arg(z.extra));
                                 if (parts.length === 0 && details.variant.source === "aur")
                                     return qsTr("Built on this computer; the size is known after it is built");
+                                if (parts.length === 0 && z.loading)
+                                    return qsTr("Checking the size…");
+                                if (parts.length === 0 && z.unknown)
+                                    return qsTr("The size could not be checked right now");
                                 return parts.join("  ·  ");
                             }
                             color: theme.c.textMuted
@@ -1388,13 +1392,18 @@ Window {
                             onActivated: backend.storeRemove(details.variant.source, details.variant.id, root.detail.name || "")
                         }
                         ChoutesButton {
+                            id: detailMain
                             primary: true
                             visible: !details.variant.installed || details.openable
-                            glyph: details.variant.installed ? "rocket" : "download"
-                            label: details.busy ? qsTr("Working…") : details.variant.installed ? qsTr("Open") : qsTr("Install")
-                            active: !details.busy && (!!details.variant.installed || backend.task === "")
+                            readonly property bool stoppable: details.busy && backend.canCancel
+                            glyph: detailMain.stoppable ? "close" : details.variant.installed ? "rocket" : "download"
+                            label: detailMain.stoppable ? qsTr("Cancel")
+                                 : details.busy ? qsTr("Working…") : details.variant.installed ? qsTr("Open") : qsTr("Install")
+                            active: detailMain.stoppable || (!details.busy && (!!details.variant.installed || backend.task === ""))
                             onActivated: {
-                                if (details.variant.installed)
+                                if (detailMain.stoppable)
+                                    backend.cancelTask();
+                                else if (details.variant.installed)
                                     backend.storeOpen(details.variant.source, details.variant.id);
                                 else
                                     backend.storeInstall(details.variant.source, details.variant.id, root.detail.name || "");
@@ -1994,7 +2003,7 @@ Window {
                 height: 20
                 Text {
                     anchors.left: parent.left
-                    anchors.right: logToggle.left
+                    anchors.right: cancelLink.visible ? cancelLink.left : logToggle.left
                     anchors.rightMargin: 12
                     anchors.verticalCenter: parent.verticalCenter
                     text: backend.taskStatus
@@ -2003,6 +2012,27 @@ Window {
                     font.pixelSize: 13
                     font.weight: Font.DemiBold
                     elide: Text.ElideRight
+                }
+                // Stops the installation or the update while it is still downloading or building.
+                Text {
+                    id: cancelLink
+                    anchors.right: logToggle.left
+                    anchors.rightMargin: 20
+                    anchors.verticalCenter: parent.verticalCenter
+                    visible: backend.canCancel
+                    text: qsTr("Cancel")
+                    color: cancelArea.containsMouse ? theme.c.text : theme.c.dangerText
+                    font.family: "Inter"
+                    font.pixelSize: 12
+                    font.weight: Font.DemiBold
+                    MouseArea {
+                        id: cancelArea
+                        anchors.fill: parent
+                        anchors.margins: -6
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: backend.cancelTask()
+                    }
                 }
                 Text {
                     id: logToggle

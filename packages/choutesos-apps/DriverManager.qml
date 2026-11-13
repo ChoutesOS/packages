@@ -1167,6 +1167,12 @@ Window {
             anchors.verticalCenter: parent.verticalCenter
             spacing: 10
             ChoutesButton {
+                visible: root.busy && backend.canCancel
+                label: qsTr("Cancel")
+                glyph: "close"
+                onActivated: backend.cancelTask()
+            }
+            ChoutesButton {
                 visible: backend.restartNeeded && !root.busy
                 label: qsTr("Restart Later")
                 onActivated: backend.restartLater()

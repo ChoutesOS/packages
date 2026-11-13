@@ -11,6 +11,9 @@ ends 20 minutes after the last task. Only these tasks exist:
   driver ARGUMENTS   /usr/lib/choutesos/driver-install ARGUMENTS (it checks them itself)
 A request is one line: ID, task, arguments, separated by tabs. The answer is the output of the
 task, then a line with the byte 0x1E, "CHOUTESOS-DONE", the ID, and the exit code.
+A task can be stopped while it downloads: the line ID, "cancel", and the ID of the task (of the
+same window) sends it Ctrl+C (pacman stops a download cleanly; Software offers this only before
+anything is installed).
 When a session of this user is already running, nothing new is started."""
 import os
 import signal
@@ -76,6 +79,25 @@ def main():
 
     lock = threading.Lock()
     state = {"last": time.time(), "active": 0}
+    running = {}            # (process id of the window, ID of the task): the running task
+    running_lock = threading.Lock()
+
+    def stop(proc):
+        """Ctrl+C to the task and everything it started; ended for good after 10 seconds."""
+        try:
+            os.killpg(proc.pid, signal.SIGINT)
+        except OSError:
+            return
+
+        def later():
+            if proc.poll() is None:
+                try:
+                    os.killpg(proc.pid, signal.SIGTERM)
+                except OSError:
+                    pass
+        timer = threading.Timer(10, later)
+        timer.daemon = True
+        timer.start()
     state_lock = threading.Lock()
 
     def send(conn, data):
@@ -102,6 +124,13 @@ def main():
             conn.settimeout(None)
             parts = data.decode("utf-8", "replace").rstrip("\n").split("\t")
             ident = parts[0] if parts and parts[0].isdigit() and len(parts[0]) < 10 else ""
+            if ident and len(parts) == 3 and parts[1] == "cancel":
+                with running_lock:
+                    proc = running.get((pid, parts[2]))
+                if proc is not None:
+                    stop(proc)
+                send(conn, f"\x1eCHOUTESOS-DONE {ident} {0 if proc is not None else 1}\n".encode())
+                return
             if not ident or len(parts) < 2 or parts[1] not in TOOLS:
                 send(conn, b"Unknown request.\n\x1eCHOUTESOS-DONE 0 2\n")
                 return
@@ -111,11 +140,15 @@ def main():
             try:
                 env = {"PATH": "/usr/bin", "LANG": "C.UTF-8", "PKEXEC_UID": str(uid), "HOME": "/root"}
                 try:
+                    # A process group of its own, so that Cancel reaches pacman too.
                     proc = subprocess.Popen([TOOLS[parts[1]], *parts[2:]], stdin=subprocess.DEVNULL,
-                                            stdout=subprocess.PIPE, stderr=subprocess.STDOUT, env=env)
+                                            stdout=subprocess.PIPE, stderr=subprocess.STDOUT, env=env,
+                                            start_new_session=True)
                 except OSError as error:
                     send(conn, f"{error}\n\x1eCHOUTESOS-DONE {ident} 1\n".encode())
                     return
+                with running_lock:
+                    running[(pid, ident)] = proc
                 listening = True
                 while True:
                     chunk = proc.stdout.read1(65536)
@@ -124,6 +157,8 @@ def main():
                     if listening:
                         listening = send(conn, chunk)
                 code = proc.wait()
+                with running_lock:
+                    running.pop((pid, ident), None)
                 send(conn, f"\n\x1eCHOUTESOS-DONE {ident} {code}\n".encode())
             finally:
                 with state_lock:

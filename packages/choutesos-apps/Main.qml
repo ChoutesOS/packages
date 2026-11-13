@@ -345,7 +345,7 @@ Window {
                 anchors.verticalCenter: parent.verticalCenter
                 width: 40
                 height: 40
-                source: "file:///usr/share/choutesos/logo/choutes-icon.svg"
+                source: "file:///usr/share/choutesos/logo/choutes-icon-512.png"
                 sourceSize.width: 80
                 sourceSize.height: 80
                 smooth: true

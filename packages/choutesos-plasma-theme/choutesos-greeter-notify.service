@@ -7,6 +7,8 @@ StartLimitIntervalSec=0
 [Service]
 Type=oneshot
 # A note for choutesos-greeter-sync.path (system), which copies the settings as root.
+# The folders follow the accent colour (when the icons are the Choutes Project icons).
+ExecStart=-/usr/lib/choutesos/accent-folders
 ExecStart=-/usr/bin/touch /run/choutesos-greeter/%u
 
 [Install]
