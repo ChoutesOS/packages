@@ -1,7 +1,7 @@
 # Maintainer: Choutes Project <admin@choutes.com>
 pkgname=choutesos-plasma-theme
 pkgver=0.13.0
-pkgrel=4
+pkgrel=5
 _assets=0.7.0
 _extras=0.11.0
 pkgdesc='Choutes Project global themes (Dark and Light): colours, Plasma style, icons, sounds, fonts, splash, login screen, panel layout, and Konsole profile'
@@ -57,7 +57,8 @@ source=("${pkgname}-assets-${_assets}.tar.gz"
         'choutesos-greeter-sync.path'
         'choutesos-greeter-notify.service'
         'choutesos-greeter-notify.path'
-        'choutesos-accent-folders')
+        'choutesos-accent-folders'
+        'choutesos-scheme-refresh')
 sha256sums=('a5b0a29e67d1b8c6203ba99898b17543d5a14add74f9960b0a9ea6b20a16c2c1'
             '8ec8fc1ee7d3be6750e6d011700ddb1db9c88682736f387d0676a910b3330d79'
             'f020dc2e9204077fbfcabdb49fa25ce48b7fbd48fbebac9447cda299addae339'
@@ -97,9 +98,10 @@ sha256sums=('a5b0a29e67d1b8c6203ba99898b17543d5a14add74f9960b0a9ea6b20a16c2c1'
             '9f69c492a526fa58d53de907074f0bcbb771765179c684cca99e25ded73c31ed'
             'd62ab63f69e92f261220be4d5100e3856ee880dde494f7e7ca22d6fcde81a71e'
             'b59c2ab27cbcdfc3af2766523ff88e7b42d4ddd30db960e51adf722c06c33288'
-            '49029f9b19afc80dda0febbf779615c486e3f28aca37c0dfbdceaa4855b1d480'
+            '6e6af4a2d904f214c2f194f7ff67536072ad4072385fdfc124c0d1ecb4247b22'
             'a352af38bc9214456a2e6cadb4290010ce8ce424b289b91df5fcb951ee577fa1'
-            '00eb820ea53cd04aad4b64bf7c222e820a8358285430c0abbe408ad5ce5607eb')
+            '00eb820ea53cd04aad4b64bf7c222e820a8358285430c0abbe408ad5ce5607eb'
+            'bfc3923696340d26feacaea59d0dd55059f6eeba33eca1d3bcbcbe5f82c24b2f')
 
 package() {
   cd "${srcdir}/assets"
@@ -228,6 +230,7 @@ PY
   install -Dm644 "${srcdir}/choutesos-greeter-notify.service" "${pkgdir}/usr/lib/systemd/user/choutesos-greeter-notify.service"
   install -Dm644 "${srcdir}/choutesos-greeter-notify.path" "${pkgdir}/usr/lib/systemd/user/choutesos-greeter-notify.path"
   install -Dm755 "${srcdir}/choutesos-accent-folders" "${pkgdir}/usr/lib/choutesos/accent-folders"
+  install -Dm755 "${srcdir}/choutesos-scheme-refresh" "${pkgdir}/usr/lib/choutesos/scheme-refresh"
   install -d "${pkgdir}/usr/lib/systemd/user/default.target.wants"
   ln -s ../choutesos-greeter-notify.path "${pkgdir}/usr/lib/systemd/user/default.target.wants/choutesos-greeter-notify.path"
   ln -s ../choutesos-greeter-notify.service "${pkgdir}/usr/lib/systemd/user/default.target.wants/choutesos-greeter-notify.service"

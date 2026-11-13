@@ -10,6 +10,8 @@ Type=oneshot
 # The folders follow the accent colour (when the icons are the Choutes Project icons).
 ExecStart=-/usr/lib/choutesos/accent-folders
 ExecStart=-/usr/bin/touch /run/choutesos-greeter/%u
+# After a change between light and dark: the panel icons in the new colours at once.
+ExecStart=-/usr/lib/choutesos/scheme-refresh
 
 [Install]
 WantedBy=default.target
