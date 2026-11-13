@@ -25,5 +25,7 @@ if command -v dbus-update-activation-environment >/dev/null 2>&1; then
     XDG_SESSION_TYPE XDG_MENU_PREFIX XDG_DATA_DIRS QT_QPA_PLATFORMTHEME XCURSOR_THEME XCURSOR_SIZE \
     >/dev/null 2>&1 || true
 fi
+# The same cursor for every program, also for programs that run as root.
+printf 'Xcursor.theme: Bibata-Modern-Classic\nXcursor.size: 24\n' | xrdb -merge 2>/dev/null || true
 xsetroot -cursor_name left_ptr 2>/dev/null || true
 exec startlxqt

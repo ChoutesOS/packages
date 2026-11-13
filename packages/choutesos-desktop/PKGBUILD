@@ -10,7 +10,7 @@ depends=('choutesos-backgrounds' 'choutesos-branding' 'ffmpeg' 'i3lock' 'inter-f
          'lxqt-menu-data' 'lxqt-notificationd' 'lxqt-panel' 'lxqt-policykit' 'lxqt-powermanagement'
          'lxqt-qtplugin' 'lxqt-runner' 'lxqt-session' 'mesa-utils' 'network-manager-applet' 'openbox'
          'papirus-icon-theme' 'fastfetch' 'pavucontrol' 'picom' 'python' 'sddm' 'xf86-input-libinput' 'xorg-server'
-         'xorg-xrandr' 'xorg-xsetroot' 'xwallpaper')
+         'xorg-xrandr' 'xorg-xrdb' 'xorg-xsetroot' 'xwallpaper')
 optdepends=('adw-gtk-theme: the same look in GTK applications'
             'xdg-desktop-portal-lxqt: file dialogs of Flatpak applications')
 # The settings of the earlier desktop (a different look and the same fastfetch file).
@@ -22,7 +22,7 @@ source=('choutes-desktop' 'choutes-session' 'choutes-wm' 'choutes-lock' 'choutes
         'lxqt-powermanagement.conf' 'globalkeyshortcuts.conf' 'settings.ini'
         'sddm-Main.qml' 'sddm-metadata.desktop' 'sddm-theme.conf' 'fastfetch.jsonc' 'fastfetch-logo.txt')
 sha256sums=('ba817e82e2f4fe2c3db5024d558775f38c9cb8bbad8f54b60246e71783293d14'
-            '7be9afaf8e060ba614d7289a0343dbff95b8e80c4f29c1a7c7185482449590ab'
+            '07e361349c492da41c2ecbe07a4b3cbec9eea27e0b588c48d16255dd973e3d7f'
             'd44f3f3a3e69509c8d8d4498c01a3edc7d8b944e43845b6fa88834c7ea0d909f'
             'e9458b4695c16fddea25017a2972be95c1e070f23a432f751dbc12984fa6151f'
             '095fc385c215fe592b9d79ba7b82d62c217adf23b3c3d3ab2c21e18ce28f541c'

@@ -798,7 +798,7 @@ Window {
                     text: qsTr("Choutes Project is free. Donations help its development.")
                     action: qsTr("Donate")
                     actionGlyph: "heart"
-                    onTriggered: backend.openUrl("https://sociabuzz.com/choutesos/donate")
+                    onTriggered: backend.openUrl("https://sociabuzz.com/choutesproject/tribe")
                 }
                 Step {
                     number: 4
