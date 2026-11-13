@@ -244,7 +244,7 @@ Rectangle {
             Text {
                 anchors.right: parent.right
                 readonly property string version: root.setting("osVersion", "")
-                text: version !== "" ? root.setting("osName", "ChoutesOS") + " " + version : ""
+                text: version !== "" ? root.setting("osName", "Choutes Project") + " " + version : ""
                 visible: text !== ""
                 color: root.textFaint
                 font.family: "Inter"

@@ -205,7 +205,7 @@ host="$(head -n 1 /etc/hostname 2>/dev/null | tr -d '[:space:]')"
   printf '// Made by /usr/lib/choutesos/greeter-sync for the ChoutesOS lock screen; do not edit.\n'
   printf 'import QtQuick\n\nItem {\n    visible: false\n'
   printf '    readonly property string hostName: "%s"\n' "${host}"
-  printf '    readonly property string osName: "ChoutesOS"\n'
+  printf '    readonly property string osName: "Choutes Project"\n'
   printf '    readonly property string osVersion: "%s"\n' "${version}"
   printf '    readonly property var clocks: ({ %s })\n' "${info_clocks%, }"
   printf '    readonly property var schemes: ({ %s })\n' "${info_schemes%, }"

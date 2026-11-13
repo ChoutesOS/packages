@@ -1,7 +1,7 @@
 # Maintainer: ChoutesOS <https://github.com/ChoutesOS>
 pkgname=choutesos-plasma-theme
 pkgver=0.11.0
-pkgrel=1
+pkgrel=2
 _assets=0.7.0
 _extras=0.11.0
 pkgdesc='ChoutesOS global themes (Dark and Light): colours, Plasma style, icons, sounds, fonts, splash, ChoutesOS login screen, panel layout, and Konsole profile'
@@ -57,12 +57,12 @@ sha256sums=('a5b0a29e67d1b8c6203ba99898b17543d5a14add74f9960b0a9ea6b20a16c2c1'
             'd5b56c3a77960b1e4a283f7e17e9d9db4d2c71c3c36082822a85f92f393dc0cd'
             'c51ab607da5561ec0b1af50a98fa491b8610e183053bfd01d4da09271e0adbef'
             '36b723f86342ddd3df8579c9cc4a9429237e9ce4053a65558a4af52b61bfb96d'
-            '59070502eeff10289ea05072cc11b4f340089cbd351b00b937269a3f5f107888'
+            '679b6429daaeb482042ee7d83286581e0ab658c4867fd03033216cfb68c5dfce'
             'd203ba7340db58cc1954bcd7254da3ceda5ad64ea725192c86287e151d1e06c7'
             'ae39bd26823dd84dd1ed162d81c31022a5237cb813d553a92affd0f9782f921e'
             '0ce2083762971a4f3564b94860615a36e710010ce60cd8c1ec869739d1f7e56a'
             '87b4c755b65f9f19991193c5fb7c2dd9558487b88f09561f901ceae1b92f5c58'
-            '8cb19884832861953ad0c5badc5503ed12a5a4f23c0d759f70a686e89d5b4931'
+            '42cf14ef7fc23ceff837c0f2d2ce05470e8c66662e51e401b139cb1099fc7fd3'
             '55bc84690e34b0d62200e4f65291ccb735052edc60445ce515c5dbdea9ab1921'
             '2e64017a8493d4c15df6d04c7ed5733c91cf62b551b7695f403b08565f3e9713'
             '4804ad938e5c99d4753705f765283b3c2d2428951230aed975fcc785421889ce'
@@ -75,13 +75,13 @@ sha256sums=('a5b0a29e67d1b8c6203ba99898b17543d5a14add74f9960b0a9ea6b20a16c2c1'
             '1cc546ba4bd91411e4cbd7074433ddd93380abd9b2b35b4f778ba9b7838a8c29'
             'aac53f515bca0c67650283fb0d866c65f311718415ade1f2038167fd7b888e4d'
             'e07b5aafdc796b4b4e2c13021aba52296bae9c565af0a6dde1564da1017389a2'
-            '6ccd4ff469502d120c851ead26671ccd228d350ae0114400f3359c2bc7b0d4d6'
+            '6f49829dfc1499ccab1e0635cf7fcce5855ca5c8fff2e0b79e8c18aec0300c6e'
             '3e87d486311535159319b6d83c420fd5812fe02ca0b09082da7d07b5051d6434'
             '46f5c145b48f47ebc968267db18b21130efdc1adeb898ebf4614ee56f29dedd6'
             '58a3c7696c73e2dcc03bd6e1b9c6d1b19d338e6129bc2175c6025fe596ab4ec0'
             '0cc45ae6432210c2c2dd86c02fd1daa3b9b24a9ab56a8dd23eafdab8de0a1043'
             '85f86a1adf7e7488fa47237ce92e8a9a3c3810c7df061b034599b39a042e2523'
-            '86ac57a897008b049409fb8b6ff429a8b4a8d022162546c58ec7dce5334a7014'
+            'cc720e86d34f256972bcebaf5ed72eed32a265eb9c204f82110d9d0525fa2570'
             'e146bb6eb1bf6ae43486f9bd8c2bb84c8cab8708d647b27c8c6611ed938ea2da'
             '9b8c31fa92a3de1b9c61eed0f44a86502f8c0d9dfc5af5d12bd378d4493ea705'
             'eb417c4c490391b292a61f9b755d7db2b04e71cbbafb2d6b2df32b50a0439aa1'
@@ -212,8 +212,9 @@ PY
   ln -s ../choutesos-greeter-notify.service "${pkgdir}/usr/lib/systemd/user/default.target.wants/choutesos-greeter-notify.service"
   sed -i 's/^Current=.*/Current=choutesos/' "${pkgdir}/etc/sddm.conf.d/10-choutesos.conf"
   grep -qx 'Current=choutesos' "${pkgdir}/etc/sddm.conf.d/10-choutesos.conf" || { echo "the login screen theme is not set" >&2; return 1; }
-  # The session of the login screen under the name Choutes Project (the same session as Plasma on Wayland).
-  install -Dm644 "${srcdir}/choutes-session.desktop" "${pkgdir}/usr/share/choutes/wayland-sessions/choutes.desktop"
+  # The session of the login screen under the name Choutes Project: the same session (and the same
+  # file name plasma.desktop, for automatic logins) as Plasma on Wayland.
+  install -Dm644 "${srcdir}/choutes-session.desktop" "${pkgdir}/usr/share/choutes/wayland-sessions/plasma.desktop"
   install -Dm644 "${srcdir}/20-choutes-sessions.conf" "${pkgdir}/etc/sddm.conf.d/20-choutes-sessions.conf"
 
   # Bibata Modern Classic on the login screen (SDDM), set in every place the greeter reads:

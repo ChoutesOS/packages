@@ -360,7 +360,7 @@ Item {
             Text {
                 anchors.right: parent.right
                 readonly property string version: root.infoText("osVersion")
-                text: version !== "" ? (root.infoText("osName") || "ChoutesOS") + " " + version : ""
+                text: version !== "" ? (root.infoText("osName") || "Choutes Project") + " " + version : ""
                 visible: text !== ""
                 color: root.textFaint
                 font.family: "Inter"
