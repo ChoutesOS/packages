@@ -14,9 +14,10 @@ import org.kde.plasmasetup.components as PlasmaSetupComponents
 
 /**
  * Choutes Project: the look of the new account, dark or light, and an accent colour. The
- * choice is kept in /var/lib/choutes/setup/appearance.conf and applied at the first login of
- * the account (/usr/lib/choutesos/first-appearance). Both can be changed later in System
- * Settings (Global Theme, Colours).
+ * choice is kept in /var/lib/choutes/setup/appearance.conf, shown at once in this setup session
+ * (choutesos-setup-preview.path), and applied to the new account before its first desktop
+ * starts (/usr/lib/choutesos/first-appearance). The folders follow the accent colour. Both can
+ * be changed later in System Settings (Colours & Themes).
  */
 PlasmaSetupComponents.SetupModule {
     id: root
@@ -48,8 +49,10 @@ PlasmaSetupComponents.SetupModule {
         root.scheme = saved.scheme === "light" ? "light" : "dark";
         root.accent = /^#[0-9A-Fa-f]{6}$/.test(saved.accent) ? saved.accent : "#9660F8";
     }
-    onSchemeChanged: saved.scheme = root.scheme
-    onAccentChanged: saved.accent = root.accent
+    // Written to the disk at once: the setup session shows the choice right away
+    // (choutesos-setup-preview), and the new account gets it at its first login.
+    onSchemeChanged: { saved.scheme = root.scheme; saved.sync(); }
+    onAccentChanged: { saved.accent = root.accent; saved.sync(); }
 
     // Inline components do not see the ids of this file: the state is passed in.
     component ThemeCard: Rectangle {

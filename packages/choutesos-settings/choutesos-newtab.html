@@ -4,6 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>New Tab</title>
+<!--
+  Choutes Project new tab page of the browser: the wallpaper, the logo, the clock, a private
+  search (DuckDuckGo), and shortcuts to the most visited sites. The shortcuts can be changed
+  (added and removed); they are kept in this browser only. The icons of the sites come from
+  the sites themselves (through the DuckDuckGo icon service); without the internet each
+  shortcut shows its first letter.
+  SPDX-License-Identifier: GPL-3.0-or-later
+-->
 <style>
   :root { color-scheme: light dark; }
   * { box-sizing: border-box; }
@@ -13,50 +21,205 @@
     color: #fff;
     background: #4b2aa8 url("newtab-wallpaper.jpg") center / cover no-repeat fixed;
     display: flex; flex-direction: column; align-items: center; justify-content: center;
-    text-shadow: 0 1px 12px rgba(20, 8, 60, .35);
+    gap: 0; padding: 24px; overflow-x: hidden;
   }
-  .clock { font-size: clamp(56px, 9vw, 112px); font-weight: 300; letter-spacing: -2px; line-height: 1; }
-  .greeting { margin: 10px 0 34px; font-size: 18px; opacity: .9; }
-  form { width: min(620px, 88vw); position: relative; }
+  .logo { width: 76px; height: 76px; filter: drop-shadow(0 10px 28px rgba(20, 8, 60, .45)); }
+  .clock {
+    margin: 18px 0 30px; font-size: clamp(54px, 8.5vw, 104px); font-weight: 300; letter-spacing: -2px;
+    line-height: 1; text-shadow: 0 2px 18px rgba(20, 8, 60, .35); font-variant-numeric: tabular-nums;
+  }
+  form { width: min(640px, 90vw); position: relative; }
   input {
-    width: 100%; height: 54px; border-radius: 27px; border: 1px solid rgba(255,255,255,.35);
-    padding: 0 24px 0 54px; font: inherit; font-size: 16px; color: #fff;
+    width: 100%; height: 56px; border-radius: 28px; border: 1px solid rgba(255,255,255,.38);
+    padding: 0 24px 0 56px; font: inherit; font-size: 16px; color: #fff;
     background: rgba(255,255,255,.16); backdrop-filter: blur(18px); outline: none;
-    box-shadow: 0 10px 40px rgba(20, 8, 60, .25);
+    box-shadow: 0 12px 40px rgba(20, 8, 60, .28);
   }
-  input::placeholder { color: rgba(255,255,255,.75); }
-  input:focus { border-color: rgba(255,255,255,.75); background: rgba(255,255,255,.22); }
-  form svg { position: absolute; left: 20px; top: 17px; opacity: .85; z-index: 1; pointer-events: none; }
-  nav { margin-top: 26px; display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
-  nav a {
-    color: #fff; text-decoration: none; font-size: 14px; padding: 9px 16px; border-radius: 18px;
-    background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.2);
+  input::placeholder { color: rgba(255,255,255,.78); }
+  input:focus { border-color: rgba(255,255,255,.8); background: rgba(255,255,255,.22); }
+  form svg { position: absolute; left: 21px; top: 18px; opacity: .9; pointer-events: none; z-index: 1; }
+
+  .tiles {
+    margin-top: 34px; width: min(720px, 92vw);
+    display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 14px;
   }
-  nav a:hover { background: rgba(255,255,255,.22); }
-  footer { position: fixed; bottom: 16px; font-size: 12px; opacity: .7; }
+  .tile {
+    position: relative; width: 104px; padding: 14px 6px 12px; border-radius: 18px;
+    display: flex; flex-direction: column; align-items: center; gap: 10px;
+    color: #fff; text-decoration: none; cursor: pointer; border: 0; font: inherit;
+    background: transparent; transition: background .15s, transform .15s;
+  }
+  .tile:hover { background: rgba(255,255,255,.14); transform: translateY(-2px); }
+  .icon {
+    width: 52px; height: 52px; border-radius: 16px; display: grid; place-items: center;
+    background: rgba(255,255,255,.92); box-shadow: 0 8px 22px rgba(20, 8, 60, .28); overflow: hidden;
+  }
+  .icon img { width: 30px; height: 30px; object-fit: contain; }
+  .icon .letter { font-size: 22px; font-weight: 700; color: #5B21D6; }
+  .icon.plus { background: rgba(255,255,255,.18); border: 1px dashed rgba(255,255,255,.6); box-shadow: none; }
+  .name {
+    font-size: 13px; max-width: 98px; text-align: center; line-height: 1.25;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+    text-shadow: 0 1px 8px rgba(20, 8, 60, .5);
+  }
+  .remove {
+    position: absolute; top: 4px; right: 6px; width: 22px; height: 22px; border-radius: 11px; border: 0;
+    display: none; place-items: center; cursor: pointer; color: #fff; background: rgba(20, 8, 60, .55);
+    font-size: 14px; line-height: 1;
+  }
+  .tile:hover .remove { display: grid; }
+
+  dialog {
+    border: 0; border-radius: 20px; padding: 24px; width: min(420px, 90vw); color: #1d1730;
+    background: #fff; box-shadow: 0 30px 80px rgba(20, 8, 60, .45);
+  }
+  dialog::backdrop { background: rgba(20, 8, 60, .35); backdrop-filter: blur(4px); }
+  dialog h2 { margin: 0 0 16px; font-size: 18px; }
+  dialog label { display: block; font-size: 13px; margin: 10px 0 6px; color: #5e5874; }
+  dialog input {
+    height: 42px; border-radius: 12px; padding: 0 14px; color: #1d1730; background: #f3f1f9;
+    border: 1px solid #ddd8ea; box-shadow: none; backdrop-filter: none;
+  }
+  dialog input:focus { background: #fff; border-color: #7c46f3; }
+  dialog input::placeholder { color: #9a94ad; }
+  .actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px; }
+  .actions button {
+    height: 38px; padding: 0 18px; border-radius: 19px; font: inherit; font-size: 14px; cursor: pointer;
+    border: 1px solid #ddd8ea; background: #fff; color: #1d1730;
+  }
+  .actions button.primary { background: #6a35ec; border-color: #6a35ec; color: #fff; font-weight: 600; }
 </style>
 </head>
 <body>
+  <img class="logo" src="newtab-logo.png" alt="Choutes Project">
   <div class="clock" id="clock">--:--</div>
-  <div class="greeting" id="greeting">&nbsp;</div>
-  <form action="https://duckduckgo.com/" method="get" autocomplete="off">
+  <form action="https://duckduckgo.com/" method="get" autocomplete="off" role="search">
     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
     <input name="q" placeholder="Search the web privately" autofocus aria-label="Search the web">
   </form>
-  <nav>
-    <a href="https://choutes.com">Choutes Project</a>
-    <a href="https://help.choutes.com">Help</a>
-  </nav>
-  <footer>Choutes Project does not collect your data.</footer>
+  <div class="tiles" id="tiles"></div>
+
+  <dialog id="add">
+    <form method="dialog" id="addForm">
+      <h2>Add a shortcut</h2>
+      <label for="addName">Name</label>
+      <input id="addName" placeholder="For example: News" maxlength="40">
+      <label for="addUrl">Address</label>
+      <input id="addUrl" placeholder="example.com" required maxlength="300">
+      <div class="actions">
+        <button type="button" id="addCancel">Cancel</button>
+        <button type="submit" class="primary">Add</button>
+      </div>
+    </form>
+  </dialog>
+
 <script>
-  const pad = n => String(n).padStart(2, "0");
-  function tick() {
-    const d = new Date(), h = d.getHours();
-    document.getElementById("clock").textContent = d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-    document.getElementById("greeting").textContent =
-      h < 5 ? "Working late?" : h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening";
+  // The most visited sites, until the user changes them. "local" icons come with Choutes Project.
+  const DEFAULTS = [
+    { name: "Choutes Project", url: "https://choutes.com", icon: "newtab-logo.png" },
+    { name: "Help", url: "https://help.choutes.com", icon: "newtab-logo.png" },
+    { name: "YouTube", url: "https://www.youtube.com" },
+    { name: "Steam", url: "https://store.steampowered.com" },
+    { name: "Reddit", url: "https://www.reddit.com" },
+    { name: "Wikipedia", url: "https://www.wikipedia.org" },
+    { name: "GitHub", url: "https://github.com" },
+    { name: "Discord", url: "https://discord.com/app" }
+  ];
+  const KEY = "choutes-shortcuts";
+  const MAX = 12;
+
+  function load() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(KEY));
+      if (Array.isArray(saved)) return saved.filter(s => s && typeof s.url === "string");
+    } catch (e) { /* browser storage not available: the defaults */ }
+    return DEFAULTS.slice();
   }
-  tick(); setInterval(tick, 1000 * 15);
+  function save(list) {
+    try { localStorage.setItem(KEY, JSON.stringify(list)); } catch (e) { /* kept for this page only */ }
+  }
+  function host(url) {
+    try { return new URL(url).hostname.replace(/^www\./, ""); } catch (e) { return ""; }
+  }
+
+  let shortcuts = load();
+
+  function letterFor(icon, name) {
+    icon.textContent = "";
+    const span = document.createElement("span");
+    span.className = "letter";
+    span.textContent = (name || "?").trim().charAt(0).toUpperCase();
+    icon.appendChild(span);
+  }
+
+  function render() {
+    const box = document.getElementById("tiles");
+    box.textContent = "";
+    shortcuts.forEach((s, index) => {
+      const a = document.createElement("a");
+      a.className = "tile";
+      a.href = s.url;
+      a.title = s.url;
+      const icon = document.createElement("div");
+      icon.className = "icon";
+      const img = document.createElement("img");
+      img.alt = "";
+      img.src = s.icon || ("https://icons.duckduckgo.com/ip3/" + host(s.url) + ".ico");
+      img.onerror = () => letterFor(icon, s.name);
+      icon.appendChild(img);
+      const name = document.createElement("div");
+      name.className = "name";
+      name.textContent = s.name || host(s.url);
+      const remove = document.createElement("button");
+      remove.className = "remove";
+      remove.type = "button";
+      remove.title = "Remove";
+      remove.textContent = "×";
+      remove.addEventListener("click", ev => {
+        ev.preventDefault(); ev.stopPropagation();
+        shortcuts.splice(index, 1); save(shortcuts); render();
+      });
+      a.append(icon, name, remove);
+      box.appendChild(a);
+    });
+    if (shortcuts.length < MAX) {
+      const add = document.createElement("button");
+      add.className = "tile";
+      add.type = "button";
+      const icon = document.createElement("div");
+      icon.className = "icon plus";
+      icon.innerHTML = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>';
+      const name = document.createElement("div");
+      name.className = "name";
+      name.textContent = "Add shortcut";
+      add.append(icon, name);
+      add.addEventListener("click", () => {
+        document.getElementById("addName").value = "";
+        document.getElementById("addUrl").value = "";
+        document.getElementById("add").showModal();
+      });
+      box.appendChild(add);
+    }
+  }
+
+  document.getElementById("addCancel").addEventListener("click", () => document.getElementById("add").close());
+  document.getElementById("addForm").addEventListener("submit", ev => {
+    let url = document.getElementById("addUrl").value.trim();
+    if (!/^https?:\/\//i.test(url)) url = "https://" + url;
+    if (!host(url)) { ev.preventDefault(); return; }
+    const name = document.getElementById("addName").value.trim() || host(url);
+    shortcuts.push({ name: name, url: url });
+    save(shortcuts);
+    render();
+  });
+
+  function tick() {
+    document.getElementById("clock").textContent =
+      new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  }
+  tick();
+  setInterval(tick, 1000 * 10);
+  render();
 </script>
 </body>
 </html>

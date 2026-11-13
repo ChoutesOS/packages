@@ -140,6 +140,11 @@ def run(cmd, timeout=6, env=None):
         return ""
 
 
+# A line of a download progress meter: only numbers, sizes, times, and percentages
+# ("9 99.92M 9 9.42M 0 0 153.6k 0 11:06 01:02 10:04 241.2k").
+PROGRESS_NUMBERS = re.compile(r"^([\d\s.,:%kKMGTB/-]+|\s*%\s+Total\b.*|.*\bDload\s+Upload\b.*)$")
+
+
 def process_tree(pid):
     """A process and all processes it started (children first after their parent)."""
     children = {}
@@ -3444,6 +3449,12 @@ def main():
                 self.lookChanged.emit()
             threading.Thread(target=work, daemon=True).start()
 
+        @pyqtSlot(str)
+        def openSettings(self, module):
+            """A page of System Settings (Colours, Global Theme)."""
+            if module in ("kcm_colors", "kcm_lookandfeel", "kcm_icons"):
+                QProcess.startDetached("systemsettings", [module])
+
         @pyqtSlot(str, result=bool)
         def launch(self, desktop_id):
             path = desktop_file(desktop_id)
@@ -4313,7 +4324,13 @@ def main():
                     if line:
                         lines.append(line)
                         if not self._cancelling:
-                            self._status = line[:160]
+                            if PROGRESS_NUMBERS.match(line):
+                                # The progress meter of a download (curl, of an AUR build):
+                                # numbers only, so a plain status instead.
+                                if not self._status.startswith("Downloading"):
+                                    self._status = "Downloading…"
+                            else:
+                                self._status = line[:160]
                         # pacman now changes the system: no more Cancel (a download of a coming
                         # update installs nothing, so it stays possible there).
                         if self._cancellable and "offline-prepare" not in self._taskArgv and self.INSTALLING.search(line):

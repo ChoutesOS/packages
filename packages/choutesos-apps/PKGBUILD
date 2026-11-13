@@ -9,7 +9,7 @@ pkgbase=choutesos-apps
 # About is part of Settings since 5.0 (Settings > About); Welcome replaces the old package.
 pkgname=('choutesos-app-base' 'choutesos-store' 'choutesos-driver-manager' 'choutesos-cleaner' 'choutesos-welcome')
 pkgver=5.2.0
-pkgrel=4
+pkgrel=5
 arch=('any')
 url='https://choutes.com'
 license=('GPL-3.0-or-later')
@@ -52,9 +52,9 @@ source=('choutesos-apps'
         'choutesos-update-result-autostart.desktop'
         'choutesos-aur-keys'
         'choutesos-system-packages')
-sha256sums=('0a05853e8401e05690986108269dc4165790b83c51891017313f98c1ced92901'
+sha256sums=('1c9b63fd40c9990f92d25b0c70160855798e3f9681a0f5a7d426695510b67913'
             'ee791dcaf407fa403c2d49fad41258d6b18891111ece66939c46b6ed0def76b3'
-            '940143ce85e672657561bdf8f66b919fb1f81707c623b274eaf539fbdee8e4f9'
+            'c1ad1798e9656f1d2df7b5825b19e7dedd1d755dc8be834c154d2158d2c62533'
             '8447bb8225b18cbea4e7452f170e89016ed33d08944d2d92c9c51804f5f10512'
             'ea7384e0a5c36bbac7c28e9b6a1d842feaa0ac1c041444b1a399afd9142684df'
             'd78882357da19f7407e8ba1a2a95cedc1cda4e4c26eeb9185e60b1724a80c3f7'
@@ -66,7 +66,7 @@ sha256sums=('0a05853e8401e05690986108269dc4165790b83c51891017313f98c1ced92901'
             '0a50d785ffec99dc869976c18bf1cac772750c43972269838b12b1b856b3ca21'
             '78903732569c8f76a2b0d419651e744486094ec610cc920e2e849bb311d92a97'
             '8a6e5fb4f6ee104d773f72b9bf8cae602fa340a0bdaa7a5975b1fe6558b7ccd1'
-            '475ccc2a82e270a3d270cd3fc3cb49961be2e90d8396e28fdc53da410df21734'
+            'f3577a3ad43672f630d12b1a910fcfbc22e018d9677509f17baec214073bfeda'
             '28b959aeb4ccf0b1034ff0434191acd3906d2e4801510e5db19ac8a1a0a05fc2'
             '3416ad8418d2e4bc5dbdb65e2396b71d9a46644f787a93cf65295819eb5529d1'
             'e76fb73c266345a2d554cdd66af88ac34c4a917650897506783ec574212187d8'

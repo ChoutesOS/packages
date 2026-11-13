@@ -6,7 +6,7 @@
 # Update pkgver and _commit together with Plasma (see the Plasma update policy).
 pkgname=plasma-setup
 pkgver=6.8.2
-pkgrel=6
+pkgrel=7
 _commit=1f7fee06103f2b0207a851da9b258c7c241bbb1e  # tag v6.8.2
 pkgdesc='Plasma first start wizard: language, keyboard, time zone, network, and the first user account'
 arch=('x86_64')
@@ -40,7 +40,7 @@ source=("${pkgname}::git+https://invent.kde.org/plasma/plasma-setup.git#commit=$
         'choutes-setup.tmpfiles')
 sha256sums=('SKIP'
             '9c2082263de8d72fc9c9167417c365c537672f5e6bac36f8e51f4876cdf160ac'
-            'ac7fca4cf5a2c2fa454ca9ddc54363a20b482a9caa5310acf6fa4fbb8ab7e77f'
+            '5612d81dece107d50a166ad4e8e543b625eb90be4e4eb3b0b1e5ba22ced3e4d4'
             '39ff000fed8468f8f25ef36ddacff86f5a7462da3fbf63468fc1b10ca50f6d9b'
             '795a44ba91b03cef79f886fa8f2d03004d8d314152b4da7ead4d10948a507215')
 

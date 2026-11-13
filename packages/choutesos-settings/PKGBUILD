@@ -1,7 +1,7 @@
 # Maintainer: Choutes Project <admin@choutes.com>
 pkgname=choutesos-settings
 pkgver=0.19.0
-pkgrel=3
+pkgrel=4
 pkgdesc='Choutes Project system settings: kernel and gaming tuning, zram, I/O scheduler, ntsync, defaults, Fastfetch, Helium first start, diagnostics, and update helper'
 arch=('any')
 url='https://choutes.com'
@@ -53,13 +53,17 @@ source=('60-choutesos-xdg.conf'
         'choutesos-windows-apps.desktop'
         'choutesos-newtab.html'
         'choutesos-newtab-wallpaper.jpg'
+        'choutesos-newtab-logo.png'
         'choutesos-browser-policy.json'
         'choutesos-crash-check'
         'choutesos-crash-check.service'
         'choutesos-crash-notice'
         'choutesos-crash-notice.desktop'
         'choutesos-first-appearance'
-        'choutesos-first-appearance.desktop')
+        'choutesos-first-appearance.desktop'
+        'choutesos-first-appearance.sh'
+        'choutesos-setup-preview.path'
+        'choutesos-setup-preview.service')
 sha256sums=('868fa83715af458ff2569bd0284af0f6be21505e0914d32ab3ac24e9c0191a67'
             '04101f05ea2dbc16120270b8ac1f0b223d62119ffb466c9f54ce87ce6c0d4a71'
             'f2863e821bad5b6166569d1116d4fa671ab2d9ad1a8293f1310a4624ce9bca41'
@@ -101,15 +105,19 @@ sha256sums=('868fa83715af458ff2569bd0284af0f6be21505e0914d32ab3ac24e9c0191a67'
             '26ef336c97baf9d60ab6d582e0d5153dc7c59cd276b39ea28adc3314abb101df'
             '23cbd77f7ec22a69430542a65824e1c9c440660cb3bccb515057f23fc7485e91'
             'bd67803f04f4b21d784b8b3e4d80472ea4cf86071fb791f9e3b8a670155c7c99'
-            '82a2e33d5ecbd4ef3d34414bdccd0e8d88f15bca134730cb261ec9c9e0bc459a'
+            '0b27cf1ee79151504b5be08472951bac1db5dda0012ec8b11d50029e963ca884'
             'e475112ef2cee9ef5d37a29f41799e19d372867a3c76770a9e03ef5745f3d7dd'
+            '5fdc131eed3533096a5cec56b5d6d7f8bf4be4afeee86b9a0a4f575f724989b2'
             'b0260f40265db2dd35d6f9d83f3efc0bb8109a391e28cc19147c82eae611f77d'
             '9a89ed3b24bd50d1c9d83c3d848f400f575a4ef81b72b2280795c281917d61b0'
             '2b147b7c3e9d126b448f35d6e485e739d7eeae406b2f0fd19b63e321257cd50b'
             'ce1cdc3d02c50e0fdafece2792b7a8c6625d167ae3224d5b370a3031bbc92fa7'
             'af534064b5d815a0cc2342ce29830fb1b42f3b81cf81070439887750946b9879'
-            '1f7ed475cfd8719579f24715671836263e37a377f08f36d250bdb12a2f894e14'
-            '279811593f2c7eebad0ba9f7c5118c35a43f6b891c38d06659599dca1572b39b')
+            '7a23b0f78b0b085220d3c50cf9ffc7b718f8f5e91fcba84241da277cc2b319e9'
+            '279811593f2c7eebad0ba9f7c5118c35a43f6b891c38d06659599dca1572b39b'
+            'e2843689260f3c59e9d38716c34ef27d121b51ea24f77e63ed20ca3928779532'
+            '7468ecb7151a3c30994a9c55d6a02b2bf3848f18f6e57fd55d9a346dc720377a'
+            'df7f6e40ed5a72a73333b73f90037ff8b0af3145ba50f13ffde53c794dbeddde')
 
 package() {
   install -Dm644 70-choutesos.conf "${pkgdir}/usr/lib/sysctl.d/70-choutesos.conf"
@@ -135,6 +143,7 @@ package() {
   install -Dm644 choutesos-browser-policy.json "${pkgdir}/etc/chromium/policies/recommended/choutes-project.json"
   install -Dm644 choutesos-newtab.html "${pkgdir}/usr/share/choutesos/browser/newtab.html"
   install -Dm644 choutesos-newtab-wallpaper.jpg "${pkgdir}/usr/share/choutesos/browser/newtab-wallpaper.jpg"
+  install -Dm644 choutesos-newtab-logo.png "${pkgdir}/usr/share/choutesos/browser/newtab-logo.png"
   # After a kernel panic: the report is kept, and the user is told at the next login.
   install -Dm755 choutesos-crash-check "${pkgdir}/usr/lib/choutesos/crash-check"
   install -Dm644 choutesos-crash-check.service "${pkgdir}/usr/lib/systemd/system/choutesos-crash-check.service"
@@ -145,6 +154,13 @@ package() {
   # The look chosen in Plasma Setup, applied at the first login of the account.
   install -Dm755 choutesos-first-appearance "${pkgdir}/usr/lib/choutesos/first-appearance"
   install -Dm644 choutesos-first-appearance.desktop "${pkgdir}/etc/xdg/autostart/choutesos-first-appearance.desktop"
+  # Before the first desktop of a new account (the autostart entry is the fallback), and at
+  # once in the setup session while the choice is made.
+  install -Dm644 choutesos-first-appearance.sh "${pkgdir}/etc/xdg/plasma-workspace/env/choutesos-first-appearance.sh"
+  install -Dm644 choutesos-setup-preview.path "${pkgdir}/usr/lib/systemd/user/choutesos-setup-preview.path"
+  install -Dm644 choutesos-setup-preview.service "${pkgdir}/usr/lib/systemd/user/choutesos-setup-preview.service"
+  install -d "${pkgdir}/usr/lib/systemd/user/default.target.wants"
+  ln -s ../choutesos-setup-preview.path "${pkgdir}/usr/lib/systemd/user/default.target.wants/choutesos-setup-preview.path"
   install -Dm755 choutesos-diag "${pkgdir}/usr/bin/choutesos-diag"
   install -Dm755 choutesos-update "${pkgdir}/usr/bin/choutesos-update"
   install -Dm644 choutesos-update.desktop "${pkgdir}/usr/share/applications/choutesos-update.desktop"

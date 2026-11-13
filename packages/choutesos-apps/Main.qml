@@ -26,7 +26,7 @@ Window {
     readonly property var pageTitles: [qsTr("Hello"), qsTr("Performance"), qsTr("Style"),
                                        qsTr("Upkeep"), qsTr("Apps & games"), qsTr("Ready")]
     readonly property var pageHints: [qsTr("Meet your new desktop"), qsTr("Everyday, gaming, or both"),
-                                      qsTr("Dark or light, your colour"), qsTr("Updates, drivers, space"),
+                                      qsTr("Colours and themes"), qsTr("Updates, drivers, space"),
                                       qsTr("Ready when you are"), qsTr("Help is close by")]
     property int page: Math.max(0, pageNames.indexOf(backend.startPage))
     readonly property bool lastPage: page === pageNames.length - 1
@@ -697,121 +697,54 @@ Window {
                 }
             }
 
-            // 3. Style --------------------------------------------------------------------
+            // 3. Style: the look was chosen during the first start; here it can be changed in
+            // System Settings (the folders follow the accent colour by themselves).
             Column {
                 id: p2
                 width: parent.width
                 visible: root.page === 2
                 spacing: 14
                 topPadding: 8
-                readonly property var accents: ["#9660F8", "#3D8BFD", "#14B8A6", "#22C55E", "#F5A524", "#F97316", "#EF4444", "#EC4899"]
                 Eyebrow { text: qsTr("Style") }
                 Heading { text: qsTr("Make it look like you") }
-                Body { text: qsTr("Pick dark or light and an accent colour. The desktop, the apps, the login screen, and the boot screen follow along.") }
+                Body { text: qsTr("You chose your look when you set up this computer. Want something different? Change it any time in System Settings: the desktop, the apps, the folders, and the login screen all follow.") }
                 Item { width: 1; height: 4 }
                 Row {
                     width: parent.width
-                    spacing: 16
-                    Repeater {
-                        model: [{ key: "dark", name: qsTr("Dark"), shot: "org.choutesos.desktop" },
-                                { key: "light", name: qsTr("Light"), shot: "org.choutesos.light.desktop" }]
-                        delegate: Rectangle {
-                            id: look
-                            required property var modelData
-                            readonly property bool chosen: backend.colourScheme === modelData.key
-                            width: (p2.width - 16) / 2
-                            height: shot.height + 60
-                            radius: 18
-                            color: chosen ? theme.c.accentSoft : theme.c.surface
-                            border.width: chosen ? 2 : 1
-                            border.color: chosen ? theme.c.accent : theme.c.border
-                            Image {
-                                id: shot
-                                x: 12
-                                y: 12
-                                width: parent.width - 24
-                                height: Math.round(width * 0.5625)
-                                source: "file:///usr/share/plasma/look-and-feel/" + look.modelData.shot + "/contents/previews/preview.png"
-                                fillMode: Image.PreserveAspectCrop
-                                sourceSize.width: 800
-                                smooth: true
-                            }
-                            Text {
-                                x: 18
-                                anchors.bottom: parent.bottom
-                                anchors.bottomMargin: 16
-                                text: look.modelData.name
-                                color: theme.c.text
-                                font.family: "Inter"
-                                font.pixelSize: 15
-                                font.weight: Font.DemiBold
-                            }
-                            ChoutesBadge {
-                                anchors.right: parent.right
-                                anchors.rightMargin: 16
-                                anchors.bottom: parent.bottom
-                                anchors.bottomMargin: 15
-                                visible: look.chosen
-                                text: qsTr("In use")
-                            }
-                            MouseArea {
-                                anchors.fill: parent
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: backend.setColourScheme(look.modelData.key)
-                            }
-                        }
+                    spacing: 14
+                    readonly property real cell: (width - spacing) / 2
+                    ChoiceCard {
+                        width: parent.cell
+                        glyph: "sparkles"
+                        title: qsTr("Accent colour")
+                        text: qsTr("Pick the colour of buttons, highlights, and folders. Open Colours and choose a dot at the top.")
+                        onPicked: backend.openSettings("kcm_colors")
+                    }
+                    ChoiceCard {
+                        width: parent.cell
+                        glyph: "image"
+                        title: qsTr("Dark or light")
+                        text: qsTr("Switch between Choutes Project Dark and Light, or let it change with the time of day.")
+                        onPicked: backend.openSettings("kcm_lookandfeel")
                     }
                 }
-                Item { width: 1; height: 4 }
-                Text {
-                    text: qsTr("Accent colour")
-                    color: theme.c.text
-                    font.family: "Inter"
-                    font.pixelSize: 15
-                    font.weight: Font.DemiBold
-                }
+                Item { width: 1; height: 2 }
                 Row {
-                    spacing: 12
-                    Repeater {
-                        model: p2.accents
-                        delegate: Item {
-                            id: swatch
-                            required property string modelData
-                            readonly property bool chosen: backend.accentColour.toUpperCase() === modelData.toUpperCase()
-                            width: 40
-                            height: 40
-                            Rectangle {
-                                anchors.centerIn: parent
-                                width: swatch.chosen ? 40 : 32
-                                height: width
-                                radius: width / 2
-                                color: "transparent"
-                                border.width: swatch.chosen ? 3 : 0
-                                border.color: swatch.modelData
-                                Behavior on width { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
-                            }
-                            Rectangle {
-                                anchors.centerIn: parent
-                                width: 28
-                                height: 28
-                                radius: 14
-                                color: swatch.modelData
-                            }
-                            MouseArea {
-                                anchors.fill: parent
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: backend.setAccentColour(swatch.modelData)
-                            }
-                        }
+                    spacing: 10
+                    ChoutesGlyph {
+                        anchors.verticalCenter: parent.verticalCenter
+                        name: "info"
+                        size: 16
+                        color: theme.c.textFaint
                     }
-                }
-                Text {
-                    width: parent.width
-                    text: qsTr("Changes take a few seconds. More colours and themes are in System Settings.")
-                    color: theme.c.textFaint
-                    font.family: "Inter"
-                    font.pixelSize: 12
-                    wrapMode: Text.WordWrap
+                    Text {
+                        width: p2.width - 30
+                        text: qsTr("Both open in System Settings > Colours & Themes. Changes show right away.")
+                        color: theme.c.textFaint
+                        font.family: "Inter"
+                        font.pixelSize: 12
+                        wrapMode: Text.WordWrap
+                    }
                 }
             }
 
