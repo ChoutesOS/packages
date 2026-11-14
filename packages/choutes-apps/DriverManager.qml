@@ -24,6 +24,8 @@ Window {
     readonly property bool scanning: root.devices === null
     readonly property bool online: backend.driverCheck === "online"
     readonly property bool offline: backend.driverCheck === "offline"
+    // Online, but the package repositories did not answer: the installed drivers are shown.
+    readonly property bool unreachable: backend.driverCheck === "unreachable"
     readonly property bool busy: backend.task !== ""
     readonly property bool done: backend.taskResult.indexOf("ok: ") === 0
     readonly property bool failed: backend.taskResult.indexOf("error: ") === 0
@@ -335,6 +337,7 @@ Window {
                 width: parent.width
                 text: root.scanning ? qsTr("Getting to know your hardware…")
                       : root.offline ? qsTr("You are offline")
+                      : root.unreachable ? qsTr("Could not check for newer drivers")
                       : root.busy ? qsTr("Preparing your drivers…")
                       : root.missingCount > 0 ? qsTr("%n driver(s) to add", "", root.missingCount)
                       : root.outdatedCount > 0 ? qsTr("%n newer driver(s) ready", "", root.outdatedCount)
@@ -350,6 +353,7 @@ Window {
                 width: parent.width
                 text: root.scanning ? qsTr("Looking at the processor, graphics, network, sound, and every other device.")
                       : root.offline ? qsTr("Go online so Drivers can compare your drivers with the latest versions. Search still works with what is installed.")
+                      : root.unreachable ? qsTr("The package repositories did not answer. Your installed drivers are shown below; Scan Again tries once more.")
                       : root.online ? qsTr("%n device(s) found. Comparing them with the latest drivers…", "", root.devices.length)
                       : qsTr("%n device(s) checked against the latest drivers. Search below for anything else you need.", "", root.devices.length)
                 color: theme.c.textMuted

@@ -1755,7 +1755,11 @@ Window {
                         anchors.rightMargin: 24
                         anchors.verticalCenter: parent.verticalCenter
                         property real now: Date.now()
-                        readonly property int wait: Math.max(0, Math.ceil((backend.checkAgainAt - now) / 1000))
+                        // Never more than the pause between two checks: when the clock of the computer is
+                        // set back after Check Now (for example by the time from the internet after the
+                        // first start), the time saved for the next check would otherwise lie hours ahead.
+                        readonly property int wait: Math.min(backend.checkCooldown,
+                                                             Math.max(0, Math.ceil((backend.checkAgainAt - now) / 1000)))
                         label: backend.checking ? qsTr("Checking…")
                              : wait > 0 ? qsTr("Check again in %1").arg(Math.floor(wait / 60) + ":" + ("0" + (wait % 60)).slice(-2))
                              : qsTr("Check Now")

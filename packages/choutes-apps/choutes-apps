@@ -380,18 +380,17 @@ def package_version(package):
 
 
 def internet_available():
-    """True when this computer is online. NetworkManager says "full" or "none" reliably; it also
-    says "limited" or "portal" when only its own check address (ping.archlinux.org) does not
-    answer, while the internet works. Then a real connection to the servers decides."""
+    """True when this computer is online. Only NetworkManager's "full" is taken as it is: it also
+    says "limited", "portal", "unknown", or even "none" while the internet works (its own check
+    address does not answer, its check is switched off, or the connection is not one of its
+    own). Then a real connection to the servers decides, by name and by address."""
     state = run(["nmcli", "-t", "networking", "connectivity"], timeout=8).strip() if shutil.which("nmcli") else ""
     if state == "full":
         return True
-    if state == "none":
-        return False
     import socket
-    for host in ("github.com", "dl.flathub.org", "aur.archlinux.org"):
+    for host in ("github.com", "dl.flathub.org", "geo.mirror.pkgbuild.com", "1.1.1.1", "9.9.9.9"):
         try:
-            socket.create_connection((host, 443), timeout=5).close()
+            socket.create_connection((host, 443), timeout=6).close()
             return True
         except OSError:
             continue
@@ -876,9 +875,17 @@ def system_info():
 
 def read_state():
     try:
-        return json.loads((STATE_DIR / "updates.json").read_text())
+        state = json.loads((STATE_DIR / "updates.json").read_text())
     except (OSError, ValueError):
         return {}
+    # Times written while the clock was wrong (for example before it was set from the internet
+    # at the first start) lie in the future: forgotten, so that no check waits for hours.
+    now = time.time()
+    for key, value in list(state.items()):
+        if isinstance(value, (int, float)) and not isinstance(value, bool) and value > now + 60 \
+                and (key.endswith("_check") or key.endswith("_at") or key in ("manual_check", "last_check")):
+            state[key] = 0
+    return state
 
 
 def write_state(state):
@@ -1137,7 +1144,9 @@ def check_updates(full):
     updates = []
     try:
         if sync_private_db(conf, db):
-            return [], "Could not reach the package repositories. Check the internet connection."
+            return [], ("Could not reach the package repositories. Try again in a few minutes."
+                        if internet_available() else
+                        "Could not reach the package repositories. Check the internet connection.")
         pending = run(["pacman", "-Qu", "--config", conf, "--dbpath", str(db)], timeout=60)
         ours = {line.split()[1] for line in run(["pacman", "-Sl", "--config", conf, "--dbpath", str(db), "choutes"],
                                                 timeout=60).splitlines() if len(line.split()) > 1}
@@ -3621,7 +3630,11 @@ def main():
                 self._driversReady.emit(json.dumps(annotate(devices, known)), "online")
                 updates, error = check_updates(full=True)
                 if error:
-                    self._driversReady.emit("[]", "offline")
+                    # Online, but the repositories did not answer (or the computer went offline
+                    # in the meantime): the installed drivers stay on screen.
+                    state_name = "unreachable" if internet_available() else "offline"
+                    self._driversReady.emit("[]" if state_name == "offline"
+                                            else json.dumps(annotate(devices, known)), state_name)
                     return
                 now = time.time()
                 state.update({"updates": updates, "last_full_check": now, "last_choutes_check": now,
@@ -3751,6 +3764,11 @@ def main():
             self._updates = json.dumps(state.get("updates", []))
             self._checkedAt = state.get("checked_at", 0)
             self.updatesChanged.emit()
+
+        @pyqtProperty(int, constant=True)
+        def checkCooldown(self):
+            """Seconds between two uses of Check Now (the window never shows a longer wait)."""
+            return CHECK_COOLDOWN
 
         @pyqtProperty(float, notify=updatesChanged)
         def checkAgainAt(self):

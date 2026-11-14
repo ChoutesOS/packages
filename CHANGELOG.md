@@ -8,6 +8,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Choutes Project 2026.11.14
 
+- Software and Drivers no longer say that the computer is offline while the internet works: NetworkManager's answer counts only when it reports a full connection; otherwise a real connection to the servers decides.
+- The Check Now button of Software never waits longer than its two-minute pause, also when the clock of the computer is set back after a check.
 - After a change between light and dark, the icons of the panel (sound, network, clipboard, and the others) take the new colours at once: the change is read once the global theme has finished writing its settings.
 - Folders in the accent colour no longer replace the small monochrome icons: Show Desktop in the panel and the side bars keep their own icons.
 - The previews of Choutes Project Light and Choutes Project Dark (System Settings and the first start) are real screenshots of the desktop.
