@@ -1,6 +1,6 @@
 [Unit]
 Description=Cleaner: weekly cleaning of the package cache, unused Flatpak runtimes, and old logs
-Documentation=https://wiki.choutes.com/cleaner.html
+Documentation=https://help.choutes.com/cleaner.html
 ConditionACPower=true
 
 [Service]

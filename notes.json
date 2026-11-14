@@ -19,13 +19,15 @@
         "3.2.2-1": "Updated together with the Choutes Project Store 3.2.2; nothing changes in how it looks or works.",
         "3.2.3-1": "Updated together with the Choutes Project Store 3.2.3; nothing changes in how it looks or works.",
         "3.3.0-1": "Updated together with the Choutes Project Store 3.3.0.",
-        "5.0.0-1": "new names (Software, Drivers, Cleaner, Welcome) and new icons. About is now part of Settings."
+        "5.0.0-1": "new names (Software, Drivers, Cleaner, Welcome) and new icons. About is now part of Settings.",
+        "5.2.0-8": "Welcome: the first steps after the installation."
     },
     "choutes-release": {
         "0.3.0-1": "Choutes Project packages are now downloaded from the new Choutes Project package repository.",
         "2026.11.06-1": "Choutes Project 2026.11.06. The version of Choutes Project now comes with this package, so every new Choutes Project version reaches your computer as a normal update.",
         "2026.11.07-1": "Choutes Project 2026.11.07: fixes for the installer, the login and lock screens, the Choutes Project Store, and Driver Manager.",
-        "2026.11.13-1": "Choutes Project 2026.11.13: the new name, logo, boot splash, wallpapers, and login screen."
+        "2026.11.13-1": "Choutes Project 2026.11.13: the new name, logo, boot splash, wallpapers, and login screen.",
+        "2026.11.14-1": "Choutes Project 2026.11.14: the first version under the name Choutes Project."
     },
     "choutes-plasma-theme": {
         "0.7.0-9": "New Choutes Project login screen: a large clock, a login card with your picture, the password field with a Caps Lock warning, user and session choice, and Sleep, Restart, and Shut Down, on the Choutes Project contour lines. It replaces the Breeze login screen.",
@@ -38,7 +40,8 @@
         "0.10.0-2": "New Choutes Project lock screen. The login screen clock follows Plasma (12 or 24 hours, PG/PTG). Fewer favourites, Konsole unpinned, larger splash logo.",
         "0.10.0-3": "New lock screen that looks exactly like the login screen. The login screen clock and date follow Plasma (12 or 24 hours, PG/PTG). Fewer favourites, Konsole unpinned, larger splash logo.",
         "0.10.0-4": "New lock screen that looks exactly like the login screen, with the same user picture. The login screen clock and date follow Plasma (12 or 24 hours, PG/PTG). Fewer favourites, Konsole unpinned, larger splash logo.",
-        "0.10.0-5": "The boot splash and the login screen follow the colour scheme of KDE Plasma again: with Choutes Project Dark they are dark, also when older colours were left in the settings."
+        "0.10.0-5": "The boot splash and the login screen follow the colour scheme of KDE Plasma again: with Choutes Project Dark they are dark, also when older colours were left in the settings.",
+        "0.13.0-7": "Choutes Dark and Choutes Light, with the accent colour you choose, on the desktop, the login screen, and the boot screen."
     },
     "choutes-branding": {
         "0.4.0-1": "New boot splash: the Choutes Project mark with a soft purple light and a spinner, sized for every screen, with \"Shutting down\" and \"Restarting\" at the end and a rounded field for the passphrase of an encrypted disk.",
@@ -48,10 +51,12 @@
         "0.8.0-1": "The boot logo is larger and follows the size of the screen.",
         "0.9.0-1": "The boot splash follows Choutes Project Light and Choutes Project Dark, with a larger logo that fits every screen.",
         "0.9.1-1": "The boot splash shows updates that are installed at a restart: \"Updating Choutes Project\", a progress bar, and the last lines of the update, in the light and dark Choutes Project colours.",
-        "5.0.0-1": "The new Choutes Project logo and boot splash, with messages of the system during start."
+        "5.0.0-1": "The new Choutes Project logo and boot splash, with messages of the system during start.",
+        "5.0.3-2": "The Choutes Project logo, icons, and boot splash."
     },
     "choutes-wallpapers": {
-        "0.2.0-2": "New default wallpaper \"Choutes Project (light and dark)\": white contour lines with Choutes Project Light, black ones with Choutes Project Dark."
+        "0.2.0-2": "New default wallpaper \"Choutes Project (light and dark)\": white contour lines with Choutes Project Light, black ones with Choutes Project Dark.",
+        "5.0.0-1": "The Choutes Project wallpapers, each in a light and a dark version."
     },
     "choutes-settings": {
         "0.11.0-3": "The terminal update (System Update) runs pacman -Syyu and then updates the Flatpak applications.",
@@ -60,10 +65,12 @@
         "0.12.1-1": "System updates are installed only in the Choutes Project Store: pacman -Syu, paru, and yay are stopped in the terminal. Other desktop environments cannot be installed, so Choutes Project stays stable.",
         "0.13.0-1": "Choutes Project packages now come first, so that a package of the same name from Arch never replaces one that Choutes Project has changed.",
         "0.14.0-1": "Computers installed with an earlier image of Choutes Project get GNOME Boxes for virtual machines, like new installations.",
-        "0.16.0-1": "After a restart into a new XanMod kernel, the files of the old kernel are removed by themselves, only when the new kernel is installed and running. LXQt (X11) is no longer offered and is removed from computers that have it; KDE Plasma stays the desktop of Choutes Project."
+        "0.16.0-1": "After a restart into a new XanMod kernel, the files of the old kernel are removed by themselves, only when the new kernel is installed and running. LXQt (X11) is no longer offered and is removed from computers that have it; KDE Plasma stays the desktop of Choutes Project.",
+        "0.19.0-6": "The settings of Choutes Project: gaming tuning, zram, the default applications, Fastfetch, and choutes-diag."
     },
     "plasma-setup": {
-        "6.8.2-4": "The first start wizard has no Restart or Shut Down buttons on its welcome screen."
+        "6.8.2-4": "The first start wizard has no Restart or Shut Down buttons on its welcome screen.",
+        "6.8.2-9": "The first start with the Choutes Project look: your account, then light or dark and your accent colour."
     },
     "choutes-store": {
         "3.0.0-1": "The Choutes Project Store is now a package of its own.",
@@ -74,7 +81,8 @@
         "3.2.2-1": "Kernel updates at a restart work before login: the installation no longer depends on the login service, which does not run then. A notification now gives 60 seconds to save your work before the restart, with Restart Now and Cancel the Update. When an update cannot be installed, the reason stays on the screen and is shown in the notification after login.",
         "3.2.3-1": "Kernel updates at a restart work: on computers whose pacman keyring was made in the newer keyboxd format, which cannot be used before login, the Choutes Project Store copies the keys into the classic format once (the old keyring is kept). Before this, the update stopped with \"Public keyring not found\" and the computer started as it was.",
         "3.3.0-1": "The Choutes Project Store: suggestions appear under the search bar while you type, and Enter shows every result. Each application shows how much it downloads and how much space it uses before you install it. System packages of Choutes Project (such as Helium and the Bibata cursor) are shown with a note and cannot be removed; packages without a window have no Open button. The Choutes Project applications, such as Choutes Project Cleaner, can be found in the Store. AUR packages that many people have used for a long time are marked as trusted; new or little-used ones show a warning. PineconeMC has its icon and picture and installs correctly. Check Now can be used again after two minutes, and opening the Store does not check again within 15 minutes, so the servers are not asked too often. \"No internet\" is no longer shown by mistake when the internet works. Firmware Security in Info Center works after the next system update.",
-        "5.0.0-1": "new names (Software, Drivers, Cleaner, Welcome) and new icons. About is now part of Settings."
+        "5.0.0-1": "new names (Software, Drivers, Cleaner, Welcome) and new icons. About is now part of Settings.",
+        "5.2.0-8": "Software: applications, games, and the updates of Choutes Project in one place."
     },
     "choutes-driver-manager": {
         "3.0.0-1": "Driver Manager is now a package of its own.",
@@ -85,7 +93,8 @@
         "3.2.2-1": "Updated together with the Choutes Project Store 3.2.2; nothing changes in how it looks or works.",
         "3.2.3-1": "Updated together with the Choutes Project Store 3.2.3; nothing changes in how it looks or works.",
         "3.3.0-1": "\"No internet\" is no longer shown by mistake when the internet works.",
-        "5.0.0-1": "new names (Software, Drivers, Cleaner, Welcome) and new icons. About is now part of Settings."
+        "5.0.0-1": "new names (Software, Drivers, Cleaner, Welcome) and new icons. About is now part of Settings.",
+        "5.2.0-8": "Drivers: finds and installs the drivers your computer needs."
     },
     "choutes-about": {
         "3.0.0-1": "About Choutes Project is now a package of its own.",
@@ -106,7 +115,8 @@
         "3.2.2-1": "Updated together with the Choutes Project Store 3.2.2; nothing changes in how it looks or works.",
         "3.2.3-1": "Updated together with the Choutes Project Store 3.2.3; nothing changes in how it looks or works.",
         "3.3.0-1": "Updated together with the Choutes Project Store 3.3.0.",
-        "5.0.0-1": "new names (Software, Drivers, Cleaner, Welcome) and new icons. About is now part of Settings."
+        "5.0.0-1": "new names (Software, Drivers, Cleaner, Welcome) and new icons. About is now part of Settings.",
+        "5.2.0-8": "The shared parts of Software, Drivers, Cleaner, Welcome, and Reset System."
     },
     "choutes-cleaner": {
         "3.1.0-1": "New: Choutes Project Cleaner frees space by removing old versions of packages, unused Flatpak runtimes, old logs, old thumbnails, and AUR build files. It also cleans by itself once a week and tells you how much space was freed.",
@@ -116,7 +126,8 @@
         "3.2.2-1": "Updated together with the Choutes Project Store 3.2.2; nothing changes in how it looks or works.",
         "3.2.3-1": "Updated together with the Choutes Project Store 3.2.3; nothing changes in how it looks or works.",
         "3.3.0-1": "Updated together with the Choutes Project Store 3.3.0.",
-        "5.0.0-1": "new names (Software, Drivers, Cleaner, Welcome) and new icons. About is now part of Settings."
+        "5.0.0-1": "new names (Software, Drivers, Cleaner, Welcome) and new icons. About is now part of Settings.",
+        "5.2.0-8": "Cleaner: frees space, also by itself once a week."
     },
     "choutes-backgrounds": {
         "5.0.0-1": "Fourteen wallpapers in a dark and a light version."
@@ -132,5 +143,8 @@
     },
     "choutes-calamares-config": {
         "5.0.0-1": "The installer of the internet connection with a password you can show, and new slides."
+    },
+    "choutes-keyring": {
+        "20261101-2": "The key that signs the Choutes Project packages."
     }
 }
