@@ -8,6 +8,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Choutes Project 2026.11.14
 
+- After a change between light and dark, the icons of the panel (sound, network, clipboard, and the others) take the new colours at once: the change is read once the global theme has finished writing its settings.
+- Folders in the accent colour no longer replace the small monochrome icons: Show Desktop in the panel and the side bars keep their own icons.
 - The previews of Choutes Project Light and Choutes Project Dark (System Settings and the first start) are real screenshots of the desktop.
 
 ### Choutes Project 2026.11.13

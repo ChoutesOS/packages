@@ -6,6 +6,10 @@ StartLimitIntervalSec=0
 
 [Service]
 Type=oneshot
+# A change of the global theme writes the settings several times over a few seconds. Starting
+# a little later reads them once they are all written (changes during a run do not start it
+# again, so an early start could miss the last ones, such as the colours).
+ExecStartPre=-/usr/bin/sleep 4
 # A note for choutes-greeter-sync.path (system), which copies the settings as root.
 # The folders follow the accent colour (when the icons are the Choutes Project icons).
 ExecStart=-/usr/lib/choutes/accent-folders

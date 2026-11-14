@@ -11,18 +11,32 @@ config="${XDG_CONFIG_HOME:-${HOME}/.config}/kdeglobals"
 state="${XDG_STATE_HOME:-${HOME}/.local/state}/choutes/last-scheme"
 cache="${XDG_CACHE_HOME:-${HOME}/.cache}"
 
-scheme="$(sed -n '/^\[General\]/,/^\[/ s/^ColorScheme=//p' "${config}" 2>/dev/null | head -n 1)"
-[[ -n "${scheme}" ]] || scheme="$(sed -n '/^\[General\]/,/^\[/ s/^ColorScheme=//p' /etc/xdg/kdeglobals 2>/dev/null | head -n 1)"
-kind=dark
-[[ "${scheme,,}" == *light* ]] && kind=light
+current_kind() {
+  local scheme
+  scheme="$(sed -n '/^\[General\]/,/^\[/ s/^ColorScheme=//p' "${config}" 2>/dev/null | head -n 1)"
+  [[ -n "${scheme}" ]] || scheme="$(sed -n '/^\[General\]/,/^\[/ s/^ColorScheme=//p' /etc/xdg/kdeglobals 2>/dev/null | head -n 1)"
+  [[ "${scheme,,}" == *light* ]] && echo light || echo dark
+}
+# A change of the global theme writes the settings several times over a few seconds, and the
+# colours may come last: the answer counts only once it stayed the same for 3 seconds (at most
+# 20 seconds of waiting).
+kind="$(current_kind)" same=0
+for _ in $(seq 20); do
+  sleep 1
+  now="$(current_kind)"
+  if [[ "${now}" == "${kind}" ]]; then
+    same=$((same + 1))
+    (( same >= 3 )) && break
+  else
+    kind="${now}" same=0
+  fi
+done
 last="$(cat "${state}" 2>/dev/null)"
 mkdir -p "$(dirname "${state}")"
 echo "${kind}" > "${state}"
 # The first time only notes the current one; nothing changed: nothing to do.
 [[ -z "${last}" || "${last}" == "${kind}" ]] && exit 0
 
-# Let the change of the global theme finish (it writes the settings several times).
-sleep 3
 rm -f "${cache}"/plasma_theme_*.kcache "${cache}"/plasma-svgelements* "${cache}"/plasmashell/qmlcache/*.qmlc 2>/dev/null
 rm -rf "${cache}"/icon-cache.kcache 2>/dev/null
 # Only a running panel is restarted (never one of the first start, which has none).

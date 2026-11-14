@@ -1,7 +1,7 @@
 # Maintainer: Choutes Project <admin@choutes.com>
 pkgname=choutes-plasma-theme
 pkgver=0.13.0
-pkgrel=6
+pkgrel=7
 _assets=0.7.0
 _extras=0.11.0
 pkgdesc='Choutes Project global themes (Dark and Light): colours, Plasma style, icons, sounds, fonts, splash, login screen, panel layout, and Konsole profile'
@@ -101,10 +101,10 @@ sha256sums=('2c85385768ed13063a475f9bee0feb64c158eeca8b28188d086f9f83d0203084'
             'c080d996706bd2c9f1c3cc70c8246355ffd35665308b6be1d307ab0545e0966b'
             '13b3fcfb663c5e0aaceb5d5667f703c6237a42efeab13fb9500816003b982bb0'
             'cf2fd2e8f28ed2a5e745eecaa5d21506cfc1b81a5a0a57bb328479a2be259183'
-            '65bc76dac97f7c20be10ddcd1147180e3178b332ffd4f28fdbc3f3b668a7ebbf'
+            '48a9e7c1ca6ee802515f63f45119a1453e81811a7a95968f2b5b36c7f56ef6eb'
             'ae0fb05d70e9b21bfae0d097f1fd3eb0a48c7e49fec95b9ba3dd6cc562bc6f38'
             'a15da41dcb24ba0919ef91c77a0d1df2543a6a2092a7fb3f1d4341eb9d725138'
-            '83b0c5c4c43a8230f133925ab6ce0a37bb0334eeb0f6e4c23f5ef12161c0bce9')
+            '30d7b2edf36a0f9c536f5fe428e246557d8949f51b6a3877dab99b1c768ae264')
 
 package() {
   cd "${srcdir}/assets"
@@ -486,6 +486,36 @@ MinSize=16
 MaxSize=512
 Type=Scalable
 """
+
+
+def small_places(chain):
+    """The small places folders (16, 22, 24 ... pixels) of the first theme of chain that has
+    each: {folder: (theme, section text)}. They are the monochrome icons of panels, menus, and
+    side bars (for example Show Desktop); without them the accent theme would answer those small
+    sizes with its large coloured folders."""
+    found = {}
+    for base in chain:
+        index = icons / base / "index.theme"
+        if not index.is_file():
+            continue
+        sections, name = {}, None
+        dirs = []
+        for line in index.read_text(encoding="utf-8", errors="replace").splitlines():
+            if line.startswith("[") and line.endswith("]"):
+                name = line[1:-1]
+                sections[name] = [line]
+            elif name is not None:
+                sections[name].append(line)
+                key, _, value = line.partition("=")
+                if name == "Icon Theme" and key.strip() in ("Directories", "ScaledDirectories"):
+                    dirs += [d.strip() for d in value.split(",") if d.strip()]
+        for d in dirs:
+            if (d.startswith("places/") and "scalable" not in d and d not in found
+                    and (icons / base / d).is_dir() and d in sections):
+                found[d] = (base, "\n".join(l for l in sections[d] if l.strip()))
+    return found
+
+
 for key, (main, papirus) in ACCENTS.items():
     colours = {purple: shade(main, t) if t else main for purple, t in PURPLE.items()}
     dark = icons / f"Choutes-accent-{key}"
@@ -507,13 +537,29 @@ for key, (main, papirus) in ACCENTS.items():
         apps.mkdir(parents=True)
         for app in ("org.kde.dolphin", "system-file-manager"):
             os.symlink(f"/usr/share/icons/Papirus/64x64/places/folder-{papirus}.svg", apps / f"{app}.svg")
-        (theme / "index.theme").write_text(INDEX.format(name=f"{label} ({key})", key=key, inherits=inherits))
+        text = INDEX.format(name=f"{label} ({key})", key=key, inherits=inherits)
+        chain = ("Choutes-purple-dark",) if theme == dark else ("Choutes-purple-light", "Choutes-purple")
+        small = small_places(chain)
+        for d, (base, section) in small.items():
+            (theme / d).parent.mkdir(parents=True, exist_ok=True)
+            os.symlink(f"../../{base}/{d}", theme / d)
+            text += "\n" + section + "\n"
+        if small:
+            text = text.replace("Directories=places/scalable,scalable/apps",
+                                "Directories=places/scalable,scalable/apps," + ",".join(small), 1)
+        (theme / "index.theme").write_text(text)
 print(f"accent folders: {len(regular)} folders and {len(links)} links in {len(ACCENTS)} colours")
 PY
   grep -qi '#f97316' "${icons}/Choutes-accent-orange/places/scalable/folder.svg" \
     || { echo "the orange folders were not made" >&2; return 1; }
   grep -qi '#9660f8' "${icons}/Choutes-accent-orange/places/scalable/folder.svg" \
     && { echo "the orange folders are still purple" >&2; return 1; }
+  # Small sizes (Show Desktop in the panel, side bars) keep the monochrome icons of the base.
+  if grep -q '^Directories=.*places/22' "${icons}/Choutes-purple-dark/index.theme" 2>/dev/null; then
+    grep -q '^Directories=.*places/22' "${icons}/Choutes-accent-orange/index.theme" \
+      && [[ -e "${icons}/Choutes-Light-accent-orange/places/22" ]] \
+      || { echo "the accent icons have no small places icons" >&2; return 1; }
+  fi
 
   local shown
   for shown in "${lnf}"/*/metadata.json "${pkgdir}"/usr/share/color-schemes/Choutes*.colors \
