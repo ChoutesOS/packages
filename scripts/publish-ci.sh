@@ -18,6 +18,7 @@ chmod 755 "${WORK}"          # the build user reads the sources here (the key fo
 OUT="${WORK}/out"
 mkdir -p "${OUT}"
 die() { echo "error: $*" >&2; exit 1; }
+export PACKAGER="Choutes Project <admin@choutes.com>"   # shown as the packager of every package
 
 [[ -n "${GPG_SIGNING_KEY:-}" ]] || die "the GPG_SIGNING_KEY secret is missing"
 [[ -n "${GH_TOKEN:-}" ]] || die "the PACKAGES_TOKEN secret is missing"
