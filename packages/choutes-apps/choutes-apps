@@ -44,7 +44,7 @@ CACHE_DIR = Path(os.environ.get("XDG_CACHE_HOME", str(Path.home() / ".cache"))) 
 PAGES = ["welcome", "performance", "look", "system", "apps", "done"]
 PAGE_ALIASES = {"drivers": "system", "updates": "system", "gaming": "performance", "help": "done"}
 APPS_QML = {"welcome": "Main.qml", "drivers": "DriverManager.qml", "store": "Store.qml",
-            "cleaner": "Cleaner.qml", "reset": "Reset.qml"}   # About is part of Settings since 5.0
+            "cleaner": "Cleaner.qml", "reset": "Reset.qml", "whatsnew": "WhatsNew.qml"}   # About is part of Settings since 5.0
 DRIVER_HELPER = "/usr/lib/choutes/driver-install"
 AUR_KEYS = "/usr/lib/choutes/aur-keys"     # gets the signing keys of AUR packages, then runs paru
 UPDATE_HELPER = "/usr/lib/choutes/system-update"
@@ -1025,6 +1025,121 @@ def enrich(updates, info, notes):
             u["description"] = f"Choutes Project {plain_version(u['new'])}"
             u["restart"] = True
     return updates
+
+
+# ---- What's New: the window after an update installed at a restart ------------------------------
+WHATS_NEW_RESULT = Path("/var/lib/choutes/offline-update/result.json")
+WHATS_NEW_LOG = "/var/log/choutes-offline-update.log"
+# The Choutes Project packages by the names people know.
+FRIENDLY = {
+    "choutes-release": ("Choutes Project", "rocket"), "choutes-store": ("Software", "store"),
+    "choutes-driver-manager": ("Drivers", "chip"), "choutes-cleaner": ("Cleaner", "broom"),
+    "choutes-welcome": ("Welcome", "home"), "choutes-app-base": ("Choutes Project apps", "apps"),
+    "choutes-settings": ("System settings", "settings"), "choutes-plasma-theme": ("Desktop look", "image"),
+    "choutes-branding": ("Logo and boot screen", "sparkles"), "choutes-wallpapers": ("Wallpapers", "image"),
+    "choutes-keyring": ("Signing key", "shield"), "choutes-calamares-config": ("Installer", "download"),
+    "plasma-setup": ("First start", "users"),
+}
+SAMPLE_WHATSNEW_RESULT = {
+    "state": "ok", "time": 1794700000, "text": "Choutes Project is up to date.", "detail": "",
+    "old": "linux-lts 6.18.63-2,linux-xanmod-linux-bin-x64v2 7.2.15-1",
+    "new": "linux-lts 6.18.64-1,linux-xanmod-linux-bin-x64v2 7.2.16-1",
+    "changes": [{"name": "choutes-release", "old": "2026.11.14-1", "new": "2026.12.01-1"},
+                {"name": "choutes-store", "old": "5.2.0-8", "new": "5.3.0-1"},
+                {"name": "choutes-plasma-theme", "old": "0.13.0-7", "new": "0.14.0-1"},
+                {"name": "linux-xanmod-linux-bin-x64v2", "old": "7.2.15-1", "new": "7.2.16-1"},
+                {"name": "linux-lts", "old": "6.18.63-2", "new": "6.18.64-1"},
+                {"name": "mesa", "old": "1:26.2.7-1", "new": "1:26.2.8-1"},
+                {"name": "plasma-workspace", "old": "6.8.2-1", "new": "6.8.3-1"},
+                {"name": "steam", "old": "1.0.0.83-1", "new": "1.0.0.84-1"},
+                {"name": "python-requests", "old": "", "new": "2.33.1-1"}],
+}
+SAMPLE_WHATSNEW_NOTES = {"choutes-store": {"5.3.0-1": "Software shows the size of every update and installs them faster."},
+                         "choutes-plasma-theme": {"0.14.0-1": "Sharper icons on the panel in the light theme."},
+                         "choutes-release": {"2026.12.01-1": "Choutes Project 2026.12.01."}}
+
+
+def whats_new(result=None, notes=None, running=None):
+    """What the window What's New shows, from the result of the update at the restart
+    (/var/lib/choutes/offline-update/result.json, written by /usr/lib/choutes/offline-update) and
+    the notes of the Choutes Project packages ({package: {version: text}}). None without a result."""
+    import datetime
+    import platform
+    if result is None:
+        try:
+            result = json.loads(WHATS_NEW_RESULT.read_text())
+        except (OSError, ValueError):
+            return None
+    if not isinstance(result, dict):
+        return None
+    notes = notes or {}
+    running = running or platform.release()
+    when = int(result.get("time") or 0)
+    out = {"state": "failed" if result.get("state") == "failed" else "ok",
+           "time": when, "log": WHATS_NEW_LOG,
+           "date": datetime.datetime.fromtimestamp(when).strftime("%-d %B %Y, %H:%M") if when else "",
+           "text": result.get("text") or "", "detail": "", "release": None, "kernel": None,
+           "highlights": [], "changes": [], "groups": [], "updated": 0, "added": 0, "removed": 0}
+    detail = (result.get("detail") or "").strip().splitlines()
+    if detail:
+        out["detail"] = detail[-1][:240]
+    if out["state"] == "failed":
+        return out
+
+    changes = [c for c in result.get("changes") or [] if isinstance(c, dict) and c.get("name")]
+    changes.sort(key=lambda c: c["name"])
+    out["changes"] = [{"name": c["name"], "old": c.get("old") or "", "new": c.get("new") or ""} for c in changes][:1500]
+    out["updated"] = sum(1 for c in changes if c.get("old") and c.get("new"))
+    out["added"] = sum(1 for c in changes if not c.get("old"))
+    out["removed"] = sum(1 for c in changes if not c.get("new"))
+
+    groups = {}
+    for c in changes:
+        if not c.get("new"):
+            continue
+        if c["name"] in FRIENDLY:
+            title, glyph = FRIENDLY[c["name"]]
+            versions = notes.get(c["name"], {}) if isinstance(notes.get(c["name"]), dict) else {}
+            text = versions.get(c["new"]) or versions.get(plain_version(c["new"])) or ""
+            if c["name"] == RELEASE_PACKAGE:
+                if RELEASE_VERSION.match(plain_version(c["new"])) and plain_version(c.get("old") or "") != plain_version(c["new"]):
+                    out["release"] = {"old": plain_version(c.get("old") or ""), "new": plain_version(c["new"])}
+                continue
+            out["highlights"].append({"name": c["name"], "title": title, "glyph": glyph,
+                                      "version": plain_version(c["new"]),
+                                      "text": text or ("Updated to a new version." if c.get("old") else "Added to this computer.")})
+            continue
+        label, _glyph = categorize(c["name"], "")
+        groups[label] = groups.get(label, 0) + 1
+    out["groups"] = [f"{label} ({count})" for label, count in sorted(groups.items(), key=lambda kv: -kv[1])][:6]
+
+    # The kernel: the version of the kernel that this computer runs by default (XanMod first).
+    def kernels(text):
+        found = {}
+        for part in (text or "").split(","):
+            bits = part.split()
+            if len(bits) == 2:
+                found[bits[0]] = bits[1]
+        return found
+    old, new = kernels(result.get("old")), kernels(result.get("new"))
+    changed = sorted((n for n in new if old.get(n) != new[n] and not n.endswith("-headers")),
+                     key=lambda n: (not n.startswith("linux-xanmod"), n))
+    if changed:
+        name = changed[0]
+        base = plain_version(new[name])
+        out["kernel"] = {"name": name, "label": "XanMod" if name.startswith("linux-xanmod") else ("LTS" if name == "linux-lts" else name),
+                         "old": plain_version(old.get(name, "")) or "-", "new": base,
+                         "running": bool(base) and running.startswith(base), "current": running}
+    return out
+
+
+def state_notes():
+    """The notes of the Choutes Project updates that Software had before the restart."""
+    notes = {}
+    for u in read_state().get("updates") or []:
+        if isinstance(u, dict) and u.get("notes") and u.get("name") and u.get("new"):
+            notes.setdefault(u["name"], {})[u["new"]] = u["notes"]
+    return notes
 
 
 def release_update(updates):
@@ -2853,6 +2968,7 @@ def main():
     parser.add_argument("--weekly", action="store_true")
     parser.add_argument("--install", action="store_true")
     parser.add_argument("--selftest", metavar="DIR")
+    parser.add_argument("--once", action="store_true", help=argparse.SUPPRESS)   # What's New, from update-result
     args = parser.parse_args()
 
     # Software Update is part of Software: its Updates page.
@@ -3471,6 +3587,35 @@ def main():
                 # Read after this binding (a signal inside the read made a binding loop).
                 QTimer.singleShot(0, self.refreshReset)
             return self._resetInfo or json.dumps({"possible": False, "reason": "checking", "factory": ""})
+
+        whatsNewChanged = pyqtSignal()
+        _whatsNew = ""
+
+        @pyqtProperty(str, notify=whatsNewChanged)
+        def whatsNew(self):
+            """What's New (see whats_new()); the notes are added when they are downloaded."""
+            if not self._whatsNew:
+                data = whats_new(notes=state_notes()) or {"state": "ok", "highlights": [], "changes": []}
+                self._whatsNew = json.dumps(data)
+                missing = [h for h in data.get("highlights", []) if h.get("text") in ("Updated to a new version.", "Added to this computer.")]
+                if missing and self._app == "whatsnew":
+                    def fetch():
+                        notes = fetch_notes()
+                        if notes:
+                            merged = state_notes()
+                            for name, versions in notes.items():
+                                if isinstance(versions, dict):
+                                    merged.setdefault(name, {}).update(versions)
+                            better = whats_new(notes=merged)
+                            if better:
+                                self._whatsNew = json.dumps(better)
+                                self.whatsNewChanged.emit()
+                    threading.Thread(target=fetch, daemon=True).start()
+            return self._whatsNew
+
+        @pyqtSlot()
+        def whatsNewOpenSoftware(self):
+            QProcess.startDetached(sys.executable, [os.path.abspath(sys.argv[0]), "--app", "store"])
 
         @pyqtProperty(bool, notify=resetChanged)
         def resetArmed(self):
@@ -4511,15 +4656,17 @@ def main():
 
     app_name = "welcome" if args.autostart else args.app
     titles = {"welcome": "Welcome to Choutes Project", "drivers": "Drivers", "store": "Software",
-              "cleaner": "Cleaner", "reset": "Reset System"}
+              "cleaner": "Cleaner", "reset": "Reset System", "whatsnew": "What's New"}
     app = QGuiApplication(sys.argv)
     app.setApplicationName(f"choutes-{app_name}")
     app.setApplicationDisplayName(titles[app_name])
     app.setDesktopFileName({"welcome": "choutes-welcome", "drivers": "choutes-drivers",
                             "store": "choutes-store",
-                            "cleaner": "choutes-cleaner", "reset": "choutes-reset"}[app_name])
+                            "cleaner": "choutes-cleaner", "reset": "choutes-reset",
+                            "whatsnew": "choutes-whats-new"}[app_name])
     app.setWindowIcon(QIcon.fromTheme({"store": "choutes-store", "drivers": "choutes-drivers",
-                                       "cleaner": "choutes-cleaner", "reset": "choutes-reset"}.get(app_name, "choutes")))
+                                       "cleaner": "choutes-cleaner", "reset": "choutes-reset",
+                                       "whatsnew": "choutes"}.get(app_name, "choutes")))
 
     theme = Theme(app)
 
@@ -4611,6 +4758,8 @@ def main():
                 backend._setDevices(json.dumps(annotate(driver_devices(), [])), "done")
             if name == "cleaner":
                 backend._cleanerLoaded("ready", json.dumps(SAMPLE_CLEANER), "")
+            if name == "whatsnew":
+                backend._whatsNew = json.dumps(whats_new(SAMPLE_WHATSNEW_RESULT, SAMPLE_WHATSNEW_NOTES, "7.2.16-x64v2-xanmod1"))
             if name == "store":
                 backend.loadStore(sample=True)
                 backend.useState({"updates": SAMPLE_UPDATES, "checked_at": time.time()})
@@ -4659,6 +4808,20 @@ def main():
                     draw(window, f"{mode}/cleaner-clean.png")
                     backend._cleanerResult = ""
                     backend._cleanerLoaded("ready", json.dumps(SAMPLE_CLEANER), "")
+                if name == "whatsnew":
+                    # All changes shown, and an update that failed.
+                    window.setProperty("showAll", True)
+                    draw(window, f"{mode}/whatsnew-all.png")
+                    check_scroll(window, f"{mode}/whatsnew-all.png")
+                    window.setProperty("showAll", False)
+                    good = backend._whatsNew
+                    backend._whatsNew = json.dumps(whats_new({"state": "failed", "time": 1794700000,
+                                                              "text": "The update could not be installed.",
+                                                              "detail": "error: failed to commit transaction (conflicting files)"}))
+                    backend.whatsNewChanged.emit()
+                    draw(window, f"{mode}/whatsnew-failed.png")
+                    backend._whatsNew = good
+                    backend.whatsNewChanged.emit()
                 if name == "drivers":
                     # Every state of a device: missing, from the AUR, up to date, outdated, attention;
                     # then the hardware check and the search for newer drivers.
@@ -4719,6 +4882,9 @@ def main():
             print(f"all windows drawn in {out}")
         return close(1 if problems else 0, engines)
 
+    if app_name == "whatsnew" and (not args.once or whats_new() is None):
+        # Only after an update at a restart (update-result); not opened by hand.
+        return 0
     backend = Backend(app_name)
     if app_name == "store":
         backend.loadStore()

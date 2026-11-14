@@ -45,15 +45,33 @@ finish() {   # finish ok|failed TEXT: the result for the notification, then the 
   # The reason of a failure: the last error lines of pacman.
   [[ "${state}" == failed ]] && detail="$(grep -E '^(error|warning): |could not|failed|invalid|corrupted' "${OFFLINE_LINES}" 2>/dev/null \
                                           | grep -v '^warning: .* is up to date' | tail -n 3 | cut -c1-200)"
-  python3 -I - "${RESULT}" "${state}" "${text}" "${old_kernels}" "${kernel}" "${detail}" <<'PY'
-import json, sys, time
-path, state, text, old, new, detail = sys.argv[1:7]
+  python3 -I - "${RESULT}" "${state}" "${text}" "${old_kernels}" "${kernel}" "${detail}" "${DIR}/before.list" <<'PY'
+import json, subprocess, sys, time
+path, state, text, old, new, detail, before_list = sys.argv[1:8]
+# Every package that changed (for What's New): the list before the update against the one now.
+def packages(lines):
+    found = {}
+    for line in lines:
+        bits = line.split()
+        if len(bits) == 2:
+            found[bits[0]] = bits[1]
+    return found
+changes = []
+try:
+    before = packages(open(before_list).read().splitlines())
+    after = packages(subprocess.run(["pacman", "-Q"], capture_output=True, text=True, timeout=120).stdout.splitlines())
+    if state == "ok" and before and after:
+        for name in sorted(set(before) | set(after)):
+            if before.get(name) != after.get(name):
+                changes.append({"name": name, "old": before.get(name, ""), "new": after.get(name, "")})
+except (OSError, subprocess.SubprocessError):
+    pass
 with open(path, "w") as out:
     json.dump({"state": state, "text": text, "detail": detail, "old": old, "new": new,
-               "time": int(time.time())}, out)
+               "changes": changes, "time": int(time.time())}, out)
 PY
   chmod 644 "${RESULT}"
-  rm -rf "${DIR}/aur" "${DIR}/sync" "${DIR}/plan" "${DIR}/install" "${DIR}/remove" "${DIR}/kind" "${DIR}/boot-images"
+  rm -rf "${DIR}/aur" "${DIR}/sync" "${DIR}/plan" "${DIR}/install" "${DIR}/remove" "${DIR}/kind" "${DIR}/boot-images" "${DIR}/before.list"
   if [[ "${state}" == failed ]]; then
     [[ -n "${detail}" ]] && say "$(tail -n 1 <<<"${detail}")"
     say "${text}"
@@ -79,6 +97,7 @@ have_plymouth && plymouth change-mode --updates 2>/dev/null
 progress 0
 say "Getting everything ready…"
 old_kernels="$(kernel_versions)"
+pacman -Q > "${DIR}/before.list" 2>/dev/null || : > "${DIR}/before.list"   # for What's New
 
 # shellcheck source=/dev/null
 . /usr/lib/choutes/pacman-token.sh

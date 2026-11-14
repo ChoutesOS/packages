@@ -1,9 +1,10 @@
 #!/usr/bin/python3 -I
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Choutes Project: after login, one notification with the result of an update that was installed at
-a restart (/usr/lib/choutes/offline-update writes /var/lib/choutes/offline-update/result.json).
-Every user sees it once; the time of the last result seen is kept in
-~/.local/state/choutes/offline-update-seen."""
+"""Choutes Project: after login, the result of an update that was installed at a restart
+(/usr/lib/choutes/offline-update writes /var/lib/choutes/offline-update/result.json), once for
+every user: the window What's New (choutes-apps --app whatsnew --once), with what changed. Only
+when that window cannot be opened, a notification tells the result instead. The time of the
+last result seen is kept in ~/.local/state/choutes/offline-update-seen."""
 import json
 import os
 import platform
@@ -17,6 +18,7 @@ RESULT = Path("/var/lib/choutes/offline-update/result.json")
 STATE = Path(os.environ.get("XDG_STATE_HOME") or Path.home() / ".local/state") / "choutes" / "offline-update-seen"
 MAX_AGE = 14 * 24 * 3600         # an older result is not shown any more
 LOG = "/var/log/choutes-offline-update.log"
+APPS_PROGRAM = "/usr/lib/choutes/apps/choutes-apps"
 
 
 def kernels(text):
@@ -48,6 +50,15 @@ def main():
         STATE.write_text(f"{when}\n")
     except OSError:
         pass
+
+    # What's New, the window with every change (choutes-app-base).
+    if os.access(APPS_PROGRAM, os.X_OK) and (os.environ.get("WAYLAND_DISPLAY") or os.environ.get("DISPLAY")):
+        try:
+            subprocess.Popen([sys.executable, APPS_PROGRAM, "--app", "whatsnew", "--once"], start_new_session=True,
+                             stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            return 0
+        except OSError:
+            pass
 
     old, new = kernels(data.get("old")), kernels(data.get("new"))
     changed = [name for name in new if old.get(name) != new[name] and not name.endswith("-headers")]

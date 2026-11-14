@@ -9,7 +9,7 @@ pkgbase=choutes-apps
 # About is part of Settings since 5.0 (Settings > About); Welcome replaces the old package.
 pkgname=('choutes-app-base' 'choutes-store' 'choutes-driver-manager' 'choutes-cleaner' 'choutes-welcome')
 pkgver=5.2.0
-pkgrel=8
+pkgrel=9
 arch=('any')
 url='https://choutes.com'
 license=('GPL-3.0-or-later')
@@ -39,6 +39,7 @@ source=('choutes-apps'
         'choutes-plasma-gate'
         'Cleaner.qml'
         'Reset.qml'
+        'WhatsNew.qml'
         'choutes-reset.svg'
         'choutes-reset.desktop'
         'choutes-system-reset'
@@ -57,7 +58,7 @@ source=('choutes-apps'
         'choutes-update-result-autostart.desktop'
         'choutes-aur-keys'
         'choutes-system-packages')
-sha256sums=('e8b216046208a289910d30dc4e5c16a3240695997a695f06cfbb2432969ebf34'
+sha256sums=('2415ea25020e11c032933b3183cbe9324da4ba6d595faff75462a8149c60ca79'
             '5e5f6aa1084eb3e6e9c7a15baad55906c51992a78d18db76a2341a575cfc8b17'
             'e3ce21c16113d99b84554912515b4300557af804fb3b7139182789509f1375ad'
             '4512aff3672e864ac9fb169146c679adefa7be98198f62fafb4d38700c190988'
@@ -83,6 +84,7 @@ sha256sums=('e8b216046208a289910d30dc4e5c16a3240695997a695f06cfbb2432969ebf34'
             '8ec84b1e7f90201876f990ea14dad96c9c3f4bfae8be75afe13b5f757f2e4595'
             '06a4f885e9e4a3f2516ccd8ea879db6cebbf52973e467739fffdd35bbc8170e3'
             '55f75817054803e1b82f4aaef24615d2d9220ff1092091ae587121579e633554'
+            '9aac466d10f20444c0cf2d84d2efbfb106be4252a8cd8d65bec52e9401c97d50'
             'bd0cefbbfd2ef10096efb03bb1c583370f8243ab874f5a9269e36af1d0b4de6a'
             '73aaed2a69c27585d2f8aa62db5457d172b53289182a414568eceb4343adbb46'
             'e8bb2a249b854a046a2dcfc797d03b5c18125a8a74035853afbe729e6c21443e'
@@ -92,12 +94,12 @@ sha256sums=('e8b216046208a289910d30dc4e5c16a3240695997a695f06cfbb2432969ebf34'
             '32d09f048490d1fd74f34c34622199819d8d4799836a6dd6bd5e507a69d0deb0'
             '1b4c2e436c07bfc3cf3fb98b7f05117f84985c26363226aa6e5782b733ff1b2b'
             '758ddf9a19169ce7a403d501d79cdd3148bca1f543d58cffeb3def2bbc3cffa9'
-            'eeb8b735483b7d880fc8224aeb9c788063d5211ac2c0f33fea41cd07c19ef03d'
+            '784292e21c98b3292ef11983110ebb15c9a85458a226d5b339af5eb6e69f980c'
             'c862251e06252b4484861e64ba78af92c4fcef9512e817fe55d52d12d53af220'
             '724c2e66653d69b2ae0ddbe15474b8d83bfeab46d7d29cabaa7527a47323a1b0'
-            '1581ea04506d1094b030762a70b39fc3762a5b53cc99b461de254eb54a374262'
-            'b14b370f5a80c3706a80b62a2069f5700745f87f4a460710092b18b155fd2271'
-            '11511279f16703b68a69acb264911b5fb7fd7ec24647938e22af08d962378079'
+            '1aaafd156ceaf13cd07e36cb4d95750a0bd21d987f6e8c1b9b2fa9aacbb53499'
+            'c28886c90584e9efb0d6d0616ac1a3cb484eccec55a98144893382cf56c8e772'
+            '70280ef470536a69ee3ddd200a764b57a19e5a8ce4cb1091cacc2b59db3ece33'
             '294cbad3f72c6e5a00c0080b7e1ee849d2f6b7233bf08b1f4f66e42deb454e04'
             'b04401f26b0e7307146db724b946cf9bd256c57c96d98d2412ba343cb8f9b3b1'
             '0ca3775cc7c7e879eaa3ac45bd5dab2ec54a3869e0518c79f6f28627feadd556')
@@ -128,7 +130,7 @@ package_choutes-app-base() {
   # Older launchers and autostart entries start "choutes-welcome ..." with options; it keeps working.
   install -Dm755 choutes-launcher "${pkgdir}/usr/bin/choutes-welcome"
   local qml
-  for qml in ChoutesButton.qml ChoutesCheck.qml ChoutesBadge.qml ChoutesIconTile.qml ChoutesProgress.qml ChoutesGlyph.qml; do
+  for qml in ChoutesButton.qml ChoutesCheck.qml ChoutesBadge.qml ChoutesIconTile.qml ChoutesProgress.qml ChoutesGlyph.qml WhatsNew.qml; do
     install -Dm644 "${qml}" "${pkgdir}/${_share}/${qml}"
   done
   # The one password for 20 minutes, shared by Software and Driver Manager: a root
