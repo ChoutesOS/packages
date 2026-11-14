@@ -67,6 +67,9 @@ done
 rm -f "${OUT}"/*.old "${OUT}"/*.old.sig
 python3 -c 'import json, sys; json.load(open(sys.argv[1]))' "${ROOT}/notes.json" || die "notes.json is not valid JSON"
 cp "${ROOT}/notes.json" "${OUT}/${REPO_NAME}-notes.json"
+# The details and the files of every package, for packages.choutes.com.
+python3 "${ROOT}/scripts/repo-index.py" "${OUT}/${REPO_NAME}.files.tar.zst" "${OUT}" "${REPO_NAME}" \
+  || die "the index of packages.choutes.com could not be made"
 [[ "${LEGACY:-0}" == 1 ]] && cp "${ROOT}/notes.json" "${OUT}/${LEGACY_NAME}-notes.json"
 if [[ -n "${PLASMA:-}" ]]; then
   [[ "${PLASMA}" =~ ^[0-9]+(\.[0-9]+){1,3}$ ]] || die "not a KDE Plasma version: ${PLASMA}"
@@ -101,7 +104,7 @@ gh release upload "${TAG}" -R "${GH_REPO}" --clobber "${up[@]}"
 meta=()
 for f in "${OUT}"/*.db "${OUT}"/*.db.sig "${OUT}"/*.db.tar.zst "${OUT}"/*.db.tar.zst.sig \
          "${OUT}"/*.files "${OUT}"/*.files.sig "${OUT}"/*.files.tar.zst "${OUT}"/*.files.tar.zst.sig \
-         "${OUT}"/*-notes.json "${OUT}"/*-plasma.json; do
+         "${OUT}"/*-notes.json "${OUT}"/*-plasma.json "${OUT}"/*-index.json "${OUT}"/*-files.json; do
   meta+=("${f}")
 done
 gh release upload "${TAG}" -R "${GH_REPO}" --clobber "${meta[@]}"

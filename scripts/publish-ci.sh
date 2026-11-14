@@ -134,6 +134,9 @@ for n in "${removes[@]}"; do
 done
 python3 -c 'import json, sys; json.load(open(sys.argv[1]))' "${ROOT}/notes.json" || die "notes.json is not valid JSON"
 cp "${ROOT}/notes.json" "${OUT}/${REPO_NAME}-notes.json"
+# The details and the files of every package, for packages.choutes.com.
+python3 "${ROOT}/scripts/repo-index.py" "${OUT}/${REPO_NAME}.files.tar.zst" "${OUT}" "${REPO_NAME}" \
+  || die "the index of packages.choutes.com could not be made"
 
 echo "==> Publishing to ${GH_REPO} (release ${TAG})"
 # Packages first and the database last, so that the database never points to missing files.
@@ -143,7 +146,8 @@ for p in "${built[@]}"; do up+=("${p}" "${p}.sig"); done
 gh release upload "${TAG}" -R "${GH_REPO}" --clobber \
   "${OUT}/${REPO_NAME}.db" "${OUT}/${REPO_NAME}.db.sig" "${OUT}/${REPO_NAME}.db.tar.zst" "${OUT}/${REPO_NAME}.db.tar.zst.sig" \
   "${OUT}/${REPO_NAME}.files" "${OUT}/${REPO_NAME}.files.sig" "${OUT}/${REPO_NAME}.files.tar.zst" "${OUT}/${REPO_NAME}.files.tar.zst.sig"
-gh release upload "${TAG}" -R "${GH_REPO}" --clobber "${OUT}/${REPO_NAME}-notes.json"
+gh release upload "${TAG}" -R "${GH_REPO}" --clobber "${OUT}/${REPO_NAME}-notes.json" \
+  "${OUT}/${REPO_NAME}-index.json" "${OUT}/${REPO_NAME}-files.json"
 for f in "${old[@]}"; do
   for p in "${built[@]}"; do [[ "$(basename "${p}")" == "${f}" ]] && continue 2; done
   echo "removing the previous version: ${f}"
