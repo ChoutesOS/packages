@@ -185,6 +185,37 @@ added_packages() {
   pacman -S --needed --noconfirm --asexplicit -- "${missing[@]}" || echo "Not added now: ${missing[*]} (next time)"
 }
 
+# The lock of pacman (/var/lib/pacman/db.lck): another installation is waited for (at most 5
+# minutes); a lock without any program that installs is left over from an update that was stopped
+# (a restart in the middle, a closed window) and is removed. Before, such a lock stopped every
+# update with "Could not reach the package repositories".
+pacman_lock() {
+  local lock=/var/lib/pacman/db.lck i
+  for i in $(seq 1 60); do
+    [[ -e "${lock}" ]] || return 0
+    if ! pgrep -x pacman >/dev/null && ! pgrep -x packagekitd >/dev/null && ! pgrep -f '^/usr/bin/pacman' >/dev/null; then
+      echo "Removing a lock left by an installation that was stopped."
+      rm -f "${lock}"
+      return 0
+    fi
+    (( i == 1 )) && echo "Another installation is running; waiting until it ends…"
+    sleep 5
+  done
+  fail "Another installation has run for more than 5 minutes. Restart the computer, then try again."
+}
+# pacman -Syy with its own error lines when it fails (not only "Could not reach").
+refresh_lists() {
+  local out
+  pacman_lock
+  if ! out="$(pacman -Syy --noconfirm 2>&1)"; then
+    printf '%s\n' "${out}" | grep -E '^(error|warning|:: )' | tail -n 6
+    if grep -q 'unable to lock database' <<<"${out}"; then
+      fail "Another installation is running. Wait until it ends, then try again."
+    fi
+    fail "Could not reach the package repositories. Connect to the internet and try again."
+  fi
+}
+
 gate_text() {
   echo "KDE Plasma ${gate_version} is being tested for Choutes Project. The system updates wait until it is released (by ${gate_until} at the latest)."
 }
@@ -346,9 +377,7 @@ esac
 for p in "$@"; do name_ok "${p}" || fail "Not a package name: ${p}"; done
 choutes_pacman_token
 
-if pgrep -x pacman >/dev/null; then
-  fail "Another installation or update is running. Wait until it ends, then try again."
-fi
+pacman_lock
 
 # Applications of Software: no new package lists first (that would be a partial update);
 # when the package lists are too old to download the package, the whole system is updated with it.
@@ -358,7 +387,7 @@ case "${mode}" in
     echo "Installing ${1}…"
     if ! pacman -Si -- "$1" >/dev/null 2>&1 || ! pacman -S --needed --noconfirm -- "$1"; then
       echo "Updating the system together with ${1}…"
-      pacman -Sy --noconfirm >/dev/null 2>&1 || fail "Could not reach the package repositories. Connect to the internet and try again."
+      refresh_lists
       plasma_gate
       if [[ "${gate_state}" == held ]]; then
         gate_text
@@ -400,7 +429,7 @@ esac
 pacman_keyring || true
 echo "Connecting to the package repositories…"
 # -Syy: fresh package lists from every repository (Choutes Project and Arch), as pacman -Syyu.
-pacman -Syy --noconfirm >/dev/null 2>&1 || fail "Could not reach the package repositories. Connect to the internet and try again."
+refresh_lists
 # New signing keys first, so that the updates can be verified.
 pacman -S --needed --noconfirm archlinux-keyring choutes-keyring >/dev/null 2>&1 || true
 plasma_gate

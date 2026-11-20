@@ -5671,7 +5671,8 @@ def main():
                     f"Task: {self._lastTask or 'unknown'}",
                     f"Result: {self._result.replace('ok: ', '').replace('error: ', '') or 'unknown'}",
                     time.strftime("Time: %Y-%m-%d %H:%M %Z"), ""]
-            QGuiApplication.clipboard().setText("\n".join(head + self._fullLog[-400:]))
+            before = ["", "---"] + self._prevLog if self._prevLog else []
+            QGuiApplication.clipboard().setText("\n".join(head + self._fullLog[-400:] + before))
 
         def _relayed(self, conn, args):
             """A request of paru (through STORE_SUDO), run by the RootSession."""
@@ -5690,6 +5691,7 @@ def main():
             self._root.run("update", ["pacman", *args], output, done)
 
         _lastTask = ""
+        _prevLog = []
         # Cancel: possible while a task downloads or builds, never while pacman changes the system.
         _cancelling = False
         _cancellable = False
@@ -5737,6 +5739,9 @@ def main():
         def _start(self, name, program, argv, restart, after, done="Done.", status="Waiting for your password…"):
             if self._task:
                 return
+            # The task before stays in Copy Log (a failed update is followed by its cancel step).
+            if self._fullLog:
+                self._prevLog = [f"Task before: {self._lastTask}", f"Result: {self._result}", *self._fullLog[-200:]]
             self._task, self._status, self._log, self._result = name, status, "", ""
             self._cancelling, self._taskProgram, self._taskArgv = False, str(program), [str(a) for a in argv]
             # Flatpak, downloads of a coming update, and AUR builds can be stopped; the quick

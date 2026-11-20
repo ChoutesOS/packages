@@ -37,7 +37,8 @@
         "5.2.0-22": "Welcome > Theme shows Horizon first. Switching the theme also switches the window animations.",
         "5.2.0-23": "Welcome no longer has the Theme choice; dark or light stays in Colours.",
         "5.2.0-24": "Welcome no longer has the Theme choice; dark or light stays in Colours.",
-        "5.2.0-25": "Updated together with the other Choutes Project applications."
+        "5.2.0-25": "Updated together with the other Choutes Project applications.",
+        "5.2.0-26": "Updated together with the other Choutes Project applications."
     },
     "choutes-release": {
         "0.3.0-1": "Choutes Project packages are now downloaded from the new Choutes Project package repository.",
@@ -140,7 +141,8 @@
         "5.2.0-22": "Updated together with the other Choutes Project applications.",
         "5.2.0-23": "Updated together with the other Choutes Project applications.",
         "5.2.0-24": "Updated together with the other Choutes Project applications.",
-        "5.2.0-25": "Updated together with the other Choutes Project applications."
+        "5.2.0-25": "Updated together with the other Choutes Project applications.",
+        "5.2.0-26": "Updates no longer stop with \"Could not reach the package repositories\" when an earlier update was stopped in the middle. When something goes wrong, Copy Log has the real reason."
     },
     "choutes-driver-manager": {
         "3.0.0-1": "Driver Manager is now a package of its own.",
@@ -169,7 +171,8 @@
         "5.2.0-22": "Updated together with the other Choutes Project applications.",
         "5.2.0-23": "Updated together with the other Choutes Project applications.",
         "5.2.0-24": "Updated together with the other Choutes Project applications.",
-        "5.2.0-25": "Updated together with the other Choutes Project applications."
+        "5.2.0-25": "Updated together with the other Choutes Project applications.",
+        "5.2.0-26": "Updated together with the other Choutes Project applications."
     },
     "choutes-about": {
         "3.0.0-1": "About Choutes Project is now a package of its own.",
@@ -208,7 +211,8 @@
         "5.2.0-22": "Updated together with the other Choutes Project applications.",
         "5.2.0-23": "Updated together with the other Choutes Project applications.",
         "5.2.0-24": "Your account goes back to Classic and to the Breeze window decoration at the next sign-in.",
-        "5.2.0-25": "Faster on every computer after the next restart: compressed memory (zram), the right disk settings, quiet weekly cleaning, file search by name, and no split-lock slowdown in games. Windows App Support has its own window with your Windows programs, Visual C++/fonts/.NET in one click, and Wine settings."
+        "5.2.0-25": "Faster on every computer after the next restart: compressed memory (zram), the right disk settings, quiet weekly cleaning, file search by name, and no split-lock slowdown in games. Windows App Support has its own window with your Windows programs, Visual C++/fonts/.NET in one click, and Wine settings.",
+        "5.2.0-26": "Updated together with the other Choutes Project applications."
     },
     "choutes-cleaner": {
         "3.1.0-1": "New: Choutes Project Cleaner frees space by removing old versions of packages, unused Flatpak runtimes, old logs, old thumbnails, and AUR build files. It also cleans by itself once a week and tells you how much space was freed.",
@@ -236,7 +240,8 @@
         "5.2.0-22": "Updated together with the other Choutes Project applications.",
         "5.2.0-23": "Updated together with the other Choutes Project applications.",
         "5.2.0-24": "Updated together with the other Choutes Project applications.",
-        "5.2.0-25": "The weekly cleaning runs at the lowest priority, so it never slows the computer."
+        "5.2.0-25": "The weekly cleaning runs at the lowest priority, so it never slows the computer.",
+        "5.2.0-26": "Updated together with the other Choutes Project applications."
     },
     "choutes-backgrounds": {
         "5.0.0-1": "Fourteen wallpapers in a dark and a light version."
