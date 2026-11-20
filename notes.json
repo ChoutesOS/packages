@@ -96,7 +96,8 @@
         "0.19.0-11": "A double-click on a Windows program runs it at once, as on Windows. For Windows games, right-click the file and choose Open With > Play as a Game.",
         "0.19.0-12": "Printing is now complete on every computer (see Choutes Project printing).",
         "0.19.0-13": "Windows App Support has its own new icon.",
-        "0.19.0-14": "Helium opens the home page of your search engine (for example Google) for a new tab and the Home button. Showtime replaces Haruna as the video player. Windows programs get the sound and multimedia libraries they need, so older programs no longer stop when they play sound. Windows App Support has its own new icon."
+        "0.19.0-14": "Helium opens the home page of your search engine (for example Google) for a new tab and the Home button. Showtime replaces Haruna as the video player. Windows programs get the sound and multimedia libraries they need, so older programs no longer stop when they play sound. Windows App Support has its own new icon.",
+        "0.19.0-15": "choutes-update in a terminal installs the whole update (the system, the Choutes Project kernel for your processor, and the Flatpak applications). From the menu it opens Software as before."
     },
     "plasma-setup": {
         "6.8.2-4": "The first start wizard has no Restart or Shut Down buttons on its welcome screen.",

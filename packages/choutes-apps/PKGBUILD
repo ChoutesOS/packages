@@ -82,7 +82,6 @@ source=('choutes-apps'
         'org.choutes.extra.policy'
         'choutes-user-fixes'
         'choutes-user-fixes.sh'
-        'choutes-update'
         'choutes-kernel-manager.desktop'
         'choutes-kernel-manager.svg'
         'choutes-game-center.desktop'
@@ -160,7 +159,6 @@ sha256sums=('953f2039092d0956f357111e23a7e4ff349d8867a791438424134021a07c99e6'
             '8a2c9737917e98bc19ed68be60bce7050379da5cc849e0638f2cb3ec49b1081d'
             'c0bb053b5f72e973878915125d2ecb0cda0a0eae5fac31961520bc5089c5f38d'
             '5dbf4f30b2ebb416ad3572fa9786f644a468a8a55c7a2a90cac8ae80681c8830'
-            '6238c0ad79eae2fadd8ddb90add27bb19447d6e6e9b6cb31156ccf0f623fbeb5'
             'afcf039ca1f4fc603587da4fc8fa9429c561be337f208b4d26233494325a0d42'
             '4f91c7d95fe4763bff8dcbcb5eadf38959a6f6641dda685f519b4bec50fbe564'
             'b40c102e2f365d4bf7bbbe85ee7e18572d702aa5f0c4cccfe069c482f6263f1e'
@@ -267,7 +265,6 @@ package_choutes-app-base() {
 }
 
 package_choutes-store() {
-  install -Dm755 choutes-update "${pkgdir}/usr/bin/choutes-update"
   # Earlier name of this package; computers that have it get this one instead.
   conflicts=('choutesos-store')
   replaces=('choutesos-store')
