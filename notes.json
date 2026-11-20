@@ -66,7 +66,8 @@
         "0.9.1-1": "The boot splash shows updates that are installed at a restart: \"Updating Choutes Project\", a progress bar, and the last lines of the update, in the light and dark Choutes Project colours.",
         "5.0.0-1": "The new Choutes Project logo and boot splash, with messages of the system during start.",
         "5.0.3-2": "The Choutes Project logo, icons, and boot splash.",
-        "5.0.3-3": "The new Choutes Project logo everywhere in the system: the boot splash (dark and light), the icons, and the logo files used by the applications."
+        "5.0.3-3": "The new Choutes Project logo everywhere in the system: the boot splash (dark and light), the icons, and the logo files used by the applications.",
+        "5.0.3-4": "A calmer boot splash: the original Choutes Project logo with a thin loading bar that fills while the computer starts, in dark and light."
     },
     "choutes-wallpapers": {
         "0.2.0-2": "New default wallpaper \"Choutes Project (light and dark)\": white contour lines with Choutes Project Light, black ones with Choutes Project Dark.",
