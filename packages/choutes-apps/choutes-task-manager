@@ -1,0 +1,4 @@
+#!/bin/sh
+# Choutes Project Task Manager (Ctrl+Shift+Esc): Plasma System Monitor on its Processes page. It runs
+# once; a second start brings the open window to the front. Without the page option, it opens as usual.
+plasma-systemmonitor --page-name Processes "$@" 2>/dev/null || exec plasma-systemmonitor "$@"

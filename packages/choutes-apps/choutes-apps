@@ -3569,6 +3569,40 @@ def main():
         def dataDir(self):
             return str(SHARE)
 
+        # Keyboard shortcuts (Welcome): like Windows, or the original ones of KDE.
+        @pyqtProperty(str, notify=lookChanged)
+        def shortcutMode(self):
+            try:
+                for line in (CONFIG.parent / "choutes-shortcutsrc").read_text(encoding="utf-8").splitlines():
+                    if line.strip() == "Mode=kde":
+                        return "kde"
+            except OSError:
+                pass
+            return "choutes"
+
+        @pyqtProperty(bool, notify=lookChanged)
+        def shortcutsPending(self):
+            """The chosen shortcuts are set at the next sign in."""
+            out = run(["/usr/lib/choutes/shortcuts", "--status"], timeout=5)
+            return "applied=no" in out
+
+        @pyqtSlot(str)
+        def setShortcutMode(self, mode):
+            if mode not in ("choutes", "kde"):
+                return
+            path = CONFIG.parent / "choutes-shortcutsrc"
+            try:
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text(f"[General]\nMode={mode}\n", encoding="utf-8")
+            except OSError:
+                return
+            self.lookChanged.emit()
+
+        @pyqtSlot()
+        def signOut(self):
+            QProcess.startDetached("busctl", ["--user", "call", "org.kde.Shutdown", "/Shutdown",
+                                              "org.kde.Shutdown", "logout"])
+
         @pyqtProperty(str, notify=cleanerChanged)
         def storageInfo(self):
             """Space of the disk of the home folder, for Welcome."""

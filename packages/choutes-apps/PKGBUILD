@@ -9,7 +9,7 @@ pkgbase=choutes-apps
 # About is part of Settings since 5.0 (Settings > About); Welcome replaces the old package.
 pkgname=('choutes-app-base' 'choutes-store' 'choutes-driver-manager' 'choutes-cleaner' 'choutes-welcome')
 pkgver=5.2.0
-pkgrel=19
+pkgrel=20
 arch=('any')
 url='https://choutes.com'
 license=('GPL-3.0-or-later')
@@ -66,10 +66,14 @@ source=('choutes-apps'
         'choutes-profile-gaming.svg'
         'choutes-profile-daily.svg'
         'choutes-profile-both.svg'
-        'ChoutesBackdrop.qml')
-sha256sums=('a64ab1f6fc84f84eb989d4eb29e763b10255f573c028c1c8071c23eb6652f5d3'
+        'ChoutesBackdrop.qml'
+        'choutes-shortcuts'
+        'choutes-shortcuts.sh'
+        'choutes-task-manager'
+        'choutes-task-manager.desktop')
+sha256sums=('2cc77eca4ea49d5860495d82125a27419dc9c8452592e0448bffb2246dad7d95'
             '5e5f6aa1084eb3e6e9c7a15baad55906c51992a78d18db76a2341a575cfc8b17'
-            'e39bbbb12e3b92802e7801da32d998ebe8021086eda4c28c49d86910b00c8e5e'
+            '0c0b3fb9b1e2210343c4a22023e69e6307596e9ec12506d295b070b2155f2c44'
             'b4a2161eaf2074db7b386e5337838a9449624e544a1c25288b95a67bd7b9ae95'
             '31a9791d93ef94ddf6acfb664fb8baf6c5d7d97972d7eb7ecf2efcb2338a6db7'
             'a496a1f54322eb9be18bc30d41869f12584bfad3fb373536801fd9ea9dc78386'
@@ -120,11 +124,19 @@ sha256sums=('a64ab1f6fc84f84eb989d4eb29e763b10255f573c028c1c8071c23eb6652f5d3'
             '97878b37950d91785fb93d98ccc0efd6384f86c69b01605444c34a01d2d22300'
             '1b8abec1bde47d7ebf5d44b30296c32e7546d188a1187d702648d2eed0f523c8'
             '4e2d6fc2384bb395bf9838e3afc36a699e5b597d2059ea45eab379f0822b2066'
-            'b7d8752ce1bbfa13c80d26514164443ebf53d71dd71a68eba53127015a88be35')
+            'b7d8752ce1bbfa13c80d26514164443ebf53d71dd71a68eba53127015a88be35'
+            '01785762feabd1f37a829930e1d2c038dd86473e17ee6acdfc89ab4b766e2e97'
+            'e08abdf31523f4e20fb0802a68435bfa3f2434c23e8fa3d35b99a507c232baef'
+            'fe321f8a17ee79f61b593e7755b2ba2246b3b7aed5b3c4902d474c5947979938'
+            '04ccadf7601ddd49b6306537fe3b85ae4add1c6b4fd300229984c290cfacf065')
 
 _share=usr/share/choutes/apps
 
 package_choutes-app-base() {
+  install -Dm644 choutes-task-manager.desktop "${pkgdir}/usr/share/applications/choutes-task-manager.desktop"
+  install -Dm755 choutes-task-manager "${pkgdir}/usr/lib/choutes/task-manager"
+  install -Dm644 choutes-shortcuts.sh "${pkgdir}/etc/xdg/plasma-workspace/env/choutes-shortcuts.sh"
+  install -Dm755 choutes-shortcuts "${pkgdir}/usr/lib/choutes/shortcuts"
   install=choutes-app-base.install
   install -Dm644 ChoutesBackdrop.qml "${pkgdir}/${_share}/ChoutesBackdrop.qml"
   install -Dm644 choutes-profile-both.svg "${pkgdir}/usr/share/icons/hicolor/scalable/apps/choutes-profile-both.svg"
@@ -153,7 +165,9 @@ package_choutes-app-base() {
            'python-pyqt6'
            'qt6-declarative'
            'systemd'
-           'vulkan-tools')
+           'vulkan-tools'
+           'plasma-systemmonitor'
+           'sddm-kcm')
   install -Dm755 choutes-apps "${pkgdir}/usr/lib/choutes/apps/choutes-apps"
   # Older launchers and autostart entries start "choutes-welcome ..." with options; it keeps working.
   install -Dm755 choutes-launcher "${pkgdir}/usr/bin/choutes-welcome"

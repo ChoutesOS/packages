@@ -827,6 +827,162 @@ Window {
                 }
             }
 
+            // Keyboard shortcuts: like Windows, or the original ones of KDE.
+            Rectangle {
+                width: parent.width
+                height: keysColumn.implicitHeight + 40
+                radius: 18
+                color: theme.c.surface
+                border.width: 1
+                border.color: theme.c.border
+                Column {
+                    id: keysColumn
+                    x: 20
+                    y: 20
+                    width: parent.width - 40
+                    spacing: 16
+                    Item {
+                        width: parent.width
+                        height: keysHead.implicitHeight
+                        Heading {
+                            id: keysHead
+                            width: parent.width - keysChoice.width - 16
+                            title: qsTr("Keyboard Shortcuts")
+                            text: backend.shortcutsPending ? qsTr("Your choice is set the next time you sign in.")
+                                                           : qsTr("The shortcuts you know from Windows work here too.")
+                        }
+                        Rectangle {
+                            id: keysChoice
+                            anchors.right: parent.right
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: keysButtons.width + 8
+                            height: 42
+                            radius: 14
+                            color: theme.c.surfaceAlt
+                            border.width: 1
+                            border.color: theme.c.border
+                            Row {
+                                id: keysButtons
+                                x: 4
+                                anchors.verticalCenter: parent.verticalCenter
+                                Repeater {
+                                    model: [{ id: "choutes", label: qsTr("Choutes Project") }, { id: "kde", label: qsTr("Original KDE") }]
+                                    Rectangle {
+                                        id: keysButton
+                                        required property var modelData
+                                        readonly property bool current: backend.shortcutMode === keysButton.modelData.id
+                                        width: keysText.implicitWidth + 28
+                                        height: 34
+                                        radius: 10
+                                        color: keysButton.current ? theme.c.accent : keysArea.containsMouse ? theme.c.surfaceHover : "transparent"
+                                        Text {
+                                            id: keysText
+                                            anchors.centerIn: parent
+                                            text: keysButton.modelData.label
+                                            color: keysButton.current ? theme.c.onAccent : theme.c.textMuted
+                                            font.family: "Inter"
+                                            font.pixelSize: 12
+                                            font.weight: Font.DemiBold
+                                        }
+                                        MouseArea {
+                                            id: keysArea
+                                            anchors.fill: parent
+                                            hoverEnabled: true
+                                            cursorShape: Qt.PointingHandCursor
+                                            onClicked: backend.setShortcutMode(keysButton.modelData.id)
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    Flow {
+                        width: parent.width
+                        spacing: 10
+                        visible: backend.shortcutMode === "choutes"
+                        Repeater {
+                            model: [
+                                { keys: ["Win"], text: qsTr("Start menu") },
+                                { keys: ["Ctrl", "Shift", "Esc"], text: qsTr("Task Manager") },
+                                { keys: ["Win", "E"], text: qsTr("Files") },
+                                { keys: ["Win", "S"], text: qsTr("Search and run") },
+                                { keys: ["Win", "I"], text: qsTr("Settings") },
+                                { keys: ["Win", "L"], text: qsTr("Lock") },
+                                { keys: ["Win", "D"], text: qsTr("Show the desktop") },
+                                { keys: ["Win", "Tab"], text: qsTr("All windows") },
+                                { keys: ["Alt", "Tab"], text: qsTr("Switch windows") },
+                                { keys: ["Alt", "F4"], text: qsTr("Close") },
+                                { keys: ["Win", "←  →"], text: qsTr("Snap left or right") },
+                                { keys: ["Win", "↑"], text: qsTr("Maximize") },
+                                { keys: ["Win", "↓"], text: qsTr("Minimize") },
+                                { keys: ["Win", "V"], text: qsTr("Clipboard history") },
+                                { keys: ["Win", "."], text: qsTr("Emoji") },
+                                { keys: ["Win", "Shift", "S"], text: qsTr("Screenshot of an area") },
+                                { keys: ["PrtSc"], text: qsTr("Screenshot") },
+                                { keys: ["Ctrl", "Alt", "Del"], text: qsTr("Sign out or shut down") }
+                            ]
+                            Rectangle {
+                                id: keyRow
+                                required property var modelData
+                                width: (keysColumn.width - 20) / 3
+                                height: 44
+                                radius: 12
+                                color: theme.c.surfaceAlt
+                                Row {
+                                    id: keyCaps
+                                    x: 12
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    spacing: 4
+                                    Repeater {
+                                        model: keyRow.modelData.keys
+                                        Rectangle {
+                                            required property string modelData
+                                            anchors.verticalCenter: parent.verticalCenter
+                                            width: Math.max(26, capText.implicitWidth + 14)
+                                            height: 26
+                                            radius: 7
+                                            color: theme.c.raised
+                                            border.width: 1
+                                            border.color: theme.c.borderStrong
+                                            Text {
+                                                id: capText
+                                                anchors.centerIn: parent
+                                                text: parent.modelData
+                                                color: theme.c.text
+                                                font.family: "Inter"
+                                                font.pixelSize: 11
+                                                font.weight: Font.DemiBold
+                                            }
+                                        }
+                                    }
+                                }
+                                Text {
+                                    anchors.left: keyCaps.right
+                                    anchors.leftMargin: 10
+                                    anchors.right: parent.right
+                                    anchors.rightMargin: 10
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    text: keyRow.modelData.text
+                                    color: theme.c.textMuted
+                                    font.family: "Inter"
+                                    font.pixelSize: 12
+                                    elide: Text.ElideRight
+                                }
+                            }
+                        }
+                    }
+                    Row {
+                        visible: backend.shortcutsPending
+                        spacing: 10
+                        ChoutesButton {
+                            label: qsTr("Sign Out Now")
+                            glyph: "power"
+                            onActivated: backend.signOut()
+                        }
+                    }
+                }
+            }
+
             // Help and the community.
             Column {
                 width: parent.width

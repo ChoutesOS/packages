@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Task Manager
+GenericName=Processes and performance
+Comment=See what runs on this computer and end a program that does not respond
+Exec=/usr/lib/choutes/task-manager
+Icon=utilities-system-monitor
+Terminal=false
+Categories=System;Monitor;
+Keywords=task;manager;process;kill;cpu;memory;
+X-KDE-Shortcuts=Ctrl+Shift+Esc
