@@ -3498,6 +3498,16 @@ def main():
         def dataDir(self):
             return str(SHARE)
 
+        @pyqtProperty(str, notify=cleanerChanged)
+        def storageInfo(self):
+            """Space of the disk of the home folder, for Welcome."""
+            try:
+                usage = shutil.disk_usage(str(Path.home()))
+            except OSError:
+                return json.dumps({"total": 0, "free": 0, "percent": 0})
+            return json.dumps({"total": usage.total, "free": usage.free,
+                               "percent": round(usage.used * 100 / usage.total) if usage.total else 0})
+
         @pyqtProperty(str, constant=True)
         def systemInfo(self):
             return self._info

@@ -240,29 +240,25 @@ Window {
         }
     }
 
-    // One application: icon, name, developer, summary, source, and Install or Open.
+    // One application, as a tile: a large icon, the name, the developer, two lines of summary,
+    // the source, and Install or Open. Installed > Select: a click chooses it instead.
     component AppCard: Rectangle {
         id: card
         property var app: ({})
-        signal opened(string key)
-        readonly property var variant: card.app.variants && card.app.variants.length > 0 ? card.app.variants[0] : ({})
-        readonly property bool busy: backend.storeBusy !== "" && backend.storeBusy === (card.variant.source + ":" + card.variant.id)
-        // Installed > Select (set by the list): chosen or not, and a click chooses.
         property bool selectable: false
         property bool picked: false
+        signal opened(string key)
         signal toggled()
+        readonly property var variant: card.app.variants && card.app.variants.length > 0 ? card.app.variants[0] : ({})
+        readonly property bool busy: backend.storeBusy !== "" && backend.storeBusy === (card.variant.source + ":" + card.variant.id)
         readonly property bool removable: card.selectable && !!card.variant.id
                                           && backend.storeCanRemove(card.variant.source || "", card.variant.id || "")
-        height: 112
-        radius: 16
+        height: 218
+        radius: 20
         opacity: card.selectable && !card.removable ? 0.45 : 1
         color: card.picked ? theme.c.accentSoft : cardArea.containsMouse ? theme.c.surfaceHover : theme.c.surface
         border.width: card.picked ? 2 : 1
         border.color: card.picked ? theme.c.accent : cardArea.containsMouse ? theme.c.accentSoftBorder : theme.c.border
-        scale: cardArea.pressed ? 0.985 : 1
-        Behavior on color { ColorAnimation { duration: 140 } }
-        Behavior on border.color { ColorAnimation { duration: 140 } }
-        Behavior on scale { NumberAnimation { duration: 90 } }
 
         MouseArea {
             id: cardArea
@@ -278,19 +274,32 @@ Window {
                 }
             }
         }
+        AppIcon {
+            id: cardIcon
+            x: 20
+            y: 20
+            size: 68
+            source: card.app.icon || ""
+        }
+        SourceLabel {
+            anchors.right: parent.right
+            anchors.rightMargin: 18
+            y: 22
+            visible: !card.selectable
+            source: card.variant.ref ? "flatpakref" : (card.variant.source || "flatpak")
+        }
         // Installed > Select: chosen or not.
         Rectangle {
             visible: card.selectable
             anchors.right: parent.right
-            anchors.rightMargin: 22
-            anchors.verticalCenter: parent.verticalCenter
-            width: 26
-            height: 26
-            radius: 13
+            anchors.rightMargin: 18
+            y: 20
+            width: 28
+            height: 28
+            radius: 14
             color: card.picked ? theme.c.accent : "transparent"
             border.width: card.picked ? 0 : 2
             border.color: card.removable ? theme.c.checkBorder : theme.c.border
-            Behavior on color { ColorAnimation { duration: 120 } }
             ChoutesGlyph {
                 anchors.centerIn: parent
                 visible: card.picked
@@ -300,27 +309,18 @@ Window {
                 color: "#FFFFFF"
             }
         }
-        AppIcon {
-            id: cardIcon
-            x: 18
-            anchors.verticalCenter: parent.verticalCenter
-            size: 60
-            source: card.app.icon || ""
-        }
         Column {
-            anchors.left: cardIcon.right
-            anchors.leftMargin: 14
-            anchors.right: cardButton.left
-            anchors.rightMargin: 12
-            anchors.verticalCenter: parent.verticalCenter
+            x: 20
+            y: 100
+            width: parent.width - 40
             spacing: 3
             Text {
                 width: parent.width
                 text: card.app.name || ""
                 color: theme.c.text
                 font.family: "Inter"
-                font.pixelSize: 14
-                font.weight: Font.DemiBold
+                font.pixelSize: 15
+                font.weight: Font.Bold
                 elide: Text.ElideRight
             }
             Developer {
@@ -331,22 +331,24 @@ Window {
             }
             Text {
                 width: parent.width
+                height: 34
                 text: card.app.summary || ""
                 color: theme.c.textMuted
                 font.family: "Inter"
                 font.pixelSize: 12
+                wrapMode: Text.WordWrap
+                maximumLineCount: 2
                 elide: Text.ElideRight
             }
-            Item { width: 1; height: 2 }
-            SourceLabel { source: card.variant.ref ? "flatpakref" : (card.variant.source || "flatpak") }
         }
         ChoutesButton {
             id: cardButton
-            anchors.right: parent.right
-            anchors.rightMargin: 16
-            anchors.verticalCenter: parent.verticalCenter
-            compact: true
+            x: 20
+            anchors.bottom: parent.bottom
+            anchors.bottomMargin: 16
             visible: !card.selectable
+            compact: true
+            glyph: card.app.installed ? "" : "download"
             primary: !card.app.installed && !card.busy
             active: !card.busy && (card.app.installed || backend.task === "")
             label: card.busy ? qsTr("Working…") : card.app.installed ? qsTr("Open") : qsTr("Install")
@@ -356,6 +358,14 @@ Window {
                 else
                     backend.storeInstall(card.variant.source, card.variant.id, card.app.name);
             }
+        }
+        ChoutesBadge {
+            anchors.right: parent.right
+            anchors.rightMargin: 18
+            anchors.verticalCenter: cardButton.verticalCenter
+            visible: !!card.app.installed && !card.selectable
+            text: qsTr("Installed")
+            tone: "success"
         }
     }
 
@@ -571,17 +581,110 @@ Window {
         return -1;
     }
 
+    // Places of Software: a row of coloured tabs under the header --------------------------------
+    Item {
+        id: tabs
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.top: topBar.bottom
+        height: 60
+        Flickable {
+            id: tabFlick
+            anchors.fill: parent
+            anchors.leftMargin: 28
+            anchors.rightMargin: 28
+            contentWidth: tabRow.width
+            contentHeight: height
+            flickableDirection: Flickable.HorizontalFlick
+            boundsBehavior: Flickable.StopAtBounds
+            interactive: contentWidth > width
+            clip: true
+            Row {
+                id: tabRow
+                height: tabFlick.height
+                spacing: 8
+                Repeater {
+                    model: root.navItems.slice(0, 8)
+                    Rectangle {
+                        id: tab
+                        required property var modelData
+                        required property int index
+                        readonly property bool current: root.navIndex === tab.index
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: tabContent.implicitWidth + 26
+                        height: 40
+                        radius: 20
+                        color: tabArea.containsMouse ? theme.c.surfaceHover : theme.c.surface
+                        border.width: tab.current ? 0 : 1
+                        border.color: theme.c.border
+                        Rectangle {
+                            anchors.fill: parent
+                            radius: parent.radius
+                            visible: tab.current
+                            gradient: Gradient {
+                                orientation: Gradient.Horizontal
+                                GradientStop { position: 0.0; color: tab.modelData.c2 }
+                                GradientStop { position: 1.0; color: tab.modelData.c1 }
+                            }
+                        }
+                        Row {
+                            id: tabContent
+                            anchors.centerIn: parent
+                            spacing: 8
+                            Rectangle {
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: 24
+                                height: 24
+                                radius: 12
+                                gradient: Gradient {
+                                    GradientStop { position: 0.0; color: tab.modelData.c1 }
+                                    GradientStop { position: 1.0; color: tab.modelData.c2 }
+                                }
+                                border.width: tab.current ? 1 : 0
+                                border.color: "#80FFFFFF"
+                                ChoutesGlyph {
+                                    anchors.centerIn: parent
+                                    size: 13
+                                    lineWidth: 2.2
+                                    name: tab.modelData.glyph
+                                    color: "#FFFFFF"
+                                }
+                            }
+                            Text {
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: tab.modelData.title
+                                color: tab.current ? "#FFFFFF" : theme.c.text
+                                font.family: "Inter"
+                                font.pixelSize: 13
+                                font.weight: Font.DemiBold
+                            }
+                        }
+                        MouseArea {
+                            id: tabArea
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: root.go(tab.modelData.view, tab.modelData.category || undefined)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // Search bar -----------------------------------------------------------------------------
     Rectangle {
-        id: sidebar
-        width: 236
+        id: topBar
+        anchors.left: parent.left
+        anchors.right: parent.right
         anchors.top: parent.top
-        anchors.bottom: parent.bottom
+        height: 78
         color: theme.c.sidebar
-        Rectangle { anchors.right: parent.right; width: 1; height: parent.height; color: theme.c.divider }
+        Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 1; color: theme.c.divider }
         Row {
             id: brand
-            x: 22
-            y: 26
+            x: 28
+            anchors.verticalCenter: parent.verticalCenter
             spacing: 12
             Item {
                 width: 42
@@ -608,155 +711,57 @@ Window {
                 text: qsTr("Software")
                 color: theme.c.text
                 font.family: "Inter"
-                font.pixelSize: 19
+                font.pixelSize: 20
                 font.weight: Font.Bold
             }
         }
-        Item {
-            id: nav
-            anchors.top: brand.bottom
-            anchors.topMargin: 26
-            anchors.left: parent.left
+        Row {
+            id: quick
             anchors.right: parent.right
-            anchors.leftMargin: 14
-            anchors.rightMargin: 14
-            height: root.navItems.length * 42 + 16
-            Rectangle {
-                width: parent.width
-                height: 38
-                radius: 11
-                visible: root.navIndex >= 0
-                y: root.navIndex * 42 + (root.navIndex >= 8 ? 16 : 0)
-                color: theme.c.accentSoft
-                border.width: 1
-                border.color: theme.c.accentSoftBorder
-                Behavior on y { NumberAnimation { duration: 240; easing.type: Easing.OutCubic } }
+            anchors.rightMargin: 28
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: 10
+            ChoutesButton {
+                glyph: "apps"
+                label: qsTr("Installed")
+                primary: root.view === "installed" || (root.view === "details" && root.backView === "installed")
+                onActivated: root.go("installed")
             }
-            Rectangle {
-                x: 12
-                y: 8 * 42 + 6
-                width: parent.width - 24
-                height: 1
-                color: theme.c.divider
-            }
-            Repeater {
-                model: root.navItems
-                Item {
-                    id: navItem
-                    required property var modelData
-                    required property int index
-                    readonly property bool current: index === root.navIndex
-                    y: index * 42 + (index >= 8 ? 16 : 0)
-                    width: nav.width
-                    height: 38
-                    Rectangle {
-                        anchors.fill: parent
-                        radius: 11
-                        color: theme.c.surfaceHover
-                        opacity: navArea.containsMouse && !navItem.current ? 1 : 0
-                        Behavior on opacity { NumberAnimation { duration: 120 } }
-                    }
-                    Rectangle {
-                        id: navGlyph
-                        x: 7
-                        anchors.verticalCenter: parent.verticalCenter
-                        width: 26
-                        height: 26
-                        radius: 8
-                        scale: navArea.containsMouse ? 1.08 : 1
-                        Behavior on scale { NumberAnimation { duration: 120 } }
-                        gradient: Gradient {
-                            GradientStop { position: 0.0; color: navItem.modelData.c1 }
-                            GradientStop { position: 1.0; color: navItem.modelData.c2 }
-                        }
-                        ChoutesGlyph {
-                            anchors.centerIn: parent
-                            size: 15
-                            lineWidth: 2.2
-                            name: navItem.modelData.glyph
-                            color: "#FFFFFF"
-                        }
-                    }
+            ChoutesButton {
+                glyph: "download"
+                label: qsTr("Updates")
+                primary: root.view === "updates"
+                onActivated: root.go("updates")
+                Rectangle {
+                    visible: root.updates.length > 0
+                    anchors.right: parent.right
+                    anchors.rightMargin: -6
+                    anchors.top: parent.top
+                    anchors.topMargin: -7
+                    width: Math.max(20, updateCount.implicitWidth + 10)
+                    height: 20
+                    radius: 10
+                    color: backend.releaseUpdate !== "" ? theme.c.warning : theme.c.danger
                     Text {
-                        anchors.left: navGlyph.right
-                        anchors.leftMargin: 11
-                        anchors.verticalCenter: parent.verticalCenter
-                        text: navItem.modelData.title
-                        color: navItem.current ? theme.c.text : theme.c.textMuted
+                        id: updateCount
+                        anchors.centerIn: parent
+                        text: root.updates.length
+                        color: "#FFFFFF"
                         font.family: "Inter"
-                        font.pixelSize: 13
-                        font.weight: navItem.current ? Font.DemiBold : Font.Medium
-                    }
-                    // Number of waiting updates.
-                    Rectangle {
-                        anchors.right: parent.right
-                        anchors.rightMargin: 10
-                        anchors.verticalCenter: parent.verticalCenter
-                        visible: navItem.modelData.view === "updates" && root.updates.length > 0
-                        width: Math.max(22, countText.implicitWidth + 12)
-                        height: 20
-                        radius: 10
-                        color: backend.releaseUpdate !== "" ? theme.c.warning : theme.c.accent
-                        Text {
-                            id: countText
-                            anchors.centerIn: parent
-                            text: root.updates.length
-                            color: theme.c.onAccent
-                            font.family: "Inter"
-                            font.pixelSize: 11
-                            font.weight: Font.Bold
-                        }
-                    }
-                    MouseArea {
-                        id: navArea
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: root.go(navItem.modelData.view, navItem.modelData.category || undefined)
+                        font.pixelSize: 11
+                        font.weight: Font.Bold
                     }
                 }
             }
         }
-        // The sources of Software.
-        Column {
-            anchors.left: parent.left
-            anchors.right: parent.right
-            anchors.bottom: parent.bottom
-            anchors.margins: 22
-            spacing: 6
-            Text {
-                text: qsTr("Sources")
-                color: theme.c.textFaint
-                font.family: "Inter"
-                font.pixelSize: 11
-                font.weight: Font.Bold
-                font.capitalization: Font.AllUppercase
-                font.letterSpacing: 1
-            }
-            Row {
-                spacing: 6
-                SourceLabel { source: "flatpak" }
-                SourceLabel { source: "aur" }
-            }
-        }
-    }
-
-    // Search bar -----------------------------------------------------------------------------
-    Rectangle {
-        id: topBar
-        anchors.left: sidebar.right
-        anchors.right: parent.right
-        anchors.top: parent.top
-        height: 76
-        color: theme.c.bg
         Rectangle {
             id: searchBox
-            anchors.left: parent.left
-            anchors.leftMargin: 36
-            anchors.right: parent.right
-            anchors.rightMargin: 36
+            anchors.left: brand.right
+            anchors.leftMargin: 32
+            anchors.right: quick.left
+            anchors.rightMargin: 24
             anchors.verticalCenter: parent.verticalCenter
-            height: 44
+            height: 46
             radius: 22
             color: theme.c.surface
             border.width: searchInput.activeFocus ? 2 : 1
@@ -943,9 +948,9 @@ Window {
     Flickable {
         id: flick
         objectName: "page"    // found by the package check
-        anchors.left: sidebar.right
+        anchors.left: parent.left
         anchors.right: parent.right
-        anchors.top: topBar.bottom
+        anchors.top: tabs.bottom
         anchors.bottom: taskBar.top
         contentHeight: content.height + 48
         clip: true
@@ -958,7 +963,7 @@ Window {
             y: 4
             width: flick.width - 72
             spacing: 16
-            readonly property int columns: Math.max(1, Math.floor((width + 14) / 330))
+            readonly property int columns: Math.max(2, Math.floor((width + 14) / 236))
             readonly property real cardWidth: (width - (columns - 1) * 14) / columns
 
             // The catalogue is being read, or is not there yet.
@@ -2149,7 +2154,7 @@ Window {
     // Progress of an installation or an update -----------------------------------------------
     Rectangle {
         id: taskBar
-        anchors.left: sidebar.right
+        anchors.left: parent.left
         anchors.right: parent.right
         anchors.bottom: parent.bottom
         height: backend.task !== "" ? taskColumn.implicitHeight + 28 : 0

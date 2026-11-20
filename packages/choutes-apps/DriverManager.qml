@@ -172,10 +172,17 @@ Window {
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.top: parent.top
-        height: 176
+        anchors.leftMargin: 24
+        anchors.rightMargin: 24
+        anchors.topMargin: 20
+        height: 184
+        radius: 24
+        clip: true
+        // A blue banner (Drivers), with white text in the dark and in the light colours.
         gradient: Gradient {
-            GradientStop { position: 0.0; color: theme.c.heroTop }
-            GradientStop { position: 1.0; color: theme.c.bg }
+            orientation: Gradient.Horizontal
+            GradientStop { position: 0.0; color: "#0F2E73" }
+            GradientStop { position: 1.0; color: "#2F6FE4" }
         }
 
         // Ring: turns while the hardware and the repositories are checked, then shows the result.
@@ -186,7 +193,7 @@ Window {
             width: 116
             height: 116
             readonly property color tone: root.scanning || root.online ? theme.c.accent
-                                        : root.offline ? theme.c.textFaint
+                                        : root.offline ? "#B9CBF5"
                                         : root.missingCount > 0 ? theme.c.danger
                                         : root.outdatedCount > 0 ? theme.c.warning
                                         : theme.c.success
@@ -197,9 +204,9 @@ Window {
                 width: parent.width - 18
                 height: width
                 radius: width / 2
-                color: theme.c.surface
+                color: "#1B3A86"
                 border.width: 1
-                border.color: theme.c.border
+                border.color: "#3A5BB0"
             }
             Canvas {
                 id: ring
@@ -213,7 +220,7 @@ Window {
                     var r = width / 2 - 5;
                     c.lineWidth = 7;
                     c.lineCap = "round";
-                    c.strokeStyle = String(theme.c.track);
+                    c.strokeStyle = "rgba(255,255,255,0.18)";
                     c.beginPath();
                     c.arc(width / 2, height / 2, r, 0, Math.PI * 2);
                     c.stroke();
@@ -250,7 +257,7 @@ Window {
                     anchors.horizontalCenter: parent.horizontalCenter
                     visible: root.issueCount > 0
                     text: root.issueCount
-                    color: theme.c.text
+                    color: "#FFFFFF"
                     font.family: "Inter"
                     font.pixelSize: 34
                     font.weight: Font.Bold
@@ -259,7 +266,7 @@ Window {
                     anchors.horizontalCenter: parent.horizontalCenter
                     visible: root.issueCount > 0
                     text: root.issueCount === 1 ? qsTr("issue") : qsTr("issues")
-                    color: theme.c.textMuted
+                    color: "#DCE7FF"
                     font.family: "Inter"
                     font.pixelSize: 12
                 }
@@ -270,7 +277,7 @@ Window {
                 name: "search"
                 size: 34
                 lineWidth: 2.4
-                color: theme.c.accentText
+                color: "#BFD4FF"
             }
         }
 
@@ -308,7 +315,7 @@ Window {
                             height: 14
                             radius: 7
                             border.width: 2
-                            border.color: theme.c.bg
+                            border.color: "#1B3A86"
                             color: group.modelData.missing > 0 ? theme.c.danger
                                  : group.modelData.outdated > 0 ? theme.c.warning : theme.c.success
                         }
@@ -317,7 +324,7 @@ Window {
                         width: parent.width
                         horizontalAlignment: Text.AlignHCenter
                         text: group.modelData.category
-                        color: theme.c.textMuted
+                        color: "#DCE7FF"
                         font.family: "Inter"
                         font.pixelSize: 11
                         font.weight: Font.DemiBold
@@ -336,7 +343,7 @@ Window {
             spacing: 8
             Text {
                 text: qsTr("Drivers")
-                color: theme.c.accentText
+                color: "#BFD4FF"
                 font.family: "Inter"
                 font.pixelSize: 12
                 font.weight: Font.Bold
@@ -354,7 +361,7 @@ Window {
                       : root.outdatedCount > 0 ? qsTr("%n newer driver(s) ready", "", root.outdatedCount)
                       : root.online ? qsTr("Checking for newer drivers…")
                       : qsTr("Everything is running smoothly")
-                color: theme.c.text
+                color: "#FFFFFF"
                 font.family: "Inter"
                 font.pixelSize: 24
                 font.weight: Font.Bold
@@ -368,7 +375,7 @@ Window {
                       : root.unreachable ? qsTr("The package repositories did not answer. Your installed drivers are shown below; Scan Again tries once more.")
                       : root.online ? qsTr("%n device(s) found. Comparing them with the latest drivers…", "", root.devices.length)
                       : qsTr("%n device(s) checked against the latest drivers. Search below for anything else you need.", "", root.devices.length)
-                color: theme.c.textMuted
+                color: "#DCE7FF"
                 font.family: "Inter"
                 font.pixelSize: 13
                 wrapMode: Text.WordWrap
@@ -410,7 +417,6 @@ Window {
                 onActivated: backend.scanDrivers()
             }
         }
-        Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 1; color: theme.c.divider }
     }
 
     // Devices ----------------------------------------------------------------------------

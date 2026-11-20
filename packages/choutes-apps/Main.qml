@@ -1,223 +1,205 @@
 /*
-    Welcome to Choutes Project: a short tour after the installation. Six steps: hello, how the
-    computer is used (everyday, gaming, or automatic), the look (dark or light and an accent
-    colour), keeping the system in shape (updates, drivers, cleaning, Windows programs), apps
-    and games, and where to get help. Every choice works at once and can be changed later.
-    On the left a coloured side bar with the steps (in the accent colour of the system); on
-    the right the step itself. Follows the colours and the accent colour of the system.
+    Welcome to Choutes Project: the home of the computer, not a tour. The choices of the first start
+    (Gaming, Daily Use, or both, and the look) are made in the setup (plasma-setup on a new
+    installation, Choutes Project Setup after an update), so Welcome shows what matters every day:
+    the state of the computer (updates, drivers, storage, performance), one click to every Choutes
+    Project tool, the apps and games of this computer, the colours, and help from the community.
+    Flat and light on the computer: no blur, no animated background.
     SPDX-License-Identifier: GPL-3.0-or-later
 */
 import QtQuick
 import QtQuick.Window
 import QtQuick.Controls as Controls
+import org.kde.kirigami as Kirigami
 
 Window {
     id: root
-    width: 1100
-    height: 720
-    minimumWidth: 960
+    width: 1180
+    height: 780
+    minimumWidth: 900
     minimumHeight: 620
     visible: true
     color: theme.c.bg
     title: qsTr("Welcome to Choutes Project")
 
-    ChoutesBackdrop { }
+    // Kept for the package check (it draws the window once per old step).
+    property int page: 0
 
-    // The steps of the tour (the same names as WELCOME_PAGES of choutes-apps).
-    readonly property var pageNames: ["welcome", "performance", "look", "system", "apps", "done"]
-    readonly property var pageTitles: [qsTr("Hello"), qsTr("Performance"), qsTr("Style"),
-                                       qsTr("Upkeep"), qsTr("Apps & games"), qsTr("Ready")]
-    readonly property var pageHints: [qsTr("Meet your new desktop"), qsTr("Everyday, gaming, or both"),
-                                      qsTr("Colours and themes"), qsTr("Updates, drivers, space"),
-                                      qsTr("Ready when you are"), qsTr("Help is close by")]
-    property int page: Math.max(0, pageNames.indexOf(backend.startPage))
-    readonly property bool lastPage: page === pageNames.length - 1
     readonly property var applications: JSON.parse(backend.applications)
     readonly property var info: JSON.parse(backend.systemInfo)
     readonly property var summary: JSON.parse(backend.updateSummary)
+    readonly property var storage: JSON.parse(backend.storageInfo)
+    readonly property int columns: Math.max(2, Math.min(4, Math.floor((content.width + 16) / 250)))
+    readonly property real cell: (content.width - (columns - 1) * 16) / columns
 
-    function next() { if (!lastPage) page++; else root.close(); }
-    function back() { if (page > 0) page--; }
-    // Every step slides in softly from the right.
-    onPageChanged: {
-        flick.contentY = 0;
-        pageIn.restart();
-    }
-    ParallelAnimation {
-        id: pageIn
-        NumberAnimation { target: pages; property: "opacity"; from: 0; to: 1; duration: 240; easing.type: Easing.OutCubic }
-        NumberAnimation { target: pagesShift; property: "x"; from: 28; to: 0; duration: 320; easing.type: Easing.OutCubic }
-    }
-    property bool lookResetting: false
-    // White on the coloured side bar.
-    readonly property color sideText: "#FFFFFF"
-    readonly property color sideMuted: Qt.rgba(1, 1, 1, 0.72)
-    readonly property color sideFaint: Qt.rgba(1, 1, 1, 0.5)
-
-    // Text styles --------------------------------------------------------------------------
-    component Eyebrow: Text {
-        color: theme.c.accentText
-        font.family: "Inter"
-        font.pixelSize: 12
-        font.weight: Font.Bold
-        font.letterSpacing: 1.4
-        font.capitalization: Font.AllUppercase
-    }
-    component Heading: Text {
-        width: parent ? parent.width : 0
-        color: theme.c.text
-        font.family: "Inter"
-        font.pixelSize: 30
-        font.weight: Font.Bold
-        lineHeight: 1.1
-        wrapMode: Text.WordWrap
-    }
-    component Body: Text {
-        width: parent ? parent.width : 0
-        color: theme.c.textMuted
-        font.family: "Inter"
-        font.pixelSize: 14
-        lineHeight: 1.35
-        wrapMode: Text.WordWrap
+    readonly property string greeting: {
+        var h = new Date().getHours();
+        return h < 5 ? qsTr("Good night") : h < 12 ? qsTr("Good morning") : h < 18 ? qsTr("Good afternoon") : qsTr("Good evening");
     }
 
-    // The mascot of Choutes Project, moving (frames of /usr/share/choutes/mascot).
-    component Mascot: AnimatedSprite {
-        property string mood: "wave"
-        width: Math.round(height * 220 / 340)
-        source: "file:///usr/share/choutes/mascot/" + mood + "-frames.png"
-        frameCount: mood === "walk" ? 16 : mood === "celebrate" ? 26 : 24
-        frameWidth: 220
-        frameHeight: 340
-        frameDuration: mood === "celebrate" ? 70 : 80
-        loops: AnimatedSprite.Infinite
-        interpolate: false
-        smooth: true
-    }
-
-    // A large choice: icon, title, text, and a ring when it is chosen.
-    component ChoiceCard: Rectangle {
-        id: choice
-        property string glyph
+    // A title above a group.
+    component Heading: Column {
+        id: heading
         property string title
         property string text
-        property string badge
-        property bool chosen: false
-        signal picked()
-        height: Math.max(196, cardColumn.implicitHeight + 40)
-        radius: 18
-        color: chosen ? theme.c.accentSoft : (cardArea.containsMouse ? theme.c.surfaceHover : theme.c.surface)
-        border.width: chosen ? 2 : 1
-        border.color: chosen ? theme.c.accent : theme.c.border
-        Behavior on color { ColorAnimation { duration: 150 } }
-        Behavior on border.color { ColorAnimation { duration: 150 } }
-        scale: cardArea.pressed ? 0.985 : 1
-        Behavior on scale { NumberAnimation { duration: 90 } }
+        width: parent ? parent.width : 0
+        spacing: 3
+        Text {
+            text: heading.title
+            color: theme.c.text
+            font.family: "Inter"
+            font.pixelSize: 19
+            font.weight: Font.Bold
+        }
+        Text {
+            width: parent.width
+            visible: heading.text !== ""
+            text: heading.text
+            color: theme.c.textMuted
+            font.family: "Inter"
+            font.pixelSize: 13
+            wrapMode: Text.WordWrap
+        }
+    }
 
-        Column {
-            id: cardColumn
-            x: 20
-            y: 20
-            width: parent.width - 40
-            spacing: 10
-            Row {
-                width: parent.width
-                ChoutesIconTile {
-                    size: 48
-                    glyph: choice.glyph
-                    tone: choice.chosen ? "accent" : "neutral"
-                }
-                Item { width: parent.width - 48 - selectRing.width; height: 1 }
-                Rectangle {
-                    id: selectRing
-                    width: 22
-                    height: 22
-                    radius: 11
-                    color: choice.chosen ? theme.c.accent : "transparent"
-                    border.width: choice.chosen ? 0 : 1.5
-                    border.color: theme.c.checkBorder
-                    ChoutesGlyph {
-                        anchors.centerIn: parent
-                        visible: choice.chosen
-                        name: "check"
-                        size: 14
-                        color: theme.c.onAccent
-                    }
-                }
+    // A card of the state of the computer: a coloured icon, a label, a value, and an action.
+    component StatusCard: Rectangle {
+        id: status
+        property string glyph
+        property color c1
+        property color c2
+        property string label
+        property string value
+        property string note
+        property string action
+        signal activated()
+        height: 168
+        radius: 18
+        color: statusArea.containsMouse && status.action !== "" ? theme.c.surfaceHover : theme.c.surface
+        border.width: 1
+        border.color: theme.c.border
+        Rectangle {
+            id: statusIcon
+            x: 18
+            y: 18
+            width: 40
+            height: 40
+            radius: 12
+            gradient: Gradient {
+                GradientStop { position: 0.0; color: status.c1 }
+                GradientStop { position: 1.0; color: status.c2 }
             }
-            Item { width: 1; height: 4 }
-            Row {
-                spacing: 8
-                Text {
-                    text: choice.title
-                    color: theme.c.text
-                    font.family: "Inter"
-                    font.pixelSize: 17
-                    font.weight: Font.DemiBold
-                }
-                ChoutesBadge {
-                    anchors.verticalCenter: parent.verticalCenter
-                    visible: choice.badge !== ""
-                    text: choice.badge
-                    tone: "accent"
-                }
+            ChoutesGlyph {
+                anchors.centerIn: parent
+                name: status.glyph
+                size: 20
+                lineWidth: 2.2
+                color: "#FFFFFF"
+            }
+        }
+        Text {
+            anchors.left: statusIcon.right
+            anchors.leftMargin: 12
+            anchors.right: parent.right
+            anchors.rightMargin: 16
+            anchors.verticalCenter: statusIcon.verticalCenter
+            text: status.label
+            color: theme.c.textMuted
+            font.family: "Inter"
+            font.pixelSize: 13
+            font.weight: Font.DemiBold
+            elide: Text.ElideRight
+        }
+        Column {
+            x: 18
+            y: 72
+            width: parent.width - 36
+            spacing: 2
+            Text {
+                width: parent.width
+                text: status.value
+                color: theme.c.text
+                font.family: "Inter"
+                font.pixelSize: 20
+                font.weight: Font.Bold
+                elide: Text.ElideRight
             }
             Text {
                 width: parent.width
-                text: choice.text
-                color: theme.c.textMuted
+                text: status.note
+                color: theme.c.textFaint
                 font.family: "Inter"
-                font.pixelSize: 13
-                lineHeight: 1.3
-                wrapMode: Text.WordWrap
+                font.pixelSize: 12
+                elide: Text.ElideRight
             }
         }
+        Text {
+            x: 18
+            anchors.bottom: parent.bottom
+            anchors.bottomMargin: 16
+            visible: status.action !== ""
+            text: status.action + "  →"
+            color: theme.c.accentText
+            font.family: "Inter"
+            font.pixelSize: 12
+            font.weight: Font.DemiBold
+        }
         MouseArea {
-            id: cardArea
+            id: statusArea
             anchors.fill: parent
             hoverEnabled: true
+            enabled: status.action !== ""
             cursorShape: Qt.PointingHandCursor
-            onClicked: choice.picked()
+            onClicked: status.activated()
         }
     }
 
-    // A row with an icon, a title, a status text, and a button.
-    component TaskRow: Rectangle {
-        id: task
-        property string glyph
-        property string iconName
-        property string title
+    // A Choutes Project tool: its illustrated icon, its name, and what it does.
+    component ToolTile: Rectangle {
+        id: tool
+        property string icon
+        property string fallback: "apps"
+        property string name
         property string text
-        property string tone: "neutral"
-        property string action
-        property bool primary: false
-        signal triggered()
-        width: parent ? parent.width : 0
-        height: Math.max(76, taskText.implicitHeight + 32)
-        radius: 16
-        color: theme.c.surface
+        signal activated()
+        height: 96
+        radius: 18
+        color: toolArea.containsMouse ? theme.c.surfaceHover : theme.c.surface
         border.width: 1
-        border.color: theme.c.border
-        ChoutesIconTile {
-            id: taskIcon
+        border.color: toolArea.containsMouse ? theme.c.accentSoftBorder : theme.c.border
+        Item {
+            id: toolIcon
             x: 16
             anchors.verticalCenter: parent.verticalCenter
-            size: 44
-            glyph: task.glyph
-            iconName: task.iconName
-            tone: task.tone
+            width: 60
+            height: 60
+            Image {
+                id: toolPicture
+                anchors.fill: parent
+                source: "file:///usr/share/icons/hicolor/scalable/apps/" + tool.icon + ".svg"
+                sourceSize.width: 120
+                sourceSize.height: 120
+                smooth: true
+                visible: status === Image.Ready
+            }
+            ChoutesIconTile {
+                anchors.centerIn: parent
+                visible: toolPicture.status !== Image.Ready
+                size: 52
+                glyph: tool.fallback
+                tone: "accent"
+            }
         }
         Column {
-            id: taskText
-            anchors.left: taskIcon.right
+            anchors.left: toolIcon.right
             anchors.leftMargin: 14
-            anchors.right: taskButton.left
+            anchors.right: parent.right
             anchors.rightMargin: 14
             anchors.verticalCenter: parent.verticalCenter
             spacing: 3
             Text {
                 width: parent.width
-                text: task.title
+                text: tool.name
                 color: theme.c.text
                 font.family: "Inter"
                 font.pixelSize: 15
@@ -226,64 +208,7 @@ Window {
             }
             Text {
                 width: parent.width
-                text: task.text
-                color: task.tone === "warning" ? theme.c.warningText : task.tone === "success" ? theme.c.successText : theme.c.textMuted
-                font.family: "Inter"
-                font.pixelSize: 13
-                wrapMode: Text.WordWrap
-            }
-        }
-        ChoutesButton {
-            id: taskButton
-            anchors.right: parent.right
-            anchors.rightMargin: 16
-            anchors.verticalCenter: parent.verticalCenter
-            visible: task.action !== ""
-            label: task.action
-            primary: task.primary
-            compact: true
-            onActivated: task.triggered()
-        }
-    }
-
-    // A small tile for an application.
-    component AppTile: Rectangle {
-        id: tile
-        property string glyph
-        property string iconName
-        property string title
-        property string text
-        signal triggered()
-        height: 132
-        radius: 16
-        color: tileArea.containsMouse ? theme.c.surfaceHover : theme.c.surface
-        border.width: 1
-        border.color: tileArea.containsMouse ? theme.c.borderStrong : theme.c.border
-        Behavior on color { ColorAnimation { duration: 140 } }
-        Column {
-            x: 16
-            y: 16
-            width: parent.width - 32
-            spacing: 8
-            ChoutesIconTile {
-                size: 44
-                // The real icon of the application when there is one, else a line icon.
-                glyph: tile.iconName !== "" ? "" : tile.glyph
-                iconName: tile.iconName
-                tone: tile.iconName !== "" ? "neutral" : "accent"
-            }
-            Text {
-                width: parent.width
-                text: tile.title
-                color: theme.c.text
-                font.family: "Inter"
-                font.pixelSize: 15
-                font.weight: Font.DemiBold
-                elide: Text.ElideRight
-            }
-            Text {
-                width: parent.width
-                text: tile.text
+                text: tool.text
                 color: theme.c.textMuted
                 font.family: "Inter"
                 font.pixelSize: 12
@@ -293,345 +218,608 @@ Window {
             }
         }
         MouseArea {
-            id: tileArea
+            id: toolArea
             anchors.fill: parent
             hoverEnabled: true
             cursorShape: Qt.PointingHandCursor
-            onClicked: tile.triggered()
+            onClicked: tool.activated()
         }
     }
 
-    // Side bar: the name, the steps, and the promise of privacy ---------------------------
-    Rectangle {
-        id: side
-        anchors.left: parent.left
-        anchors.top: parent.top
-        anchors.bottom: parent.bottom
-        width: 280
-        clip: true
-        gradient: Gradient {
-            GradientStop { position: 0.0; color: Qt.darker(theme.c.accent, 1.25) }
-            GradientStop { position: 0.55; color: Qt.darker(theme.c.accent, 2.0) }
-            GradientStop { position: 1.0; color: Qt.darker(theme.c.accent, 3.1) }
-        }
-
-        // Soft rings in the corner, like the contour lines of the wallpaper.
-        Repeater {
-            model: [520, 400, 290, 190]
-            Rectangle {
-                required property int modelData
-                required property int index
-                x: side.width - 30 - modelData / 2
-                y: side.height - 70 - modelData / 2
-                width: modelData
-                height: modelData
-                radius: modelData / 2
-                color: "transparent"
-                border.width: 1
-                border.color: Qt.rgba(1, 1, 1, 0.07 + index * 0.025)
-            }
-        }
-        Rectangle {
-            x: -90
-            y: -110
-            width: 300
-            height: 300
-            radius: 150
-            color: Qt.rgba(1, 1, 1, 0.06)
-        }
-
+    // A link to the community: a round coloured icon and a name.
+    component LinkChip: Rectangle {
+        id: chip
+        property string glyph
+        property color tint
+        property string label
+        property string url
+        width: chipRow.implicitWidth + 30
+        height: 46
+        radius: 23
+        color: chipArea.containsMouse ? theme.c.surfaceHover : theme.c.surface
+        border.width: 1
+        border.color: theme.c.border
         Row {
-            x: 26
-            y: 28
-            spacing: 12
-            Image {
-                anchors.verticalCenter: parent.verticalCenter
-                width: 40
-                height: 40
-                source: "file:///usr/share/choutes/logo/choutes-icon-512.png"
-                sourceSize.width: 80
-                sourceSize.height: 80
-                smooth: true
-            }
-            Column {
-                anchors.verticalCenter: parent.verticalCenter
-                spacing: 1
-                Text {
-                    text: "Choutes Project"
-                    color: root.sideText
-                    font.family: "Inter"
-                    font.pixelSize: 16
-                    font.weight: Font.Bold
-                }
-                Text {
-                    text: qsTr("Welcome tour")
-                    color: root.sideMuted
-                    font.family: "Inter"
-                    font.pixelSize: 12
-                }
-            }
-        }
-
-        // The steps: a number (a tick when done), the name, and what the step is about.
-        Column {
-            id: steps
-            x: 16
-            y: 108
-            width: side.width - 32
-            spacing: 4
-            Repeater {
-                model: root.pageNames.length
-                delegate: Rectangle {
-                    id: step
-                    required property int index
-                    readonly property bool current: index === root.page
-                    readonly property bool done: index < root.page
-                    width: steps.width
-                    height: 58
-                    radius: 14
-                    color: step.current ? Qt.rgba(1, 1, 1, 0.16) : stepArea.containsMouse ? Qt.rgba(1, 1, 1, 0.08) : "transparent"
-                    Behavior on color { ColorAnimation { duration: 160 } }
-                    // The line to the next step.
-                    Rectangle {
-                        x: 12 + 15 - 1
-                        y: 29 + 15
-                        width: 2
-                        height: 58 + 4 - 30
-                        radius: 1
-                        visible: step.index < root.pageNames.length - 1
-                        color: step.done ? Qt.rgba(1, 1, 1, 0.6) : Qt.rgba(1, 1, 1, 0.2)
-                    }
-                    Rectangle {
-                        id: bullet
-                        x: 12
-                        anchors.verticalCenter: parent.verticalCenter
-                        width: 30
-                        height: 30
-                        radius: 15
-                        color: step.current || step.done ? "#FFFFFF" : "transparent"
-                        border.width: step.current || step.done ? 0 : 1.5
-                        border.color: Qt.rgba(1, 1, 1, 0.45)
-                        Behavior on color { ColorAnimation { duration: 160 } }
-                        Text {
-                            anchors.centerIn: parent
-                            visible: !step.done
-                            text: step.index + 1
-                            color: step.current ? Qt.darker(theme.c.accent, 1.5) : root.sideMuted
-                            font.family: "Inter"
-                            font.pixelSize: 13
-                            font.weight: Font.Bold
-                        }
-                        ChoutesGlyph {
-                            anchors.centerIn: parent
-                            visible: step.done
-                            name: "check"
-                            size: 16
-                            lineWidth: 2.6
-                            color: Qt.darker(theme.c.accent, 1.5)
-                        }
-                    }
-                    Column {
-                        anchors.left: bullet.right
-                        anchors.leftMargin: 14
-                        anchors.right: parent.right
-                        anchors.rightMargin: 10
-                        anchors.verticalCenter: parent.verticalCenter
-                        spacing: 2
-                        Text {
-                            width: parent.width
-                            text: root.pageTitles[step.index]
-                            color: step.current || step.done ? root.sideText : root.sideMuted
-                            font.family: "Inter"
-                            font.pixelSize: 14
-                            font.weight: step.current ? Font.Bold : Font.DemiBold
-                            elide: Text.ElideRight
-                        }
-                        Text {
-                            width: parent.width
-                            text: root.pageHints[step.index]
-                            color: step.current ? root.sideMuted : root.sideFaint
-                            font.family: "Inter"
-                            font.pixelSize: 12
-                            elide: Text.ElideRight
-                        }
-                    }
-                    MouseArea {
-                        id: stepArea
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: root.page = step.index
-                    }
-                }
-            }
-        }
-
-        // Privacy, always in sight.
-        Row {
-            x: 26
-            anchors.bottom: parent.bottom
-            anchors.bottomMargin: 26
-            width: side.width - 52
+            id: chipRow
+            anchors.centerIn: parent
             spacing: 10
-            ChoutesGlyph {
+            Rectangle {
                 anchors.verticalCenter: parent.verticalCenter
-                name: "shield"
-                size: 18
-                color: root.sideText
-            }
-            Column {
-                width: parent.width - 28
-                anchors.verticalCenter: parent.verticalCenter
-                spacing: 1
-                Text {
-                    text: qsTr("Private by design")
-                    color: root.sideText
-                    font.family: "Inter"
-                    font.pixelSize: 13
-                    font.weight: Font.DemiBold
-                }
-                Text {
-                    width: parent.width
-                    text: qsTr("No tracking. No telemetry. Ever.")
-                    color: root.sideMuted
-                    font.family: "Inter"
-                    font.pixelSize: 12
-                    wrapMode: Text.WordWrap
+                width: 28
+                height: 28
+                radius: 14
+                color: chip.tint
+                ChoutesGlyph {
+                    anchors.centerIn: parent
+                    name: chip.glyph
+                    size: 15
+                    lineWidth: 2.2
+                    color: "#FFFFFF"
                 }
             }
+            Text {
+                anchors.verticalCenter: parent.verticalCenter
+                text: chip.label
+                color: theme.c.text
+                font.family: "Inter"
+                font.pixelSize: 13
+                font.weight: Font.DemiBold
+            }
+        }
+        MouseArea {
+            id: chipArea
+            anchors.fill: parent
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+            onClicked: backend.openUrl(chip.url)
         }
     }
 
-    // The steps --------------------------------------------------------------------------
+    // Content ------------------------------------------------------------------------------------
     Flickable {
         id: flick
         objectName: "page"    // found by the package check
-        anchors.left: side.right
+        anchors.left: parent.left
         anchors.right: parent.right
         anchors.top: parent.top
-        anchors.bottom: bottom.top
-        contentHeight: Math.max(height, pages.y + pages.height + 36)
+        anchors.bottom: footer.top
+        contentHeight: content.height + 64
         clip: true
         boundsBehavior: Flickable.StopAtBounds
         Controls.ScrollBar.vertical: Controls.ScrollBar { }
 
-        Item {
-            id: pages
-            x: 48
-            y: 40
-            width: flick.width - 96
-            height: Math.max(flick.height - 76, current.height)
-            transform: Translate { id: pagesShift }
-            readonly property Item current: [p0, p1, p2, p3, p4, p5][root.page]
+        Column {
+            id: content
+            x: Math.max(32, (flick.width - 1120) / 2)
+            y: 28
+            width: Math.min(1120, flick.width - 64)
+            spacing: 28
 
-            // 1. Hello --------------------------------------------------------------------
-            Item {
-                id: p0
+            // Hello: the logo, the greeting, the version, and the first actions.
+            Rectangle {
+                id: hero
                 width: parent.width
-                height: Math.max(440, helloText.height)
-                visible: root.page === 0
+                height: 236
+                radius: 26
+                clip: true
+                gradient: Gradient {
+                    orientation: Gradient.Horizontal
+                    GradientStop { position: 0.0; color: "#3B0FA0" }
+                    GradientStop { position: 0.55; color: "#5B18E5" }
+                    GradientStop { position: 1.0; color: "#9660F8" }
+                }
+                // Big rings of the mark, flat (no blur).
                 Rectangle {
-                    id: helloGlow
-                    x: 0
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: Math.min(300, parent.width * 0.34)
-                    height: width
-                    radius: width / 2
-                    color: theme.c.accentSoft
-                    Mascot {
-                        anchors.centerIn: parent
-                        height: parent.height * 0.82
-                        mood: "wave"
-                        running: root.page === 0 && root.visible
-                    }
+                    x: parent.width - 300
+                    y: -120
+                    width: 380
+                    height: 380
+                    radius: 190
+                    color: "transparent"
+                    border.width: 40
+                    border.color: "#FFFFFF"
+                    opacity: 0.07
+                }
+                Rectangle {
+                    x: parent.width - 170
+                    y: 120
+                    width: 220
+                    height: 220
+                    radius: 110
+                    color: "#FFFFFF"
+                    opacity: 0.06
                 }
                 Column {
-                    id: helloText
-                    anchors.left: helloGlow.right
-                    anchors.leftMargin: 48
-                    anchors.right: parent.right
+                    x: 36
                     anchors.verticalCenter: parent.verticalCenter
-                    spacing: 14
-                    Eyebrow { text: root.info.version !== "" ? qsTr("Choutes Project %1").arg(root.info.version) : "Choutes Project" }
-                    Heading { text: qsTr("Hi there, welcome aboard!") }
-                    Body { text: qsTr("Let's set up a few things together. It takes about a minute, and you can change every choice later in System Settings.") }
-                    Flow {
+                    width: parent.width - 72
+                    spacing: 10
+                    Image {
+                        source: "file:///usr/share/choutes/logo/choutes-project-lockup-white.svg"
+                        sourceSize.height: 64
+                        height: 34
+                        fillMode: Image.PreserveAspectFit
+                        horizontalAlignment: Image.AlignLeft
+                        width: 260
+                    }
+                    Text {
                         width: parent.width
-                        spacing: 8
-                        Repeater {
-                            model: [{ glyph: "cpu", text: root.info.cpu }, { glyph: "gpu", text: root.info.gpu },
-                                    { glyph: "chip", text: root.info.memory !== "" ? qsTr("%1 memory").arg(root.info.memory) : "" }]
-                            delegate: Rectangle {
-                                id: chip
-                                required property var modelData
-                                visible: modelData.text !== ""
-                                width: Math.min(chipRow.implicitWidth + 26, helloText.width)
-                                height: 32
-                                radius: 16
-                                color: theme.c.surface
-                                border.width: 1
-                                border.color: theme.c.border
-                                Row {
-                                    id: chipRow
-                                    anchors.centerIn: parent
-                                    spacing: 8
-                                    ChoutesGlyph {
-                                        anchors.verticalCenter: parent.verticalCenter
-                                        name: chip.modelData.glyph
-                                        size: 15
-                                        color: theme.c.accentText
-                                    }
-                                    Text {
-                                        anchors.verticalCenter: parent.verticalCenter
-                                        width: Math.min(implicitWidth, helloText.width - 50)
-                                        text: chip.modelData.text
-                                        color: theme.c.textMuted
-                                        font.family: "Inter"
-                                        font.pixelSize: 12
-                                        elide: Text.ElideRight
-                                    }
+                        text: root.greeting + ". " + qsTr("Everything for your computer, in one place.")
+                        color: "#FFFFFF"
+                        font.family: "Inter"
+                        font.pixelSize: 26
+                        font.weight: Font.Bold
+                        wrapMode: Text.WordWrap
+                    }
+                    Text {
+                        width: parent.width
+                        text: [qsTr("Version %1").arg(root.info.version || ""), qsTr("Kernel %1").arg(root.info.kernel || ""),
+                               qsTr("KDE Plasma %1").arg(root.info.plasma || "")].join("   ·   ")
+                        color: "#E9DFFF"
+                        font.family: "Inter"
+                        font.pixelSize: 13
+                        elide: Text.ElideRight
+                    }
+                    Item { width: 1; height: 4 }
+                    Row {
+                        spacing: 10
+                        Rectangle {
+                            width: heroUpdate.implicitWidth + 36
+                            height: 42
+                            radius: 12
+                            color: heroUpdateArea.containsMouse ? "#F2ECFF" : "#FFFFFF"
+                            Row {
+                                id: heroUpdate
+                                anchors.centerIn: parent
+                                spacing: 8
+                                ChoutesGlyph {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    name: "download"
+                                    size: 16
+                                    color: "#5B18E5"
                                 }
+                                Text {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    text: root.summary.count > 0 ? qsTr("Install %n update(s)", "", root.summary.count) : qsTr("Check for updates")
+                                    color: "#3B0FA0"
+                                    font.family: "Inter"
+                                    font.pixelSize: 13
+                                    font.weight: Font.Bold
+                                }
+                            }
+                            MouseArea {
+                                id: heroUpdateArea
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: backend.openApp("update")
+                            }
+                        }
+                        Rectangle {
+                            width: heroProfile.implicitWidth + 36
+                            height: 42
+                            radius: 12
+                            color: heroProfileArea.containsMouse ? "#40FFFFFF" : "#26FFFFFF"
+                            border.width: 1
+                            border.color: "#55FFFFFF"
+                            Text {
+                                id: heroProfile
+                                anchors.centerIn: parent
+                                text: qsTr("Usage Profile")
+                                color: "#FFFFFF"
+                                font.family: "Inter"
+                                font.pixelSize: 13
+                                font.weight: Font.DemiBold
+                            }
+                            MouseArea {
+                                id: heroProfileArea
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: backend.openApp("setup")
                             }
                         }
                     }
-                    Item { width: 1; height: 6 }
+                }
+            }
+
+            // The state of the computer.
+            Column {
+                width: parent.width
+                spacing: 14
+                Heading {
+                    title: qsTr("Your computer")
+                    text: qsTr("What needs a look, at a glance.")
+                }
+                Flow {
+                    width: parent.width
+                    spacing: 16
+                    StatusCard {
+                        width: root.cell
+                        glyph: "download"
+                        c1: "#B98CFF"
+                        c2: "#5B18E5"
+                        label: qsTr("Updates")
+                        value: root.summary.count > 0 ? qsTr("%n waiting", "", root.summary.count) : qsTr("Up to date")
+                        note: root.summary.release !== "" ? qsTr("Choutes Project %1 is ready").arg(root.summary.release)
+                            : root.summary.checked !== "" ? qsTr("Checked %1").arg(root.summary.checked) : qsTr("Not checked yet")
+                        action: root.summary.count > 0 ? qsTr("Install") : qsTr("Open Software")
+                        onActivated: backend.openApp("update")
+                    }
+                    StatusCard {
+                        width: root.cell
+                        glyph: "gpu"
+                        c1: "#5ED2FF"
+                        c2: "#2361D6"
+                        label: qsTr("Graphics")
+                        value: root.info.gpu || qsTr("Unknown")
+                        note: root.info.cpu || ""
+                        action: qsTr("Check drivers")
+                        onActivated: backend.openApp("drivers")
+                    }
+                    StatusCard {
+                        width: root.cell
+                        glyph: "layers"
+                        c1: root.storage.percent >= 90 ? "#FF9AA8" : "#6EE7A1"
+                        c2: root.storage.percent >= 90 ? "#D62F4B" : "#16804A"
+                        label: qsTr("Storage")
+                        value: root.storage.total > 0 ? qsTr("%1 free").arg(backend.sizeText(root.storage.free)) : qsTr("Unknown")
+                        note: root.storage.total > 0 ? qsTr("%1% of %2 used").arg(root.storage.percent).arg(backend.sizeText(root.storage.total)) : ""
+                        action: qsTr("Free up space")
+                        onActivated: backend.openApp("cleaner")
+                    }
+                    StatusCard {
+                        width: root.cell
+                        glyph: "cpu"
+                        c1: "#FFB15C"
+                        c2: "#D9531E"
+                        label: qsTr("Memory")
+                        value: root.info.memory || qsTr("Unknown")
+                        note: qsTr("Performance: %1").arg(backend.performanceMode === "gaming" ? qsTr("Gaming")
+                                                           : backend.performanceMode === "everyday" ? qsTr("Everyday") : qsTr("Automatic"))
+                        action: ""
+                    }
+                }
+            }
+
+            // Performance mode.
+            Rectangle {
+                width: parent.width
+                height: perfRow.implicitHeight + 40
+                radius: 18
+                color: theme.c.surface
+                border.width: 1
+                border.color: theme.c.border
+                Row {
+                    id: perfRow
+                    x: 20
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: parent.width - 40
+                    spacing: 16
+                    ChoutesIconTile {
+                        anchors.verticalCenter: parent.verticalCenter
+                        size: 48
+                        glyph: "rocket"
+                        tone: "accent"
+                    }
+                    Column {
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: parent.width - 48 - 16 - perfChoice.width - 16
+                        spacing: 3
+                        Text {
+                            text: qsTr("Performance")
+                            color: theme.c.text
+                            font.family: "Inter"
+                            font.pixelSize: 16
+                            font.weight: Font.Bold
+                        }
+                        Text {
+                            width: parent.width
+                            text: qsTr("Automatic gives games full speed while they run and saves power the rest of the time.")
+                            color: theme.c.textMuted
+                            font.family: "Inter"
+                            font.pixelSize: 12
+                            wrapMode: Text.WordWrap
+                        }
+                    }
                     Rectangle {
-                        width: parent.width
-                        height: privacyRow.implicitHeight + 28
-                        radius: 16
-                        color: theme.c.surface
+                        id: perfChoice
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: perfButtons.width + 8
+                        height: 42
+                        radius: 14
+                        color: theme.c.surfaceAlt
                         border.width: 1
                         border.color: theme.c.border
                         Row {
-                            id: privacyRow
-                            x: 16
+                            id: perfButtons
+                            x: 4
                             anchors.verticalCenter: parent.verticalCenter
-                            width: parent.width - 32
-                            spacing: 14
-                            ChoutesIconTile {
-                                anchors.verticalCenter: parent.verticalCenter
-                                size: 40
-                                glyph: "shield"
-                                tone: "success"
+                            Repeater {
+                                model: [
+                                    { id: "automatic", label: qsTr("Automatic") },
+                                    { id: "everyday", label: qsTr("Everyday") },
+                                    { id: "gaming", label: qsTr("Gaming") }
+                                ]
+                                Rectangle {
+                                    id: perfButton
+                                    required property var modelData
+                                    readonly property bool current: backend.performanceMode === perfButton.modelData.id
+                                    width: perfText.implicitWidth + 28
+                                    height: 34
+                                    radius: 10
+                                    color: perfButton.current ? theme.c.accent : perfArea.containsMouse ? theme.c.surfaceHover : "transparent"
+                                    Text {
+                                        id: perfText
+                                        anchors.centerIn: parent
+                                        text: perfButton.modelData.label
+                                        color: perfButton.current ? theme.c.onAccent : theme.c.textMuted
+                                        font.family: "Inter"
+                                        font.pixelSize: 12
+                                        font.weight: Font.DemiBold
+                                    }
+                                    MouseArea {
+                                        id: perfArea
+                                        anchors.fill: parent
+                                        hoverEnabled: true
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: backend.setPerformanceMode(perfButton.modelData.id)
+                                    }
+                                }
                             }
-                            Column {
-                                width: parent.width - 54
-                                anchors.verticalCenter: parent.verticalCenter
-                                spacing: 2
+                        }
+                    }
+                }
+            }
+
+            // The Choutes Project tools.
+            Column {
+                width: parent.width
+                spacing: 14
+                Heading {
+                    title: qsTr("Choutes Project tools")
+                    text: qsTr("Everything to keep this computer fast, safe, and yours.")
+                }
+                Flow {
+                    width: parent.width
+                    spacing: 16
+                    ToolTile {
+                        width: (parent.width - 32) / 3
+                        icon: "choutes-store"
+                        fallback: "store"
+                        name: qsTr("Software")
+                        text: qsTr("Apps and games from Flathub and the AUR, and every update")
+                        onActivated: backend.openApp("store")
+                    }
+                    ToolTile {
+                        width: (parent.width - 32) / 3
+                        icon: "choutes-drivers"
+                        fallback: "chip"
+                        name: qsTr("Drivers")
+                        text: qsTr("Graphics, Wi-Fi, printers, and controllers")
+                        onActivated: backend.openApp("drivers")
+                    }
+                    ToolTile {
+                        width: (parent.width - 32) / 3
+                        icon: "choutes-cleaner"
+                        fallback: "broom"
+                        name: qsTr("Cleaner")
+                        text: qsTr("Free up space from caches and old packages")
+                        onActivated: backend.openApp("cleaner")
+                    }
+                    ToolTile {
+                        width: (parent.width - 32) / 3
+                        icon: "choutes-profile-both"
+                        fallback: "gamepad"
+                        name: qsTr("Usage Profile")
+                        text: qsTr("Gaming, Daily Use, or both")
+                        onActivated: backend.openApp("setup")
+                    }
+                    ToolTile {
+                        width: (parent.width - 32) / 3
+                        icon: "choutes-windows-apps"
+                        fallback: "apps"
+                        name: qsTr("Windows Programs")
+                        text: qsTr("Open a .exe file with a double click; Wine is ready")
+                        onActivated: backend.openUrl("https://help.choutes.com")
+                    }
+                    ToolTile {
+                        width: (parent.width - 32) / 3
+                        icon: "choutes-reset"
+                        fallback: "refresh"
+                        name: qsTr("Reset System")
+                        text: qsTr("Back to a fresh Choutes Project when nothing else helps")
+                        onActivated: backend.openApp("reset")
+                    }
+                }
+            }
+
+            // The apps and games of this computer.
+            Column {
+                width: parent.width
+                spacing: 14
+                visible: root.applications.length > 0
+                Heading {
+                    title: qsTr("Apps and games")
+                    text: qsTr("Ready on this computer. Click to open.")
+                }
+                Flow {
+                    width: parent.width
+                    spacing: 12
+                    Repeater {
+                        model: root.applications
+                        Rectangle {
+                            id: appTile
+                            required property var modelData
+                            width: 132
+                            height: 132
+                            radius: 18
+                            color: appArea.containsMouse ? theme.c.surfaceHover : theme.c.surface
+                            border.width: 1
+                            border.color: appArea.containsMouse ? theme.c.accentSoftBorder : theme.c.border
+                            Kirigami.Icon {
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                y: 20
+                                width: 56
+                                height: 56
+                                source: appTile.modelData.icon
+                                fallback: "application-x-executable"
+                            }
+                            Text {
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                y: 88
+                                width: parent.width - 16
+                                horizontalAlignment: Text.AlignHCenter
+                                text: appTile.modelData.name
+                                color: theme.c.text
+                                font.family: "Inter"
+                                font.pixelSize: 13
+                                font.weight: Font.DemiBold
+                                elide: Text.ElideRight
+                            }
+                            Text {
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                y: 106
+                                width: parent.width - 16
+                                horizontalAlignment: Text.AlignHCenter
+                                text: appTile.modelData.comment
+                                color: theme.c.textFaint
+                                font.family: "Inter"
+                                font.pixelSize: 10
+                                elide: Text.ElideRight
+                            }
+                            MouseArea {
+                                id: appArea
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: backend.launch(appTile.modelData.id)
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Colours.
+            Rectangle {
+                width: parent.width
+                height: lookColumn.implicitHeight + 40
+                radius: 18
+                color: theme.c.surface
+                border.width: 1
+                border.color: theme.c.border
+                Column {
+                    id: lookColumn
+                    x: 20
+                    y: 20
+                    width: parent.width - 40
+                    spacing: 14
+                    Heading {
+                        title: qsTr("Colours")
+                        text: qsTr("Dark or light, and the colour of buttons and selections. Changed at once.")
+                    }
+                    Row {
+                        spacing: 12
+                        Repeater {
+                            model: [{ id: "dark", label: qsTr("Dark"), bg: "#15131F", fg: "#2A2440" },
+                                    { id: "light", label: qsTr("Light"), bg: "#F6F3FC", fg: "#FFFFFF" }]
+                            Rectangle {
+                                id: modeCard
+                                required property var modelData
+                                readonly property bool current: backend.colourScheme === modeCard.modelData.id
+                                width: 150
+                                height: 104
+                                radius: 14
+                                color: theme.c.surfaceAlt
+                                border.width: modeCard.current ? 2 : 1
+                                border.color: modeCard.current ? theme.c.accent : theme.c.border
+                                Rectangle {
+                                    x: 10
+                                    y: 10
+                                    width: parent.width - 20
+                                    height: 58
+                                    radius: 9
+                                    color: modeCard.modelData.bg
+                                    Rectangle { x: 8; y: 8; width: 54; height: 42; radius: 6; color: modeCard.modelData.fg }
+                                    Rectangle { x: 68; y: 8; width: 54; height: 18; radius: 6; color: "#9660F8" }
+                                    Rectangle { x: 68; y: 32; width: 40; height: 18; radius: 6; color: modeCard.modelData.fg }
+                                }
                                 Text {
-                                    text: qsTr("Your privacy comes first")
+                                    anchors.horizontalCenter: parent.horizontalCenter
+                                    y: 76
+                                    text: modeCard.modelData.label
                                     color: theme.c.text
                                     font.family: "Inter"
-                                    font.pixelSize: 14
+                                    font.pixelSize: 13
                                     font.weight: Font.DemiBold
                                 }
-                                Text {
-                                    width: parent.width
-                                    text: qsTr("Choutes Project collects no data about you. No tracking, no telemetry, nothing sent in the background.")
-                                    color: theme.c.textMuted
-                                    font.family: "Inter"
-                                    font.pixelSize: 13
-                                    wrapMode: Text.WordWrap
+                                MouseArea {
+                                    anchors.fill: parent
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: backend.setColourScheme(modeCard.modelData.id)
+                                }
+                            }
+                        }
+                        Item { width: 12; height: 1 }
+                        Column {
+                            anchors.verticalCenter: parent.verticalCenter
+                            spacing: 10
+                            Text {
+                                text: qsTr("Accent colour")
+                                color: theme.c.textMuted
+                                font.family: "Inter"
+                                font.pixelSize: 12
+                                font.weight: Font.DemiBold
+                            }
+                            Row {
+                                spacing: 10
+                                Repeater {
+                                    model: ["#9660F8", "#3B82F6", "#10B981", "#F59E0B", "#EF4444", "#EC4899", "#14B8A6"]
+                                    Rectangle {
+                                        id: swatch
+                                        required property string modelData
+                                        required property int index
+                                        readonly property bool current: backend.accentColour.toUpperCase() === swatch.modelData.toUpperCase()
+                                        width: 34
+                                        height: 34
+                                        radius: 17
+                                        color: swatch.modelData
+                                        border.width: swatch.current ? 3 : 0
+                                        border.color: theme.c.text
+                                        ChoutesGlyph {
+                                            anchors.centerIn: parent
+                                            visible: swatch.current
+                                            name: "check"
+                                            size: 16
+                                            lineWidth: 2.6
+                                            color: "#FFFFFF"
+                                        }
+                                        MouseArea {
+                                            anchors.fill: parent
+                                            cursorShape: Qt.PointingHandCursor
+                                            onClicked: {
+                                                if (swatch.index === 0)
+                                                    backend.resetLook();
+                                                else
+                                                    backend.setAccentColour(swatch.modelData);
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                            Text {
+                                text: qsTr("More in System Settings")
+                                color: moreLookArea.containsMouse ? theme.c.text : theme.c.accentText
+                                font.family: "Inter"
+                                font.pixelSize: 12
+                                font.weight: Font.DemiBold
+                                MouseArea {
+                                    id: moreLookArea
+                                    anchors.fill: parent
+                                    anchors.margins: -6
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: backend.openSettings("kcm_lookandfeel")
                                 }
                             }
                         }
@@ -639,381 +827,50 @@ Window {
                 }
             }
 
-            // 2. Performance -------------------------------------------------------------
+            // Help and the community.
             Column {
-                id: p1
                 width: parent.width
-                visible: root.page === 1
                 spacing: 14
-                topPadding: 8
-                Eyebrow { text: qsTr("Performance") }
-                Heading { text: qsTr("How do you use your computer?") }
-                Body { text: qsTr("Choose what fits you best. Your choice works right away.") }
-                Item { width: 1; height: 6 }
-                Row {
-                    width: parent.width
-                    spacing: 14
-                    readonly property real cell: (width - spacing * 2) / 3
-                    ChoiceCard {
-                        width: parent.cell
-                        glyph: "home"
-                        title: qsTr("Everyday")
-                        text: qsTr("Quiet and efficient for browsing, work, school, and films. Saves energy and keeps the fans calm.")
-                        chosen: backend.performanceMode === "everyday"
-                        onPicked: backend.setPerformanceMode("everyday")
-                    }
-                    ChoiceCard {
-                        width: parent.cell
-                        glyph: "gamepad"
-                        title: qsTr("Gaming")
-                        text: qsTr("Full power at all times. Games always get top priority and the fastest processor speed.")
-                        chosen: backend.performanceMode === "gaming"
-                        onPicked: backend.setPerformanceMode("gaming")
-                    }
-                    ChoiceCard {
-                        width: parent.cell
-                        glyph: "bolt"
-                        title: qsTr("Both")
-                        badge: qsTr("Recommended")
-                        text: qsTr("Everyday mode while you work, gaming mode by itself as soon as a game starts, and back when you close it.")
-                        chosen: backend.performanceMode === "automatic"
-                        onPicked: backend.setPerformanceMode("automatic")
-                    }
+                Heading {
+                    title: qsTr("Help and community")
+                    text: qsTr("Questions, ideas, or a problem? People of Choutes Project are there to help.")
                 }
-                Item { width: 1; height: 4 }
-                Row {
+                Flow {
+                    width: parent.width
                     spacing: 10
-                    ChoutesGlyph {
-                        anchors.verticalCenter: parent.verticalCenter
-                        name: "info"
-                        size: 16
-                        color: theme.c.textFaint
-                    }
-                    Text {
-                        width: p1.width - 30
-                        text: qsTr("Games from Steam, Faugus Launcher, Lutris, Heroic, and Windows App Support are found by themselves. No launch options needed.")
-                        color: theme.c.textFaint
-                        font.family: "Inter"
-                        font.pixelSize: 12
-                        wrapMode: Text.WordWrap
-                    }
-                }
-            }
-
-            // 3. Style: the look was chosen during the first start; here it can be changed in
-            // System Settings (the folders follow the accent colour by themselves).
-            Column {
-                id: p2
-                width: parent.width
-                visible: root.page === 2
-                spacing: 14
-                topPadding: 8
-                Eyebrow { text: qsTr("Style") }
-                Heading { text: qsTr("Make it look like you") }
-                Body { text: qsTr("You chose your look when you set up this computer. Want something different? Change it any time in System Settings: the desktop, the apps, the folders, and the login screen all follow.") }
-                Item { width: 1; height: 4 }
-                Row {
-                    width: parent.width
-                    spacing: 14
-                    readonly property real cell: (width - spacing) / 2
-                    ChoiceCard {
-                        width: parent.cell
-                        glyph: "sparkles"
-                        title: qsTr("Accent colour")
-                        text: qsTr("Pick the colour of buttons, highlights, and folders. Open Colours and choose a dot at the top.")
-                        onPicked: backend.openSettings("kcm_colors")
-                    }
-                    ChoiceCard {
-                        width: parent.cell
-                        glyph: "image"
-                        title: qsTr("Dark or light")
-                        text: qsTr("Switch between Choutes Project Dark and Light, or let it change with the time of day.")
-                        onPicked: backend.openSettings("kcm_lookandfeel")
-                    }
-                }
-                Item { width: 1; height: 2 }
-                Row {
-                    spacing: 10
-                    ChoutesGlyph {
-                        anchors.verticalCenter: parent.verticalCenter
-                        name: "info"
-                        size: 16
-                        color: theme.c.textFaint
-                    }
-                    Text {
-                        width: p2.width - 30
-                        text: qsTr("Both open in System Settings > Colours & Themes. Changes show right away.")
-                        color: theme.c.textFaint
-                        font.family: "Inter"
-                        font.pixelSize: 12
-                        wrapMode: Text.WordWrap
-                    }
-                }
-                Item { width: 1; height: 6 }
-                // Back to the look of Choutes Project (dark, purple, purple folders).
-                Row {
-                    spacing: 14
-                    ChoutesButton {
-                        anchors.verticalCenter: parent.verticalCenter
-                        glyph: "refresh"
-                        label: qsTr("Reset to the Choutes Project Look")
-                        active: !root.lookResetting
-                        onActivated: {
-                            root.lookResetting = true;
-                            backend.resetLook();
-                            lookResetTimer.restart();
-                        }
-                    }
-                    Text {
-                        anchors.verticalCenter: parent.verticalCenter
-                        visible: root.lookResetting
-                        text: qsTr("Putting back Choutes Project Dark and purple…")
-                        color: theme.c.textMuted
-                        font.family: "Inter"
-                        font.pixelSize: 12
-                    }
-                    Timer {
-                        id: lookResetTimer
-                        interval: 6000
-                        onTriggered: root.lookResetting = false
-                    }
-                }
-            }
-
-            // 4. Upkeep -------------------------------------------------------------------
-            Column {
-                id: p3
-                width: parent.width
-                visible: root.page === 3
-                spacing: 12
-                topPadding: 8
-                Eyebrow { text: qsTr("Upkeep") }
-                Heading { text: qsTr("Keep everything in shape") }
-                Body { text: qsTr("A few tools look after your computer, so you do not have to.") }
-                Item { width: 1; height: 4 }
-                TaskRow {
-                    glyph: "download"
-                    tone: root.summary.release !== "" ? "warning" : root.summary.count > 0 ? "accent" : "success"
-                    title: qsTr("Updates")
-                    text: root.summary.release !== "" ? qsTr("Choutes Project %1 is out. This version is behind; update soon.").arg(root.summary.release)
-                        : root.summary.count > 0 ? qsTr("%n update(s) ready. System updates install while the computer restarts.", "", root.summary.count)
-                        : root.summary.checked !== "" ? qsTr("Up to date (checked %1).").arg(root.summary.checked)
-                        : qsTr("Software checks for updates once you are online.")
-                    action: root.summary.count > 0 ? qsTr("Update") : qsTr("Open")
-                    primary: root.summary.count > 0
-                    onTriggered: backend.openApp("update")
-                }
-                TaskRow {
-                    glyph: "cpu"
-                    tone: "accent"
-                    title: qsTr("Drivers")
-                    text: qsTr("Finds what your hardware still needs and lets you search for printers, controllers, and more.")
-                    action: qsTr("Open")
-                    onTriggered: backend.openApp("drivers")
-                }
-                TaskRow {
-                    glyph: "sparkles"
-                    tone: "accent"
-                    title: qsTr("Cleaner")
-                    text: qsTr("Clears caches and leftovers to free up space. It can tidy up once a week by itself.")
-                    action: qsTr("Open")
-                    onTriggered: backend.openApp("cleaner")
-                }
-                TaskRow {
-                    glyph: "apps"
-                    tone: "accent"
-                    title: qsTr("Windows App Support")
-                    text: qsTr("Double-click any .exe or .msi file to install or run it, just like on Windows.")
-                    action: qsTr("Learn More")
-                    onTriggered: backend.launch("choutes-windows-apps")
-                }
-            }
-
-            // 5. Apps and games ----------------------------------------------------------
-            Column {
-                id: p4
-                width: parent.width
-                visible: root.page === 4
-                spacing: 14
-                topPadding: 8
-                Eyebrow { text: qsTr("Apps & games") }
-                Heading { text: qsTr("Everything you need, ready to go") }
-                Body { text: qsTr("Your favourite apps and games are a click away, and Software has thousands more.") }
-                Item { width: 1; height: 4 }
-                Grid {
-                    width: parent.width
-                    columns: 3
-                    columnSpacing: 14
-                    rowSpacing: 14
-                    readonly property real cell: (width - columnSpacing * 2) / 3
-                    AppTile {
-                        width: parent.cell
-                        glyph: "store"
-                        iconName: "choutes-store"
-                        title: qsTr("Software")
-                        text: qsTr("Thousands of apps and games from Flathub and the AUR.")
-                        onTriggered: backend.openApp("store")
-                    }
-                    AppTile {
-                        width: parent.cell
-                        glyph: "gamepad"
-                        iconName: "steam"
-                        title: qsTr("Steam")
-                        text: qsTr("Your library, with Proton for Windows games.")
-                        onTriggered: backend.launch("steam")
-                    }
-                    AppTile {
-                        width: parent.cell
-                        glyph: "rocket"
-                        iconName: "io.github.Faugus.faugus-launcher"
-                        title: qsTr("Faugus Launcher")
-                        text: qsTr("Games from Epic, GOG, and other stores.")
-                        onTriggered: backend.launch("io.github.Faugus.faugus-launcher")
-                    }
-                    AppTile {
-                        width: parent.cell
-                        glyph: "layers"
-                        iconName: "com.vysp3r.ProtonPlus"
-                        title: qsTr("ProtonPlus")
-                        text: qsTr("Newer Proton and Wine versions for tricky games.")
-                        onTriggered: backend.launch("com.vysp3r.ProtonPlus")
-                    }
-                    AppTile {
-                        width: parent.cell
-                        glyph: "history"
-                        iconName: "btrfs-assistant"
-                        title: qsTr("Snapshots")
-                        text: qsTr("Go back in time if an update ever goes wrong.")
-                        onTriggered: backend.launch("btrfs-assistant")
-                    }
-                    AppTile {
-                        width: parent.cell
-                        glyph: "settings"
-                        iconName: "preferences-system"
-                        title: qsTr("System Settings")
-                        text: qsTr("Displays, sound, network, accounts, and more.")
-                        onTriggered: backend.launch("systemsettings")
-                    }
-                }
-            }
-
-            // 6. Ready -------------------------------------------------------------------
-            Item {
-                id: p5
-                width: parent.width
-                height: Math.max(440, doneText.height)
-                visible: root.page === 5
-                Rectangle {
-                    id: doneGlow
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: Math.min(300, parent.width * 0.34)
-                    height: width
-                    radius: width / 2
-                    color: theme.c.accentSoft
-                    Mascot {
-                        anchors.centerIn: parent
-                        height: parent.height * 0.82
-                        mood: "celebrate"
-                        running: root.page === 5 && root.visible
-                    }
-                }
-                Column {
-                    id: doneText
-                    anchors.left: doneGlow.right
-                    anchors.leftMargin: 48
-                    anchors.right: parent.right
-                    anchors.verticalCenter: parent.verticalCenter
-                    spacing: 14
-                    Eyebrow { text: qsTr("All set") }
-                    Heading { text: qsTr("Enjoy your new computer!") }
-                    Body { text: qsTr("That's everything. Whenever you need a hand, guides and answers are one click away.") }
-                    Item { width: 1; height: 4 }
-                    Flow {
-                        width: parent.width
-                        spacing: 10
-                        ChoutesButton {
-                            label: qsTr("Help & Guides")
-                            glyph: "help"
-                            onActivated: backend.openUrl("https://help.choutes.com")
-                        }
-                        ChoutesButton {
-                            label: qsTr("choutes.com")
-                            glyph: "globe"
-                            onActivated: backend.openUrl("https://choutes.com")
-                        }
-                        ChoutesButton {
-                            label: qsTr("Support the Project")
-                            glyph: "heart"
-                            onActivated: backend.openUrl("https://sociabuzz.com/choutesproject/tribe")
-                        }
-                    }
-                    Item { width: 1; height: 8 }
-                    ChoutesCheck {
-                        label: qsTr("Show this window when I log in")
-                        checked: backend.showAtLogin
-                        onToggled: (value) => backend.showAtLogin = value
-                    }
+                    LinkChip { glyph: "users"; tint: "#5865F2"; label: qsTr("Discord"); url: "https://discord.gg/nYdsKv7Fra" }
+                    LinkChip { glyph: "help"; tint: "#9660F8"; label: qsTr("Help"); url: "https://help.choutes.com" }
+                    LinkChip { glyph: "globe"; tint: "#2361D6"; label: qsTr("Website"); url: "https://choutes.com" }
+                    LinkChip { glyph: "info"; tint: "#16804A"; label: qsTr("Email"); url: "mailto:admin@choutes.com" }
+                    LinkChip { glyph: "heart"; tint: "#D62F4B"; label: qsTr("Donate"); url: "https://sociabuzz.com/choutesproject/tribe" }
                 }
             }
         }
     }
 
-    // Bottom: back and next ----------------------------------------------------------------
+    // Footer: show at login, and close.
     Rectangle {
-        id: bottom
-        anchors.left: side.right
+        id: footer
+        anchors.left: parent.left
         anchors.right: parent.right
         anchors.bottom: parent.bottom
-        height: 76
+        height: 68
         color: theme.c.sidebar
         Rectangle { width: parent.width; height: 1; color: theme.c.divider }
-        // Progress through the tour.
-        Column {
-            x: 48
+        ChoutesCheck {
+            x: Math.max(32, (parent.width - 1120) / 2)
             anchors.verticalCenter: parent.verticalCenter
-            spacing: 7
-            Text {
-                text: qsTr("Step %1 of %2").arg(root.page + 1).arg(root.pageNames.length)
-                color: theme.c.textFaint
-                font.family: "Inter"
-                font.pixelSize: 12
-            }
-            Rectangle {
-                width: 160
-                height: 4
-                radius: 2
-                color: theme.c.track
-                Rectangle {
-                    height: parent.height
-                    radius: 2
-                    width: parent.width * (root.page + 1) / root.pageNames.length
-                    color: theme.c.accent
-                    Behavior on width { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
-                }
-            }
+            label: qsTr("Show Welcome when I log in")
+            checked: backend.showAtLogin
+            onToggled: (value) => backend.showAtLogin = value
         }
-        Row {
+        ChoutesButton {
             anchors.right: parent.right
-            anchors.rightMargin: 40
+            anchors.rightMargin: Math.max(32, (parent.width - 1120) / 2)
             anchors.verticalCenter: parent.verticalCenter
-            spacing: 10
-            ChoutesButton {
-                visible: root.page > 0
-                label: qsTr("Back")
-                onActivated: root.back()
-            }
-            ChoutesButton {
-                primary: true
-                label: root.lastPage ? qsTr("Let's Go") : root.page === 0 ? qsTr("Get Started") : qsTr("Next")
-                onActivated: root.next()
-            }
+            primary: true
+            label: qsTr("Close")
+            onActivated: root.close()
         }
-    }
-
-    // Keyboard: arrows move between the steps.
-    Item {
-        focus: true
-        Keys.onRightPressed: root.next()
-        Keys.onLeftPressed: root.back()
     }
 }

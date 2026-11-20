@@ -10,9 +10,9 @@ import QtQuick.Controls as Controls
 
 Window {
     id: root
-    width: 880
-    height: 660
-    minimumWidth: 760
+    width: 980
+    height: 720
+    minimumWidth: 780
     minimumHeight: 560
     visible: true
     color: theme.c.bg
@@ -23,6 +23,7 @@ Window {
     readonly property var items: JSON.parse(backend.cleanerItems)
     readonly property var result: backend.cleanerResult !== "" ? JSON.parse(backend.cleanerResult) : null
     readonly property var summary: JSON.parse(backend.cleanerSummary)
+    readonly property var storage: JSON.parse(backend.storageInfo)
     readonly property bool busy: backend.cleanerState === "scanning" || backend.cleanerState === "cleaning"
     // The items that are ticked (id -> true); filled from the defaults of every scan.
     property var picked: ({})
@@ -88,51 +89,102 @@ Window {
             width: flick.width - 72
             spacing: 18
 
-            // Heading.
-            Row {
-                spacing: 16
-                Image {
-                    width: 56
-                    height: 56
-                    source: "file://" + backend.dataDir + "/choutes-cleaner.svg"
-                    sourceSize.width: 112
-                    sourceSize.height: 112
-                    smooth: true
-                }
-                Column {
-                    anchors.verticalCenter: parent.verticalCenter
-                    spacing: 4
-                    Text {
-                        text: qsTr("Cleaner")
-                        color: theme.c.text
-                        font.family: "Inter"
-                        font.pixelSize: 26
-                        font.weight: Font.Bold
-                    }
-                    Text {
-                        text: qsTr("Frees up space by clearing what your computer no longer needs.")
-                        color: theme.c.textMuted
-                        font.family: "Inter"
-                        font.pixelSize: 14
-                    }
-                }
-            }
-
-            // The space that can be freed, and the button.
+            // The disk: how full it is, what can be freed, and Clean Now.
             Rectangle {
+                id: hero
                 width: parent.width
-                height: 112
-                radius: 18
+                height: 232
+                radius: 24
+                clip: true
                 gradient: Gradient {
                     orientation: Gradient.Horizontal
-                    GradientStop { position: 0.0; color: theme.c.supportStart }
-                    GradientStop { position: 1.0; color: theme.c.supportEnd }
+                    GradientStop { position: 0.0; color: "#0B5E4A" }
+                    GradientStop { position: 1.0; color: "#1FA37C" }
+                }
+                Rectangle {
+                    x: parent.width - 220
+                    y: -90
+                    width: 300
+                    height: 300
+                    radius: 150
+                    color: "#FFFFFF"
+                    opacity: 0.06
+                }
+                Canvas {
+                    id: gauge
+                    x: 30
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: 168
+                    height: 168
+                    readonly property real used: root.storage.total > 0 ? (root.storage.total - root.storage.free) / root.storage.total : 0
+                    readonly property real freeable: root.storage.total > 0 ? Math.min(gauge.used, root.pickedBytes() / root.storage.total) : 0
+                    onUsedChanged: requestPaint()
+                    onFreeableChanged: requestPaint()
+                    onPaint: {
+                        var c = getContext("2d");
+                        c.reset();
+                        var r = width / 2 - 12, cx = width / 2, cy = height / 2, start = -Math.PI / 2;
+                        c.lineWidth = 16;
+                        c.lineCap = "round";
+                        c.strokeStyle = "rgba(255,255,255,0.18)";
+                        c.beginPath(); c.arc(cx, cy, r, 0, Math.PI * 2); c.stroke();
+                        if (gauge.used > 0) {
+                            c.strokeStyle = "#FFFFFF";
+                            c.beginPath(); c.arc(cx, cy, r, start, start + Math.PI * 2 * gauge.used); c.stroke();
+                        }
+                        if (gauge.freeable > 0.002) {
+                            c.strokeStyle = "#FFD84D";
+                            c.beginPath();
+                            c.arc(cx, cy, r, start + Math.PI * 2 * (gauge.used - gauge.freeable), start + Math.PI * 2 * gauge.used);
+                            c.stroke();
+                        }
+                    }
+                    Column {
+                        anchors.centerIn: parent
+                        spacing: 0
+                        Text {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            text: root.storage.total > 0 ? Math.round(gauge.used * 100) + "%" : "–"
+                            color: "#FFFFFF"
+                            font.family: "Inter"
+                            font.pixelSize: 34
+                            font.weight: Font.Bold
+                        }
+                        Text {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            text: qsTr("used")
+                            color: "#D8FFF0"
+                            font.family: "Inter"
+                            font.pixelSize: 13
+                        }
+                    }
                 }
                 Column {
-                    x: 26
+                    anchors.left: gauge.right
+                    anchors.leftMargin: 32
+                    anchors.right: parent.right
+                    anchors.rightMargin: 30
                     anchors.verticalCenter: parent.verticalCenter
-                    width: parent.width - cleanButton.width - 78
-                    spacing: 6
+                    spacing: 8
+                    Row {
+                        spacing: 10
+                        Image {
+                            width: 30
+                            height: 30
+                            source: "file://" + backend.dataDir + "/choutes-cleaner.svg"
+                            sourceSize.width: 60
+                            sourceSize.height: 60
+                            smooth: true
+                        }
+                        Text {
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: qsTr("Cleaner")
+                            color: "#D8FFF0"
+                            font.family: "Inter"
+                            font.pixelSize: 14
+                            font.weight: Font.DemiBold
+                        }
+                    }
                     Text {
                         width: parent.width
                         text: backend.cleanerState === "scanning" ? qsTr("Searching for leftovers…")
@@ -141,38 +193,97 @@ Window {
                               : qsTr("Spotless! Nothing to clear")
                         color: "#FFFFFF"
                         font.family: "Inter"
-                        font.pixelSize: 24
+                        font.pixelSize: 28
                         font.weight: Font.Bold
                         elide: Text.ElideRight
                     }
                     Text {
                         width: parent.width
                         text: backend.cleanerState === "cleaning" ? backend.cleanerStatus
-                              : qsTr("Pick what to clear below. Your own files are never touched.")
-                        color: "#E9E2FF"
+                              : root.storage.total > 0
+                                ? qsTr("%1 free of %2. Your own files are never touched.").arg(backend.sizeText(root.storage.free)).arg(backend.sizeText(root.storage.total))
+                                : qsTr("Your own files are never touched.")
+                        color: "#D8FFF0"
                         font.family: "Inter"
                         font.pixelSize: 13
                         wrapMode: Text.WordWrap
                         maximumLineCount: 2
                         elide: Text.ElideRight
                     }
-                }
-                ChoutesButton {
-                    id: cleanButton
-                    anchors.right: parent.right
-                    anchors.rightMargin: 26
-                    anchors.verticalCenter: parent.verticalCenter
-                    label: qsTr("Clean Now")
-                    glyph: "broom"
-                    active: !root.busy && root.pickedIds().length > 0
-                    onActivated: backend.cleanNow(JSON.stringify(root.pickedIds()))
+                    Item { width: 1; height: 6 }
+                    Row {
+                        spacing: 10
+                        Rectangle {
+                            id: cleanButton
+                            readonly property bool can: !root.busy && root.pickedIds().length > 0
+                            width: cleanRow.implicitWidth + 36
+                            height: 44
+                            radius: 12
+                            opacity: can ? 1 : 0.5
+                            color: cleanArea.containsMouse && can ? "#F0FFF8" : "#FFFFFF"
+                            Row {
+                                id: cleanRow
+                                anchors.centerIn: parent
+                                spacing: 8
+                                ChoutesGlyph {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    name: "broom"
+                                    size: 17
+                                    lineWidth: 2.2
+                                    color: "#0B5E4A"
+                                }
+                                Text {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    text: qsTr("Clean Now")
+                                    color: "#0B5E4A"
+                                    font.family: "Inter"
+                                    font.pixelSize: 14
+                                    font.weight: Font.Bold
+                                }
+                            }
+                            MouseArea {
+                                id: cleanArea
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                enabled: cleanButton.can
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: backend.cleanNow(JSON.stringify(root.pickedIds()))
+                            }
+                        }
+                        Rectangle {
+                            width: rescanText.implicitWidth + 32
+                            height: 44
+                            radius: 12
+                            opacity: root.busy ? 0.5 : 1
+                            color: rescanArea.containsMouse && !root.busy ? "#40FFFFFF" : "#26FFFFFF"
+                            border.width: 1
+                            border.color: "#55FFFFFF"
+                            Text {
+                                id: rescanText
+                                anchors.centerIn: parent
+                                text: qsTr("Scan Again")
+                                color: "#FFFFFF"
+                                font.family: "Inter"
+                                font.pixelSize: 13
+                                font.weight: Font.DemiBold
+                            }
+                            MouseArea {
+                                id: rescanArea
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                enabled: !root.busy
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: backend.scanCleaner()
+                            }
+                        }
+                    }
                 }
                 ChoutesProgress {
                     visible: root.busy
                     anchors.left: parent.left
                     anchors.right: parent.right
                     anchors.bottom: parent.bottom
-                    anchors.margins: 14
+                    anchors.margins: 16
                     value: -1
                 }
             }
@@ -223,116 +334,138 @@ Window {
                 }
             }
 
-            // What can be cleaned.
-            Rectangle {
+            // What can be cleaned: one tile each; a click chooses it.
+            Text {
+                text: qsTr("What to clear")
+                color: theme.c.text
+                font.family: "Inter"
+                font.pixelSize: 18
+                font.weight: Font.Bold
+            }
+            Flow {
+                id: list
                 width: parent.width
-                height: list.height
-                radius: 16
-                color: theme.c.surface
-                border.width: 1
-                border.color: theme.c.border
-                Column {
-                    id: list
-                    width: parent.width
-                    Repeater {
-                        model: root.items
-                        Item {
-                            id: row
-                            required property var modelData
-                            required property int index
-                            readonly property bool empty: row.modelData.bytes === 0
-                            width: list.width
-                            height: Math.max(76, rowText.implicitHeight + 28)
-                            ChoutesIconTile {
-                                id: rowTile
-                                x: 18
-                                anchors.verticalCenter: parent.verticalCenter
-                                size: 42
-                                glyph: row.modelData.glyph
-                                tone: row.empty ? "neutral" : "accent"
+                spacing: 14
+                Repeater {
+                    model: root.items
+                    Rectangle {
+                        id: row
+                        required property var modelData
+                        required property int index
+                        readonly property bool empty: row.modelData.bytes === 0
+                        readonly property bool on: { root.pickedRevision; return root.picked[row.modelData.id] === true; }
+                        width: (list.width - 14) / 2
+                        height: 132
+                        radius: 18
+                        opacity: row.empty ? 0.6 : 1
+                        color: row.on ? theme.c.accentSoft : rowArea.containsMouse && !row.empty ? theme.c.surfaceHover : theme.c.surface
+                        border.width: row.on ? 2 : 1
+                        border.color: row.on ? theme.c.accent : theme.c.border
+                        function flip() {
+                            if (root.busy || row.empty)
+                                return;
+                            var p = root.picked;
+                            p[row.modelData.id] = !row.on;
+                            root.picked = p;
+                            root.pickedRevision += 1;
+                        }
+                        MouseArea {
+                            id: rowArea
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: row.empty ? Qt.ArrowCursor : Qt.PointingHandCursor
+                            onClicked: row.flip()
+                        }
+                        ChoutesIconTile {
+                            id: rowTile
+                            x: 18
+                            y: 18
+                            size: 44
+                            glyph: row.modelData.glyph
+                            tone: row.empty ? "neutral" : "accent"
+                        }
+                        // Chosen or not (the whole tile is the switch).
+                        Rectangle {
+                            id: rowCheck
+                            anchors.right: parent.right
+                            anchors.rightMargin: 18
+                            y: 22
+                            visible: !row.empty
+                            width: 26
+                            height: 26
+                            radius: 13
+                            color: row.on ? theme.c.accent : "transparent"
+                            border.width: row.on ? 0 : 2
+                            border.color: theme.c.checkBorder
+                            ChoutesGlyph {
+                                anchors.centerIn: parent
+                                visible: row.on
+                                name: "check"
+                                size: 14
+                                lineWidth: 2.6
+                                color: "#FFFFFF"
                             }
-                            Column {
-                                id: rowText
-                                anchors.left: rowTile.right
-                                anchors.leftMargin: 14
-                                anchors.right: rowSize.left
-                                anchors.rightMargin: 14
-                                anchors.verticalCenter: parent.verticalCenter
-                                spacing: 3
-                                Row {
-                                    spacing: 8
-                                    Text {
-                                        text: row.modelData.title
-                                        color: theme.c.text
-                                        font.family: "Inter"
-                                        font.pixelSize: 15
-                                        font.weight: Font.DemiBold
-                                    }
-                                    ChoutesBadge {
-                                        visible: row.modelData.weekly
-                                        anchors.verticalCenter: parent.verticalCenter
-                                        text: qsTr("Weekly")
-                                        tone: "neutral"
-                                    }
-                                }
+                        }
+                        Column {
+                            anchors.left: rowTile.right
+                            anchors.leftMargin: 14
+                            anchors.right: rowCheck.left
+                            anchors.rightMargin: 10
+                            y: 18
+                            spacing: 3
+                            Row {
+                                spacing: 8
                                 Text {
-                                    width: parent.width
-                                    text: row.modelData.detail
-                                    color: theme.c.textMuted
+                                    text: row.modelData.title
+                                    color: theme.c.text
                                     font.family: "Inter"
-                                    font.pixelSize: 12
-                                    wrapMode: Text.WordWrap
+                                    font.pixelSize: 15
+                                    font.weight: Font.DemiBold
+                                }
+                                ChoutesBadge {
+                                    visible: row.modelData.weekly
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    text: qsTr("Weekly")
+                                    tone: "neutral"
                                 }
                             }
                             Text {
-                                id: rowSize
-                                anchors.right: rowCheck.left
-                                anchors.rightMargin: 18
-                                anchors.verticalCenter: parent.verticalCenter
-                                width: 130
-                                horizontalAlignment: Text.AlignRight
-                                text: root.sizeText(row.modelData.bytes)
-                                color: row.modelData.bytes > 0 ? theme.c.text : theme.c.textFaint
+                                width: parent.width
+                                text: row.modelData.detail
+                                color: theme.c.textMuted
                                 font.family: "Inter"
-                                font.pixelSize: row.modelData.bytes > 0 ? 14 : 12
-                                font.weight: row.modelData.bytes > 0 ? Font.DemiBold : Font.Normal
+                                font.pixelSize: 12
                                 wrapMode: Text.WordWrap
+                                maximumLineCount: 2
+                                elide: Text.ElideRight
                             }
-                            ChoutesCheck {
-                                id: rowCheck
-                                anchors.right: parent.right
-                                anchors.rightMargin: 20
-                                anchors.verticalCenter: parent.verticalCenter
-                                active: !root.busy && !row.empty
-                                checked: { root.pickedRevision; return root.picked[row.modelData.id] === true; }
-                                onToggled: function (value) {
-                                    var p = root.picked;
-                                    p[row.modelData.id] = value;
-                                    root.picked = p;
-                                    root.pickedRevision += 1;
-                                }
-                            }
-                            Rectangle {
-                                visible: row.index < root.items.length - 1
-                                anchors.bottom: parent.bottom
-                                x: 18
-                                width: parent.width - 36
-                                height: 1
-                                color: theme.c.divider
-                            }
+                        }
+                        Text {
+                            x: 18
+                            anchors.bottom: parent.bottom
+                            anchors.bottomMargin: 16
+                            text: root.sizeText(row.modelData.bytes)
+                            color: row.modelData.bytes > 0 ? theme.c.text : theme.c.textFaint
+                            font.family: "Inter"
+                            font.pixelSize: row.modelData.bytes > 0 ? 20 : 13
+                            font.weight: row.modelData.bytes > 0 ? Font.Bold : Font.Normal
                         }
                     }
-                    Item {
-                        visible: root.items.length === 0
-                        width: list.width
-                        height: visible ? 120 : 0
-                        Text {
-                            anchors.centerIn: parent
-                            text: qsTr("Searching for leftovers…")
-                            color: theme.c.textMuted
-                            font.family: "Inter"
-                            font.pixelSize: 14
-                        }
+                }
+                Rectangle {
+                    visible: root.items.length === 0
+                    width: list.width
+                    height: visible ? 120 : 0
+                    radius: 18
+                    color: theme.c.surface
+                    border.width: 1
+                    border.color: theme.c.border
+                    Text {
+                        anchors.centerIn: parent
+                        text: qsTr("Searching for leftovers…")
+                        color: theme.c.textMuted
+                        font.family: "Inter"
+                        font.pixelSize: 14
                     }
                 }
             }

@@ -9,7 +9,7 @@ pkgbase=choutes-apps
 # About is part of Settings since 5.0 (Settings > About); Welcome replaces the old package.
 pkgname=('choutes-app-base' 'choutes-store' 'choutes-driver-manager' 'choutes-cleaner' 'choutes-welcome')
 pkgver=5.2.0
-pkgrel=16
+pkgrel=17
 arch=('any')
 url='https://choutes.com'
 license=('GPL-3.0-or-later')
@@ -68,11 +68,11 @@ source=('choutes-apps'
         'choutes-profile-daily.svg'
         'choutes-profile-both.svg'
         'ChoutesBackdrop.qml')
-sha256sums=('03e34e48fe80542ccff2bcaadb917ee74676a570b17135ea78f8c31401addf37'
+sha256sums=('8e440f25889e5611516892ea411d78b6716690903531c0156366e64c8c0374a1'
             '5e5f6aa1084eb3e6e9c7a15baad55906c51992a78d18db76a2341a575cfc8b17'
-            'dff16e110f7bf7e360057edfbf27cee92679e6558a16c811dd32fd35be56ec73'
-            'a155c917ff5a16c3276d2a82194c4368bd8e99868eec421eeaee59eaea4ddc34'
-            'e9b1d6fedc0d6e832e55afd9c89813fa1fca17e6ace46b4b740031912c3c331d'
+            'b7e6ee17d111be97054f6cf94dcde48da9a5d762a039d08cf56fa3145f213622'
+            'c3c1c70229f562d1ce4d4f6bab3c21876dd7fa9ffe7191e21b33e67eade5f5a6'
+            '6eee7738ae54bd0fd50768707513c530ec5047bb8bb52fb981a906819b24fce5'
             'a496a1f54322eb9be18bc30d41869f12584bfad3fb373536801fd9ea9dc78386'
             '1473a7f46849dcb2e36db87dac43cc8cd61d97d38bf02106d2cc468d8bd2cfa5'
             'b7092c33d35b93b38ebf85a5d95a354d1caebb63794b07e52b90cefae83dc2cb'
@@ -92,7 +92,7 @@ sha256sums=('03e34e48fe80542ccff2bcaadb917ee74676a570b17135ea78f8c31401addf37'
             'cb6814051ddc670387e91cfff1d9e335478a0d88b018bfff71fa7eda9cece3ac'
             '0aaac52f6c59b2bc0aa9e98f932b16bebc094e43f7621cc6d450faa9a853f034'
             '995e083d7fe8112cfdec07c17375d6f82a4b8d1f2d76556fa3093e439be6dcd4'
-            'e5f73bf708b38cdc8412fda85f5f0bbfdab5426ebf24618c8e558a6ac684bae7'
+            'fd8c063f385ac2802719b9afd5fcf23f4661029b33575d536db2b753bd6b9fb7'
             '8bdba8dca1ee1b31df58ed1887e77196ff78544262bd7ed9983975a6d2586522'
             '19492e2b3354dc9957df6c663abbd778c3f6e16dd1c99f4438fd056be9c95866'
             'd2069ab4a24c6dcefb9d863cec6b267213db51be521868cd7e8b244072842b34'
@@ -122,7 +122,7 @@ sha256sums=('03e34e48fe80542ccff2bcaadb917ee74676a570b17135ea78f8c31401addf37'
             '97878b37950d91785fb93d98ccc0efd6384f86c69b01605444c34a01d2d22300'
             '1b8abec1bde47d7ebf5d44b30296c32e7546d188a1187d702648d2eed0f523c8'
             '4e2d6fc2384bb395bf9838e3afc36a699e5b597d2059ea45eab379f0822b2066'
-            'd89d4c01b91876c1395dd7e6493f2bec23cdafe7e5756c3b16698c8926d5d57b')
+            'b7d8752ce1bbfa13c80d26514164443ebf53d71dd71a68eba53127015a88be35')
 
 _share=usr/share/choutes/apps
 
