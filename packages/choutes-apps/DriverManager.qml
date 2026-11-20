@@ -115,7 +115,21 @@ Window {
 
     // Search: drivers that the user looks for by name (a printer, a controller, graphics).
     readonly property var searchResults: JSON.parse(backend.driverResults || "[]")
-    readonly property bool searching: driverSearch.text.trim().length >= 2
+    // A kind of device chosen with a shortcut ("category:graphics"), or "" (search by words).
+    property string category: ""
+    readonly property bool searching: driverSearch.text.trim().length >= 2 || root.category !== ""
+    function chooseCategory(term) {
+        driverSearchTimer.stop();
+        if (root.category === term) {
+            root.category = "";
+            backend.searchDrivers("");
+            return;
+        }
+        root.category = term;
+        driverSearch.text = "";
+        driverSearchTimer.stop();
+        backend.searchDrivers(term);
+    }
 
     // Choices of the expanded cards: by default the driver in use (or the recommended one).
     property var choices: ({})
@@ -567,9 +581,13 @@ Window {
                     font.pixelSize: 14
                     clip: true
                     maximumLength: 60
-                    onTextChanged: driverSearchTimer.restart()
-                    onAccepted: { driverSearchTimer.stop(); backend.searchDrivers(text); }
-                    Keys.onEscapePressed: text = ""
+                    onTextChanged: {
+                        if (text !== "")
+                            root.category = "";
+                        driverSearchTimer.restart();
+                    }
+                    onAccepted: { driverSearchTimer.stop(); root.category = ""; backend.searchDrivers(text); }
+                    Keys.onEscapePressed: { text = ""; root.category = ""; backend.searchDrivers(""); }
                     Text {
                         anchors.verticalCenter: parent.verticalCenter
                         visible: driverSearch.text === ""
@@ -586,39 +604,46 @@ Window {
                     size: 16
                     name: "close"
                     color: driverClearArea.containsMouse ? theme.c.text : theme.c.textFaint
-                    visible: driverSearch.text !== ""
+                    visible: driverSearch.text !== "" || root.category !== ""
                     MouseArea {
                         id: driverClearArea
                         anchors.fill: parent
                         anchors.margins: -8
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
-                        onClicked: driverSearch.text = ""
+                        onClicked: {
+                            driverSearch.text = "";
+                            root.category = "";
+                            driverSearchTimer.stop();
+                            backend.searchDrivers("");
+                        }
                     }
                 }
                 Timer {
                     id: driverSearchTimer
                     interval: 450
-                    onTriggered: backend.searchDrivers(driverSearch.text)
+                    // Typing searches by words; a chosen kind of device is not replaced by an empty box.
+                    onTriggered: if (root.category === "") backend.searchDrivers(driverSearch.text)
                 }
             }
 
-            // Shortcuts: one click searches for a kind of device.
+            // Shortcuts: one click shows every driver of a kind of device; a second click closes it.
             Flow {
                 width: parent.width
                 spacing: 8
-                visible: !root.searching
+                visible: driverSearch.text.trim().length < 2
                 Repeater {
                     model: root.shortcuts
                     Rectangle {
                         id: chip
                         required property var modelData
+                        readonly property bool current: root.category === chip.modelData.term
                         width: chipRow.implicitWidth + 26
                         height: 36
                         radius: 18
-                        color: chipArea.containsMouse ? theme.c.accentSoft : theme.c.surface
+                        color: chip.current ? theme.c.accent : chipArea.containsMouse ? theme.c.accentSoft : theme.c.surface
                         border.width: 1
-                        border.color: chipArea.containsMouse ? theme.c.accent : theme.c.border
+                        border.color: chip.current || chipArea.containsMouse ? theme.c.accent : theme.c.border
                         Behavior on color { ColorAnimation { duration: 140 } }
                         Behavior on border.color { ColorAnimation { duration: 140 } }
                         Row {
@@ -629,12 +654,12 @@ Window {
                                 anchors.verticalCenter: parent.verticalCenter
                                 size: 16
                                 name: chip.modelData.glyph
-                                color: theme.c.accentText
+                                color: chip.current ? theme.c.onAccent : theme.c.accentText
                             }
                             Text {
                                 anchors.verticalCenter: parent.verticalCenter
                                 text: chip.modelData.label
-                                color: theme.c.text
+                                color: chip.current ? theme.c.onAccent : theme.c.text
                                 font.family: "Inter"
                                 font.pixelSize: 13
                                 font.weight: Font.Medium
@@ -645,11 +670,7 @@ Window {
                             anchors.fill: parent
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
-                            onClicked: {
-                                driverSearch.text = chip.modelData.label;
-                                driverSearchTimer.stop();
-                                backend.searchDrivers(chip.modelData.term);
-                            }
+                            onClicked: root.chooseCategory(chip.modelData.term)
                         }
                     }
                 }
@@ -672,9 +693,12 @@ Window {
                 width: parent.width
                 visible: root.searching
                 text: backend.driverSearching ? qsTr("Searching…")
+                    : root.category !== "" && root.searchResults.length > 0
+                      ? qsTr("%1: %n driver(s). Click the same button again to go back to this computer.", "", root.searchResults.length).arg(root.searchLabel(root.category))
                     : root.searchResults.length > 0
                       ? qsTr("%n driver(s) for “%1”", "", root.searchResults.length).arg(root.searchLabel(backend.driverSearchTerm))
                       : backend.driverSearchError !== "" ? backend.driverSearchError
+                      : root.category !== "" ? qsTr("No driver of the kind %1 is needed or offered here.").arg(root.searchLabel(root.category))
                       : qsTr("No driver found for “%1”. Try the name of the brand or the kind of device, for example “Epson”, “Xbox”, or “Wi-Fi”.").arg(driverSearch.text.trim())
                 color: theme.c.textMuted
                 font.family: "Inter"

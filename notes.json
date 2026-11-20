@@ -29,7 +29,8 @@
         "5.2.0-14": "New icon.",
         "5.2.0-15": "Updated together with the other Choutes Project applications.",
         "5.2.0-16": "Welcome has the new look of the installer.",
-        "5.2.0-17": "A new Welcome: the home of your computer. Updates, graphics, storage, and memory at a glance, the performance mode, every Choutes Project tool, your apps and games, colours, and help."
+        "5.2.0-17": "A new Welcome: the home of your computer. Updates, graphics, storage, and memory at a glance, the performance mode, every Choutes Project tool, your apps and games, colours, and help.",
+        "5.2.0-18": "Updated together with the other Choutes Project applications."
     },
     "choutes-release": {
         "0.3.0-1": "Choutes Project packages are now downloaded from the new Choutes Project package repository.",
@@ -67,7 +68,8 @@
         "5.0.0-1": "The new Choutes Project logo and boot splash, with messages of the system during start.",
         "5.0.3-2": "The Choutes Project logo, icons, and boot splash.",
         "5.0.3-3": "The new Choutes Project logo everywhere in the system: the boot splash (dark and light), the icons, and the logo files used by the applications.",
-        "5.0.3-4": "A calmer boot splash: the original Choutes Project logo with a thin loading bar that fills while the computer starts, in dark and light."
+        "5.0.3-4": "A calmer boot splash: the original Choutes Project logo with a thin loading bar that fills while the computer starts, in dark and light.",
+        "5.0.3-5": "The boot splash shows the original Choutes Project logo, and the Choutes Project stick figure is the loading animation for as long as the computer starts. The logo of your computer maker stays at the bottom right after every update."
     },
     "choutes-wallpapers": {
         "0.2.0-2": "New default wallpaper \"Choutes Project (light and dark)\": white contour lines with Choutes Project Light, black ones with Choutes Project Dark.",
@@ -114,7 +116,8 @@
         "5.2.0-14": "Installing and removing applications no longer asks for your password; only system updates and AUR packages do. Updates of the Choutes Project applications are installed at once, without a restart. New icon.",
         "5.2.0-15": "Updated together with the other Choutes Project applications.",
         "5.2.0-16": "Software: choose several applications in Installed and remove them at once; Steam and the game tools can be removed; a colourful sidebar and a banner for every category.",
-        "5.2.0-17": "A new Software: a large search with Installed and Updates at the top, coloured tabs for the categories, and applications as large tiles."
+        "5.2.0-17": "A new Software: a large search with Installed and Updates at the top, coloured tabs for the categories, and applications as large tiles.",
+        "5.2.0-18": "Software: see what an installed Flatpak application may use (Permissions), delete the settings and data of applications you remove, and see the update history on the Updates page."
     },
     "choutes-driver-manager": {
         "3.0.0-1": "Driver Manager is now a package of its own.",
@@ -135,7 +138,8 @@
         "5.2.0-14": "Drivers no longer asks for your password. New icon.",
         "5.2.0-15": "Updated together with the other Choutes Project applications.",
         "5.2.0-16": "Drivers has the new look of the installer.",
-        "5.2.0-17": "Drivers shows the scan in a new banner."
+        "5.2.0-17": "Drivers shows the scan in a new banner.",
+        "5.2.0-18": "Drivers: the buttons for a kind of device (Graphics, Wi-Fi, Mice, and more) now show every driver of that kind; click again to go back."
     },
     "choutes-about": {
         "3.0.0-1": "About Choutes Project is now a package of its own.",
@@ -166,7 +170,8 @@
         "5.2.0-14": "New icons for the Choutes Project applications.",
         "5.2.0-15": "New: Choutes Project Setup. Choose what this computer is for (Gaming, Daily Use, or both) and its look; Choutes Project installs what you need and keeps your files. Change it any time in Usage Profile.",
         "5.2.0-16": "A new look for every Choutes Project application, the same as the installer: night purple colours, a soft glow, and purple gradient buttons and icons. Showtime is now the video player.",
-        "5.2.0-17": "The Choutes Project applications draw faster: the background glow is gone."
+        "5.2.0-17": "The Choutes Project applications draw faster: the background glow is gone.",
+        "5.2.0-18": "Updated together with the other Choutes Project applications."
     },
     "choutes-cleaner": {
         "3.1.0-1": "New: Choutes Project Cleaner frees space by removing old versions of packages, unused Flatpak runtimes, old logs, old thumbnails, and AUR build files. It also cleans by itself once a week and tells you how much space was freed.",
@@ -186,7 +191,8 @@
         "5.2.0-14": "Cleaner no longer asks for your password. New icon.",
         "5.2.0-15": "Updated together with the other Choutes Project applications.",
         "5.2.0-16": "Cleaner has the new look of the installer.",
-        "5.2.0-17": "A new Cleaner: a gauge of your disk shows what can be freed; Scan Again; every item is a tile."
+        "5.2.0-17": "A new Cleaner: a gauge of your disk shows what can be freed; Scan Again; every item is a tile.",
+        "5.2.0-18": "Updated together with the other Choutes Project applications."
     },
     "choutes-backgrounds": {
         "5.0.0-1": "Fourteen wallpapers in a dark and a light version."

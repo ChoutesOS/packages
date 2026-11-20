@@ -43,6 +43,11 @@ Window {
     property bool selecting: false
     property var selectedApps: []
     property bool confirmRemove: false
+    property bool removeData: false
+    // Updates: the history of the last changes, opened on request.
+    property bool historyOpen: false
+    property int historyShown: 12
+    readonly property var history: historyOpen ? JSON.parse(backend.updateHistory()) : []
     function isSelected(key) {
         for (var i = 0; i < root.selectedApps.length; i++)
             if (root.selectedApps[i].key === key)
@@ -78,7 +83,8 @@ Window {
         var items = [];
         for (var i = 0; i < root.selectedApps.length; i++)
             items.push({ source: root.selectedApps[i].source, id: root.selectedApps[i].id });
-        backend.storeRemoveMany(JSON.stringify(items));
+        backend.storeRemoveMany(JSON.stringify({ items: items, data: root.removeData }));
+        root.removeData = false;
         root.confirmRemove = false;
         root.selecting = false;
         root.selectedApps = [];
@@ -1796,6 +1802,60 @@ Window {
                     Fact { maxWidth: content.width; label: qsTr("Votes"); value: details.variant.source === "aur" && root.detail.votes ? String(root.detail.votes) : "" }
                     Fact { maxWidth: content.width; label: qsTr("Last updated"); value: details.variant.source === "aur" ? (root.detail.updated || "") : "" }
                 }
+                // What the application may use (installed Flatpak applications).
+                Column {
+                    id: permissions
+                    readonly property var list: details.variant.source === "flatpak" && !!details.variant.installed && !!details.variant.id
+                                                ? JSON.parse(backend.storePermissions(details.variant.id)) : []
+                    width: parent.width
+                    visible: permissions.list.length > 0
+                    spacing: 10
+                    SectionTitle { text: qsTr("Permissions") }
+                    Text {
+                        width: parent.width
+                        text: qsTr("What this application may use on your computer. Orange ones reach further than most applications need.")
+                        color: theme.c.textMuted
+                        font.family: "Inter"
+                        font.pixelSize: 12
+                        wrapMode: Text.WordWrap
+                    }
+                    Flow {
+                        width: parent.width
+                        spacing: 8
+                        Repeater {
+                            model: permissions.list
+                            Rectangle {
+                                id: perm
+                                required property var modelData
+                                width: permRow.implicitWidth + 24
+                                height: 36
+                                radius: 18
+                                color: perm.modelData.warn ? theme.c.warningSoft : theme.c.surface
+                                border.width: 1
+                                border.color: perm.modelData.warn ? theme.c.warningBorder : theme.c.border
+                                Row {
+                                    id: permRow
+                                    anchors.centerIn: parent
+                                    spacing: 8
+                                    ChoutesGlyph {
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        name: perm.modelData.glyph
+                                        size: 15
+                                        color: perm.modelData.warn ? theme.c.warningText : theme.c.accentText
+                                    }
+                                    Text {
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        text: perm.modelData.text
+                                        color: perm.modelData.warn ? theme.c.warningText : theme.c.text
+                                        font.family: "Inter"
+                                        font.pixelSize: 12
+                                        font.weight: Font.Medium
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
                 ChoutesButton {
                     visible: (root.detail.homepage || "") !== ""
                     label: qsTr("Website")
@@ -2147,6 +2207,142 @@ Window {
                         backend.updateEverything(root.systemUpdates.length > 0, root.appUpdates.length > 0, root.aurUpdates.length > 0);
                     }
                 }
+
+                // History: what changed in the last updates.
+                Rectangle {
+                    width: parent.width
+                    height: historyColumn.implicitHeight + 36
+                    radius: 18
+                    color: theme.c.surface
+                    border.width: 1
+                    border.color: theme.c.border
+                    Column {
+                        id: historyColumn
+                        x: 20
+                        y: 18
+                        width: parent.width - 40
+                        spacing: 10
+                        Item {
+                            width: parent.width
+                            height: 40
+                            ChoutesIconTile {
+                                id: historyIcon
+                                anchors.verticalCenter: parent.verticalCenter
+                                size: 40
+                                glyph: "history"
+                                tone: "accent"
+                            }
+                            Column {
+                                anchors.left: historyIcon.right
+                                anchors.leftMargin: 14
+                                anchors.right: historyButton.left
+                                anchors.rightMargin: 12
+                                anchors.verticalCenter: parent.verticalCenter
+                                spacing: 2
+                                Text {
+                                    text: qsTr("Update history")
+                                    color: theme.c.text
+                                    font.family: "Inter"
+                                    font.pixelSize: 15
+                                    font.weight: Font.Bold
+                                }
+                                Text {
+                                    width: parent.width
+                                    text: qsTr("What was installed, updated, and removed on this computer, newest first.")
+                                    color: theme.c.textMuted
+                                    font.family: "Inter"
+                                    font.pixelSize: 12
+                                    elide: Text.ElideRight
+                                }
+                            }
+                            ChoutesButton {
+                                id: historyButton
+                                anchors.right: parent.right
+                                anchors.verticalCenter: parent.verticalCenter
+                                compact: true
+                                label: root.historyOpen ? qsTr("Hide") : qsTr("Show")
+                                onActivated: {
+                                    root.historyOpen = !root.historyOpen;
+                                    root.historyShown = 12;
+                                }
+                            }
+                        }
+                        Repeater {
+                            model: root.history.slice(0, root.historyShown)
+                            Item {
+                                id: event
+                                required property var modelData
+                                required property int index
+                                readonly property bool newDay: event.index === 0 || root.history[event.index - 1].date !== event.modelData.date
+                                width: historyColumn.width
+                                height: (event.newDay ? 30 : 0) + 40
+                                Text {
+                                    visible: event.newDay
+                                    y: 8
+                                    text: event.modelData.date
+                                    color: theme.c.textFaint
+                                    font.family: "Inter"
+                                    font.pixelSize: 11
+                                    font.weight: Font.Bold
+                                    font.letterSpacing: 1
+                                }
+                                Row {
+                                    y: event.newDay ? 30 : 0
+                                    height: 40
+                                    width: parent.width
+                                    spacing: 12
+                                    Rectangle {
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        width: 10
+                                        height: 10
+                                        radius: 5
+                                        color: event.modelData.action === "removed" ? theme.c.danger
+                                             : event.modelData.action === "installed" ? theme.c.success : theme.c.accent
+                                    }
+                                    Text {
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        width: Math.min(implicitWidth, parent.width * 0.4)
+                                        text: event.modelData.name
+                                        color: theme.c.text
+                                        font.family: "Inter"
+                                        font.pixelSize: 13
+                                        font.weight: Font.DemiBold
+                                        elide: Text.ElideRight
+                                    }
+                                    Text {
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        text: event.modelData.action === "installed" ? qsTr("installed %1").arg(event.modelData.new)
+                                            : event.modelData.action === "removed" ? qsTr("removed")
+                                            : event.modelData.old + "  →  " + event.modelData.new
+                                        color: theme.c.textMuted
+                                        font.family: "Inter"
+                                        font.pixelSize: 12
+                                    }
+                                    Text {
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        text: event.modelData.time
+                                        color: theme.c.textFaint
+                                        font.family: "Inter"
+                                        font.pixelSize: 11
+                                    }
+                                }
+                            }
+                        }
+                        ChoutesButton {
+                            visible: root.historyOpen && root.history.length > root.historyShown
+                            compact: true
+                            label: qsTr("Show more")
+                            onActivated: root.historyShown += 20
+                        }
+                        Text {
+                            visible: root.historyOpen && root.history.length === 0
+                            text: qsTr("No updates yet.")
+                            color: theme.c.textMuted
+                            font.family: "Inter"
+                            font.pixelSize: 12
+                        }
+                    }
+                }
             }
         }
     }
@@ -2381,11 +2577,18 @@ Window {
                 }
                 Text {
                     width: parent.width
-                    text: qsTr("Your files, game saves, and settings in your home folder stay. You can install the applications again in Software at any time.")
-                    color: theme.c.textMuted
+                    text: root.removeData
+                          ? qsTr("The settings and data of the Flatpak applications are deleted too (for example their saves and logins). Your own files in Documents, Pictures, and the other folders stay.")
+                          : qsTr("Your files, game saves, and settings in your home folder stay. You can install the applications again in Software at any time.")
+                    color: root.removeData ? theme.c.warningText : theme.c.textMuted
                     font.family: "Inter"
                     font.pixelSize: 13
                     wrapMode: Text.WordWrap
+                }
+                ChoutesCheck {
+                    label: qsTr("Also delete their settings and data")
+                    checked: root.removeData
+                    onToggled: function (value) { root.removeData = value; }
                 }
                 Item { width: 1; height: 4 }
                 Row {

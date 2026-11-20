@@ -1,7 +1,7 @@
 # Maintainer: Choutes Project <admin@choutes.com>
 pkgname=choutes-branding
 pkgver=5.0.3
-pkgrel=4
+pkgrel=5
 pkgdesc='Choutes Project logo, icons, and boot splash'
 arch=('any')
 url='https://choutes.com'
@@ -25,8 +25,9 @@ source=("${pkgname}-assets-${pkgver}.tar.gz"
         'mascot-celebrate.svg'
         'mascot-wave-frames.png'
         'mascot-celebrate-frames.png'
-        'mascot-walk-frames.png')
-sha256sums=('5a259876ac0e0047e71151c3c11b0436ed44d96c60445af49b1ee3f3716d3835'
+        'mascot-walk-frames.png'
+        'choutes-firmware-logo-after.hook')
+sha256sums=('37bdf3401d9d1bcc1cbf7f4db8893bc8762fa0ccd9e680e3b89d1abecd761ac8'
             'b1ac885b5ae2f57bb33cece9e13751e16aad5bda446b0b7f43ce6e9b2cc77302'
             'baebbc9598d29895b121a5bd518621c76585ef3a2086b433d43debd57acf5546'
             '285872ba4d3dcb6347187eec2e482902db3f7aaa4f07bb14fd6324e9d88849bc'
@@ -40,9 +41,11 @@ sha256sums=('5a259876ac0e0047e71151c3c11b0436ed44d96c60445af49b1ee3f3716d3835'
             '407faf0a524fe20205974c37e7c996fa13b12dc292b4a5e1f0c9697aa71133e8'
             'a31d29087e4b07d04811bde4f2e76bf170e2e50005f7ad743cbd8a61f953d123'
             '401bfc24b5a9582e6d9a9e47a29c18c7d16bd956525f2123f572515e5cc73c05'
-            '2ae2dde947c91d50fea066651e3106be55da7f2113002cc285a7307342e8489b')
+            '2ae2dde947c91d50fea066651e3106be55da7f2113002cc285a7307342e8489b'
+            '483a8284071c557b684f43db25b9c95615ef5731432b2daa141761eec5044dec')
 
 package() {
+  install -Dm644 "${srcdir}/choutes-firmware-logo-after.hook" "${pkgdir}/usr/share/libalpm/hooks/80-choutes-firmware-logo-after.hook"
   cd "${srcdir}/assets"
 
   local size
@@ -80,7 +83,7 @@ package() {
   install -m644 plymouth/* "${pkgdir}/usr/share/plymouth/themes/choutes/"
   install -m644 plymouth-light/* "${pkgdir}/usr/share/plymouth/themes/choutes-light/"
   local file
-  for file in choutes.plymouth choutes.script firmware-logo.png bar-fill.png icon-0.png; do
+  for file in choutes.plymouth choutes.script firmware-logo.png pose-0-0.png icon-0.png; do
     [[ -f "${pkgdir}/usr/share/plymouth/themes/choutes/${file}" ]] || { echo "the boot splash has no ${file}" >&2; return 1; }
   done
   grep -q 'SetBackgroundTopColor(0.957' "${pkgdir}/usr/share/plymouth/themes/choutes-light/choutes-light.script" \

@@ -4483,9 +4483,14 @@ def main():
             if self._task:
                 return
             try:
-                items = [i for i in json.loads(data) if isinstance(i, dict)]
+                parsed = json.loads(data)
             except ValueError:
                 return
+            # {"items": [...], "data": true}: also delete the settings and data of the Flatpak applications.
+            wipe = isinstance(parsed, dict) and parsed.get("data") is True
+            if isinstance(parsed, dict):
+                parsed = parsed.get("items") or []
+            items = [i for i in parsed if isinstance(i, dict)]
             flatpaks = [str(i.get("id")) for i in items
                         if i.get("source") == "flatpak" and FLATPAK_ID.match(str(i.get("id") or ""))]
             packages = [str(i.get("id")) for i in items
@@ -4506,10 +4511,115 @@ def main():
                     self._refreshInstalled()
             if flatpaks:
                 self._storeBusy = "many"
-                self._start("store", "flatpak", ["uninstall", "-y", "--noninteractive", *flatpaks], restart=False,
+                self._start("store", "flatpak", ["uninstall", "-y", "--noninteractive",
+                                                 *(["--delete-data"] if wipe else []), *flatpaks], restart=False,
                             after=packages_step, done=done, status=f"Removing {len(flatpaks)} application(s)…")
             else:
                 packages_step()
+
+        _permissions = {}
+
+        @pyqtSlot(str, result=str)
+        def storePermissions(self, ident):
+            """What an installed Flatpak application may use, in plain words: [{glyph, text, warn}]."""
+            if not FLATPAK_ID.match(ident or ""):
+                return "[]"
+            if ident in self._permissions:
+                return self._permissions[ident]
+            if os.environ.get("QT_QPA_PLATFORM") == "offscreen":
+                raw = "[Context]\nshared=network;ipc;\nsockets=wayland;pulseaudio;\ndevices=dri;\nfilesystems=xdg-download;\n"
+            else:
+                raw = run(["flatpak", "info", "--show-permissions", ident], timeout=8)
+            out = []
+
+            def add(glyph, text, warn=False):
+                if not any(o["text"] == text for o in out):
+                    out.append({"glyph": glyph, "text": text, "warn": warn})
+            group = ""
+            folders = {"xdg-download": ("download", "Downloads folder"), "xdg-documents": ("layers", "Documents folder"),
+                       "xdg-pictures": ("image", "Pictures folder"), "xdg-music": ("audio", "Music folder"),
+                       "xdg-videos": ("camera", "Videos folder"), "xdg-desktop": ("monitor", "Desktop folder")}
+            for line in raw.splitlines():
+                line = line.strip()
+                if line.startswith("["):
+                    group = line
+                    continue
+                if "=" not in line:
+                    continue
+                key, value = line.split("=", 1)
+                values = [v for v in value.split(";") if v]
+                if group == "[Context]":
+                    if key == "shared" and "network" in values:
+                        add("globe", "Internet")
+                    if key == "sockets":
+                        if "pulseaudio" in values:
+                            add("audio", "Sound and microphone")
+                        if "cups" in values:
+                            add("printer", "Printing")
+                        if "ssh-auth" in values:
+                            add("shield", "SSH keys", True)
+                    if key == "devices":
+                        if "all" in values:
+                            add("chip", "All devices: controllers, cameras, USB", True)
+                        else:
+                            if "dri" in values:
+                                add("gpu", "Graphics acceleration")
+                            if "input" in values:
+                                add("gamepad", "Controllers")
+                            if "kvm" in values:
+                                add("cpu", "Virtual machines")
+                    if key == "features":
+                        if "bluetooth" in values:
+                            add("bluetooth", "Bluetooth")
+                        if "devel" in values:
+                            add("terminal", "Debugging tools")
+                    if key == "filesystems":
+                        for v in values:
+                            name = v.split(":")[0]
+                            if name in ("host", "host-os", "host-etc"):
+                                add("alert", "All files of the computer", True)
+                            elif name in ("home", "~"):
+                                add("home", "Your home folder" + (" (read only)" if v.endswith(":ro") else ""), True)
+                            elif name in folders:
+                                add(*folders[name])
+                            elif not name.startswith("!"):
+                                add("layers", "Folder " + name)
+                elif "Session Bus" in group and key == "org.freedesktop.Notifications":
+                    add("info", "Notifications")
+            result = json.dumps(out)
+            if raw:
+                self._permissions[ident] = result
+            return result
+
+        @pyqtSlot(result=str)
+        def updateHistory(self):
+            """The last 80 changes of the system packages (pacman log), newest first:
+            [{date, time, name, action, old, new}]."""
+            if os.environ.get("QT_QPA_PLATFORM") == "offscreen":
+                return json.dumps([{"date": "2026-11-20", "time": "18:10", "name": "choutes-store", "action": "upgraded",
+                                    "old": "5.2.0-15", "new": "5.2.0-16"},
+                                   {"date": "2026-11-19", "time": "09:02", "name": "steam", "action": "installed",
+                                    "old": "", "new": "1.0.0.85-2"}])
+            events = []
+            try:
+                with open("/var/log/pacman.log", "rb") as log:
+                    log.seek(0, 2)
+                    log.seek(max(0, log.tell() - 600_000))
+                    text = log.read().decode("utf-8", "replace")
+            except OSError:
+                return "[]"
+            pattern = re.compile(r"^\[(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2})[^\]]*\] \[ALPM\] (upgraded|installed|removed|downgraded) "
+                                 r"(\S+) \((.*)\)$")
+            for line in text.splitlines():
+                m = pattern.match(line)
+                if not m:
+                    continue
+                versions = m.group(5).split(" -> ")
+                old, new = (versions[0], versions[1]) if len(versions) == 2 else \
+                           (("", versions[0]) if m.group(3) == "installed" else (versions[0], ""))
+                events.append({"date": m.group(1), "time": m.group(2), "action": m.group(3), "name": m.group(4),
+                               "old": old, "new": new})
+            return json.dumps(events[-80:][::-1])
 
         @pyqtSlot()
         def refreshCatalog(self):

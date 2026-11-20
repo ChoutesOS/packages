@@ -1,0 +1,14 @@
+# Choutes Project: an update of the boot splash brings an empty picture for the logo of the computer
+# maker; it is made again from the firmware of this computer right after, before the boot images
+# are made (90-choutes-plymouth.hook), so the logo stays at the bottom right.
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Type = Path
+Target = usr/share/plymouth/themes/choutes/*
+Target = usr/share/plymouth/themes/choutes-light/*
+
+[Action]
+Description = Restoring the firmware logo of the boot splash...
+When = PostTransaction
+Exec = /usr/lib/choutes/firmware-logo-hook
