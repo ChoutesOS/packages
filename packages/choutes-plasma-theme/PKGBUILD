@@ -19,10 +19,10 @@ backup=('etc/xdg/kdeglobals' 'etc/xdg/kcminputrc' 'etc/xdg/kscreenlockerrc'
         'etc/xdg/ksplashrc' 'etc/xdg/konsolerc' 'etc/xdg/plasmarc' 'etc/xdg/breezerc'
         'etc/xdg/plasma_workspace.notifyrc' 'etc/sddm.conf.d/10-choutes.conf' 'etc/sddm.conf.d/20-choutes-sessions.conf')
 _whitesur_commit=73d8040da51a9ed74e47c7366e7e9ff437601a5c  # WhiteSur-icon-theme 2026-09-10
-source=('${pkgname}-assets-${_assets}.tar.gz'
-        '${pkgname}-extras-${_extras}.tar.gz'
+source=("${pkgname}-assets-${_assets}.tar.gz"
+        "${pkgname}-extras-${_extras}.tar.gz"
         'kwinrc'
-        'WhiteSur-icon-theme::git+https://github.com/vinceliuice/WhiteSur-icon-theme.git#commit=${_whitesur_commit}'
+        "WhiteSur-icon-theme::git+https://github.com/vinceliuice/WhiteSur-icon-theme.git#commit=${_whitesur_commit}"
         'ChoutesLight.colors'
         'light-preview.png'
         'light-fullscreenpreview.jpg'
