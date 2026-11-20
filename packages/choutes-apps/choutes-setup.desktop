@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Usage Profile
+GenericName=Gaming, Daily Use, or both
+Comment=Choose what this computer is for: Gaming, Daily Use, or both
+Exec=/usr/lib/choutes/apps/choutes-apps --app setup
+Icon=choutes-profile-both
+Categories=Settings;System;
+Keywords=profile;gaming;daily;work;usage;setup;

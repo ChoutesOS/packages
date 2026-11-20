@@ -44,10 +44,24 @@ CACHE_DIR = Path(os.environ.get("XDG_CACHE_HOME", str(Path.home() / ".cache"))) 
 PAGES = ["welcome", "performance", "look", "system", "apps", "done"]
 PAGE_ALIASES = {"drivers": "system", "updates": "system", "gaming": "performance", "help": "done"}
 APPS_QML = {"welcome": "Main.qml", "drivers": "DriverManager.qml", "store": "Store.qml",
-            "cleaner": "Cleaner.qml", "reset": "Reset.qml", "whatsnew": "WhatsNew.qml"}   # About is part of Settings since 5.0
+            "cleaner": "Cleaner.qml", "reset": "Reset.qml", "whatsnew": "WhatsNew.qml",
+            "setup": "Setup.qml"}   # About is part of Settings since 5.0
 DRIVER_HELPER = "/usr/lib/choutes/driver-install"
 AUR_KEYS = "/usr/lib/choutes/aur-keys"     # gets the signing keys of AUR packages, then runs paru
 UPDATE_HELPER = "/usr/lib/choutes/system-update"
+# Usage profile: Gaming, Daily Use, or Both, for the whole computer (Choutes Project Setup).
+PROFILE_HELPER = "/usr/lib/choutes/profile"
+PROFILE_STATE = Path("/var/lib/choutes/profile")
+SETUP_AUTOSTART = Path("/etc/xdg/autostart/choutes-setup.desktop")
+PROFILE_GAMING = ["steam", "gamemode", "lib32-gamemode", "mangohud", "lib32-mangohud", "gamescope",
+                  "io.github.Faugus.faugus-launcher", "com.vysp3r.ProtonPlus", "org.prismlauncher.PrismLauncher",
+                  "org.vinegarhq.Sober", "org.freedesktop.Platform.VulkanLayer.MangoHud"]
+PROFILE_WORK = ["org.onlyoffice.desktopeditors"]
+PROFILE_NAMES = {"steam": "Steam", "gamemode": "GameMode", "lib32-gamemode": "GameMode", "mangohud": "MangoHud",
+                 "lib32-mangohud": "MangoHud", "org.freedesktop.Platform.VulkanLayer.MangoHud": "MangoHud",
+                 "gamescope": "Gamescope", "io.github.Faugus.faugus-launcher": "Faugus Launcher",
+                 "com.vysp3r.ProtonPlus": "ProtonPlus", "org.prismlauncher.PrismLauncher": "Prism Launcher",
+                 "org.vinegarhq.Sober": "Sober", "org.onlyoffice.desktopeditors": "ONLYOFFICE"}
 # Tasks of the helpers that need no password (polkit rule 48-choutes-apps.rules): applications,
 # drivers, and cleaning. The system update and AUR packages still ask for the password.
 NO_PASSWORD_TASKS = {"install", "remove", "flatpakref", "keyring", "offline-cancel", "offline-arm",
@@ -2975,6 +2989,7 @@ def main():
     parser.add_argument("--install", action="store_true")
     parser.add_argument("--selftest", metavar="DIR")
     parser.add_argument("--once", action="store_true", help=argparse.SUPPRESS)   # What's New, from update-result
+    parser.add_argument("--after-setup", action="store_true", help=argparse.SUPPRESS)   # What's New, from Setup
     args = parser.parse_args()
 
     # Software Update is part of Software: its Updates page.
@@ -4504,6 +4519,76 @@ def main():
                     QProcess.startDetached("gio", ["launch", line])
                     return
 
+        # Usage profile (Choutes Project Setup) -----------------------------------------------
+        _profileInstalled = None
+        _setupOnce = False
+
+        @pyqtProperty(str, constant=True)
+        def currentProfile(self):
+            try:
+                value = PROFILE_STATE.read_text(encoding="utf-8").strip()
+            except OSError:
+                return ""
+            return value if value in ("gaming", "daily", "both") else ""
+
+        def _profileHave(self):
+            """The packages and Flatpak applications of the profiles that this computer has."""
+            if self._profileInstalled is None:
+                have = set()
+                packages = [n for n in PROFILE_GAMING + PROFILE_WORK if "." not in n]
+                for line in run(["pacman", "-Q", *packages], timeout=10).splitlines():
+                    if line.split():
+                        have.add(line.split()[0])
+                # pacman -Q fails when one package is missing: then one by one.
+                if not have:
+                    for name in packages:
+                        if run(["pacman", "-Q", name], timeout=5):
+                            have.add(name)
+                apps = run(["flatpak", "list", "--system", "--columns=application"], timeout=20).split()
+                have |= {a for a in apps if a in PROFILE_NAMES}
+                self._profileInstalled = have
+            return self._profileInstalled
+
+        @pyqtSlot(str, result=str)
+        def profileSummary(self, profile):
+            """What a profile installs and removes, as names people know (JSON)."""
+            have = self._profileHave()
+            want = {"gaming": PROFILE_GAMING, "daily": PROFILE_WORK, "both": PROFILE_GAMING + PROFILE_WORK}.get(profile, [])
+            drop = {"gaming": PROFILE_WORK, "daily": PROFILE_GAMING}.get(profile, [])
+
+            def names(items):
+                out = []
+                for item in items:
+                    name = PROFILE_NAMES.get(item, item)
+                    if name not in out:
+                        out.append(name)
+                return out
+            return json.dumps({"install": names(n for n in want if n not in have),
+                               "remove": names(n for n in drop if n in have)})
+
+        @pyqtSlot(str)
+        def applyProfile(self, profile):
+            if profile not in ("gaming", "daily", "both"):
+                return
+
+            def after():
+                self._profileInstalled = None
+            self._start("profile", "pkexec", [PROFILE_HELPER, "apply", profile], restart=False, after=after,
+                        done="Done.", status="Getting ready…")
+
+        @pyqtSlot()
+        def skipProfile(self):
+            """Closed or skipped: nothing changes (Both), and the setup is not opened again at login."""
+            if not PROFILE_STATE.exists():
+                QProcess.startDetached("pkexec", [PROFILE_HELPER, "skip"])
+
+        @pyqtSlot()
+        def openWhatsNew(self):
+            """After the setup at the first login after the update: What's New (only once)."""
+            if self._setupOnce:
+                self._setupOnce = False
+                QProcess.startDetached(str(Path(__file__).resolve()), ["--app", "whatsnew", "--once", "--after-setup"])
+
         # Tasks run as root through pkexec ----------------------------------------------------
         @pyqtProperty(str, notify=taskChanged)
         def task(self):
@@ -4672,7 +4757,7 @@ def main():
                 self.taskChanged.emit()
                 after()
 
-            quiet = bool(argv) and (argv[0] == DRIVER_HELPER
+            quiet = bool(argv) and (argv[0] in (DRIVER_HELPER, PROFILE_HELPER)
                                     or (argv[0] == UPDATE_HELPER and len(argv) > 1 and argv[1] in NO_PASSWORD_TASKS))
             if program == "pkexec" and not (quiet and self._root._connect() is None):
                 # Root tasks that need the password share it for 20 minutes (RootSession).
@@ -4715,17 +4800,18 @@ def main():
 
     app_name = "welcome" if args.autostart else args.app
     titles = {"welcome": "Welcome to Choutes Project", "drivers": "Drivers", "store": "Software",
-              "cleaner": "Cleaner", "reset": "Reset System", "whatsnew": "What's New"}
+              "cleaner": "Cleaner", "reset": "Reset System", "whatsnew": "What's New",
+              "setup": "Choutes Project Setup"}
     app = QGuiApplication(sys.argv)
     app.setApplicationName(f"choutes-{app_name}")
     app.setApplicationDisplayName(titles[app_name])
     app.setDesktopFileName({"welcome": "choutes-welcome", "drivers": "choutes-drivers",
                             "store": "choutes-store",
                             "cleaner": "choutes-cleaner", "reset": "choutes-reset",
-                            "whatsnew": "choutes-whats-new"}[app_name])
+                            "whatsnew": "choutes-whats-new", "setup": "choutes-setup"}[app_name])
     app.setWindowIcon(QIcon.fromTheme({"store": "choutes-store", "drivers": "choutes-drivers",
                                        "cleaner": "choutes-cleaner", "reset": "choutes-reset",
-                                       "whatsnew": "choutes"}.get(app_name, "choutes")))
+                                       "whatsnew": "choutes", "setup": "choutes-profile-both"}.get(app_name, "choutes")))
 
     theme = Theme(app)
 
@@ -4817,6 +4903,8 @@ def main():
                 backend._setDevices(json.dumps(annotate(driver_devices(), [])), "done")
             if name == "cleaner":
                 backend._cleanerLoaded("ready", json.dumps(SAMPLE_CLEANER), "")
+            if name == "setup":
+                backend._profileInstalled = {"steam", "gamemode", "org.onlyoffice.desktopeditors"}
             if name == "whatsnew":
                 backend._whatsNew = json.dumps(whats_new(SAMPLE_WHATSNEW_RESULT, SAMPLE_WHATSNEW_NOTES, "7.2.16-x64v2-xanmod1"))
             if name == "store":
@@ -4941,10 +5029,29 @@ def main():
             print(f"all windows drawn in {out}")
         return close(1 if problems else 0, engines)
 
+    profile_pending = (not PROFILE_STATE.exists() and SETUP_AUTOSTART.exists() and not session_user)
+    if app_name == "whatsnew" and args.once and not args.after_setup and profile_pending:
+        # The setup opens What's New when it is finished or skipped.
+        return 0
+    if app_name == "setup":
+        # One setup window at a time.
+        import fcntl
+        runtime = Path(os.environ.get("XDG_RUNTIME_DIR") or tempfile.gettempdir())
+        try:
+            setup_lock = open(runtime / f"choutes-setup-{os.getuid()}.lock", "w")
+            fcntl.flock(setup_lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except OSError:
+            return 0
+        if args.once and not profile_pending:
+            return 0
+    if app_name == "store" and profile_pending:
+        # Software opened again after the update, before the next login: the setup first.
+        QProcess.startDetached(str(Path(__file__).resolve()), ["--app", "setup", "--once"])
     if app_name == "whatsnew" and (not args.once or whats_new() is None):
         # Only after an update at a restart (update-result); not opened by hand.
         return 0
     backend = Backend(app_name)
+    backend._setupOnce = app_name == "setup" and args.once
     if app_name == "store":
         backend.loadStore()
         backend.useState(read_state())

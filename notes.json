@@ -26,7 +26,8 @@
         "5.2.0-11": "Updated together with the other Choutes Project applications.",
         "5.2.0-12": "Updated together with the other Choutes Project applications.",
         "5.2.0-13": "New colourful icons for the Choutes Project applications.",
-        "5.2.0-14": "New icon."
+        "5.2.0-14": "New icon.",
+        "5.2.0-15": "Updated together with the other Choutes Project applications."
     },
     "choutes-release": {
         "0.3.0-1": "Choutes Project packages are now downloaded from the new Choutes Project package repository.",
@@ -107,7 +108,8 @@
         "5.2.0-11": "The Updates page no longer shows a KDE Plasma version being tested: KDE Plasma moves only with a new version of Choutes Project.",
         "5.2.0-12": "Updated together with the other Choutes Project applications.",
         "5.2.0-13": "New colourful icons for the Choutes Project applications.",
-        "5.2.0-14": "Installing and removing applications no longer asks for your password; only system updates and AUR packages do. Updates of the Choutes Project applications are installed at once, without a restart. New icon."
+        "5.2.0-14": "Installing and removing applications no longer asks for your password; only system updates and AUR packages do. Updates of the Choutes Project applications are installed at once, without a restart. New icon.",
+        "5.2.0-15": "Updated together with the other Choutes Project applications."
     },
     "choutes-driver-manager": {
         "3.0.0-1": "Driver Manager is now a package of its own.",
@@ -125,7 +127,8 @@
         "5.2.0-11": "The categories of Drivers show every driver of that kind of device: graphics, Wi-Fi, audio, printers and scanners, controllers, mice and tablets, and cameras.",
         "5.2.0-12": "Drivers no longer stops on computers whose hardware reports names with unusual characters; the scan finishes and shows every device.",
         "5.2.0-13": "New colourful icons for the Choutes Project applications.",
-        "5.2.0-14": "Drivers no longer asks for your password. New icon."
+        "5.2.0-14": "Drivers no longer asks for your password. New icon.",
+        "5.2.0-15": "Updated together with the other Choutes Project applications."
     },
     "choutes-about": {
         "3.0.0-1": "About Choutes Project is now a package of its own.",
@@ -153,7 +156,8 @@
         "5.2.0-11": "Updated together with Drivers and Software.",
         "5.2.0-12": "The Choutes Project applications no longer stop when a command reports unusual characters.",
         "5.2.0-13": "New colourful icons for the Choutes Project applications.",
-        "5.2.0-14": "New icons for the Choutes Project applications."
+        "5.2.0-14": "New icons for the Choutes Project applications.",
+        "5.2.0-15": "New: Choutes Project Setup. Choose what this computer is for (Gaming, Daily Use, or both) and its look; Choutes Project installs what you need and keeps your files. Change it any time in Usage Profile."
     },
     "choutes-cleaner": {
         "3.1.0-1": "New: Choutes Project Cleaner frees space by removing old versions of packages, unused Flatpak runtimes, old logs, old thumbnails, and AUR build files. It also cleans by itself once a week and tells you how much space was freed.",
@@ -170,7 +174,8 @@
         "5.2.0-11": "Updated together with the other Choutes Project applications.",
         "5.2.0-12": "Updated together with the other Choutes Project applications.",
         "5.2.0-13": "New colourful icons for the Choutes Project applications.",
-        "5.2.0-14": "Cleaner no longer asks for your password. New icon."
+        "5.2.0-14": "Cleaner no longer asks for your password. New icon.",
+        "5.2.0-15": "Updated together with the other Choutes Project applications."
     },
     "choutes-backgrounds": {
         "5.0.0-1": "Fourteen wallpapers in a dark and a light version."

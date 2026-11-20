@@ -9,7 +9,7 @@ pkgbase=choutes-apps
 # About is part of Settings since 5.0 (Settings > About); Welcome replaces the old package.
 pkgname=('choutes-app-base' 'choutes-store' 'choutes-driver-manager' 'choutes-cleaner' 'choutes-welcome')
 pkgver=5.2.0
-pkgrel=14
+pkgrel=15
 arch=('any')
 url='https://choutes.com'
 license=('GPL-3.0-or-later')
@@ -58,8 +58,16 @@ source=('choutes-apps'
         'choutes-update-result-autostart.desktop'
         'choutes-aur-keys'
         'choutes-system-packages'
-        '48-choutes-apps.rules')
-sha256sums=('7ba39b25db1ff86a4aea6be854a1a89797789bd8e6750c88f1516678edbfcfc8'
+        '48-choutes-apps.rules'
+        'Setup.qml'
+        'choutes-profile'
+        'org.choutes.profile.policy'
+        'choutes-setup-autostart.desktop'
+        'choutes-setup.desktop'
+        'choutes-profile-gaming.svg'
+        'choutes-profile-daily.svg'
+        'choutes-profile-both.svg')
+sha256sums=('aa3729134e3e0eb4216858ad02821acb8583919c3969037da6d155f2702978ae'
             '5e5f6aa1084eb3e6e9c7a15baad55906c51992a78d18db76a2341a575cfc8b17'
             '7bfbf8ee907a6bb22e017b8680045ecd093ce883a661545ea4db78d456eb6cbe'
             '694c679bf28f26ec284161aa2ddc439462805b917b785c690c9c512b49d964a9'
@@ -104,11 +112,27 @@ sha256sums=('7ba39b25db1ff86a4aea6be854a1a89797789bd8e6750c88f1516678edbfcfc8'
             '294cbad3f72c6e5a00c0080b7e1ee849d2f6b7233bf08b1f4f66e42deb454e04'
             'b04401f26b0e7307146db724b946cf9bd256c57c96d98d2412ba343cb8f9b3b1'
             '5d924edc471c56649c527e8cf7c09f4aa79527d159a1154544246ad02c482fcf'
-            'df8c4f126ac1fa4e3942f0a911d83cdbf45fd4948d5b0c12345d5768eabf92e0')
+            'd76593254c894a05d2328804f62bc97b400c829f0996d40777350448d2b8c07a'
+            '61ece4488b430cd5b3aa5b0ebffc6976fb4bab1fe726c35775bcfddc9036ad89'
+            '597edb4c36c53f847217c5a3654cb9c784d6cec6072a3bbbcaca3bb54047fc80'
+            '8f8edab5d47ddd9991cdd79cb7cb5018f1372a69fbcd0646571b055bb19ea6c1'
+            '4b5613d87eebffebaae005dd36bff1136ed2c6fe986a1c7dd908396335ce1959'
+            '6a9fa8ffe4418f24a36b18ed70ceb1fb7237fcab86f32376edf313a0c198a284'
+            '97878b37950d91785fb93d98ccc0efd6384f86c69b01605444c34a01d2d22300'
+            '1b8abec1bde47d7ebf5d44b30296c32e7546d188a1187d702648d2eed0f523c8'
+            '4e2d6fc2384bb395bf9838e3afc36a699e5b597d2059ea45eab379f0822b2066')
 
 _share=usr/share/choutes/apps
 
 package_choutes-app-base() {
+  install -Dm644 choutes-profile-both.svg "${pkgdir}/usr/share/icons/hicolor/scalable/apps/choutes-profile-both.svg"
+  install -Dm644 choutes-profile-daily.svg "${pkgdir}/usr/share/icons/hicolor/scalable/apps/choutes-profile-daily.svg"
+  install -Dm644 choutes-profile-gaming.svg "${pkgdir}/usr/share/icons/hicolor/scalable/apps/choutes-profile-gaming.svg"
+  install -Dm644 choutes-setup.desktop "${pkgdir}/usr/share/applications/choutes-setup.desktop"
+  install -Dm644 choutes-setup-autostart.desktop "${pkgdir}/etc/xdg/autostart/choutes-setup.desktop"
+  install -Dm644 org.choutes.profile.policy "${pkgdir}/usr/share/polkit-1/actions/org.choutes.profile.policy"
+  install -Dm755 choutes-profile "${pkgdir}/usr/lib/choutes/profile"
+  install -Dm644 Setup.qml "${pkgdir}/usr/share/choutes/apps/Setup.qml"
   install -Dm644 48-choutes-apps.rules "${pkgdir}/usr/share/polkit-1/rules.d/48-choutes-apps.rules"
   # Earlier name of this package; computers that have it get this one instead.
   conflicts=('choutesos-app-base')
