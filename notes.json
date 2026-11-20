@@ -21,14 +21,16 @@
         "3.3.0-1": "Updated together with the Choutes Project Store 3.3.0.",
         "5.0.0-1": "new names (Software, Drivers, Cleaner, Welcome) and new icons. About is now part of Settings.",
         "5.2.0-8": "Welcome: the first steps after the installation.",
-        "5.2.0-9": "Updated together with What's New; nothing changes in how Welcome looks or works."
+        "5.2.0-9": "Updated together with What's New; nothing changes in how Welcome looks or works.",
+        "5.2.0-10": "Welcome describes Drivers as it is now."
     },
     "choutes-release": {
         "0.3.0-1": "Choutes Project packages are now downloaded from the new Choutes Project package repository.",
         "2026.11.06-1": "Choutes Project 2026.11.06. The version of Choutes Project now comes with this package, so every new Choutes Project version reaches your computer as a normal update.",
         "2026.11.07-1": "Choutes Project 2026.11.07: fixes for the installer, the login and lock screens, the Choutes Project Store, and Driver Manager.",
         "2026.11.13-1": "Choutes Project 2026.11.13: the new name, logo, boot splash, wallpapers, and login screen.",
-        "2026.11.14-1": "Choutes Project 2026.11.14: the first version under the name Choutes Project."
+        "2026.11.14-1": "Choutes Project 2026.11.14: the first version under the name Choutes Project.",
+        "2026.11.20-1": "Choutes Project 2026.11.20 is a stable system now. The Arch Linux packages come from one fixed date, so your system stays the way it was tested and does not change every day. New versions of KDE Plasma arrive only together with a new version of Choutes Project."
     },
     "choutes-plasma-theme": {
         "0.7.0-9": "New Choutes Project login screen: a large clock, a login card with your picture, the password field with a Caps Lock warning, user and session choice, and Sleep, Restart, and Shut Down, on the Choutes Project contour lines. It replaces the Breeze login screen.",
@@ -42,7 +44,8 @@
         "0.10.0-3": "New lock screen that looks exactly like the login screen. The login screen clock and date follow Plasma (12 or 24 hours, PG/PTG). Fewer favourites, Konsole unpinned, larger splash logo.",
         "0.10.0-4": "New lock screen that looks exactly like the login screen, with the same user picture. The login screen clock and date follow Plasma (12 or 24 hours, PG/PTG). Fewer favourites, Konsole unpinned, larger splash logo.",
         "0.10.0-5": "The boot splash and the login screen follow the colour scheme of KDE Plasma again: with Choutes Project Dark they are dark, also when older colours were left in the settings.",
-        "0.13.0-7": "Choutes Dark and Choutes Light, with the accent colour you choose, on the desktop, the login screen, and the boot screen."
+        "0.13.0-7": "Choutes Dark and Choutes Light, with the accent colour you choose, on the desktop, the login screen, and the boot screen.",
+        "0.13.0-8": "The login screen picture no longer has white lines at the top and bottom."
     },
     "choutes-branding": {
         "0.4.0-1": "New boot splash: the Choutes Project mark with a soft purple light and a spinner, sized for every screen, with \"Shutting down\" and \"Restarting\" at the end and a rounded field for the passphrase of an encrypted disk.",
@@ -68,7 +71,8 @@
         "0.14.0-1": "Computers installed with an earlier image of Choutes Project get GNOME Boxes for virtual machines, like new installations.",
         "0.16.0-1": "After a restart into a new XanMod kernel, the files of the old kernel are removed by themselves, only when the new kernel is installed and running. LXQt (X11) is no longer offered and is removed from computers that have it; KDE Plasma stays the desktop of Choutes Project.",
         "0.19.0-6": "The settings of Choutes Project: gaming tuning, zram, the default applications, Fastfetch, and choutes-diag.",
-        "0.19.0-7": "The help pages of the system services are now on help.choutes.com."
+        "0.19.0-7": "The help pages of the system services are now on help.choutes.com.",
+        "0.19.0-8": "Gaming mode no longer shows notifications; it still gives your games full power by itself. Num Lock is on at the login screen and on the desktop. An update with pacman, paru, or yay outside Software now shows a clear warning and asks before it continues."
     },
     "plasma-setup": {
         "6.8.2-4": "The first start wizard has no Restart or Shut Down buttons on its welcome screen.",
@@ -85,7 +89,8 @@
         "3.3.0-1": "The Choutes Project Store: suggestions appear under the search bar while you type, and Enter shows every result. Each application shows how much it downloads and how much space it uses before you install it. System packages of Choutes Project (such as Helium and the Bibata cursor) are shown with a note and cannot be removed; packages without a window have no Open button. The Choutes Project applications, such as Choutes Project Cleaner, can be found in the Store. AUR packages that many people have used for a long time are marked as trusted; new or little-used ones show a warning. PineconeMC has its icon and picture and installs correctly. Check Now can be used again after two minutes, and opening the Store does not check again within 15 minutes, so the servers are not asked too often. \"No internet\" is no longer shown by mistake when the internet works. Firmware Security in Info Center works after the next system update.",
         "5.0.0-1": "new names (Software, Drivers, Cleaner, Welcome) and new icons. About is now part of Settings.",
         "5.2.0-8": "Software: applications, games, and the updates of Choutes Project in one place.",
-        "5.2.0-9": "Updated together with What's New, which now shows the result of an update installed at a restart."
+        "5.2.0-9": "Updated together with What's New, which now shows the result of an update installed at a restart.",
+        "5.2.0-10": "Steam can be removed in Software now. Haruna and Gwenview stay installed, because Choutes Project uses them to open videos and pictures."
     },
     "choutes-driver-manager": {
         "3.0.0-1": "Driver Manager is now a package of its own.",
@@ -98,7 +103,8 @@
         "3.3.0-1": "\"No internet\" is no longer shown by mistake when the internet works.",
         "5.0.0-1": "new names (Software, Drivers, Cleaner, Welcome) and new icons. About is now part of Settings.",
         "5.2.0-8": "Drivers: finds and installs the drivers your computer needs.",
-        "5.2.0-9": "Updated together with What's New; nothing changes in how Drivers looks or works."
+        "5.2.0-9": "Updated together with What's New; nothing changes in how Drivers looks or works.",
+        "5.2.0-10": "Drivers shows your devices right away and never keeps you waiting: when a check cannot finish, it says so and offers Try Again. NVIDIA graphics cards are not supported by Choutes Project, so Drivers no longer offers NVIDIA drivers. A driver that is already installed stays."
     },
     "choutes-about": {
         "3.0.0-1": "About Choutes Project is now a package of its own.",
@@ -121,7 +127,8 @@
         "3.3.0-1": "Updated together with the Choutes Project Store 3.3.0.",
         "5.0.0-1": "new names (Software, Drivers, Cleaner, Welcome) and new icons. About is now part of Settings.",
         "5.2.0-8": "The shared parts of Software, Drivers, Cleaner, Welcome, and Reset System.",
-        "5.2.0-9": "New: What's New. After an update is installed at a restart, a window shows once what changed: the new Choutes Project version, the notes of the Choutes Project apps, a new kernel and whether it is running, and every updated package. It replaces the notification about the kernel."
+        "5.2.0-9": "New: What's New. After an update is installed at a restart, a window shows once what changed: the new Choutes Project version, the notes of the Choutes Project apps, a new kernel and whether it is running, and every updated package. It replaces the notification about the kernel.",
+        "5.2.0-10": "What's New always shows how to report a problem, on Discord or on GitHub."
     },
     "choutes-cleaner": {
         "3.1.0-1": "New: Choutes Project Cleaner frees space by removing old versions of packages, unused Flatpak runtimes, old logs, old thumbnails, and AUR build files. It also cleans by itself once a week and tells you how much space was freed.",
@@ -133,7 +140,8 @@
         "3.3.0-1": "Updated together with the Choutes Project Store 3.3.0.",
         "5.0.0-1": "new names (Software, Drivers, Cleaner, Welcome) and new icons. About is now part of Settings.",
         "5.2.0-8": "Cleaner: frees space, also by itself once a week.",
-        "5.2.0-9": "Updated together with What's New; the help page of Cleaner is now on help.choutes.com."
+        "5.2.0-9": "Updated together with What's New; the help page of Cleaner is now on help.choutes.com.",
+        "5.2.0-10": "Updated together with the other Choutes Project applications."
     },
     "choutes-backgrounds": {
         "5.0.0-1": "Fourteen wallpapers in a dark and a light version."

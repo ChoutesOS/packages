@@ -1,7 +1,7 @@
 # Maintainer: Choutes Project <admin@choutes.com>
 pkgname=choutes-settings
 pkgver=0.19.0
-pkgrel=7
+pkgrel=8
 pkgdesc='Choutes Project system settings: kernel and gaming tuning, zram, I/O scheduler, ntsync, defaults, Fastfetch, Helium first start, diagnostics, and update helper'
 arch=('any')
 url='https://choutes.com'
@@ -70,7 +70,9 @@ source=('60-choutes-xdg.conf'
         'choutes-first-appearance.desktop'
         'choutes-first-appearance.sh'
         'choutes-setup-preview.path'
-        'choutes-setup-preview.service')
+        'choutes-setup-preview.service'
+        'choutes-kcminputrc'
+        '30-choutes-numlock.conf')
 sha256sums=('f1f1d95de050d16d503db8e6db14fe313fd11d557e1856640cea7464e9a0093c'
             '04101f05ea2dbc16120270b8ac1f0b223d62119ffb466c9f54ce87ce6c0d4a71'
             '547ca5386eba029a913b86003de05085b68a86dd544c436aff1cd43839e6a084'
@@ -88,7 +90,7 @@ sha256sums=('f1f1d95de050d16d503db8e6db14fe313fd11d557e1856640cea7464e9a0093c'
             'aed96e8728ab0eda3a913c411f17db72ddfcdf0f85391fc605d985b4f01950ee'
             '22aad52f28c4f4646c11c3aeffba11ccc5d9c42d1efaa10d0a947b604ed016ff'
             '35c18c1f1d536e6a860876b1fd923c67ece4a8049d75a4992729b69b250c0d50'
-            'eb2bea6dba0a3f6eb94a1faca7491203adaebb62539f46640e7126f0caf084c9'
+            '51072799f4aec27bf2c06d159297a35360b8bae53087ac3f71d07e53fb74f614'
             '67e240133d6c4ad538cf261f48b104ede36dbd0633ddd400f2ce8bc35dd3977b'
             '6e88a987d53025c370381a634d65a748b6273c0564b310f40bad7cf09e4035d7'
             '1e201df124d28f80b790816b981298146f0b5b4598e07cb162c9d2dce63424b4'
@@ -128,9 +130,13 @@ sha256sums=('f1f1d95de050d16d503db8e6db14fe313fd11d557e1856640cea7464e9a0093c'
             '3477f0cb1b7200b33b5f0f4d57160107e7b40da7ae87adf75d15a66fe7741abb'
             '615ba10e01ce0ae8e31ea683dcd1b76730651d421a64c13cbe8f984840fcb500'
             'f564b92c549109f66550ba2d13a32a45bc1615a6e77514ccafa7c04c9261fb06'
-            '822c56e4efafa0d07ece4dcf9766632d95c79aeec9130e82211a6c02f861252a')
+            '822c56e4efafa0d07ece4dcf9766632d95c79aeec9130e82211a6c02f861252a'
+            'a06b8514fc22749c2f5871167b8458adf621c000ad5850a036eedb3376410ce8'
+            '1b4c7d32dc65c4d0c4a0dc51fe0338c9fe095f031080b7136a64326a73c94a3c')
 
 package() {
+  install -Dm644 30-choutes-numlock.conf "${pkgdir}/etc/sddm.conf.d/30-choutes-numlock.conf"
+  install -Dm644 choutes-kcminputrc "${pkgdir}/etc/xdg/kcminputrc"
   install -Dm644 70-choutes.conf "${pkgdir}/usr/lib/sysctl.d/70-choutes.conf"
   install -Dm644 zram-generator.conf "${pkgdir}/usr/lib/systemd/zram-generator.conf"
   install -Dm644 69-choutes-ioscheduler.rules "${pkgdir}/usr/lib/udev/rules.d/69-choutes-ioscheduler.rules"

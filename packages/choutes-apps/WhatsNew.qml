@@ -200,6 +200,82 @@ Window {
                 }
             }
 
+            // Always shown: how to report a problem.
+            Rectangle {
+                id: reportCard
+                width: content.width
+                height: reportRow.implicitHeight + 32
+                radius: 16
+                color: theme.c.surface
+                border.width: 1
+                border.color: theme.c.border
+                Row {
+                    id: reportRow
+                    x: 16
+                    y: 16
+                    width: parent.width - 32
+                    spacing: 14
+                    Image {
+                        id: discordIcon
+                        width: 40
+                        height: 40
+                        anchors.verticalCenter: parent.verticalCenter
+                        source: "file:///usr/share/icons/Choutes-purple/apps/scalable/discord.svg"
+                        sourceSize.width: 80
+                        sourceSize.height: 80
+                        smooth: true
+                        visible: status === Image.Ready
+                    }
+                    ChoutesIconTile {
+                        visible: !discordIcon.visible
+                        anchors.verticalCenter: parent.verticalCenter
+                        size: 40
+                        glyph: "help"
+                        tone: "accent"
+                    }
+                    Column {
+                        width: parent.width - 54 - reportButtons.width - 14
+                        anchors.verticalCenter: parent.verticalCenter
+                        spacing: 4
+                        Text {
+                            width: parent.width
+                            text: qsTr("Found a bug? We would love to hear about it.")
+                            color: theme.c.text
+                            font.family: "Inter"
+                            font.pixelSize: 15
+                            font.weight: Font.DemiBold
+                            wrapMode: Text.WordWrap
+                        }
+                        Text {
+                            width: parent.width
+                            text: qsTr("Every report helps us make Choutes Project better. Please tell us on Discord or GitHub.")
+                            color: theme.c.textMuted
+                            font.family: "Inter"
+                            font.pixelSize: 13
+                            lineHeight: 1.3
+                            wrapMode: Text.WordWrap
+                        }
+                    }
+                    Row {
+                        id: reportButtons
+                        anchors.verticalCenter: parent.verticalCenter
+                        spacing: 8
+                        ChoutesButton {
+                            compact: true
+                            label: qsTr("Discord")
+                            glyph: "users"
+                            onActivated: backend.openUrl("https://discord.gg/nYdsKv7Fra")
+                        }
+                        ChoutesButton {
+                            compact: true
+                            label: qsTr("GitHub")
+                            glyph: "code"
+                            onActivated: backend.openUrl("https://github.com/Choutes-Project/Choutes-Project/issues")
+                        }
+                    }
+                }
+            }
+
             // The notes of the Choutes Project packages.
             Text {
                 visible: root.ok && root.highlights.length > 0

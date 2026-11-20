@@ -1,18 +1,19 @@
 #!/usr/bin/bash
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Choutes Project pacman guard, run by pacman before every change (choutes-guard-*.hook):
-#   pacman-guard update    stops every update, reinstall, or downgrade of installed packages
-#                          that does not come from Software (or the Choutes Project
-#                          installer): Choutes Project is updated as a whole, tested, with snapshots,
-#                          never in parts from a terminal (pacman -Syu, paru, yay, pacman -U).
-#   pacman-guard desktop   stops the installation of another desktop environment or window
-#                          manager, which would break the Choutes Project desktop, from anywhere.
-# Installing new applications with pacman stays possible.
-# Software and installer allow their own updates with a one-time key: a random
-# name of a file in /run/choutes/pacman-tokens (a folder only root can read) that they
-# also give to pacman as CHOUTES_PACMAN_TOKEN (see /usr/lib/choutes/pacman-token.sh).
+# Choutes Project pacman guard, run by pacman before a change (choutes-guard-*.hook):
+#   pacman-guard update    an update, reinstall, or downgrade that does not come from Software
+#                          (pacman -Syu, -Su, paru, yay, pacman -U)
+#   pacman-guard desktop   the installation of another desktop environment or window manager
+# It only warns and asks: the change goes ahead when the person types yes, and stops otherwise.
+# Nothing is blocked for good: on Arch Linux root can always change the system.
+# Software and the installer give a one-time key (a random name of a file in
+# /run/choutes/pacman-tokens, a folder only root can read) as CHOUTES_PACMAN_TOKEN
+# (see /usr/lib/choutes/pacman-token.sh); their own updates are not asked about.
+# Every answer is written to /var/log/choutes-warnings.log, so that support knows the state of
+# the system.
 set -u
 DISCORD="https://discord.gg/nYdsKv7Fra"
+LOG=/var/log/choutes-warnings.log
 
 allowed() {
   local key="${CHOUTES_PACMAN_TOKEN:-}" dir=/run/choutes/pacman-tokens
@@ -22,35 +23,67 @@ allowed() {
   [[ "$(stat -c '%u %a' "${dir}/${key}" 2>/dev/null)" == "0 600" ]]
 }
 
+note() {   # note KIND ANSWER
+  printf '%s %s %s: %s\n' "$(date '+%Y-%m-%d %H:%M:%S')" "$1" "$2" "${targets[*]:0:20}" >>"${LOG}" 2>/dev/null || true
+}
+
+# Asks on the terminal; without a terminal nobody can answer, so the change stops.
+ask() {   # ask KIND
+  local answer=""
+  if ! (: </dev/tty) 2>/dev/null; then
+    printf '  There is no terminal to answer this question, so nothing was changed.\n\n'
+    note "$1" "no-terminal"
+    exit 1
+  fi
+  exec 3</dev/tty
+  printf '  Type yes to continue, or press Enter to stop: '
+  read -r answer <&3 || answer=""
+  exec 3<&-
+  if [[ "${answer,,}" == "yes" ]]; then
+    printf '\n'
+    note "$1" "continued"
+    exit 0
+  fi
+  printf '\n  Stopped. Nothing was changed.\n\n'
+  note "$1" "stopped"
+  exit 1
+}
+
 mapfile -t targets
 case "${1:-}" in
   update)
     allowed && exit 0
     cat <<TEXT
 
-  Choutes Project updates are installed in Software, not with pacman, paru, or yay.
+  WARNING: this update does not come from Software.
 
-  Software installs every update of Choutes Project together, the tested way, with a
-  snapshot before and after on Btrfs. Updating a part of the system from a terminal can
-  break Choutes Project, so it is stopped here. Nothing was changed.
+  Choutes Project reads the Arch Linux repositories at one fixed date, the date of your
+  Choutes Project version. An update with pacman, paru, or yay brings the system to that same
+  date, so it is usually safe. Something can still break when packages come from outside that
+  date: AUR packages, packages installed from files, or repositories that were changed by
+  hand. Choutes Project cannot guarantee a system that was changed this way.
 
-  Open Software and choose Updates. If an update fails there, choose Copy Log
-  and send it on the Choutes Project Discord server: ${DISCORD}
+  Software is the tested way: it updates everything together, with a Btrfs snapshot before and
+  after. Questions? Ask on the Choutes Project Discord server: ${DISCORD}
 
 TEXT
-    printf '  Stopped: %s\n\n' "${targets[*]:0:12}"
-    exit 1
+    printf '  Packages: %s\n\n' "${targets[*]:0:12}"
+    ask update
     ;;
   desktop)
     cat <<TEXT
 
-  Choutes Project uses its own KDE Plasma desktop. Another desktop environment or window manager
-  (${targets[*]}) would break it, so it cannot be installed. Nothing was changed.
+  WARNING: another desktop environment or window manager is about to be installed
+  (${targets[*]}).
+
+  Choutes Project is made for its own KDE Plasma desktop. A second desktop can change the login
+  screen, the sessions, and shared settings, and the Choutes Project desktop may then not work
+  as before. Choutes Project cannot guarantee a system that was changed this way.
 
   Questions? Ask on the Choutes Project Discord server: ${DISCORD}
 
 TEXT
-    exit 1
+    ask desktop
     ;;
 esac
 exit 0
