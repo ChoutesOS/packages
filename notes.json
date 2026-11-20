@@ -33,7 +33,8 @@
         "5.2.0-18": "Updated together with the other Choutes Project applications.",
         "5.2.0-19": "Welcome: open Software from the top, and System Settings from the tools.",
         "5.2.0-20": "Welcome lists the keyboard shortcuts and switches between Choutes Project and the original KDE ones.",
-        "5.2.0-21": "Choose the theme Classic or Horizon (top bar and floating dock), dark or light, and turn automatic login on or off. The new tools are in Welcome too."
+        "5.2.0-21": "Choose the theme Classic or Horizon (top bar and floating dock), dark or light, and turn automatic login on or off. The new tools are in Welcome too.",
+        "5.2.0-22": "Welcome > Theme shows Horizon first. Switching the theme also switches the window animations."
     },
     "choutes-release": {
         "0.3.0-1": "Choutes Project packages are now downloaded from the new Choutes Project package repository.",
@@ -59,7 +60,8 @@
         "0.13.0-8": "The login screen picture no longer has white lines at the top and bottom.",
         "0.13.0-9": "The login screen picture no longer has white lines at the top and bottom. Num Lock is on at the login screen and on the desktop.",
         "0.13.0-10": "The new Choutes Project logo on the login screen, the lock screen, and the start splash of the desktop, with a soft sheen of light. The login screen picture has no white lines, and Num Lock is on.",
-        "0.14.0-1": "The Choutes Project window decoration, the start splash like the boot splash with the stick figure, the theme Horizon, new soft system sounds, and a new launcher icon."
+        "0.14.0-1": "The Choutes Project window decoration, the start splash like the boot splash with the stick figure, the theme Horizon, new soft system sounds, and a new launcher icon.",
+        "0.15.0-1": "Horizon is finished: the icons of the dock grow under the pointer and bounce while an application starts, the top bar shows the active application, windows minimise with a smooth animation, and the dock shows only applications that are installed. Horizon is the look of new accounts; your own look stays, and you can switch in Welcome > Theme."
     },
     "choutes-branding": {
         "0.4.0-1": "New boot splash: the Choutes Project mark with a soft purple light and a spinner, sized for every screen, with \"Shutting down\" and \"Restarting\" at the end and a rounded field for the passphrase of an encrypted disk.",
@@ -126,7 +128,8 @@
         "5.2.0-18": "Software: see what an installed Flatpak application may use (Permissions), delete the settings and data of applications you remove, and see the update history on the Updates page.",
         "5.2.0-19": "Software: search your installed applications, and remove one with the Remove button on its tile.",
         "5.2.0-20": "Updated together with the other Choutes Project applications.",
-        "5.2.0-21": "Install several applications without waiting: they wait in a queue and are installed one after another. Screenshots have arrows and open larger with a click. AUR applications install the dependencies they need by themselves. The update installs the Choutes Project kernel for your processor. In a terminal: choutes-update."
+        "5.2.0-21": "Install several applications without waiting: they wait in a queue and are installed one after another. Screenshots have arrows and open larger with a click. AUR applications install the dependencies they need by themselves. The update installs the Choutes Project kernel for your processor. In a terminal: choutes-update.",
+        "5.2.0-22": "Updated together with the other Choutes Project applications."
     },
     "choutes-driver-manager": {
         "3.0.0-1": "Driver Manager is now a package of its own.",
@@ -151,7 +154,8 @@
         "5.2.0-18": "Drivers: the buttons for a kind of device (Graphics, Wi-Fi, Mice, and more) now show every driver of that kind; click again to go back.",
         "5.2.0-19": "Updated together with the other Choutes Project applications.",
         "5.2.0-20": "Updated together with the other Choutes Project applications.",
-        "5.2.0-21": "Updated together with the other Choutes Project applications."
+        "5.2.0-21": "Updated together with the other Choutes Project applications.",
+        "5.2.0-22": "Updated together with the other Choutes Project applications."
     },
     "choutes-about": {
         "3.0.0-1": "About Choutes Project is now a package of its own.",
@@ -186,7 +190,8 @@
         "5.2.0-18": "Updated together with the other Choutes Project applications.",
         "5.2.0-19": "Choutes Project Setup after the update: choose Gaming, Daily Use, or both, and the look; your files stay. Then a Wastebin on the desktop, a Projects folder, Discord instead of Vesktop, and no automatic sleep on desktop PCs. Reset System asks three times without typing and shows its progress on the whole window.",
         "5.2.0-20": "Keyboard shortcuts like on Windows: Ctrl+Shift+Esc opens Task Manager, Win+S searches, Win+I opens Settings, Win+Shift+S takes a screenshot of an area, and more. Shortcuts you changed stay. They are set the next time you sign in. Automatic login: Settings > Login Screen.",
-        "5.2.0-21": "Four new applications: Game Center (your games, launchers, Proton, and the performance overlay), Restore Points (go back to how the system was before a change), System Health (memory, temperature, disks, and what slows the computer), and Kernel Manager (the Choutes Project kernel or the LTS kernel). Reset System works again (it stopped with conflicting files). Task Manager is no longer twice in the menu. The Projects folder has its purple icon."
+        "5.2.0-21": "Four new applications: Game Center (your games, launchers, Proton, and the performance overlay), Restore Points (go back to how the system was before a change), System Health (memory, temperature, disks, and what slows the computer), and Kernel Manager (the Choutes Project kernel or the LTS kernel). Reset System works again (it stopped with conflicting files). Task Manager is no longer twice in the menu. The Projects folder has its purple icon.",
+        "5.2.0-22": "Updated together with the other Choutes Project applications."
     },
     "choutes-cleaner": {
         "3.1.0-1": "New: Choutes Project Cleaner frees space by removing old versions of packages, unused Flatpak runtimes, old logs, old thumbnails, and AUR build files. It also cleans by itself once a week and tells you how much space was freed.",
@@ -210,7 +215,8 @@
         "5.2.0-18": "Updated together with the other Choutes Project applications.",
         "5.2.0-19": "Updated together with the other Choutes Project applications.",
         "5.2.0-20": "Updated together with the other Choutes Project applications.",
-        "5.2.0-21": "Updated together with the other Choutes Project applications."
+        "5.2.0-21": "Updated together with the other Choutes Project applications.",
+        "5.2.0-22": "Updated together with the other Choutes Project applications."
     },
     "choutes-backgrounds": {
         "5.0.0-1": "Fourteen wallpapers in a dark and a light version."

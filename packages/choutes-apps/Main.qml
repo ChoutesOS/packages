@@ -750,13 +750,13 @@ Window {
                     spacing: 14
                     Heading {
                         title: qsTr("Theme")
-                        text: qsTr("Classic: the familiar panel at the bottom. Horizon: a thin bar at the top and a floating dock. Both come dark and light.")
+                        text: qsTr("Horizon: a thin bar at the top and a floating dock whose icons grow under the pointer. Classic: the familiar panel at the bottom. Both come dark and light.")
                     }
                     Row {
                         spacing: 14
                         Repeater {
-                            model: [{ id: "classic", label: qsTr("Classic"), note: qsTr("Panel at the bottom") },
-                                    { id: "horizon", label: qsTr("Horizon"), note: qsTr("Top bar and dock") }]
+                            model: [{ id: "horizon", label: qsTr("Horizon"), note: qsTr("Recommended: top bar and dock") },
+                                    { id: "classic", label: qsTr("Classic"), note: qsTr("Panel at the bottom") }]
                             Rectangle {
                                 id: familyCard
                                 required property var modelData
