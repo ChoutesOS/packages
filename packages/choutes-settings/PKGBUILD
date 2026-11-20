@@ -1,7 +1,7 @@
 # Maintainer: Choutes Project <admin@choutes.com>
 pkgname=choutes-settings
 pkgver=0.19.0
-pkgrel=10
+pkgrel=11
 pkgdesc='Choutes Project system settings: kernel and gaming tuning, zram, I/O scheduler, ntsync, defaults, Fastfetch, Helium first start, diagnostics, and update helper'
 arch=('any')
 url='https://choutes.com'
@@ -71,7 +71,8 @@ source=('60-choutes-xdg.conf'
         'choutes-first-appearance.sh'
         'choutes-setup-preview.path'
         'choutes-setup-preview.service'
-        '30-choutes-numlock.conf')
+        '30-choutes-numlock.conf'
+        'choutes-windows-games.desktop')
 sha256sums=('f1f1d95de050d16d503db8e6db14fe313fd11d557e1856640cea7464e9a0093c'
             '04101f05ea2dbc16120270b8ac1f0b223d62119ffb466c9f54ce87ce6c0d4a71'
             '547ca5386eba029a913b86003de05085b68a86dd544c436aff1cd43839e6a084'
@@ -114,7 +115,7 @@ sha256sums=('f1f1d95de050d16d503db8e6db14fe313fd11d557e1856640cea7464e9a0093c'
             '5cd0310ad29045e4a137e40308add3f8f0c2c360081c9567749b137c7e5fbe1e'
             'ffff4220bf4939da432fcaee74092da6210d4112543d86c854ec6165d743993d'
             '3f372cdaffd3efce6614e5ace7e80e90882b59de20df6e872c3d30097ee02812'
-            '23cbd77f7ec22a69430542a65824e1c9c440660cb3bccb515057f23fc7485e91'
+            '87385c4a6ba906382ec0d55b2c7d99658ae3695ff24840a62bad09cbd523a771'
             '2857361a2db281ede90cbfb229123395f203d110c21f476f47a2bbf01f62bc11'
             '2b72fe93215921e78e7a320a087b546209699d733d52ef35df94828a9b996187'
             'e475112ef2cee9ef5d37a29f41799e19d372867a3c76770a9e03ef5745f3d7dd'
@@ -130,9 +131,11 @@ sha256sums=('f1f1d95de050d16d503db8e6db14fe313fd11d557e1856640cea7464e9a0093c'
             '615ba10e01ce0ae8e31ea683dcd1b76730651d421a64c13cbe8f984840fcb500'
             'f564b92c549109f66550ba2d13a32a45bc1615a6e77514ccafa7c04c9261fb06'
             '822c56e4efafa0d07ece4dcf9766632d95c79aeec9130e82211a6c02f861252a'
-            '1b4c7d32dc65c4d0c4a0dc51fe0338c9fe095f031080b7136a64326a73c94a3c')
+            '1b4c7d32dc65c4d0c4a0dc51fe0338c9fe095f031080b7136a64326a73c94a3c'
+            'c0550716db7a154aa0fafb976e853c15a3beca52744d1dbd48a8881e3a53d6e6')
 
 package() {
+  install -Dm644 choutes-windows-games.desktop "${pkgdir}/usr/share/applications/choutes-windows-games.desktop"
   install -Dm644 30-choutes-numlock.conf "${pkgdir}/etc/sddm.conf.d/30-choutes-numlock.conf"
   install -Dm644 70-choutes.conf "${pkgdir}/usr/lib/sysctl.d/70-choutes.conf"
   install -Dm644 zram-generator.conf "${pkgdir}/usr/lib/systemd/zram-generator.conf"

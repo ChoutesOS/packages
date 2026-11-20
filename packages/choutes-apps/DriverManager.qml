@@ -62,17 +62,22 @@ Window {
         }
         return groups;
     }
-    // Shortcuts of the search, by kind of device.
+    // Categories by kind of device: one click shows every driver of that kind.
     readonly property var shortcuts: [
-        { label: qsTr("Printers"), glyph: "printer", term: "printer" },
-        { label: qsTr("Scanners"), glyph: "scanner", term: "scanner" },
-        { label: qsTr("Wi-Fi"), glyph: "wifi", term: "wifi" },
-        { label: qsTr("Bluetooth"), glyph: "bluetooth", term: "bluetooth" },
-        { label: qsTr("Graphics"), glyph: "gpu", term: "mesa" },
-        { label: qsTr("Controllers"), glyph: "gamepad", term: "controller" },
-        { label: qsTr("Tablets"), glyph: "tablet", term: "tablet" },
-        { label: qsTr("Webcams"), glyph: "camera", term: "webcam" }
+        { label: qsTr("Graphics"), glyph: "gpu", term: "category:graphics" },
+        { label: qsTr("Wi-Fi"), glyph: "wifi", term: "category:wi-fi" },
+        { label: qsTr("Audio"), glyph: "audio", term: "category:audio" },
+        { label: qsTr("Printers and scanners"), glyph: "printer", term: "category:printer,scanner" },
+        { label: qsTr("Controllers"), glyph: "gamepad", term: "category:controllers" },
+        { label: qsTr("Mice, tablets, and more"), glyph: "mouse", term: "category:accessories" },
+        { label: qsTr("Cameras"), glyph: "camera", term: "category:camera" }
     ]
+    // The words shown for a search: the name of a category instead of its code.
+    function searchLabel(term) {
+        for (var i = 0; i < shortcuts.length; i++)
+            if (shortcuts[i].term === term) return shortcuts[i].label;
+        return term;
+    }
 
     // What "Fix all" does: the recommended drivers that can be installed here, and the updates.
     function fixPlan() {
@@ -633,7 +638,7 @@ Window {
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
                             onClicked: {
-                                driverSearch.text = chip.modelData.term;
+                                driverSearch.text = chip.modelData.label;
                                 driverSearchTimer.stop();
                                 backend.searchDrivers(chip.modelData.term);
                             }
@@ -660,7 +665,7 @@ Window {
                 visible: root.searching
                 text: backend.driverSearching ? qsTr("Searching…")
                     : root.searchResults.length > 0
-                      ? qsTr("%n driver(s) for “%1”", "", root.searchResults.length).arg(backend.driverSearchTerm)
+                      ? qsTr("%n driver(s) for “%1”", "", root.searchResults.length).arg(root.searchLabel(backend.driverSearchTerm))
                       : backend.driverSearchError !== "" ? backend.driverSearchError
                       : qsTr("No driver found for “%1”. Try the name of the brand or the kind of device, for example “Epson”, “Xbox”, or “Wi-Fi”.").arg(driverSearch.text.trim())
                 color: theme.c.textMuted

@@ -649,7 +649,7 @@ DRIVER_CATALOG = [
      "keywords": "webcam camera virtual obs v4l2loopback", "packages": ["v4l2loopback-dkms"], "dkms": True},
 ]
 # NVIDIA graphics cards are not supported by Choutes Project.
-DRIVER_CATALOG = [e for e in DRIVER_CATALOG if not e["id"].startswith("nvidia")]
+DRIVER_CATALOG = [e for e in DRIVER_CATALOG if not e["id"].startswith("nvidia") and e["id"] not in ("prime", "nvk")]
 
 
 def repo_sizes(names):
@@ -714,11 +714,17 @@ def search_drivers(term):
     term = " ".join(term.lower().split())
     if len(term) < 2:
         return [], ""
+    # A category (the shortcuts of Drivers): every driver of that kind of device, from the catalog.
+    category = None
+    if term.startswith("category:"):
+        category = {c.strip() for c in term[len("category:"):].split(",") if c.strip()}
     words = term.split()
     have = installed_set()
     results, seen = [], set()
 
     def matches(entry):
+        if category is not None:
+            return entry["category"].lower() in category
         text = " ".join([entry["title"], entry["detail"], entry["keywords"], entry["category"]] +
                         entry.get("packages", []) + entry.get("aur", [])).lower()
         return all(w in text for w in words)
@@ -740,6 +746,8 @@ def search_drivers(term):
                         "size": size_text(total) if packages and total else "", "featured": True})
         seen.update(packages + aur)
 
+    if category is not None:
+        return results, ""
     # Driver packages of the repositories with the search in their name or description.
     query = r"(?i)" + ".*".join(re.escape(w) for w in words)
     found = []
