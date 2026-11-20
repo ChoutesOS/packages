@@ -9,7 +9,7 @@ pkgbase=choutes-apps
 # About is part of Settings since 5.0 (Settings > About); Welcome replaces the old package.
 pkgname=('choutes-app-base' 'choutes-store' 'choutes-driver-manager' 'choutes-cleaner' 'choutes-welcome')
 pkgver=5.2.0
-pkgrel=13
+pkgrel=14
 arch=('any')
 url='https://choutes.com'
 license=('GPL-3.0-or-later')
@@ -57,8 +57,9 @@ source=('choutes-apps'
         'choutes-update-result'
         'choutes-update-result-autostart.desktop'
         'choutes-aur-keys'
-        'choutes-system-packages')
-sha256sums=('f48a242bd675622ffa449a852f6f09008bcbc79e43b16eb642f90dbdab3af229'
+        'choutes-system-packages'
+        '48-choutes-apps.rules')
+sha256sums=('7ba39b25db1ff86a4aea6be854a1a89797789bd8e6750c88f1516678edbfcfc8'
             '5e5f6aa1084eb3e6e9c7a15baad55906c51992a78d18db76a2341a575cfc8b17'
             '7bfbf8ee907a6bb22e017b8680045ecd093ce883a661545ea4db78d456eb6cbe'
             '694c679bf28f26ec284161aa2ddc439462805b917b785c690c9c512b49d964a9'
@@ -72,8 +73,8 @@ sha256sums=('f48a242bd675622ffa449a852f6f09008bcbc79e43b16eb642f90dbdab3af229'
             'e88e1b35f4a179607a86c96285ded338fc29e837d2c5a03679ea644f3196f660'
             '71cbd753958b6f1a31c8234bf747b8e328bc8e612e734fa6dcfea7076509d7c6'
             '4d56c235bb521ebc33e34443a6de28d5570bfa4f9cc70c2c61a4d5936dc5b00d'
-            '5f47ec708f8eab9559629833a3d2c2bd8f5b05b8f2efacb8217548435cf605ba'
-            'c6546adf553d609a9c94ae094632758c94ede169eae4c04f48e6056f217d6af2'
+            'd5823b7ddf160db10cd7812153f013f8b6c158981d7bd15d5debac300396f576'
+            'afe93ea8a0dfbd1905350480bb3c80b6ba6770b3d846ded0ab0b62c0c9a37be6'
             'e93ed4643cdf0c1459f7c4a9a4fb0abec7c1e3abaeb4f8c9df3d4a0a7a1b7940'
             '9d15cb3ebe94615a8751b72c1193fd86c132907dfd8c1aaa1947da9df20c0d35'
             '4b9cb05afbca5705860b40d192d043243f8f4d33cd9d186ab8c8c9c7ec5173d5'
@@ -85,12 +86,12 @@ sha256sums=('f48a242bd675622ffa449a852f6f09008bcbc79e43b16eb642f90dbdab3af229'
             '06a4f885e9e4a3f2516ccd8ea879db6cebbf52973e467739fffdd35bbc8170e3'
             '55f75817054803e1b82f4aaef24615d2d9220ff1092091ae587121579e633554'
             '37d1dfdd1ef239b5b559a3bbf63b7e53b46ee73079ad7a226ef2105f5bfb36e9'
-            '669db9284bb88ce3a466f0e1baff997509877e0b888d19628c89c079ff50d7f3'
+            'd2069ab4a24c6dcefb9d863cec6b267213db51be521868cd7e8b244072842b34'
             '73aaed2a69c27585d2f8aa62db5457d172b53289182a414568eceb4343adbb46'
             'e8bb2a249b854a046a2dcfc797d03b5c18125a8a74035853afbe729e6c21443e'
             'f5e8daa6c7828cc3c44b87ed62860a3959b9bbd020ca08d1ff884a3a2d650c9d'
-            'b68a0d7f6266ab780fa28ff349c92ada87c1b035c80db1bb769099353444f512'
-            '8344d538142d311f2885fe9e74a43adeb640ac06680775820a6d649e84cde949'
+            'facf63c1d02208f3646853bf0cd7fcb62394be05b1a4c3bbe16e6d0f10f96dd4'
+            'cc9e2452bfbfd293d903972992855dfb14a8c0e026a10a61f42fa8f807e0d437'
             '32d09f048490d1fd74f34c34622199819d8d4799836a6dd6bd5e507a69d0deb0'
             '1b4c2e436c07bfc3cf3fb98b7f05117f84985c26363226aa6e5782b733ff1b2b'
             '33e3e6f7cd7ddf2b50c3e4b8351e2569d9abe834df62f6a3327c16a42967643b'
@@ -102,11 +103,13 @@ sha256sums=('f48a242bd675622ffa449a852f6f09008bcbc79e43b16eb642f90dbdab3af229'
             '2a7644f9601866caa89a980424ea24159aaa2ea8dafb029376d47af89be6a834'
             '294cbad3f72c6e5a00c0080b7e1ee849d2f6b7233bf08b1f4f66e42deb454e04'
             'b04401f26b0e7307146db724b946cf9bd256c57c96d98d2412ba343cb8f9b3b1'
-            '5d924edc471c56649c527e8cf7c09f4aa79527d159a1154544246ad02c482fcf')
+            '5d924edc471c56649c527e8cf7c09f4aa79527d159a1154544246ad02c482fcf'
+            'df8c4f126ac1fa4e3942f0a911d83cdbf45fd4948d5b0c12345d5768eabf92e0')
 
 _share=usr/share/choutes/apps
 
 package_choutes-app-base() {
+  install -Dm644 48-choutes-apps.rules "${pkgdir}/usr/share/polkit-1/rules.d/48-choutes-apps.rules"
   # Earlier name of this package; computers that have it get this one instead.
   conflicts=('choutesos-app-base')
   replaces=('choutesos-app-base')

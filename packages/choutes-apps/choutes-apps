@@ -48,6 +48,13 @@ APPS_QML = {"welcome": "Main.qml", "drivers": "DriverManager.qml", "store": "Sto
 DRIVER_HELPER = "/usr/lib/choutes/driver-install"
 AUR_KEYS = "/usr/lib/choutes/aur-keys"     # gets the signing keys of AUR packages, then runs paru
 UPDATE_HELPER = "/usr/lib/choutes/system-update"
+# Tasks of the helpers that need no password (polkit rule 48-choutes-apps.rules): applications,
+# drivers, and cleaning. The system update and AUR packages still ask for the password.
+NO_PASSWORD_TASKS = {"install", "remove", "flatpakref", "keyring", "offline-cancel", "offline-arm",
+                     "offline-now", "choutes"}
+# Choutes Project packages that are only applications: their updates need no restart.
+APP_ONLY_PACKAGES = {"choutes-app-base", "choutes-store", "choutes-driver-manager", "choutes-cleaner",
+                     "choutes-welcome"}
 RESET_HELPER = "/usr/lib/choutes/system-reset"       # Reset System (choutes-app-base)
 ACCENT_FOLDERS = "/usr/lib/choutes/accent-folders"   # folders in the accent colour (choutes-plasma-theme)
 PLASMA_GATE = "/usr/lib/choutes/plasma-gate"    # KDE Plasma updates wait until Choutes Project releases them
@@ -1675,7 +1682,7 @@ EXTRA_MAX_AGE = 7 * DAY
 PROTECTED_PACKAGES = re.compile(r"^(base|base-devel|linux.*|systemd.*|glibc|pacman.*|plasma.*|kwin.*|sddm.*|choutes-.*|"
                                 r"grub|mkinitcpio.*|networkmanager.*|pipewire.*|wireplumber|sudo|polkit.*|dolphin|"
                                 r"konsole|systemsettings|flatpak|xdg-desktop-portal.*|mesa|lib32-mesa|nvidia.*|"
-                                r"calamares.*|kio.*|breeze.*|qt6-.*|kf6-.*|python.*|paru.*|haruna|gwenview)$")
+                                r"calamares.*|kio.*|breeze.*|qt6-.*|kf6-.*|python.*|paru.*|gwenview)$")
 PACKAGE_NAME = re.compile(r"^[a-z0-9@._+-]+$")
 FLATPAK_ID = re.compile(r"^[A-Za-z0-9_.-]+$")
 # The packages of the image (the cursor, the browser, the kernel, the desktop, ...): shown in the
@@ -4067,6 +4074,12 @@ def main():
             aur_items = [u["name"] for u in items if u.get("repo") == "aur"]
             kernels = [u for u in items if KERNEL_PACKAGE.match(u.get("name", "")) and u.get("repo") != "flatpak"
                        and (system or (aur and u.get("repo") == "aur"))]
+            packages = [u for u in items if u.get("repo") in ("choutes", "arch")]
+            if (system and packages and not kernels and not self._task
+                    and all(u.get("name") in APP_ONLY_PACKAGES for u in packages)):
+                # Only Choutes Project applications: installed now, no restart.
+                self._appUpdate([u["name"] for u in packages], apps, aur and bool(aur_items))
+                return
             if (kernels or system) and not self._task:
                 self._offlineUpdate(system, apps, aur and bool(aur_items))
                 return
@@ -4086,6 +4099,25 @@ def main():
             self.updateNow(system, apps)
 
         _afterUpdate = None
+
+        def _appUpdate(self, names, apps, aur):
+            """An update of only the Choutes Project applications: installed at once (no restart); the
+            applications are closed and opened again to use it. Then Flatpak and AUR updates."""
+            def next_steps():
+                if not self._result.startswith("ok: "):
+                    self._check()
+                    return
+                if apps:
+                    self._start("update", "flatpak", ["update", "-y", "--noninteractive"], restart=False,
+                                after=lambda: self._aurUpdate() if aur else self._check(),
+                                status="Updating the applications…")
+                elif aur:
+                    self._aurUpdate()
+                else:
+                    self._check()
+            self._start("update", "pkexec", [UPDATE_HELPER, "choutes", *names], restart=False, after=next_steps,
+                        done="Done. Close the Choutes Project applications and open them again to use the new version.",
+                        status="Updating the Choutes Project applications…")
 
         def _offlineUpdate(self, system, apps, aur, task="update", after=None, aur_names=None):
             """A new kernel: everything is downloaded and built now, while the computer is online
@@ -4640,11 +4672,14 @@ def main():
                 self.taskChanged.emit()
                 after()
 
-            if program == "pkexec":
-                # Root tasks share one password for 20 minutes (RootSession).
+            quiet = bool(argv) and (argv[0] == DRIVER_HELPER
+                                    or (argv[0] == UPDATE_HELPER and len(argv) > 1 and argv[1] in NO_PASSWORD_TASKS))
+            if program == "pkexec" and not (quiet and self._root._connect() is None):
+                # Root tasks that need the password share it for 20 minutes (RootSession).
                 tool = {DRIVER_HELPER: "driver", RESET_HELPER: "reset"}.get(argv[0] if argv else "", "update")
                 self._rootIdent = self._root.run(tool, list(argv[1:]), output, finished)
                 return
+            # Tasks without a password run through pkexec directly (polkit allows them).
 
             process = QProcess(self)
             process.setProcessChannelMode(QProcess.ProcessChannelMode.MergedChannels)

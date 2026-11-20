@@ -1,33 +1,27 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
   <title>Cleaner</title>
   <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#C6F36A"/>
-      <stop offset="0.55" stop-color="#3CD38A"/>
-      <stop offset="1" stop-color="#0E9F8E"/>
-    </linearGradient>
-    <radialGradient id="hl" cx="0.25" cy="0.15" r="0.75">
-      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.35"/>
-      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
+    <radialGradient id="shadow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#1A1030" stop-opacity="0.35"/>
+      <stop offset="1" stop-color="#1A1030" stop-opacity="0"/>
     </radialGradient>
-    <linearGradient id="edge" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.45"/>
-      <stop offset="1" stop-color="#000000" stop-opacity="0.18"/>
-    </linearGradient>
-    
+    <linearGradient id="bottle" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4FE3B0"/><stop offset="1" stop-color="#11A08A"/></linearGradient>
+    <linearGradient id="cap" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FF7A9C"/><stop offset="1" stop-color="#E0426E"/></linearGradient>
+    <linearGradient id="label" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#E8FFF6"/></linearGradient>
+    <radialGradient id="bub" cx="0.35" cy="0.3" r="0.75"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#9BE7FF"/></radialGradient>
   </defs>
-  <rect x="10" y="12" width="236" height="236" rx="58" fill="#000000" opacity="0.18"/>
-  <rect x="10" y="8" width="236" height="236" rx="58" fill="url(#bg)"/>
-  <rect x="10" y="8" width="236" height="236" rx="58" fill="url(#hl)"/>
-  <rect x="11" y="9" width="234" height="234" rx="57" fill="none" stroke="url(#edge)" stroke-width="2"/>
+  <ellipse cx="128" cy="232" rx="92" ry="14" fill="url(#shadow)"/>
 
-  <rect x="134" y="38" width="16" height="104" rx="8" transform="rotate(28 142 90)" fill="#8A4B22"/>
-  <path d="M84 132 L150 166 L130 214 C110 214 76 200 62 178 Z" fill="#FFFFFF"/>
-  <path d="M84 132 L150 166 L146 176 L80 142 Z" fill="#FFB020"/>
-  <g stroke="#0E9F8E" stroke-width="5" stroke-linecap="round" opacity="0.5">
-    <path d="M86 160 L76 186"/><path d="M104 170 L94 200"/><path d="M122 178 L114 208"/>
-  </g>
-  <path d="M184 150 l6 14 14 6 -14 6 -6 14 -6 -14 -14 -6 14 -6 z" fill="#FFF6B0"/>
-  <path d="M196 96 l4 9 9 4 -9 4 -4 9 -4 -9 -9 -4 9 -4 z" fill="#FFFFFF"/>
+  <path d="M106 40 H150 L156 64 H100 Z" fill="url(#cap)"/>
+  <path d="M150 46 H184 C192 46 194 56 186 58 L156 62 Z" fill="url(#cap)"/>
+  <rect x="112" y="62" width="32" height="22" rx="6" fill="#C93560"/>
+  <path d="M92 92 C92 84 100 80 108 80 H148 C156 80 164 84 164 92 L172 206 C173 218 164 226 152 226 H104 C92 226 83 218 84 206 Z" fill="url(#bottle)"/>
+  <rect x="100" y="130" width="56" height="54" rx="12" fill="url(#label)"/>
+  <path d="M116 158 L126 168 L144 146" fill="none" stroke="#11A08A" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M98 96 C98 92 102 90 106 90" fill="none" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round" opacity="0.6"/>
+  <circle cx="204" cy="78" r="14" fill="url(#bub)" opacity="0.95"/>
+  <circle cx="190" cy="112" r="9" fill="url(#bub)" opacity="0.9"/>
+  <circle cx="218" cy="122" r="7" fill="url(#bub)" opacity="0.85"/>
+  <path d="M58 120 l5 12 12 5 -12 5 -5 12 -5 -12 -12 -5 12 -5 z" fill="#FFD84D"/>
 
 </svg>

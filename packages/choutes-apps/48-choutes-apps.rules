@@ -1,0 +1,18 @@
+// Choutes Project: Software, Drivers, and Cleaner work without the password for the people who use
+// this computer (group wheel, at the computer). Only these tasks of the Choutes Project helpers
+// are allowed; the system update and AUR packages still ask for the password.
+polkit.addRule(function(action, subject) {
+    if (!(subject.local && subject.active && subject.isInGroup("wheel"))) {
+        return polkit.Result.NOT_HANDLED;
+    }
+    if (action.id === "org.choutes.cleaner" || action.id === "org.choutes.driver-install") {
+        return polkit.Result.YES;
+    }
+    if (action.id === "org.choutes.system-update") {
+        var cmd = action.lookup("command_line") || "";
+        if (/^\/usr\/lib\/choutes\/system-update (install|remove|flatpakref|keyring|offline-cancel|offline-arm|offline-now|choutes)( |$)/.test(cmd)) {
+            return polkit.Result.YES;
+        }
+    }
+    return polkit.Result.NOT_HANDLED;
+});

@@ -1,7 +1,7 @@
 # Maintainer: Choutes Project <admin@choutes.com>
 pkgname=choutes-settings
 pkgver=0.19.0
-pkgrel=13
+pkgrel=14
 pkgdesc='Choutes Project system settings: kernel and gaming tuning, zram, I/O scheduler, ntsync, defaults, Fastfetch, Helium first start, diagnostics, and update helper'
 arch=('any')
 url='https://choutes.com'
@@ -11,7 +11,7 @@ conflicts=('choutesos-settings')
 replaces=('choutesos-settings')
 backup=('var/lib/flatpak/overrides/global')
 # imagemagick and chafa: the picture of the Choutes Project logo in fastfetch.
-depends=('flatpak' 'zram-generator' 'imagemagick' 'chafa' 'choutes-printing')
+depends=('flatpak' 'zram-generator' 'imagemagick' 'chafa' 'choutes-printing' 'wine' 'wine-mono' 'wine-gecko' 'winetricks' 'lib32-libpulse' 'lib32-alsa-lib' 'lib32-alsa-plugins' 'lib32-pipewire' 'lib32-gnutls' 'lib32-libxcomposite' 'lib32-libxinerama' 'lib32-libjpeg-turbo' 'lib32-ocl-icd')
 install=choutes-settings.install
 source=('60-choutes-xdg.conf'
         '69-choutes-ioscheduler.rules'
@@ -57,10 +57,6 @@ source=('60-choutes-xdg.conf'
         'gamemode.ini'
         'choutes-windows-apps'
         'choutes-windows-apps.desktop'
-        'choutes-newtab.html'
-        'choutes-newtab-wallpaper.jpg'
-        'choutes-newtab-logo.png'
-        'choutes-newtab-icon.png'
         'choutes-browser-policy.json'
         'choutes-crash-check'
         'choutes-crash-check.service'
@@ -73,7 +69,9 @@ source=('60-choutes-xdg.conf'
         'choutes-setup-preview.service'
         '30-choutes-numlock.conf'
         'choutes-windows-games.desktop'
-        'choutes-windows-apps.svg')
+        'choutes-windows-apps.svg'
+        'choutes-helium-newtab'
+        'org.choutes.helium-newtab.policy')
 sha256sums=('f1f1d95de050d16d503db8e6db14fe313fd11d557e1856640cea7464e9a0093c'
             '04101f05ea2dbc16120270b8ac1f0b223d62119ffb466c9f54ce87ce6c0d4a71'
             '547ca5386eba029a913b86003de05085b68a86dd544c436aff1cd43839e6a084'
@@ -84,7 +82,7 @@ sha256sums=('f1f1d95de050d16d503db8e6db14fe313fd11d557e1856640cea7464e9a0093c'
             'c172ca0853f63eeef2e1c680deceb7331397f90b5f96408467f0bf49eb7a92e5'
             '4848c76b4cef9f2c605d59a7026963853729af93da87f6c4f05e33c26992dfe9'
             'da2359ae06434b2da095c7adeccbbbc79d95c7ba4eff99c193a908d9e1ec3ef5'
-            '8b917986028a9400da63ff52e2ed3cd5cb5ed7871e099e80a77ce821d86df84a'
+            'f1ae107b757378acd7f61ea695542ddc7de491bf098a80ec426b7da59240ca7c'
             '8c3cb548aa3339c0c1ba08d19c72cdc249e9fda301045bbf6f3c1b1bb6ffcd4c'
             '56714768ae88d572ace37dfae7c0fba9cde249c08855875bc8e39b59b673f9c0'
             '34e61acda74a581aa3160218fffa91b7526ffb724d5efe9a7fa006c176875442'
@@ -107,7 +105,7 @@ sha256sums=('f1f1d95de050d16d503db8e6db14fe313fd11d557e1856640cea7464e9a0093c'
             '00925ebbbea033293200be6869008951b73ea26b1adce237bbb25582f847145a'
             'e4ce395df8c3366d1a1d538041067cc058d87c80494608388f2cd2a16a333381'
             'b65508e5f4c86458ab25a3fda7db59e13faa52cecc567b8d9071928da05beea2'
-            '8bba6135b698b86387b1f3e0213439fb3884e59eda6358487f4c9ebd260224f2'
+            '8cc9b67d8f914262adc9b625c0547fca5df83b87cf40ad5303a77b9613c8ae76'
             '589a0d5c1d1e1af9f84628f538e5279b2bc3c4f2743d3f0865dfc607264048da'
             '5d35bbb6f65a9e71a67982e26e600f06c24d1094c953e555bc00ae0defb3d675'
             '956f5d60d9bbca5b94d309eaed339e8fa56fcb5af74b19af94f863f476e248f3'
@@ -116,13 +114,9 @@ sha256sums=('f1f1d95de050d16d503db8e6db14fe313fd11d557e1856640cea7464e9a0093c'
             '5cd0310ad29045e4a137e40308add3f8f0c2c360081c9567749b137c7e5fbe1e'
             'ffff4220bf4939da432fcaee74092da6210d4112543d86c854ec6165d743993d'
             '3f372cdaffd3efce6614e5ace7e80e90882b59de20df6e872c3d30097ee02812'
-            'bb6622d57912be4633f683d9738ccf13757c338578324f767c5fad6f86b28a30'
+            'd034be72b18450076d4f79b96430c6fe9c2915759ed34b9223c1127b04df7e6c'
             '99fe40583bcf1591ae6279f63fa3b74b75a13773632bbcd04a0e5278ae920374'
-            '2b72fe93215921e78e7a320a087b546209699d733d52ef35df94828a9b996187'
-            'e475112ef2cee9ef5d37a29f41799e19d372867a3c76770a9e03ef5745f3d7dd'
-            '272ed7cb77244b77545eb05c083fcf9417a4f78dceb4550990eec8743799296f'
-            '96b828ed01ff92bf578ff21db84edeff42a45f4079d35ca70b4aa6e0c9cb49e5'
-            '7f9e5fcf7785bd5177f98d0835257e17277079aa9893aede98e9dc1eae3faaaf'
+            'bfc0a1dcb2cbbcaefa50a5fb4f0147d999d790632fdc0df58ccb6d93856db4e2'
             'b2fa4a88b4d1cd4f6a4dc1d42d8224c2fc3177d4aedb168b3d929d12e6b92143'
             'f201f232e288d3d8e1ae9ef1e4af4f4794369f7ae1547ec46c8342804f205b5e'
             '2f6d26d6cf7d47540c755df82725399c134b16cff1e41206698844a0090f6ba5'
@@ -134,9 +128,13 @@ sha256sums=('f1f1d95de050d16d503db8e6db14fe313fd11d557e1856640cea7464e9a0093c'
             '822c56e4efafa0d07ece4dcf9766632d95c79aeec9130e82211a6c02f861252a'
             '1b4c7d32dc65c4d0c4a0dc51fe0338c9fe095f031080b7136a64326a73c94a3c'
             '4c2cf15afe55f117afd1f34d3371445a12f75455bca5e151d374e2020e38efa8'
-            '60bbc1f756e2c4bcfc2feddbdd2be3bc796be8f52ee94358d67413e31c0e949c')
+            'e8113eeb263a26500301b144c29ef16de5a69cadbc4bf7559924430020d3ece7'
+            '30681acdea8808209c12d1eafa27b472cdefe15db0f0330db18670aaa8e68793'
+            '5d72201b43debb12a89cc2e4b6c6d3bd5fec889da10fa90c083b55d1a9a4961b')
 
 package() {
+  install -Dm644 org.choutes.helium-newtab.policy "${pkgdir}/usr/share/polkit-1/actions/org.choutes.helium-newtab.policy"
+  install -Dm755 choutes-helium-newtab "${pkgdir}/usr/lib/choutes/helium-newtab"
   install -Dm644 choutes-windows-apps.svg "${pkgdir}/usr/share/icons/hicolor/scalable/apps/choutes-windows-apps.svg"
   install -Dm644 choutes-windows-games.desktop "${pkgdir}/usr/share/applications/choutes-windows-games.desktop"
   install -Dm644 30-choutes-numlock.conf "${pkgdir}/etc/sddm.conf.d/30-choutes-numlock.conf"
@@ -159,13 +157,9 @@ package() {
   # Windows App Support: .exe and .msi files open with a double-click (Wine, or Proton for games).
   install -Dm755 choutes-windows-apps "${pkgdir}/usr/lib/choutes/windows-apps"
   install -Dm644 choutes-windows-apps.desktop "${pkgdir}/usr/share/applications/choutes-windows-apps.desktop"
-  # The browser starts on the Choutes Project new tab page, which is also the home page
+  # Helium: the home page and new tab page of the user search engine (helium-launch, helium-newtab)
   # (recommended settings: users can change them).
   install -Dm644 choutes-browser-policy.json "${pkgdir}/etc/chromium/policies/recommended/choutes-project.json"
-  install -Dm644 choutes-newtab.html "${pkgdir}/usr/share/choutes/browser/newtab.html"
-  install -Dm644 choutes-newtab-wallpaper.jpg "${pkgdir}/usr/share/choutes/browser/newtab-wallpaper.jpg"
-  install -Dm644 choutes-newtab-logo.png "${pkgdir}/usr/share/choutes/browser/newtab-logo.png"
-  install -Dm644 choutes-newtab-icon.png "${pkgdir}/usr/share/choutes/browser/newtab-icon.png"
   # After a kernel panic: the report is kept, and the user is told at the next login.
   install -Dm755 choutes-crash-check "${pkgdir}/usr/lib/choutes/crash-check"
   install -Dm644 choutes-crash-check.service "${pkgdir}/usr/lib/systemd/system/choutes-crash-check.service"
