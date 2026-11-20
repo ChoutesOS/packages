@@ -135,7 +135,7 @@ APPS = [
 def run(cmd, timeout=6, env=None):
     """Output of a command, or an empty string when it is missing or fails."""
     try:
-        result = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout, env=env)
+        result = subprocess.run(cmd, capture_output=True, text=True, errors="replace", timeout=timeout, env=env)
         return result.stdout if result.returncode == 0 else ""
     except (OSError, subprocess.SubprocessError):
         return ""
@@ -1217,7 +1217,7 @@ def sync_private_db(conf, db):
             except OSError:
                 pass
         sync = subprocess.run(["fakeroot", "--", "pacman", "-Sy", "--config", conf, "--dbpath", str(db),
-                               "--logfile", "/dev/null"], capture_output=True, text=True, timeout=300)
+                               "--logfile", "/dev/null"], capture_output=True, text=True, errors="replace", timeout=300)
         if sync.returncode == 0:
             return ""
         reason = (sync.stderr or sync.stdout).strip().splitlines()
@@ -1494,7 +1494,7 @@ def notify(title, body, actions, urgency="normal", app="Software", icon="choutes
         command.append(f"--action=default={default}")
     command += [f"--action={key}={label}" for key, label in actions]
     try:
-        answer = subprocess.run(command + [title, body], capture_output=True, text=True, timeout=12 * 3600)
+        answer = subprocess.run(command + [title, body], capture_output=True, text=True, errors="replace", timeout=12 * 3600)
     except (OSError, subprocess.SubprocessError):
         return ""
     return answer.stdout.strip()
@@ -2872,7 +2872,7 @@ def clean_user_items(ids):
     if "trash" in ids and (TRASH / "files").is_dir():
         before = disk_usage(TRASH)
         try:
-            ok = subprocess.run(["gio", "trash", "--empty"], capture_output=True, text=True, timeout=600).returncode == 0
+            ok = subprocess.run(["gio", "trash", "--empty"], capture_output=True, text=True, errors="replace", timeout=600).returncode == 0
         except (OSError, subprocess.SubprocessError):
             ok = False
         if not ok:
@@ -3412,7 +3412,7 @@ def main():
                 if system:
                     try:
                         done = subprocess.run(["pkexec", CLEANER_HELPER, "clean", *system],
-                                              capture_output=True, text=True, timeout=3600)
+                                              capture_output=True, text=True, errors="replace", timeout=3600)
                         if done.returncode in (126, 127):
                             errors.append("The system parts were not cleaned: the password was not given.")
                         else:

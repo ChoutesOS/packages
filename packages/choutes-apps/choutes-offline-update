@@ -59,7 +59,7 @@ def packages(lines):
 changes = []
 try:
     before = packages(open(before_list).read().splitlines())
-    after = packages(subprocess.run(["pacman", "-Q"], capture_output=True, text=True, timeout=120).stdout.splitlines())
+    after = packages(subprocess.run(["pacman", "-Q"], capture_output=True, text=True, errors="replace", timeout=120).stdout.splitlines())
     if state == "ok" and before and after:
         for name in sorted(set(before) | set(after)):
             if before.get(name) != after.get(name):

@@ -36,7 +36,7 @@ FLATHUB = "https://dl.flathub.org/repo/flathub.flatpakrepo"
 
 def run(args, timeout=3600):
     try:
-        return subprocess.run(args, capture_output=True, text=True, timeout=timeout, env=ENV)
+        return subprocess.run(args, capture_output=True, text=True, errors="replace", timeout=timeout, env=ENV)
     except (OSError, subprocess.SubprocessError) as error:
         return subprocess.CompletedProcess(args, 1, "", str(error))
 

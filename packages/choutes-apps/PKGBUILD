@@ -9,7 +9,7 @@ pkgbase=choutes-apps
 # About is part of Settings since 5.0 (Settings > About); Welcome replaces the old package.
 pkgname=('choutes-app-base' 'choutes-store' 'choutes-driver-manager' 'choutes-cleaner' 'choutes-welcome')
 pkgver=5.2.0
-pkgrel=11
+pkgrel=12
 arch=('any')
 url='https://choutes.com'
 license=('GPL-3.0-or-later')
@@ -58,7 +58,7 @@ source=('choutes-apps'
         'choutes-update-result-autostart.desktop'
         'choutes-aur-keys'
         'choutes-system-packages')
-sha256sums=('f67f9868781175abfa86bc28db965f7e402631d2f9cbc2529dca9c125843eb85'
+sha256sums=('f48a242bd675622ffa449a852f6f09008bcbc79e43b16eb642f90dbdab3af229'
             '5e5f6aa1084eb3e6e9c7a15baad55906c51992a78d18db76a2341a575cfc8b17'
             '7bfbf8ee907a6bb22e017b8680045ecd093ce883a661545ea4db78d456eb6cbe'
             '694c679bf28f26ec284161aa2ddc439462805b917b785c690c9c512b49d964a9'
@@ -81,7 +81,7 @@ sha256sums=('f67f9868781175abfa86bc28db965f7e402631d2f9cbc2529dca9c125843eb85'
             '22f9f8f66dda26127f18465a2eff147158464d35e7bd8e5e260d0642d3e88624'
             'cb6814051ddc670387e91cfff1d9e335478a0d88b018bfff71fa7eda9cece3ac'
             '0aaac52f6c59b2bc0aa9e98f932b16bebc094e43f7621cc6d450faa9a853f034'
-            '8ec84b1e7f90201876f990ea14dad96c9c3f4bfae8be75afe13b5f757f2e4595'
+            '995e083d7fe8112cfdec07c17375d6f82a4b8d1f2d76556fa3093e439be6dcd4'
             '06a4f885e9e4a3f2516ccd8ea879db6cebbf52973e467739fffdd35bbc8170e3'
             '55f75817054803e1b82f4aaef24615d2d9220ff1092091ae587121579e633554'
             '37d1dfdd1ef239b5b559a3bbf63b7e53b46ee73079ad7a226ef2105f5bfb36e9'
@@ -93,13 +93,13 @@ sha256sums=('f67f9868781175abfa86bc28db965f7e402631d2f9cbc2529dca9c125843eb85'
             'b7abb29ee3991a7dcc1c75147aee361889a58c378d461a93939fea71b1e0d092'
             '32d09f048490d1fd74f34c34622199819d8d4799836a6dd6bd5e507a69d0deb0'
             '1b4c2e436c07bfc3cf3fb98b7f05117f84985c26363226aa6e5782b733ff1b2b'
-            '758ddf9a19169ce7a403d501d79cdd3148bca1f543d58cffeb3def2bbc3cffa9'
+            '33e3e6f7cd7ddf2b50c3e4b8351e2569d9abe834df62f6a3327c16a42967643b'
             '784292e21c98b3292ef11983110ebb15c9a85458a226d5b339af5eb6e69f980c'
             'c862251e06252b4484861e64ba78af92c4fcef9512e817fe55d52d12d53af220'
             '724c2e66653d69b2ae0ddbe15474b8d83bfeab46d7d29cabaa7527a47323a1b0'
-            '1aaafd156ceaf13cd07e36cb4d95750a0bd21d987f6e8c1b9b2fa9aacbb53499'
+            '1146a5b53a0440aabe73ea583932aad4629a93a7ddfacc8e08aded66f94d8294'
             'c28886c90584e9efb0d6d0616ac1a3cb484eccec55a98144893382cf56c8e772'
-            '70280ef470536a69ee3ddd200a764b57a19e5a8ce4cb1091cacc2b59db3ece33'
+            '2a7644f9601866caa89a980424ea24159aaa2ea8dafb029376d47af89be6a834'
             '294cbad3f72c6e5a00c0080b7e1ee849d2f6b7233bf08b1f4f66e42deb454e04'
             'b04401f26b0e7307146db724b946cf9bd256c57c96d98d2412ba343cb8f9b3b1'
             '5d924edc471c56649c527e8cf7c09f4aa79527d159a1154544246ad02c482fcf')

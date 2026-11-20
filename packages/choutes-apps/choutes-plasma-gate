@@ -33,7 +33,7 @@ ENV = {**os.environ, "LC_ALL": "C"}
 
 def run(args, timeout=60):
     try:
-        return subprocess.run(args, capture_output=True, text=True, timeout=timeout, env=ENV).stdout
+        return subprocess.run(args, capture_output=True, text=True, errors="replace", timeout=timeout, env=ENV).stdout
     except (OSError, subprocess.SubprocessError):
         return ""
 

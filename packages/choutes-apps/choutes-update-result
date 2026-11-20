@@ -93,7 +93,7 @@ def main():
                "--action=default=Open Software", "--action=open=Open Software",
                title, body]
     try:
-        answer = subprocess.run(command, capture_output=True, text=True, timeout=6 * 3600).stdout.strip()
+        answer = subprocess.run(command, capture_output=True, text=True, errors="replace", timeout=6 * 3600).stdout.strip()
     except (OSError, subprocess.SubprocessError):
         return 0
     if answer in ("default", "open") and shutil.which("choutes-store"):
