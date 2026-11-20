@@ -53,6 +53,8 @@ UPDATE_HELPER = "/usr/lib/choutes/system-update"
 PROFILE_HELPER = "/usr/lib/choutes/profile"
 PROFILE_STATE = Path("/var/lib/choutes/profile")
 SETUP_AUTOSTART = Path("/etc/xdg/autostart/choutes-setup.desktop")
+# Written by the profile helper when Choutes Project Setup is done (the setup is required until then).
+SETUP_DONE = Path("/var/lib/choutes/setup-done")
 PROFILE_GAMING = ["steam", "gamemode", "lib32-gamemode", "mangohud", "lib32-mangohud", "gamescope",
                   "io.github.Faugus.faugus-launcher", "com.vysp3r.ProtonPlus", "org.prismlauncher.PrismLauncher",
                   "org.vinegarhq.Sober", "org.freedesktop.Platform.VulkanLayer.MangoHud"]
@@ -142,7 +144,7 @@ APPS = [
     ("org.prismlauncher.PrismLauncher", "Prism Launcher", "Minecraft"),
     ("org.vinegarhq.Sober", "Sober", "Roblox"),
     ("helium", "Helium", "Web browser"),
-    ("vesktop", "Vesktop", "Discord"),
+    ("discord", "Discord", "Chat, voice, and your friends"),
     ("com.spotify.Client", "Spotify", "Music"),
     ("com.rtosta.zapzap", "ZapZap", "WhatsApp"),
     ("org.kde.dolphin", "Files", "Files and folders"),
@@ -1724,7 +1726,76 @@ SYSTEM_PACKAGES = _system_set()
 
 
 # Game tools of the image that people may remove (Daily Use does it too): not part of the system.
-REMOVABLE_PACKAGES = {"steam", "gamescope", "mangohud", "lib32-mangohud", "gamemode", "lib32-gamemode"}
+REMOVABLE_PACKAGES = {"steam", "gamescope", "mangohud", "lib32-mangohud", "gamemode", "lib32-gamemode", "discord"}
+
+
+def power_is_desktop():
+    """True on a desktop PC (or a virtual machine), False on a laptop, None when it is not clear.
+    A battery always means a laptop; then the type of the case; when unsure, nothing is changed."""
+    if list(Path("/sys/class/power_supply").glob("BAT*")):
+        return False
+    try:
+        chassis = int(Path("/sys/class/dmi/id/chassis_type").read_text().strip())
+    except (OSError, ValueError):
+        chassis = 0
+    if chassis in (8, 9, 10, 11, 12, 14, 30, 31, 32):       # portable, laptop, notebook, tablet, ...
+        return False
+    if chassis in (3, 4, 5, 6, 7, 13, 15, 16, 24, 35, 36):  # desktop, tower, all-in-one, mini PC, ...
+        return True
+    virt = run(["systemd-detect-virt"], timeout=5).strip()
+    if virt and virt != "none":
+        return True
+    return None
+
+
+def user_setup():
+    """Once per account, after Choutes Project Setup: the Wastebin on the desktop, the Projects
+    folder with its own icon (also in Places of Dolphin), and on a desktop PC no automatic sleep.
+    Nothing that the user already has or changed is replaced."""
+    done = STATE_DIR / "user-setup.done"
+    if done.exists():
+        return
+    home = Path.home()
+    desktop = Path(run(["xdg-user-dir", "DESKTOP"], timeout=5).strip() or str(home / "Desktop"))
+    try:
+        desktop.mkdir(parents=True, exist_ok=True)
+        has_bin = any("URL=trash:/" in f.read_text(errors="replace") for f in desktop.glob("*.desktop"))
+        if not has_bin:
+            (desktop / "wastebin.desktop").write_text(
+                "[Desktop Entry]\nName=Wastebin\nType=Link\nURL=trash:/\nIcon=user-trash-full\nEmptyIcon=user-trash\n")
+    except OSError:
+        pass
+    projects = home / "Projects"
+    try:
+        projects.mkdir(exist_ok=True)
+        directory = projects / ".directory"
+        if not directory.exists():
+            directory.write_text("[Desktop Entry]\nIcon=folder-development\n")
+    except OSError:
+        pass
+    places = Path(os.environ.get("XDG_DATA_HOME", str(home / ".local/share"))) / "user-places.xbel"
+    try:
+        text = places.read_text(encoding="utf-8")
+        uri = projects.as_uri()
+        if f'href="{uri}"' not in text and "</xbel>" in text and "xmlns:bookmark" in text:
+            entry = (f' <bookmark href="{uri}">\n  <title>Projects</title>\n  <info>\n'
+                     '   <metadata owner="http://freedesktop.org">\n    <bookmark:icon name="folder-development"/>\n'
+                     '   </metadata>\n   <metadata owner="http://www.kde.org">\n    <ID>choutes-projects</ID>\n'
+                     '    <isSystemItem>false</isSystemItem>\n   </metadata>\n  </info>\n </bookmark>\n')
+            places.write_text(text.replace("</xbel>", entry + "</xbel>", 1), encoding="utf-8")
+    except OSError:
+        pass
+    # A desktop PC does not go to sleep by itself (downloads, games, renders); a laptop keeps the default.
+    if power_is_desktop() is True and shutil.which("kwriteconfig6") and shutil.which("kreadconfig6"):
+        current = run(["kreadconfig6", "--file", "powerdevilrc", "--group", "AC", "--group", "SuspendAndShutdown",
+                       "--key", "AutoSuspendAction"], timeout=5).strip()
+        if current == "":
+            run(["kwriteconfig6", "--file", "powerdevilrc", "--group", "AC", "--group", "SuspendAndShutdown",
+                 "--key", "AutoSuspendAction", "0"], timeout=5)
+            run(["busctl", "--user", "call", "org.kde.Solid.PowerManagement", "/org/kde/Solid/PowerManagement",
+                 "org.kde.Solid.PowerManagement", "reparseConfiguration"], timeout=5)
+    STATE_DIR.mkdir(parents=True, exist_ok=True)
+    done.write_text(time.strftime("%Y-%m-%d %H:%M\n"))
 
 
 def is_system_package(name):
@@ -4739,6 +4810,11 @@ def main():
 
             def after():
                 self._profileInstalled = None
+                if self._result.startswith("ok: "):
+                    try:
+                        user_setup()
+                    except Exception as error:      # never stops the setup
+                        log_problem("user setup", error)
             self._start("profile", "pkexec", [PROFILE_HELPER, "apply", profile], restart=False, after=after,
                         done="Done.", status="Getting ready…")
 
@@ -5196,7 +5272,10 @@ def main():
             print(f"all windows drawn in {out}")
         return close(1 if problems else 0, engines)
 
-    profile_pending = (not PROFILE_STATE.exists() and SETUP_AUTOSTART.exists() and not session_user)
+    profile_pending = (not SETUP_DONE.exists() and SETUP_AUTOSTART.exists() and not session_user)
+    if app_name == "welcome" and args.autostart and profile_pending:
+        # Choutes Project Setup comes first; Welcome opens at a later login.
+        return 0
     if app_name == "whatsnew" and args.once and not args.after_setup and profile_pending:
         # The setup opens What's New when it is finished or skipped.
         return 0

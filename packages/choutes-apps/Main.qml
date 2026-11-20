@@ -1,7 +1,7 @@
 /*
     Welcome to Choutes Project: the home of the computer, not a tour. The choices of the first start
-    (Gaming, Daily Use, or both, and the look) are made in the setup (plasma-setup on a new
-    installation, Choutes Project Setup after an update), so Welcome shows what matters every day:
+    (Gaming, Daily Use, or both, and the look) are made once in the setup (plasma-setup on a new
+    installation, Choutes Project Setup after the update), so Welcome shows what matters every day:
     the state of the computer (updates, drivers, storage, performance), one click to every Choutes
     Project tool, the apps and games of this computer, the colours, and help from the community.
     Flat and light on the computer: no blur, no animated background.
@@ -405,7 +405,7 @@ Window {
                             Text {
                                 id: heroProfile
                                 anchors.centerIn: parent
-                                text: qsTr("Usage Profile")
+                                text: qsTr("Get Apps and Games")
                                 color: "#FFFFFF"
                                 font.family: "Inter"
                                 font.pixelSize: 13
@@ -416,7 +416,7 @@ Window {
                                 anchors.fill: parent
                                 hoverEnabled: true
                                 cursorShape: Qt.PointingHandCursor
-                                onClicked: backend.openApp("setup")
+                                onClicked: backend.openApp("store")
                             }
                         }
                     }
@@ -609,11 +609,11 @@ Window {
                     }
                     ToolTile {
                         width: (parent.width - 32) / 3
-                        icon: "choutes-profile-both"
-                        fallback: "gamepad"
-                        name: qsTr("Usage Profile")
-                        text: qsTr("Gaming, Daily Use, or both")
-                        onActivated: backend.openApp("setup")
+                        icon: "systemsettings"
+                        fallback: "settings"
+                        name: qsTr("System Settings")
+                        text: qsTr("Display, sound, network, printers, and more")
+                        onActivated: backend.launch("systemsettings")
                     }
                     ToolTile {
                         width: (parent.width - 32) / 3

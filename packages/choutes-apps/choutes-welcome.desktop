@@ -1,8 +1,8 @@
 [Desktop Entry]
 Type=Application
 Name=Welcome
-GenericName=First steps
-Comment=Drivers, updates, applications, and gaming in a few steps
+GenericName=Your computer at a glance
+Comment=Updates, storage, Choutes Project tools, your apps and games, and help
 Exec=choutes-welcome
 Icon=choutes-welcome
 Terminal=false

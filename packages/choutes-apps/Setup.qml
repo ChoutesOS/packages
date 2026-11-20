@@ -2,8 +2,9 @@
     Choutes Project Setup: after the update, people who installed 2026.11.14 choose what the computer
     is for (Gaming, Daily Use, or both) and its look (dark or light). Accounts, files, and settings are
     not touched; no new account is made. The look follows the installer: dark, cards with soft borders,
-    the Choutes Project purple. Opened once at login (--once) while no profile is chosen, and from the
-    application menu (Usage Profile) to change it later. Closing it means Skip: nothing is removed.
+    the Choutes Project purple. Opened at login after the update until it is done: full screen, above
+    every other window, and it cannot be skipped or closed (like the first start of a new computer).
+    When it is done, the desktop comes back as it was, and What's New opens.
     SPDX-License-Identifier: GPL-3.0-or-later
 */
 import QtQuick
@@ -17,7 +18,8 @@ Window {
     minimumWidth: 820
     minimumHeight: 620
     visible: true
-    visibility: Window.Maximized
+    visibility: Window.FullScreen
+    flags: Qt.Window | Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint
     color: "#15131F"
     title: qsTr("Choutes Project Setup")
 
@@ -41,10 +43,15 @@ Window {
     readonly property var summary: JSON.parse(backend.profileSummary(root.profile))
 
     onBusyChanged: if (!busy && page === 3) page = 4
+    // Only "Go to Desktop" at the end closes it (or "Continue Later" when something went wrong).
+    property bool finished: false
     onClosing: (close) => {
-        if (busy) { close.accepted = false; return; }
-        if (page < 3) backend.skipProfile();
+        if (!finished) { close.accepted = false; return; }
         backend.openWhatsNew();
+    }
+    function leave() {
+        root.finished = true;
+        root.close();
     }
 
     readonly property var profiles: [
@@ -187,7 +194,7 @@ Window {
             Text {
                 width: parent.width
                 horizontalAlignment: Text.AlignHCenter
-                text: qsTr("Choutes Project installs what you need and keeps the rest out of your way. This is for the whole computer, for every account. You can change it any time in Usage Profile.")
+                text: qsTr("Choutes Project installs what you need and keeps the rest out of your way. This is for the whole computer, for every account.")
                 color: root.muted
                 font.family: "Inter"
                 font.pixelSize: 15
@@ -447,8 +454,8 @@ Window {
                 width: parent.width
                 horizontalAlignment: Text.AlignHCenter
                 text: root.failed
-                      ? qsTr("Your computer works as before. Open Usage Profile in the application menu to try again.")
-                      : qsTr("Enjoy Choutes Project. You can change your choice any time in Usage Profile.")
+                      ? qsTr("Your computer works as before. Check the internet connection and try again. If you continue later, this setup opens again at the next login.")
+                      : qsTr("Your files, accounts, and settings are all here. Enjoy Choutes Project.")
                 color: root.muted
                 font.family: "Inter"
                 font.pixelSize: 16
@@ -471,11 +478,11 @@ Window {
             anchors.left: parent.left
             anchors.leftMargin: 32
             anchors.verticalCenter: parent.verticalCenter
-            visible: root.page < 3
-            label: root.page === 0 ? qsTr("Skip") : qsTr("Back")
+            visible: (root.page > 0 && root.page < 3) || (root.page === 4 && root.failed)
+            label: root.page === 4 ? qsTr("Continue Later") : qsTr("Back")
             onActivated: {
-                if (root.page === 0) { root.close(); }
-                else root.page -= 1;
+                if (root.page === 4) { root.leave(); return; }
+                root.page -= 1;
             }
         }
         Button {
@@ -484,9 +491,11 @@ Window {
             anchors.verticalCenter: parent.verticalCenter
             visible: root.page !== 3
             primary: true
-            label: root.page === 4 ? qsTr("Finish") : (root.page === 2 ? qsTr("Set Up My Computer") : qsTr("Continue"))
+            label: root.page === 4 ? (root.failed ? qsTr("Try Again") : qsTr("Go to Desktop"))
+                 : (root.page === 2 ? qsTr("Set Up My Computer") : qsTr("Continue"))
             onActivated: {
-                if (root.page === 4) { root.close(); return; }
+                if (root.page === 4 && root.failed) { root.page = 3; backend.applyProfile(root.profile); return; }
+                if (root.page === 4) { root.leave(); return; }
                 if (root.page === 2) { root.page = 3; backend.applyProfile(root.profile); return; }
                 root.page += 1;
             }

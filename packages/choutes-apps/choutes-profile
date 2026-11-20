@@ -6,7 +6,7 @@
 #   profile skip                      keep everything (Both), choose later in Usage Profile
 # Gaming: Steam, GameMode, MangoHud, Gamescope, Faugus Launcher, ProtonPlus, Prism Launcher, Sober.
 # Work:   ONLYOFFICE.
-# Every profile: Showtime, the video player (replaces Haruna).
+# Every profile: Showtime, the video player (replaces Haruna), and Discord (replaces Vesktop).
 # Gaming = core + gaming, Daily Use = core + work, Both = everything. Only applications are
 # removed: never saves, Steam libraries, Wine prefixes, settings, or files of the home folders
 # (Flatpak data in ~/.var stays). A package is only removed when nothing else needs it. A Btrfs
@@ -82,6 +82,20 @@ case "${1:-}" in
       flatpak uninstall --system --noninteractive -y org.kde.haruna >/dev/null 2>&1 || say "Haruna could not be removed now."
       printf 'replaced:org.kde.haruna\n2026.11.20:org.gnome.Showtime\n' >> /var/lib/choutes/default-apps.done 2>/dev/null || true
     fi
+    # Every profile: Discord, the official application, instead of Vesktop (settings and chats are on
+    # the Discord servers; nothing of the user is lost).
+    add discord
+    if pacman -Q discord >/dev/null 2>&1; then
+      for v in vesktop vesktop-bin; do
+        if pacman -Q "${v}" >/dev/null 2>&1; then
+          say "Replacing Vesktop with Discord…"
+          pacman -Rns --noconfirm "${v}" >/dev/null 2>&1 || say "Vesktop stays (another package needs it)."
+        fi
+      done
+      if flatpak info --system dev.vencord.Vesktop >/dev/null 2>&1; then
+        flatpak uninstall --system --noninteractive -y dev.vencord.Vesktop >/dev/null 2>&1 || true
+      fi
+    fi
     case "${profile}" in
       gaming) add "${GAMING_PKGS[@]}"; add_apps "${GAMING_APPS[@]}"; drop_apps "${WORK_APPS[@]}" ;;
       daily)  add_apps "${WORK_APPS[@]}"; drop_apps "${GAMING_APPS[@]}"; drop lib32-mangohud lib32-gamemode gamescope mangohud gamemode steam ;;
@@ -89,6 +103,8 @@ case "${1:-}" in
     esac
     install -d -m 755 /var/lib/choutes
     printf '%s\n' "${profile}" > "${STATE}"
+    # Choutes Project Setup is done: it is not opened again at login.
+    date '+%Y-%m-%d %H:%M' > /var/lib/choutes/setup-done
     say "Done. Your computer is set up for $(case ${profile} in gaming) echo Gaming;; daily) echo Daily Use;; both) echo Gaming and Daily Use;; esac)."
     ;;
   skip)

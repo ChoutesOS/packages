@@ -9,7 +9,7 @@ pkgbase=choutes-apps
 # About is part of Settings since 5.0 (Settings > About); Welcome replaces the old package.
 pkgname=('choutes-app-base' 'choutes-store' 'choutes-driver-manager' 'choutes-cleaner' 'choutes-welcome')
 pkgver=5.2.0
-pkgrel=18
+pkgrel=19
 arch=('any')
 url='https://choutes.com'
 license=('GPL-3.0-or-later')
@@ -63,23 +63,22 @@ source=('choutes-apps'
         'choutes-profile'
         'org.choutes.profile.policy'
         'choutes-setup-autostart.desktop'
-        'choutes-setup.desktop'
         'choutes-profile-gaming.svg'
         'choutes-profile-daily.svg'
         'choutes-profile-both.svg'
         'ChoutesBackdrop.qml')
-sha256sums=('fc695f4af3dddf53c1814e7a476f6a89d8038eeacae48f379d782196658c2df6'
+sha256sums=('a64ab1f6fc84f84eb989d4eb29e763b10255f573c028c1c8071c23eb6652f5d3'
             '5e5f6aa1084eb3e6e9c7a15baad55906c51992a78d18db76a2341a575cfc8b17'
-            'b7e6ee17d111be97054f6cf94dcde48da9a5d762a039d08cf56fa3145f213622'
+            'e39bbbb12e3b92802e7801da32d998ebe8021086eda4c28c49d86910b00c8e5e'
             'b4a2161eaf2074db7b386e5337838a9449624e544a1c25288b95a67bd7b9ae95'
-            'b835d9f9b406267fb261e879d1c3e3e6f949c7a2339447e885dc463da0275716'
+            '31a9791d93ef94ddf6acfb664fb8baf6c5d7d97972d7eb7ecf2efcb2338a6db7'
             'a496a1f54322eb9be18bc30d41869f12584bfad3fb373536801fd9ea9dc78386'
             '1473a7f46849dcb2e36db87dac43cc8cd61d97d38bf02106d2cc468d8bd2cfa5'
             'b7092c33d35b93b38ebf85a5d95a354d1caebb63794b07e52b90cefae83dc2cb'
             'c716d9a7ccf9c18c3db94fbaa08308601ef86869d110469be7be19a34e7c729f'
             'eecad1d72dcf8ee818a594cd3e3afad5ab04d641fd105281762e8770192465e7'
             '3e7a15fc9a397e85da110d61f4facf2d4291e0ead67ea38f36e05108fc60679f'
-            'e88e1b35f4a179607a86c96285ded338fc29e837d2c5a03679ea644f3196f660'
+            '592d35ef11298ffe615bfbae836a1410d71af4caae36f61689bc92cb11e6001e'
             '71cbd753958b6f1a31c8234bf747b8e328bc8e612e734fa6dcfea7076509d7c6'
             '4d56c235bb521ebc33e34443a6de28d5570bfa4f9cc70c2c61a4d5936dc5b00d'
             'd5823b7ddf160db10cd7812153f013f8b6c158981d7bd15d5debac300396f576'
@@ -93,7 +92,7 @@ sha256sums=('fc695f4af3dddf53c1814e7a476f6a89d8038eeacae48f379d782196658c2df6'
             '0aaac52f6c59b2bc0aa9e98f932b16bebc094e43f7621cc6d450faa9a853f034'
             '995e083d7fe8112cfdec07c17375d6f82a4b8d1f2d76556fa3093e439be6dcd4'
             'fd8c063f385ac2802719b9afd5fcf23f4661029b33575d536db2b753bd6b9fb7'
-            '8bdba8dca1ee1b31df58ed1887e77196ff78544262bd7ed9983975a6d2586522'
+            '60813b8e7fbb3408add3d2315f223a41b064f0a4fbcc102db922c10d3ce19b62'
             '19492e2b3354dc9957df6c663abbd778c3f6e16dd1c99f4438fd056be9c95866'
             'd2069ab4a24c6dcefb9d863cec6b267213db51be521868cd7e8b244072842b34'
             '73aaed2a69c27585d2f8aa62db5457d172b53289182a414568eceb4343adbb46'
@@ -114,11 +113,10 @@ sha256sums=('fc695f4af3dddf53c1814e7a476f6a89d8038eeacae48f379d782196658c2df6'
             'b04401f26b0e7307146db724b946cf9bd256c57c96d98d2412ba343cb8f9b3b1'
             '5d924edc471c56649c527e8cf7c09f4aa79527d159a1154544246ad02c482fcf'
             'd76593254c894a05d2328804f62bc97b400c829f0996d40777350448d2b8c07a'
-            '61ece4488b430cd5b3aa5b0ebffc6976fb4bab1fe726c35775bcfddc9036ad89'
-            '759271566f55b9718224c0eae7edb2a5f3342e95c3dd310f4772d72fb8abfe7e'
+            '5021b14b081e1fa34f7d91f95167a68439ebee28a6e7706cd82f410fa7f751b5'
+            'd7a18de1ca4db53e6eb31acc96633c46b31de003b7454cd92684832270eea842'
             '8f8edab5d47ddd9991cdd79cb7cb5018f1372a69fbcd0646571b055bb19ea6c1'
             '4b5613d87eebffebaae005dd36bff1136ed2c6fe986a1c7dd908396335ce1959'
-            '6a9fa8ffe4418f24a36b18ed70ceb1fb7237fcab86f32376edf313a0c198a284'
             '97878b37950d91785fb93d98ccc0efd6384f86c69b01605444c34a01d2d22300'
             '1b8abec1bde47d7ebf5d44b30296c32e7546d188a1187d702648d2eed0f523c8'
             '4e2d6fc2384bb395bf9838e3afc36a699e5b597d2059ea45eab379f0822b2066'
@@ -132,7 +130,6 @@ package_choutes-app-base() {
   install -Dm644 choutes-profile-both.svg "${pkgdir}/usr/share/icons/hicolor/scalable/apps/choutes-profile-both.svg"
   install -Dm644 choutes-profile-daily.svg "${pkgdir}/usr/share/icons/hicolor/scalable/apps/choutes-profile-daily.svg"
   install -Dm644 choutes-profile-gaming.svg "${pkgdir}/usr/share/icons/hicolor/scalable/apps/choutes-profile-gaming.svg"
-  install -Dm644 choutes-setup.desktop "${pkgdir}/usr/share/applications/choutes-setup.desktop"
   install -Dm644 choutes-setup-autostart.desktop "${pkgdir}/etc/xdg/autostart/choutes-setup.desktop"
   install -Dm644 org.choutes.profile.policy "${pkgdir}/usr/share/polkit-1/actions/org.choutes.profile.policy"
   install -Dm755 choutes-profile "${pkgdir}/usr/lib/choutes/profile"

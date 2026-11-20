@@ -1,8 +1,8 @@
 /*
     Reset System: puts the computer back to a fresh Choutes Project with the latest updates.
     Everything is erased: the accounts, every file of /home, the installed apps, and the
-    settings. The page says it plainly several times, asks to confirm with a tick, and asks
-    again with the word RESET before anything happens. Then the updates are downloaded (the
+    settings. Three warnings, no typing: a tick ("I understand"), then two questions. While it
+    prepares, the whole window waits with the stick figure. Then the updates are downloaded (the
     internet is needed only when there are new ones), the computer restarts, and the boot
     screen shows the reset. When the reset fails, nothing is changed.
     The work is done by /usr/lib/choutes/system-reset. Follows the light or dark colours.
@@ -29,6 +29,8 @@ Window {
     readonly property bool busy: backend.task === "reset"
     property bool understood: false
     property bool confirming: false
+    // The last two of the three warnings (the first is "I understand"): 1, then 2.
+    property int confirmStep: 1
 
     Flickable {
         id: flick
@@ -312,15 +314,14 @@ Window {
                 active: root.possible && root.understood && !root.busy && !backend.resetArmed
                         && root.info.battery !== true && backend.task === ""
                 onActivated: {
-                    confirmInput.text = "";
+                    root.confirmStep = 1;
                     root.confirming = true;
-                    confirmInput.forceActiveFocus();
                 }
             }
         }
     }
 
-    // The last question: type RESET.
+    // The last two questions (no typing).
     Rectangle {
         anchors.fill: parent
         visible: root.confirming
@@ -347,7 +348,7 @@ Window {
                 spacing: 14
                 Text {
                     width: parent.width
-                    text: qsTr("Erase everything and reset?")
+                    text: root.confirmStep === 1 ? qsTr("Erase everything and reset?") : qsTr("Last check: are you sure?")
                     color: theme.c.text
                     font.family: "Inter"
                     font.pixelSize: 19
@@ -356,40 +357,13 @@ Window {
                 }
                 Text {
                     width: parent.width
-                    text: qsTr("This is the last step. Type RESET to erase this computer and reset Choutes Project. It restarts by itself when the updates are downloaded.")
+                    text: root.confirmStep === 1
+                          ? qsTr("Every account, file, application, and setting on this computer is erased. Copy what you want to keep to a USB drive or the cloud first.")
+                          : qsTr("This cannot be undone. Choutes Project downloads the newest updates, then restarts by itself and sets up a fresh system.")
                     color: theme.c.textMuted
                     font.family: "Inter"
                     font.pixelSize: 13
                     wrapMode: Text.WordWrap
-                }
-                Rectangle {
-                    width: parent.width
-                    height: 44
-                    radius: 12
-                    color: theme.c.bg
-                    border.width: 1
-                    border.color: confirmInput.activeFocus ? theme.c.danger : theme.c.border
-                    TextInput {
-                        id: confirmInput
-                        anchors.fill: parent
-                        anchors.leftMargin: 14
-                        anchors.rightMargin: 14
-                        verticalAlignment: TextInput.AlignVCenter
-                        color: theme.c.text
-                        font.family: "Inter"
-                        font.pixelSize: 15
-                        font.weight: Font.DemiBold
-                        font.letterSpacing: 2
-                        maximumLength: 10
-                        clip: true
-                        Text {
-                            anchors.verticalCenter: parent.verticalCenter
-                            visible: confirmInput.text === ""
-                            text: "RESET"
-                            color: theme.c.textFaint
-                            font: confirmInput.font
-                        }
-                    }
                 }
                 Row {
                     anchors.right: parent.right
@@ -400,16 +374,81 @@ Window {
                     }
                     ChoutesButton {
                         primary: true
-                        glyph: "trash"
-                        label: qsTr("Erase and Reset")
-                        active: confirmInput.text.trim().toUpperCase() === "RESET"
+                        glyph: root.confirmStep === 1 ? "" : "trash"
+                        label: root.confirmStep === 1 ? qsTr("Continue") : qsTr("Erase and Reset")
                         onActivated: {
+                            if (root.confirmStep === 1) {
+                                root.confirmStep = 2;
+                                return;
+                            }
                             root.confirming = false;
                             root.understood = false;
                             backend.startReset();
                         }
                     }
                 }
+            }
+        }
+    }
+
+    // While the reset prepares: the whole window says so, with the Choutes Project stick figure.
+    Rectangle {
+        anchors.fill: parent
+        visible: root.busy || backend.resetArmed
+        color: theme.c.bg
+        MouseArea {
+            anchors.fill: parent
+            onWheel: (wheel) => wheel.accepted = true
+        }
+        Column {
+            anchors.centerIn: parent
+            width: Math.min(parent.width - 80, 560)
+            spacing: 16
+            AnimatedSprite {
+                anchors.horizontalCenter: parent.horizontalCenter
+                width: 110
+                height: 170
+                source: "file:///usr/share/choutes/mascot/walk-frames.png"
+                frameWidth: 220
+                frameHeight: 340
+                frameCount: 16
+                frameDuration: 70
+                running: parent.visible
+                interpolate: false
+            }
+            Text {
+                width: parent.width
+                horizontalAlignment: Text.AlignHCenter
+                text: backend.resetArmed ? qsTr("Restarting to reset…") : qsTr("Please wait, please take a moment")
+                color: theme.c.text
+                font.family: "Inter"
+                font.pixelSize: 26
+                font.weight: Font.Bold
+                wrapMode: Text.WordWrap
+            }
+            Text {
+                width: parent.width
+                horizontalAlignment: Text.AlignHCenter
+                text: backend.resetArmed ? qsTr("The computer restarts by itself and sets up a fresh Choutes Project.")
+                      : (backend.taskStatus || qsTr("Getting the newest Choutes Project ready…"))
+                color: theme.c.textMuted
+                font.family: "Inter"
+                font.pixelSize: 14
+                wrapMode: Text.WordWrap
+                maximumLineCount: 2
+                elide: Text.ElideRight
+            }
+            ChoutesProgress {
+                anchors.horizontalCenter: parent.horizontalCenter
+                width: 360
+                value: -1
+            }
+            ChoutesButton {
+                anchors.horizontalCenter: parent.horizontalCenter
+                visible: root.busy && backend.canCancel
+                label: qsTr("Cancel")
+                glyph: "close"
+                onActivated: backend.cancelTask()
             }
         }
     }

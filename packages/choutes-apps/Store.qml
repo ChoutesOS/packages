@@ -122,7 +122,23 @@ Window {
         root.openApp(app.key);
     }
     readonly property var installedAll: rev >= 0 && view === "installed" ? JSON.parse(backend.storeInstalled()) : []
-    readonly property var installedApps: showEverything ? installedAll : installedAll.filter(function(a) { return a.app; })
+    // Installed: its own search (only what is on this computer).
+    property string installedQuery: ""
+    readonly property var installedApps: {
+        var q = installedQuery.trim().toLowerCase();
+        return installedAll.filter(function(a) {
+            if (!showEverything && !a.app)
+                return false;
+            if (q === "")
+                return true;
+            return ((a.name || "") + " " + (a.summary || "") + " " + (a.key || "")).toLowerCase().indexOf(q) >= 0;
+        });
+    }
+    // Remove one application from the list (the same question as for several).
+    function askRemove(app, variant) {
+        root.selectedApps = [{ key: app.key, name: app.name || variant.id, source: variant.source, id: variant.id }];
+        root.confirmRemove = true;
+    }
     readonly property var aurApps: JSON.parse(backend.aurResults)
     readonly property var categories: backend.storeCategories
 
@@ -253,8 +269,11 @@ Window {
         property var app: ({})
         property bool selectable: false
         property bool picked: false
+        // Installed: a Remove button next to Open (one click, then one question).
+        property bool removeButton: false
         signal opened(string key)
         signal toggled()
+        signal removeRequested()
         readonly property var variant: card.app.variants && card.app.variants.length > 0 ? card.app.variants[0] : ({})
         readonly property bool busy: backend.storeBusy !== "" && backend.storeBusy === (card.variant.source + ":" + card.variant.id)
         readonly property bool removable: card.selectable && !!card.variant.id
@@ -365,11 +384,23 @@ Window {
                     backend.storeInstall(card.variant.source, card.variant.id, card.app.name);
             }
         }
+        ChoutesButton {
+            anchors.left: cardButton.right
+            anchors.leftMargin: 8
+            anchors.verticalCenter: cardButton.verticalCenter
+            visible: card.removeButton && !card.selectable && !!card.app.installed && !!card.variant.id
+                     && backend.storeCanRemove(card.variant.source || "", card.variant.id || "")
+            compact: true
+            glyph: "trash"
+            label: qsTr("Remove")
+            active: backend.task === ""
+            onActivated: card.removeRequested()
+        }
         ChoutesBadge {
             anchors.right: parent.right
             anchors.rightMargin: 18
             anchors.verticalCenter: cardButton.verticalCenter
-            visible: !!card.app.installed && !card.selectable
+            visible: !!card.app.installed && !card.selectable && !card.removeButton
             text: qsTr("Installed")
             tone: "success"
         }
@@ -1342,7 +1373,7 @@ Window {
                     visible: root.view !== "category"
                     Text {
                         anchors.left: parent.left
-                        anchors.right: filter.visible ? selectButton.left : parent.right
+                        anchors.right: filter.visible ? installedSearch.left : parent.right
                         anchors.rightMargin: 12
                         anchors.verticalCenter: parent.verticalCenter
                         text: {
@@ -1360,6 +1391,52 @@ Window {
                         font.pixelSize: 26
                         font.weight: Font.Bold
                         elide: Text.ElideRight
+                    }
+                    // Installed: search only what is on this computer.
+                    Rectangle {
+                        id: installedSearch
+                        anchors.right: selectButton.left
+                        anchors.rightMargin: 10
+                        anchors.verticalCenter: parent.verticalCenter
+                        visible: root.view === "installed"
+                        width: Math.min(260, parent.width * 0.3)
+                        height: 36
+                        radius: 18
+                        color: theme.c.surface
+                        border.width: installedInput.activeFocus ? 2 : 1
+                        border.color: installedInput.activeFocus ? theme.c.accent : theme.c.border
+                        ChoutesGlyph {
+                            id: installedGlyph
+                            x: 12
+                            anchors.verticalCenter: parent.verticalCenter
+                            size: 15
+                            name: "search"
+                            color: theme.c.textFaint
+                        }
+                        TextInput {
+                            id: installedInput
+                            anchors.left: installedGlyph.right
+                            anchors.leftMargin: 8
+                            anchors.right: parent.right
+                            anchors.rightMargin: 12
+                            anchors.verticalCenter: parent.verticalCenter
+                            color: theme.c.text
+                            selectionColor: theme.c.accent
+                            selectedTextColor: theme.c.onAccent
+                            font.family: "Inter"
+                            font.pixelSize: 13
+                            clip: true
+                            text: root.installedQuery
+                            onTextChanged: root.installedQuery = text
+                            Keys.onEscapePressed: text = ""
+                            Text {
+                                anchors.verticalCenter: parent.verticalCenter
+                                visible: installedInput.text === ""
+                                text: qsTr("Search installed")
+                                color: theme.c.textFaint
+                                font: installedInput.font
+                            }
+                        }
                     }
                     // Installed: choose several applications and remove them at once.
                     ChoutesButton {
@@ -1458,8 +1535,10 @@ Window {
                             app: modelData
                             selectable: root.selecting && root.view === "installed"
                             picked: root.selecting && root.view === "installed" && root.isSelected(listCard.modelData.key)
+                            removeButton: root.view === "installed"
                             onOpened: (key) => root.openApp(key)
                             onToggled: root.toggleSelected(listCard.app, listCard.variant)
+                            onRemoveRequested: root.askRemove(listCard.app, listCard.variant)
                         }
                     }
                 }
