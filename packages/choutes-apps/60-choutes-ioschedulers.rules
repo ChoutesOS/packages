@@ -1,7 +1,0 @@
-# Choutes Project: the I/O scheduler that fits the kind of disk (section 7).
-# Hard disks: bfq (the desktop stays responsive while files are copied).
-ACTION=="add|change", KERNEL=="sd[a-z]*|mmcblk[0-9]*", ATTR{queue/rotational}=="1", ATTR{queue/scheduler}="bfq"
-# SATA SSDs and memory cards: mq-deadline.
-ACTION=="add|change", KERNEL=="sd[a-z]*|mmcblk[0-9]*", ATTR{queue/rotational}=="0", ATTR{queue/scheduler}="mq-deadline"
-# NVMe SSDs: none (they schedule themselves).
-ACTION=="add|change", KERNEL=="nvme[0-9]*n[0-9]*", ATTR{queue/scheduler}="none"

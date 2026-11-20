@@ -212,7 +212,7 @@
         "5.2.0-23": "Updated together with the other Choutes Project applications.",
         "5.2.0-24": "Your account goes back to Classic and to the Breeze window decoration at the next sign-in.",
         "5.2.0-25": "Faster on every computer after the next restart: compressed memory (zram), the right disk settings, quiet weekly cleaning, file search by name, and no split-lock slowdown in games. Windows App Support has its own window with your Windows programs, Visual C++/fonts/.NET in one click, and Wine settings.",
-        "5.2.0-26": "Updated together with the other Choutes Project applications."
+        "5.2.0-26": "The update installs again: the previous one stopped with \"conflicting files\" because two speed settings were in two packages. Nothing was changed by that stopped update. Updates also no longer stop when an earlier update was stopped in the middle, and Copy Log has the real reason of a problem."
     },
     "choutes-cleaner": {
         "3.1.0-1": "New: Choutes Project Cleaner frees space by removing old versions of packages, unused Flatpak runtimes, old logs, old thumbnails, and AUR build files. It also cleans by itself once a week and tells you how much space was freed.",

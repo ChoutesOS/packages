@@ -91,11 +91,7 @@ source=('choutes-apps'
         'choutes-system-health.desktop'
         'choutes-system-health.svg'
         'WindowsApps.qml'
-        '99-choutes-performance.conf'
-        'zram-generator.conf'
-        '60-choutes-ioschedulers.rules'
-        'choutes-cleaner-low-priority.conf'
-        'baloofilerc')
+        'choutes-cleaner-low-priority.conf')
 sha256sums=('fdc2065c5298ce18b1b0ac5af922b6319c598f8b02d0242461980111f264d714'
             '1029d676bd1af5d8f0c5878580fee01aa5a7c7da7675dbdf3e13513d2dc65a9c'
             '1e2963b6d089766ebe885058f8bb43f660e4f391048e327b501caeca845e4ccc'
@@ -174,20 +170,12 @@ sha256sums=('fdc2065c5298ce18b1b0ac5af922b6319c598f8b02d0242461980111f264d714'
             '94433996818a1aa4352609d8a4ff9a7932cb8564576df362e1cb88c319f8c443'
             '281c5651cbc005ef5dee55adf5336524d861f6fd3d10704ac189bc20a734fd58'
             '67b84e2ce67c66e65d7a85308299d2eb62bdc62f0e5b9b5fdd515574e64f308e'
-            'f39dda64e9bcd1da69e421f9d348e183e85162ca3548bfd5e26404c19c5a302a'
-            'a340388e3fca6dabf5106a9b7cf06956a2a6b7931013875ae9ed7b976e95eb64'
-            '5c5e76db7bb0a1b8c1ab80e0100c4cb2134f2244709355077138bb281aa46193'
-            'fbedfaca6c3db517a198fc0b1d6108baf0774f5c211d45d314fd1fc552e1f388'
-            '1a2d87f85c4f50a36a9098eb20cb957340c5b84fedf8a62406ef4a21409ae1d6')
+            'fbedfaca6c3db517a198fc0b1d6108baf0774f5c211d45d314fd1fc552e1f388')
 
 _share=usr/share/choutes/apps
 
 package_choutes-app-base() {
-  install -Dm644 baloofilerc "${pkgdir}/etc/xdg/baloofilerc"
   install -Dm644 choutes-cleaner-low-priority.conf "${pkgdir}/usr/lib/systemd/system/choutes-cleaner.service.d/10-low-priority.conf"
-  install -Dm644 60-choutes-ioschedulers.rules "${pkgdir}/usr/lib/udev/rules.d/60-choutes-ioschedulers.rules"
-  install -Dm644 zram-generator.conf "${pkgdir}/usr/lib/systemd/zram-generator.conf"
-  install -Dm644 99-choutes-performance.conf "${pkgdir}/usr/lib/sysctl.d/99-choutes-performance.conf"
   install -Dm644 WindowsApps.qml "${pkgdir}/usr/share/choutes/apps/WindowsApps.qml"
   install -Dm644 choutes-system-health.svg "${pkgdir}/usr/share/icons/hicolor/scalable/apps/choutes-system-health.svg"
   install -Dm644 choutes-system-health.desktop "${pkgdir}/usr/share/applications/choutes-system-health.desktop"
