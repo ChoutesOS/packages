@@ -1527,11 +1527,44 @@ Window {
                         }
                     }
                 }
+                // A search on the internet: the results before are gone, a turning icon until the new ones come.
+                Column {
+                    width: parent.width
+                    visible: root.view === "search" && backend.aurSearching
+                    spacing: 14
+                    topPadding: 48
+                    bottomPadding: 48
+                    ChoutesIconTile {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        size: 64
+                        glyph: "refresh"
+                        tone: "accent"
+                        spinning: true
+                    }
+                    Text {
+                        width: parent.width
+                        horizontalAlignment: Text.AlignHCenter
+                        text: qsTr("Searching Flathub and the AUR for “%1”…").arg(root.query)
+                        color: theme.c.text
+                        font.family: "Inter"
+                        font.pixelSize: 15
+                        font.weight: Font.DemiBold
+                        wrapMode: Text.WordWrap
+                    }
+                    Text {
+                        width: parent.width
+                        horizontalAlignment: Text.AlignHCenter
+                        text: qsTr("This takes a few seconds.")
+                        color: theme.c.textMuted
+                        font.family: "Inter"
+                        font.pixelSize: 12
+                    }
+                }
                 Text {
                     width: parent.width
                     readonly property var list: root.view === "installed" ? root.installedApps
                                               : root.view === "search" ? root.searchApps : root.categoryApps
-                    visible: root.view === "installed" || list.length === 0
+                    visible: (root.view === "installed" || list.length === 0) && !(root.view === "search" && backend.aurSearching)
                     text: root.view === "search" ? (backend.aurSearching ? qsTr("Searching Flathub and the AUR…")
                                                                          : qsTr("No application of Flathub matches. See the AUR below."))
                         : root.view === "installed"
@@ -1567,7 +1600,7 @@ Window {
                 // AUR packages of the search: built from source by the community.
                 Column {
                     width: parent.width
-                    visible: root.view === "search" && (root.aurApps.length > 0 || backend.aurSearching || backend.aurError !== "")
+                    visible: root.view === "search" && !backend.aurSearching && (root.aurApps.length > 0 || backend.aurError !== "")
                     spacing: 10
                     SectionTitle { text: qsTr("From the AUR") }
                     Text {

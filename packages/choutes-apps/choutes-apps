@@ -5746,6 +5746,8 @@ def main():
                 self._aurSearching = False
                 self.aurChanged.emit()
                 return
+            # The results of the search before go at once: the window shows that it searches.
+            self._aur, self._aurError, self._flathub, self._flathubError = "[]", "", "[]", ""
             self._aurSearching = True
             self.aurChanged.emit()
 

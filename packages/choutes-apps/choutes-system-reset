@@ -219,6 +219,10 @@ choutes_pacman_token
 cp -a /etc/pacman.conf "${NEW}/etc/pacman.conf"
 cp -a /etc/pacman.d/. "${NEW}/etc/pacman.d/"          # mirrors and the keys of now
 rm -rf "${NEW}/var/lib/pacman/sync" && cp -a /var/lib/pacman/sync "${NEW}/var/lib/pacman/sync"
+# The fresh system is a mount point of its own, as arch-chroot does it: pacman checks the free
+# space of the mount point of its root, and without one it cannot find it and stops with "not
+# enough free disk space" (pack 176; it is unmounted last).
+bind "${NEW}" "${NEW}" || abort "the fresh system could not be prepared"
 bind /proc "${NEW}/proc"
 bind /sys "${NEW}/sys"
 bind /dev "${NEW}/dev"
