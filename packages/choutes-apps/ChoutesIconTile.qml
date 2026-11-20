@@ -21,8 +21,8 @@ Rectangle {
     readonly property color ink: tile.tone === "success" ? theme.c.successText
                                : tile.tone === "warning" ? theme.c.warningText
                                : tile.tone === "danger" ? theme.c.dangerText
-                               : tile.tone === "accent" ? theme.c.accentText
-                               : theme.c.textMuted
+                               : tile.tone === "accent" ? "#FFFFFF"
+                               : theme.c.accentText
 
     width: size
     height: size
@@ -41,6 +41,25 @@ Rectangle {
     Behavior on color { ColorAnimation { duration: 220 } }
     Behavior on border.color { ColorAnimation { duration: 220 } }
 
+    // Accent tiles: the purple of the logo, from light to deep, with a white icon (as the installer).
+    Rectangle {
+        anchors.fill: parent
+        radius: parent.radius
+        visible: tile.tone === "accent"
+        gradient: Gradient {
+            GradientStop { position: 0.0; color: theme.c.accentHover }
+            GradientStop { position: 1.0; color: theme.c.accentDeep }
+        }
+        Rectangle {
+            x: parent.width * 0.16
+            y: parent.height * 0.08
+            width: parent.width * 0.42
+            height: Math.max(2, parent.height * 0.05)
+            radius: height / 2
+            color: "#FFFFFF"
+            opacity: 0.35
+        }
+    }
     // A soft ring that grows and fades while "pulse" is on.
     Rectangle {
         id: ring

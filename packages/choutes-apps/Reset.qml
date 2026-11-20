@@ -22,6 +22,8 @@ Window {
     color: theme.c.bg
     title: qsTr("Reset System")
 
+    ChoutesBackdrop { }
+
     readonly property var info: JSON.parse(backend.resetInfo)
     readonly property bool possible: info.possible === true
     readonly property bool busy: backend.task === "reset"

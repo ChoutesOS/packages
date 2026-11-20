@@ -20,6 +20,8 @@ Window {
     color: theme.c.bg
     title: qsTr("Software")
 
+    ChoutesBackdrop { }
+
     // home, category, search, details, installed, updates
     property string view: backend.startPage === "updates" ? "updates" : "home"
     property string backView: "home"
@@ -37,6 +39,50 @@ Window {
     }
     // Installed: only applications, or everything (also libraries and tools from the AUR).
     property bool showEverything: false
+    // Installed > Select: several applications chosen, then removed at once.
+    property bool selecting: false
+    property var selectedApps: []
+    property bool confirmRemove: false
+    function isSelected(key) {
+        for (var i = 0; i < root.selectedApps.length; i++)
+            if (root.selectedApps[i].key === key)
+                return true;
+        return false;
+    }
+    function toggleSelected(app, variant) {
+        var out = [], found = false;
+        for (var i = 0; i < root.selectedApps.length; i++) {
+            if (root.selectedApps[i].key === app.key)
+                found = true;
+            else
+                out.push(root.selectedApps[i]);
+        }
+        if (!found)
+            out.push({ key: app.key, name: app.name || variant.id, source: variant.source, id: variant.id });
+        root.selectedApps = out;
+    }
+    function removableVariant(app) {
+        var v = app.variants && app.variants.length > 0 ? app.variants[0] : null;
+        return v && v.id && backend.storeCanRemove(v.source || "", v.id || "") ? v : null;
+    }
+    function selectAll() {
+        var out = [];
+        for (var i = 0; i < root.installedApps.length; i++) {
+            var app = root.installedApps[i], v = root.removableVariant(app);
+            if (v)
+                out.push({ key: app.key, name: app.name || v.id, source: v.source, id: v.id });
+        }
+        root.selectedApps = out;
+    }
+    function removeSelected() {
+        var items = [];
+        for (var i = 0; i < root.selectedApps.length; i++)
+            items.push({ source: root.selectedApps[i].source, id: root.selectedApps[i].id });
+        backend.storeRemoveMany(JSON.stringify(items));
+        root.confirmRemove = false;
+        root.selecting = false;
+        root.selectedApps = [];
+    }
 
     readonly property int rev: backend.storeRevision
     readonly property var homeSections: rev >= 0 ? JSON.parse(backend.storeHome()) : []
@@ -91,6 +137,8 @@ Window {
         flick.contentY = 0;
     }
     function go(view, category) {
+        root.selecting = false;
+        root.selectedApps = [];
         root.view = view;
         if (category !== undefined)
             root.categoryId = category;
@@ -199,11 +247,18 @@ Window {
         signal opened(string key)
         readonly property var variant: card.app.variants && card.app.variants.length > 0 ? card.app.variants[0] : ({})
         readonly property bool busy: backend.storeBusy !== "" && backend.storeBusy === (card.variant.source + ":" + card.variant.id)
+        // Installed > Select (set by the list): chosen or not, and a click chooses.
+        property bool selectable: false
+        property bool picked: false
+        signal toggled()
+        readonly property bool removable: card.selectable && !!card.variant.id
+                                          && backend.storeCanRemove(card.variant.source || "", card.variant.id || "")
         height: 112
         radius: 16
-        color: cardArea.containsMouse ? theme.c.surfaceHover : theme.c.surface
-        border.width: 1
-        border.color: cardArea.containsMouse ? theme.c.accentSoftBorder : theme.c.border
+        opacity: card.selectable && !card.removable ? 0.45 : 1
+        color: card.picked ? theme.c.accentSoft : cardArea.containsMouse ? theme.c.surfaceHover : theme.c.surface
+        border.width: card.picked ? 2 : 1
+        border.color: card.picked ? theme.c.accent : cardArea.containsMouse ? theme.c.accentSoftBorder : theme.c.border
         scale: cardArea.pressed ? 0.985 : 1
         Behavior on color { ColorAnimation { duration: 140 } }
         Behavior on border.color { ColorAnimation { duration: 140 } }
@@ -213,8 +268,37 @@ Window {
             id: cardArea
             anchors.fill: parent
             hoverEnabled: true
-            cursorShape: Qt.PointingHandCursor
-            onClicked: card.opened(card.app.key)
+            cursorShape: card.selectable && !card.removable ? Qt.ArrowCursor : Qt.PointingHandCursor
+            onClicked: {
+                if (card.selectable) {
+                    if (card.removable)
+                        card.toggled();
+                } else {
+                    card.opened(card.app.key);
+                }
+            }
+        }
+        // Installed > Select: chosen or not.
+        Rectangle {
+            visible: card.selectable
+            anchors.right: parent.right
+            anchors.rightMargin: 22
+            anchors.verticalCenter: parent.verticalCenter
+            width: 26
+            height: 26
+            radius: 13
+            color: card.picked ? theme.c.accent : "transparent"
+            border.width: card.picked ? 0 : 2
+            border.color: card.removable ? theme.c.checkBorder : theme.c.border
+            Behavior on color { ColorAnimation { duration: 120 } }
+            ChoutesGlyph {
+                anchors.centerIn: parent
+                visible: card.picked
+                name: "check"
+                size: 15
+                lineWidth: 2.6
+                color: "#FFFFFF"
+            }
         }
         AppIcon {
             id: cardIcon
@@ -262,6 +346,7 @@ Window {
             anchors.rightMargin: 16
             anchors.verticalCenter: parent.verticalCenter
             compact: true
+            visible: !card.selectable
             primary: !card.app.installed && !card.busy
             active: !card.busy && (card.app.installed || backend.task === "")
             label: card.busy ? qsTr("Working…") : card.app.installed ? qsTr("Open") : qsTr("Install")
@@ -460,16 +545,23 @@ Window {
 
     // Sidebar --------------------------------------------------------------------------------
     readonly property var navItems: [
-        { view: "home", category: "", title: qsTr("Discover"), glyph: "sparkles" },
-        { view: "category", category: "games", title: qsTr("Games"), glyph: "gamepad" },
-        { view: "category", category: "create", title: qsTr("Create"), glyph: "bolt" },
-        { view: "category", category: "work", title: qsTr("Work"), glyph: "layers" },
-        { view: "category", category: "internet", title: qsTr("Internet"), glyph: "globe" },
-        { view: "category", category: "develop", title: qsTr("Develop"), glyph: "code" },
-        { view: "category", category: "learn", title: qsTr("Learn"), glyph: "info" },
-        { view: "category", category: "utilities", title: qsTr("Utilities"), glyph: "settings" },
-        { view: "installed", category: "", title: qsTr("Installed"), glyph: "apps" },
-        { view: "updates", category: "", title: qsTr("Updates"), glyph: "download" }
+        { view: "home", category: "", title: qsTr("Discover"), glyph: "sparkles", c1: "#B98CFF", c2: "#5B18E5" },
+        { view: "category", category: "games", title: qsTr("Games"), glyph: "gamepad", c1: "#FF7A6B", c2: "#C8245E",
+          line: qsTr("Game launchers, emulators, and games that run well on Choutes Project.") },
+        { view: "category", category: "create", title: qsTr("Create"), glyph: "bolt", c1: "#FFB15C", c2: "#D9531E",
+          line: qsTr("Draw, edit photos and videos, record, and make music.") },
+        { view: "category", category: "work", title: qsTr("Work"), glyph: "layers", c1: "#5ED2FF", c2: "#2361D6",
+          line: qsTr("Office, notes, mail, and everything for school and work.") },
+        { view: "category", category: "internet", title: qsTr("Internet"), glyph: "globe", c1: "#4FE3B0", c2: "#0C7F58",
+          line: qsTr("Browsers, chat, video calls, and downloads.") },
+        { view: "category", category: "develop", title: qsTr("Develop"), glyph: "code", c1: "#8FA8FF", c2: "#3B48C9",
+          line: qsTr("Code editors, tools, and everything to build software.") },
+        { view: "category", category: "learn", title: qsTr("Learn"), glyph: "info", c1: "#FFD84D", c2: "#B86E05",
+          line: qsTr("Education, science, languages, and reference.") },
+        { view: "category", category: "utilities", title: qsTr("Utilities"), glyph: "settings", c1: "#A9B4D0", c2: "#4E5878",
+          line: qsTr("Small tools that help every day.") },
+        { view: "installed", category: "", title: qsTr("Installed"), glyph: "apps", c1: "#6EE7A1", c2: "#16804A" },
+        { view: "updates", category: "", title: qsTr("Updates"), glyph: "download", c1: "#FF9AA8", c2: "#D62F4B" }
     ]
     readonly property int navIndex: {
         var v = root.view === "details" ? root.backView : root.view;
@@ -564,20 +656,33 @@ Window {
                         opacity: navArea.containsMouse && !navItem.current ? 1 : 0
                         Behavior on opacity { NumberAnimation { duration: 120 } }
                     }
-                    ChoutesGlyph {
+                    Rectangle {
                         id: navGlyph
-                        x: 14
+                        x: 7
                         anchors.verticalCenter: parent.verticalCenter
-                        size: 17
-                        name: navItem.modelData.glyph
-                        color: navItem.current ? theme.c.accentText : theme.c.textMuted
+                        width: 26
+                        height: 26
+                        radius: 8
+                        scale: navArea.containsMouse ? 1.08 : 1
+                        Behavior on scale { NumberAnimation { duration: 120 } }
+                        gradient: Gradient {
+                            GradientStop { position: 0.0; color: navItem.modelData.c1 }
+                            GradientStop { position: 1.0; color: navItem.modelData.c2 }
+                        }
+                        ChoutesGlyph {
+                            anchors.centerIn: parent
+                            size: 15
+                            lineWidth: 2.2
+                            name: navItem.modelData.glyph
+                            color: "#FFFFFF"
+                        }
                     }
                     Text {
                         anchors.left: navGlyph.right
-                        anchors.leftMargin: 12
+                        anchors.leftMargin: 11
                         anchors.verticalCenter: parent.verticalCenter
                         text: navItem.modelData.title
-                        color: navItem.current ? theme.c.accentText : theme.c.textMuted
+                        color: navItem.current ? theme.c.text : theme.c.textMuted
                         font.family: "Inter"
                         font.pixelSize: 13
                         font.weight: navItem.current ? Font.DemiBold : Font.Medium
@@ -1134,12 +1239,99 @@ Window {
                 visible: (root.view === "category" || root.view === "search" || root.view === "installed")
                          && (backend.storeState === "ready" || root.view !== "category")
                 spacing: 14
+                // A category: a banner in its colour.
+                Rectangle {
+                    id: banner
+                    readonly property var nav: {
+                        for (var i = 0; i < root.navItems.length; i++)
+                            if (root.navItems[i].category === root.categoryId)
+                                return root.navItems[i];
+                        return root.navItems[0];
+                    }
+                    width: parent.width
+                    height: 136
+                    visible: root.view === "category"
+                    radius: 22
+                    clip: true
+                    gradient: Gradient {
+                        orientation: Gradient.Horizontal
+                        GradientStop { position: 0.0; color: banner.nav.c2 }
+                        GradientStop { position: 1.0; color: banner.nav.c1 }
+                    }
+                    ChoutesGlyph {
+                        anchors.right: parent.right
+                        anchors.rightMargin: 34
+                        anchors.verticalCenter: parent.verticalCenter
+                        size: 112
+                        lineWidth: 1.6
+                        name: banner.nav.glyph
+                        color: "#FFFFFF"
+                        opacity: 0.28
+                        rotation: -8
+                    }
+                    Rectangle {
+                        x: parent.width - 260
+                        y: -60
+                        width: 180
+                        height: 180
+                        radius: 90
+                        color: "#FFFFFF"
+                        opacity: 0.08
+                    }
+                    Rectangle {
+                        id: bannerTile
+                        x: 28
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: 68
+                        height: 68
+                        radius: 20
+                        color: "#30FFFFFF"
+                        border.width: 1
+                        border.color: "#50FFFFFF"
+                        ChoutesGlyph {
+                            anchors.centerIn: parent
+                            size: 34
+                            lineWidth: 2.2
+                            name: banner.nav.glyph
+                            color: "#FFFFFF"
+                        }
+                    }
+                    Column {
+                        anchors.left: bannerTile.right
+                        anchors.leftMargin: 20
+                        anchors.right: parent.right
+                        anchors.rightMargin: 170
+                        anchors.verticalCenter: parent.verticalCenter
+                        spacing: 4
+                        Text {
+                            width: parent.width
+                            text: banner.nav.title
+                            color: "#FFFFFF"
+                            font.family: "Inter"
+                            font.pixelSize: 30
+                            font.weight: Font.Bold
+                            elide: Text.ElideRight
+                        }
+                        Text {
+                            width: parent.width
+                            text: banner.nav.line || ""
+                            color: "#FFFFFF"
+                            opacity: 0.88
+                            font.family: "Inter"
+                            font.pixelSize: 14
+                            wrapMode: Text.WordWrap
+                            maximumLineCount: 2
+                            elide: Text.ElideRight
+                        }
+                    }
+                }
                 Item {
                     width: parent.width
                     height: 40
+                    visible: root.view !== "category"
                     Text {
                         anchors.left: parent.left
-                        anchors.right: filter.visible ? filter.left : parent.right
+                        anchors.right: filter.visible ? selectButton.left : parent.right
                         anchors.rightMargin: 12
                         anchors.verticalCenter: parent.verticalCenter
                         text: {
@@ -1157,6 +1349,22 @@ Window {
                         font.pixelSize: 26
                         font.weight: Font.Bold
                         elide: Text.ElideRight
+                    }
+                    // Installed: choose several applications and remove them at once.
+                    ChoutesButton {
+                        id: selectButton
+                        anchors.right: filter.left
+                        anchors.rightMargin: 10
+                        anchors.verticalCenter: parent.verticalCenter
+                        visible: root.view === "installed"
+                        compact: true
+                        glyph: root.selecting ? "close" : "check"
+                        label: root.selecting ? qsTr("Cancel") : qsTr("Select")
+                        active: backend.task === "" || root.selecting
+                        onActivated: {
+                            root.selecting = !root.selecting;
+                            root.selectedApps = [];
+                        }
                     }
                     // Installed: applications only, or everything.
                     Rectangle {
@@ -1233,10 +1441,14 @@ Window {
                         model: root.view === "installed" ? root.installedApps
                              : root.view === "search" ? root.searchApps : root.categoryApps
                         AppCard {
+                            id: listCard
                             required property var modelData
                             width: content.cardWidth
                             app: modelData
+                            selectable: root.selecting && root.view === "installed"
+                            picked: root.selecting && root.view === "installed" && root.isSelected(listCard.modelData.key)
                             onOpened: (key) => root.openApp(key)
+                            onToggled: root.toggleSelected(listCard.app, listCard.variant)
                         }
                     }
                 }
@@ -2028,6 +2240,178 @@ Window {
                     font.family: "JetBrains Mono"
                     font.pixelSize: 11
                     wrapMode: Text.WrapAnywhere
+                }
+            }
+        }
+    }
+
+    // Installed > Select: how many are chosen, Select All, Remove.
+    Rectangle {
+        id: selectBar
+        readonly property bool shown: root.selecting && root.view === "installed"
+        anchors.horizontalCenter: flick.horizontalCenter
+        y: shown ? taskBar.y - height - 20 : root.height + 8
+        width: selectRow.implicitWidth + 36
+        height: 64
+        radius: 20
+        color: theme.c.surface
+        border.width: 1
+        border.color: theme.c.accentSoftBorder
+        opacity: shown ? 1 : 0
+        Behavior on y { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
+        Behavior on opacity { NumberAnimation { duration: 180 } }
+        Row {
+            id: selectRow
+            anchors.centerIn: parent
+            spacing: 12
+            Text {
+                anchors.verticalCenter: parent.verticalCenter
+                text: root.selectedApps.length === 0 ? qsTr("Choose the applications to remove")
+                                                     : qsTr("%n selected", "", root.selectedApps.length)
+                color: theme.c.text
+                font.family: "Inter"
+                font.pixelSize: 14
+                font.weight: Font.DemiBold
+                rightPadding: 8
+            }
+            ChoutesButton {
+                anchors.verticalCenter: parent.verticalCenter
+                compact: true
+                label: qsTr("Select All")
+                onActivated: root.selectAll()
+            }
+            Rectangle {
+                id: removeSelectedButton
+                readonly property bool can: root.selectedApps.length > 0 && backend.task === ""
+                anchors.verticalCenter: parent.verticalCenter
+                width: removeSelectedRow.implicitWidth + 28
+                height: 34
+                radius: 10
+                opacity: can ? 1 : 0.45
+                color: removeSelectedArea.containsMouse && can ? Qt.lighter(theme.c.danger, 1.12) : theme.c.danger
+                Behavior on color { ColorAnimation { duration: 120 } }
+                Row {
+                    id: removeSelectedRow
+                    anchors.centerIn: parent
+                    spacing: 8
+                    ChoutesGlyph {
+                        anchors.verticalCenter: parent.verticalCenter
+                        name: "trash"
+                        size: 14
+                        lineWidth: 2.2
+                        color: "#FFFFFF"
+                    }
+                    Text {
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: qsTr("Remove")
+                        color: "#FFFFFF"
+                        font.family: "Inter"
+                        font.pixelSize: 12
+                        font.weight: Font.DemiBold
+                    }
+                }
+                MouseArea {
+                    id: removeSelectedArea
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    enabled: removeSelectedButton.can
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: root.confirmRemove = true
+                }
+            }
+        }
+    }
+
+    // The question before several applications are removed.
+    Rectangle {
+        anchors.fill: parent
+        visible: root.confirmRemove
+        color: "#A0000000"
+        MouseArea {
+            anchors.fill: parent
+            onClicked: root.confirmRemove = false
+        }
+        Rectangle {
+            anchors.centerIn: parent
+            width: Math.min(parent.width - 80, 500)
+            height: confirmColumn.implicitHeight + 56
+            radius: 22
+            color: theme.c.surface
+            border.width: 1
+            border.color: theme.c.border
+            MouseArea { anchors.fill: parent }
+            Column {
+                id: confirmColumn
+                x: 28
+                y: 28
+                width: parent.width - 56
+                spacing: 14
+                ChoutesIconTile {
+                    size: 54
+                    glyph: "trash"
+                    tone: "danger"
+                }
+                Text {
+                    width: parent.width
+                    text: qsTr("Remove %n application(s)?", "", root.selectedApps.length)
+                    color: theme.c.text
+                    font.family: "Inter"
+                    font.pixelSize: 22
+                    font.weight: Font.Bold
+                    wrapMode: Text.WordWrap
+                }
+                Text {
+                    width: parent.width
+                    text: {
+                        var names = [];
+                        for (var i = 0; i < Math.min(6, root.selectedApps.length); i++)
+                            names.push(root.selectedApps[i].name);
+                        var more = root.selectedApps.length - names.length;
+                        return names.join(", ") + (more > 0 ? qsTr(" and %n more", "", more) : "") + ".";
+                    }
+                    color: theme.c.text
+                    font.family: "Inter"
+                    font.pixelSize: 14
+                    wrapMode: Text.WordWrap
+                }
+                Text {
+                    width: parent.width
+                    text: qsTr("Your files, game saves, and settings in your home folder stay. You can install the applications again in Software at any time.")
+                    color: theme.c.textMuted
+                    font.family: "Inter"
+                    font.pixelSize: 13
+                    wrapMode: Text.WordWrap
+                }
+                Item { width: 1; height: 4 }
+                Row {
+                    anchors.right: parent.right
+                    spacing: 10
+                    ChoutesButton {
+                        label: qsTr("Cancel")
+                        onActivated: root.confirmRemove = false
+                    }
+                    Rectangle {
+                        width: confirmRemoveText.implicitWidth + 36
+                        height: 40
+                        radius: 12
+                        color: confirmRemoveArea.containsMouse ? Qt.lighter(theme.c.danger, 1.12) : theme.c.danger
+                        Text {
+                            id: confirmRemoveText
+                            anchors.centerIn: parent
+                            text: qsTr("Remove")
+                            color: "#FFFFFF"
+                            font.family: "Inter"
+                            font.pixelSize: 13
+                            font.weight: Font.DemiBold
+                        }
+                        MouseArea {
+                            id: confirmRemoveArea
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: root.removeSelected()
+                        }
+                    }
                 }
             }
         }

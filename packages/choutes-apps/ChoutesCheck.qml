@@ -20,7 +20,7 @@ Item {
         anchors.verticalCenter: parent.verticalCenter
         width: 20
         height: 20
-        radius: 6
+        radius: 7
         color: check.checked ? theme.c.accent : "transparent"
         border.width: check.checked ? 0 : 1.5
         border.color: area.containsMouse ? theme.c.accent : theme.c.checkBorder

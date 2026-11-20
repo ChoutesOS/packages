@@ -22,6 +22,8 @@ Window {
     color: theme.c.bg
     title: ok ? qsTr("What's New") : qsTr("Update did not finish")
 
+    ChoutesBackdrop { }
+
     readonly property var info: JSON.parse(backend.whatsNew)
     readonly property bool ok: info.state !== "failed"
     readonly property var highlights: info.highlights || []

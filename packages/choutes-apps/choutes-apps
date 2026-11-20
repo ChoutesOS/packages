@@ -1723,7 +1723,13 @@ def _system_set():
 SYSTEM_PACKAGES = _system_set()
 
 
+# Game tools of the image that people may remove (Daily Use does it too): not part of the system.
+REMOVABLE_PACKAGES = {"steam", "gamescope", "mangohud", "lib32-mangohud", "gamemode", "lib32-gamemode"}
+
+
 def is_system_package(name):
+    if name in REMOVABLE_PACKAGES:
+        return False
     return bool(PROTECTED_PACKAGES.match(name)) or name in SYSTEM_PACKAGES
 
 
@@ -2557,37 +2563,40 @@ SAMPLE_STATE = {"flatpak": {"com.spotify.Client"}, "packages": {"steam", "firefo
 # Colours of the Choutes Project applications. The windows follow the colours of the system: the
 # dark palette with Choutes Project Dark (or any dark colour scheme), the light one otherwise.
 PALETTES = {
-    # Choutes Project 2026.11 design: calm graphite surfaces, the accent colour only where it
-    # matters (buttons, selection, progress), soft status colours.
+    # Choutes Project design 2 (2026.11.20): the colours of the installer. Purple-tinted night
+    # surfaces, lavender text, cards with soft borders, and the purple of the logo (#9660F8 to
+    # #5B18E5) for buttons, selection, and progress; a soft glow behind every window.
     "dark": {
-        "bg": "#121116", "sidebar": "#0E0D12", "surface": "#1A1920", "surfaceAlt": "#1F1E26",
-        "surfaceHover": "#24232C", "raised": "#27262F", "border": "#2A2932", "borderStrong": "#403E4B",
-        "divider": "#232229", "track": "#2C2B35",
-        "text": "#F2F1F6", "textMuted": "#A9A7B5", "textFaint": "#74727F", "onAccent": "#FFFFFF",
-        "accent": "#7C46F3", "accentHover": "#8A5AF6", "accentPressed": "#6A33E0",
-        "accentSoft": "#221B36", "accentSoftBorder": "#43376B", "accentText": "#C4ABFF",
-        "success": "#3DBE7C", "successSoft": "#14251C", "successBorder": "#244B36", "successText": "#6EE7A1",
-        "warning": "#F2B84B", "warningSoft": "#2A2214", "warningBorder": "#55462A", "warningText": "#F6CC77",
-        "danger": "#F0566A", "dangerSoft": "#2B1519", "dangerBorder": "#59262F", "dangerText": "#FF8A99",
-        "heroTop": "#1E1A2B", "glow": "#2B7C46F3", "supportStart": "#251C3D", "supportEnd": "#1A1920",
-        "codeBg": "#0D0C11", "codeText": "#B9B6C8",
-        "btnBg": "#1F1E26", "btnHover": "#28272F", "btnPressed": "#302F39", "btnBorder": "#34333E",
-        "checkBorder": "#5A5866",
+        "bg": "#15131F", "sidebar": "#120F1B", "surface": "#1A1726", "surfaceAlt": "#1E1A2C",
+        "surfaceHover": "#221D33", "raised": "#262236", "border": "#2E2843", "borderStrong": "#3F3760",
+        "divider": "#241F35", "track": "#2A2440",
+        "text": "#FFFFFF", "textMuted": "#B4AFC8", "textFaint": "#8C86A3", "onAccent": "#FFFFFF",
+        "accent": "#9660F8", "accentHover": "#A97BFF", "accentPressed": "#7C46F3", "accentDeep": "#5B18E5",
+        "accentSoft": "#2A1F4A", "accentSoftBorder": "#4A3A7A", "accentText": "#CDB8FF",
+        "success": "#43C57A", "successSoft": "#142A20", "successBorder": "#24533A", "successText": "#6EE7A1",
+        "warning": "#FFC46B", "warningSoft": "#2E2414", "warningBorder": "#5A4628", "warningText": "#FFD38F",
+        "danger": "#F0566A", "dangerSoft": "#2E1520", "dangerBorder": "#5E2636", "dangerText": "#FF9AA8",
+        "heroTop": "#221A3D", "glow": "#559660F8", "glowEnd": "#009660F8",
+        "supportStart": "#2A1F4A", "supportEnd": "#1A1726",
+        "codeBg": "#100D18", "codeText": "#C9C3DD",
+        "btnBg": "#221D33", "btnHover": "#2A2440", "btnPressed": "#322B4C", "btnBorder": "#3A3450",
+        "checkBorder": "#6A6385",
     },
     "light": {
-        "bg": "#F4F4F7", "sidebar": "#ECEBF0", "surface": "#FFFFFF", "surfaceAlt": "#F8F8FA",
-        "surfaceHover": "#F2F1F6", "raised": "#EFEEF3", "border": "#E2E1E8", "borderStrong": "#C8C6D1",
-        "divider": "#E8E7ED", "track": "#E2E1E8",
-        "text": "#18171D", "textMuted": "#575663", "textFaint": "#8A8995", "onAccent": "#FFFFFF",
-        "accent": "#6A35EC", "accentHover": "#7845F2", "accentPressed": "#5A26D8",
-        "accentSoft": "#F0EAFF", "accentSoftBorder": "#D2C1FB", "accentText": "#5B24D6",
+        "bg": "#F6F3FC", "sidebar": "#EFEAF9", "surface": "#FFFFFF", "surfaceAlt": "#FAF8FE",
+        "surfaceHover": "#F3EEFC", "raised": "#EEE8FA", "border": "#E3DCF3", "borderStrong": "#CABFE6",
+        "divider": "#EAE4F6", "track": "#E5DEF5",
+        "text": "#1E1B2A", "textMuted": "#5A5470", "textFaint": "#8A84A0", "onAccent": "#FFFFFF",
+        "accent": "#7C46F3", "accentHover": "#8A5AF6", "accentPressed": "#6A33E0", "accentDeep": "#5B18E5",
+        "accentSoft": "#F0E8FF", "accentSoftBorder": "#D6C6FB", "accentText": "#5B24D6",
         "success": "#1F9D5C", "successSoft": "#E6F5EC", "successBorder": "#B7E0C8", "successText": "#16784A",
         "warning": "#C27C0E", "warningSoft": "#FCF3E3", "warningBorder": "#EED5A3", "warningText": "#8F5A06",
         "danger": "#D92D45", "dangerSoft": "#FCECEE", "dangerBorder": "#F3C2CA", "dangerText": "#B4233A",
-        "heroTop": "#EFEAFB", "glow": "#1F6A35EC", "supportStart": "#F1EBFF", "supportEnd": "#FFFFFF",
-        "codeBg": "#F2F2F5", "codeText": "#4A4955",
-        "btnBg": "#FFFFFF", "btnHover": "#F3F2F7", "btnPressed": "#E9E8EF", "btnBorder": "#D8D7E0",
-        "checkBorder": "#B3B1BD",
+        "heroTop": "#EDE4FF", "glow": "#408A5AF6", "glowEnd": "#008A5AF6",
+        "supportStart": "#F0E8FF", "supportEnd": "#FFFFFF",
+        "codeBg": "#F3F0FA", "codeText": "#4A4560",
+        "btnBg": "#FFFFFF", "btnHover": "#F5F1FD", "btnPressed": "#ECE6FA", "btnBorder": "#DCD3F0",
+        "checkBorder": "#B3ABCB",
     },
 }
 
@@ -2644,14 +2653,16 @@ def palette(dark, accent):
         colours.update({
             "accent": a, "accentHover": _mix(a, white, 0.12), "accentPressed": _mix(a, black, 0.14),
             "accentSoft": _mix(bg, a, 0.2), "accentSoftBorder": _mix(bg, a, 0.5),
-            "accentText": _mix(a, white, 0.45), "heroTop": _mix(bg, a, 0.1),
-            "glow": "#2B" + a[1:], "supportStart": _mix(bg, a, 0.18)})
+            "accentText": _mix(a, white, 0.45), "heroTop": _mix(bg, a, 0.12),
+            "accentDeep": _mix(a, black, 0.3), "glow": "#55" + a[1:], "glowEnd": "#00" + a[1:],
+            "supportStart": _mix(bg, a, 0.18)})
     else:
         colours.update({
             "accent": a, "accentHover": _mix(a, white, 0.1), "accentPressed": _mix(a, black, 0.12),
             "accentSoft": _mix(white, a, 0.1), "accentSoftBorder": _mix(white, a, 0.35),
-            "accentText": _mix(a, black, 0.3), "heroTop": _mix(white, a, 0.08),
-            "glow": "#29" + a[1:], "supportStart": _mix(white, a, 0.1)})
+            "accentText": _mix(a, black, 0.3), "heroTop": _mix(white, a, 0.1),
+            "accentDeep": _mix(a, black, 0.3), "glow": "#40" + a[1:], "glowEnd": "#00" + a[1:],
+            "supportStart": _mix(white, a, 0.1)})
     return colours
 
 
@@ -4455,6 +4466,41 @@ def main():
                 self._start("store", "pkexec", [UPDATE_HELPER, "remove", ident], restart=False,
                             after=self._refreshInstalled, done=f"Done. {label} is removed.")
 
+        @pyqtSlot(str)
+        def storeRemoveMany(self, data):
+            """Installed > Select: several applications at once, without the password. The Flatpak
+            applications in one step, then the packages in one step."""
+            if self._task:
+                return
+            try:
+                items = [i for i in json.loads(data) if isinstance(i, dict)]
+            except ValueError:
+                return
+            flatpaks = [str(i.get("id")) for i in items
+                        if i.get("source") == "flatpak" and FLATPAK_ID.match(str(i.get("id") or ""))]
+            packages = [str(i.get("id")) for i in items
+                        if i.get("source") in ("arch", "choutes", "aur") and PACKAGE_NAME.match(str(i.get("id") or ""))
+                        and not is_system_package(str(i.get("id")))]
+            total = len(flatpaks) + len(packages)
+            if total == 0:
+                return
+            done = f"Done. {total} applications are removed." if total > 1 else "Done. The application is removed."
+
+            def packages_step():
+                if packages:
+                    self._storeBusy = "many"
+                    self._start("store", "pkexec", [UPDATE_HELPER, "remove", *packages], restart=False,
+                                after=self._refreshInstalled, done=done,
+                                status=f"Removing {len(packages)} package(s)…")
+                else:
+                    self._refreshInstalled()
+            if flatpaks:
+                self._storeBusy = "many"
+                self._start("store", "flatpak", ["uninstall", "-y", "--noninteractive", *flatpaks], restart=False,
+                            after=packages_step, done=done, status=f"Removing {len(flatpaks)} application(s)…")
+            else:
+                packages_step()
+
         @pyqtSlot()
         def refreshCatalog(self):
             """Downloads the list of Flathub applications again, then reads the catalogues."""
@@ -4940,7 +4986,8 @@ def main():
                     window.setProperty("page", 0)
                     continue
                 draw(window, f"{mode}/{name}.png")
-                check_scroll(window, f"{mode}/{name}.png")
+                if name != "setup":     # one screen, no scrolling page
+                    check_scroll(window, f"{mode}/{name}.png")
                 if name == "cleaner":
                     # Cleaning, the result with a problem, and a clean computer.
                     backend._cleanerState, backend._cleanerStatus = "cleaning", "Cleaning…"

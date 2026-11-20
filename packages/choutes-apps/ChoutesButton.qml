@@ -16,10 +16,10 @@ Rectangle {
     signal activated()
 
     implicitWidth: Math.max(compact ? 64 : 88, row.implicitWidth + (compact ? 24 : 32))
-    implicitHeight: compact ? 32 : 38
+    implicitHeight: compact ? 34 : 40
     width: implicitWidth
     height: implicitHeight
-    radius: height / 2
+    radius: compact ? 10 : 12
     opacity: active ? 1 : 0.45
     scale: area.pressed ? 0.97 : 1
     color: btn.primary
@@ -32,6 +32,18 @@ Rectangle {
     Behavior on scale { NumberAnimation { duration: 90; easing.type: Easing.OutQuad } }
     Behavior on opacity { NumberAnimation { duration: 160 } }
 
+    // Primary: the purple of the logo, from light to deep, as in the installer.
+    Rectangle {
+        anchors.fill: parent
+        radius: parent.radius
+        visible: btn.primary
+        opacity: area.pressed ? 0.85 : 1
+        gradient: Gradient {
+            orientation: Gradient.Horizontal
+            GradientStop { position: 0.0; color: area.containsMouse && btn.active ? theme.c.accentHover : theme.c.accent }
+            GradientStop { position: 1.0; color: theme.c.accentDeep }
+        }
+    }
     Row {
         id: row
         anchors.centerIn: parent

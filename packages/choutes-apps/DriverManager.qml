@@ -19,6 +19,8 @@ Window {
     color: theme.c.bg
     title: qsTr("Drivers")
 
+    ChoutesBackdrop { }
+
     readonly property var devices: backend.devices === "" ? null : JSON.parse(backend.devices)
     readonly property bool scanning: root.devices === null
     readonly property bool online: backend.driverCheck === "online"

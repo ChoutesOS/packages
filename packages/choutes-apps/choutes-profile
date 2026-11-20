@@ -6,6 +6,7 @@
 #   profile skip                      keep everything (Both), choose later in Usage Profile
 # Gaming: Steam, GameMode, MangoHud, Gamescope, Faugus Launcher, ProtonPlus, Prism Launcher, Sober.
 # Work:   ONLYOFFICE.
+# Every profile: Showtime, the video player (replaces Haruna).
 # Gaming = core + gaming, Daily Use = core + work, Both = everything. Only applications are
 # removed: never saves, Steam libraries, Wine prefixes, settings, or files of the home folders
 # (Flatpak data in ~/.var stays). A package is only removed when nothing else needs it. A Btrfs
@@ -74,6 +75,13 @@ case "${1:-}" in
     if command -v snapper >/dev/null 2>&1; then
       snapper -c root create -d "Before the usage profile ${profile}" >/dev/null 2>&1 && say "Restore point created."
     fi
+    # Every profile: Showtime is the video player (Haruna is replaced; its settings stay).
+    add_apps org.gnome.Showtime
+    if flatpak info --system org.gnome.Showtime >/dev/null 2>&1 && flatpak info --system org.kde.haruna >/dev/null 2>&1; then
+      say "Replacing Haruna with Showtime…"
+      flatpak uninstall --system --noninteractive -y org.kde.haruna >/dev/null 2>&1 || say "Haruna could not be removed now."
+      printf 'replaced:org.kde.haruna\n2026.11.20:org.gnome.Showtime\n' >> /var/lib/choutes/default-apps.done 2>/dev/null || true
+    fi
     case "${profile}" in
       gaming) add "${GAMING_PKGS[@]}"; add_apps "${GAMING_APPS[@]}"; drop_apps "${WORK_APPS[@]}" ;;
       daily)  add_apps "${WORK_APPS[@]}"; drop_apps "${GAMING_APPS[@]}"; drop lib32-mangohud lib32-gamemode gamescope mangohud gamemode steam ;;
@@ -86,6 +94,8 @@ case "${1:-}" in
   skip)
     install -d -m 755 /var/lib/choutes
     [ -f "${STATE}" ] || printf 'both\n' > "${STATE}"
+    # The default applications of this version (Showtime instead of Haruna) in the background.
+    systemctl start --no-block choutes-default-apps.service >/dev/null 2>&1 || true
     say "Nothing was changed. You can choose later in Usage Profile."
     ;;
   *)

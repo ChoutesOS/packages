@@ -21,6 +21,8 @@ Window {
     color: theme.c.bg
     title: qsTr("Welcome to Choutes Project")
 
+    ChoutesBackdrop { }
+
     // The steps of the tour (the same names as WELCOME_PAGES of choutes-apps).
     readonly property var pageNames: ["welcome", "performance", "look", "system", "apps", "done"]
     readonly property var pageTitles: [qsTr("Hello"), qsTr("Performance"), qsTr("Style"),
@@ -963,7 +965,7 @@ Window {
         anchors.right: parent.right
         anchors.bottom: parent.bottom
         height: 76
-        color: theme.c.bg
+        color: theme.c.sidebar
         Rectangle { width: parent.width; height: 1; color: theme.c.divider }
         // Progress through the tour.
         Column {

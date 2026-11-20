@@ -354,15 +354,27 @@ case "${mode}" in
     exit 0
     ;;
   remove)
-    (( $# == 1 )) || fail "Choose one application."
-    grep -qxF -- "$1" /usr/share/choutes/system-packages 2>/dev/null \
-      && fail "${1} is a part of Choutes Project and cannot be removed here."
-    [[ "$1" =~ ^(base|base-devel|linux.*|systemd.*|glibc|pacman.*|plasma.*|kwin.*|sddm.*|choutes-.*|grub|mkinitcpio.*|networkmanager.*|pipewire.*|wireplumber|sudo|polkit.*|dolphin|konsole|systemsettings|flatpak|xdg-desktop-portal.*|mesa|lib32-mesa|nvidia.*|calamares.*|kio.*|breeze.*|qt6-.*|kf6-.*|python.*|paru.*|steam)$ ]] \
-      && fail "${1} is a part of Choutes Project and cannot be removed here."
-    pacman -Q -- "$1" >/dev/null 2>&1 || fail "${1} is not installed."
-    echo "Removing ${1}…"
-    pacman -Rns --noconfirm -- "$1" || fail "${1} could not be removed: other installed software needs it."
-    echo "Done. ${1} is removed."
+    # One or several applications (Software > Installed > Select). Steam and the game tools can be
+    # removed: they are not part of the system (Daily Use removes them too).
+    (( $# >= 1 )) || fail "Choose an application."
+    for p in "$@"; do
+      case "${p}" in
+        steam|gamescope|mangohud|lib32-mangohud|gamemode|lib32-gamemode) ;;
+        *)
+          grep -qxF -- "${p}" /usr/share/choutes/system-packages 2>/dev/null \
+            && fail "${p} is a part of Choutes Project and cannot be removed here."
+          [[ "${p}" =~ ^(base|base-devel|linux.*|systemd.*|glibc|pacman.*|plasma.*|kwin.*|sddm.*|choutes-.*|grub|mkinitcpio.*|networkmanager.*|pipewire.*|wireplumber|sudo|polkit.*|dolphin|konsole|systemsettings|flatpak|xdg-desktop-portal.*|mesa|lib32-mesa|nvidia.*|calamares.*|kio.*|breeze.*|qt6-.*|kf6-.*|python.*|paru.*|cups.*|ghostscript|lib32-libcups|wine.*)$ ]] \
+            && fail "${p} is a part of Choutes Project and cannot be removed here."
+          ;;
+      esac
+      pacman -Q -- "${p}" >/dev/null 2>&1 || fail "${p} is not installed."
+    done
+    echo "Removing $*…"
+    if ! pacman -Rns --noconfirm -- "$@"; then
+      (( $# == 1 )) && fail "${1} could not be removed: other installed software needs it."
+      fail "These could not be removed together: other installed software needs one of them. Remove them one by one to see which."
+    fi
+    (( $# == 1 )) && echo "Done. ${1} is removed." || echo "Done. $# applications are removed."
     exit 0
     ;;
 esac

@@ -18,6 +18,8 @@ Window {
     color: theme.c.bg
     title: qsTr("Cleaner")
 
+    ChoutesBackdrop { }
+
     readonly property var items: JSON.parse(backend.cleanerItems)
     readonly property var result: backend.cleanerResult !== "" ? JSON.parse(backend.cleanerResult) : null
     readonly property var summary: JSON.parse(backend.cleanerSummary)
