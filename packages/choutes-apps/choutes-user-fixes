@@ -20,7 +20,7 @@ import subprocess
 import time
 from pathlib import Path
 
-VERSION = "171"
+VERSION = "172"
 HOME = Path.home()
 CONFIG = Path(os.environ.get("XDG_CONFIG_HOME", str(HOME / ".config")))
 DATA = Path(os.environ.get("XDG_DATA_HOME", str(HOME / ".local/share")))
@@ -193,13 +193,31 @@ def horizon_off():
     kwrite("kwinrc", "Plugins", "squashEnabled", "true")
 
 
+def discord_activity():
+    """Flatpak games may reach the socket of Discord (only that), so that Discord shows what is played.
+    Not when the user turned it off in Game Center (~/.config/choutes-discord-status: off)."""
+    try:
+        if (CONFIG / "choutes-discord-status").read_text().strip() == "off":
+            return
+    except OSError:
+        pass
+    if not shutil.which("flatpak"):
+        return
+    for app in ("org.vinegarhq.Sober", "org.prismlauncher.PrismLauncher", "io.github.Faugus.faugus-launcher",
+                "com.heroicgameslauncher.hgl", "net.lutris.Lutris", "com.usebottles.bottles"):
+        if subprocess.run(["flatpak", "info", app], capture_output=True, timeout=20).returncode == 0:
+            subprocess.run(["flatpak", "override", "--user", "--filesystem=xdg-run/discord-ipc-0", app],
+                           capture_output=True, timeout=30)
+    log("Discord activity for the Flatpak games")
+
+
 def main():
     try:
         if STAMP.read_text().strip() == VERSION:
             return 0
     except OSError:
         pass
-    for step in (horizon_off, projects, decoration, favourites, keep_look):
+    for step in (horizon_off, projects, decoration, favourites, keep_look, discord_activity):
         try:
             step()
         except Exception as error:      # never stops the login

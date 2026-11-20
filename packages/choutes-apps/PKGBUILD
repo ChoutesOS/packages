@@ -9,7 +9,7 @@ pkgbase=choutes-apps
 # About is part of Settings since 5.0 (Settings > About); Welcome replaces the old package.
 pkgname=('choutes-app-base' 'choutes-store' 'choutes-driver-manager' 'choutes-cleaner' 'choutes-welcome')
 pkgver=5.2.0
-pkgrel=24
+pkgrel=25
 arch=('any')
 url='https://choutes.com'
 license=('GPL-3.0-or-later')
@@ -89,8 +89,14 @@ source=('choutes-apps'
         'choutes-restore-points.desktop'
         'choutes-restore-points.svg'
         'choutes-system-health.desktop'
-        'choutes-system-health.svg')
-sha256sums=('07a7ed9cbf0c11b5ed8aad30541bee84e626f5a4b5d744939a8ae298fef0bf7a'
+        'choutes-system-health.svg'
+        'WindowsApps.qml'
+        '99-choutes-performance.conf'
+        'zram-generator.conf'
+        '60-choutes-ioschedulers.rules'
+        'choutes-cleaner-low-priority.conf'
+        'baloofilerc')
+sha256sums=('f9dedd077287c362a78ad662c1937eeef1cac27e054a3900e950c9f09931ab24'
             '1029d676bd1af5d8f0c5878580fee01aa5a7c7da7675dbdf3e13513d2dc65a9c'
             '1e2963b6d089766ebe885058f8bb43f660e4f391048e327b501caeca845e4ccc'
             'b4a2161eaf2074db7b386e5337838a9449624e544a1c25288b95a67bd7b9ae95'
@@ -149,7 +155,7 @@ sha256sums=('07a7ed9cbf0c11b5ed8aad30541bee84e626f5a4b5d744939a8ae298fef0bf7a'
             'fe321f8a17ee79f61b593e7755b2ba2246b3b7aed5b3c4902d474c5947979938'
             '95501b888fc08b657d2867234c4b2c185bc02475b4b17baf67e1bb0976c10065'
             'f3c0c891f1336f5a5fd4a48c801ca6dd8fe571882983c6f3bbb6d14bba6c9f80'
-            '74aa2eeb7f6ee195e61274cd9f93a626035c87f34f9890b647d0883fed13cc10'
+            '99df8583fe61aca2019c2b897963ddb4e78bf769c900f0d7b598537149272dd4'
             'ab8a85a380dd0424c870c9174cb65b5a3d9097ae2fd5d92b79245c079b68a14e'
             'a35873bd8bf5c3308c35ceba5283d0e64555ca82a7602d9f449b659878ea6eb3'
             'bd97c47ea56b21f431d2fd5ea0084af7697a16b5364ca9e34889d0df185b1d4b'
@@ -157,7 +163,7 @@ sha256sums=('07a7ed9cbf0c11b5ed8aad30541bee84e626f5a4b5d744939a8ae298fef0bf7a'
             'bd814e646a843c05b7b6e19f0b66c2e78c20b7b0a92bf933568a659db897e7f3'
             'b8ec166b091616888e4b7f9e16271a5275d17a2f018b5cf7afa95dc4a169c5be'
             '8a2c9737917e98bc19ed68be60bce7050379da5cc849e0638f2cb3ec49b1081d'
-            '500ef17f5770c9a7a26e8c5888c8efeb8fa1985ef43f9e7331fe38b1c00afde5'
+            '0384c119cd47ac021d42632b19f41216a1461620f7479932726dc3f37f0d9892'
             '5dbf4f30b2ebb416ad3572fa9786f644a468a8a55c7a2a90cac8ae80681c8830'
             'afcf039ca1f4fc603587da4fc8fa9429c561be337f208b4d26233494325a0d42'
             '4f91c7d95fe4763bff8dcbcb5eadf38959a6f6641dda685f519b4bec50fbe564'
@@ -166,11 +172,23 @@ sha256sums=('07a7ed9cbf0c11b5ed8aad30541bee84e626f5a4b5d744939a8ae298fef0bf7a'
             'c6c2a131500062b4f2b90cceafbd0d922a4135774cfdabd2076bac766cb4ff9f'
             '24560414badcfd2acf7fc2da9b06422aed61e4eb86f9e9a15b0dd1f8e8e83405'
             '94433996818a1aa4352609d8a4ff9a7932cb8564576df362e1cb88c319f8c443'
-            '281c5651cbc005ef5dee55adf5336524d861f6fd3d10704ac189bc20a734fd58')
+            '281c5651cbc005ef5dee55adf5336524d861f6fd3d10704ac189bc20a734fd58'
+            '67b84e2ce67c66e65d7a85308299d2eb62bdc62f0e5b9b5fdd515574e64f308e'
+            'f39dda64e9bcd1da69e421f9d348e183e85162ca3548bfd5e26404c19c5a302a'
+            'a340388e3fca6dabf5106a9b7cf06956a2a6b7931013875ae9ed7b976e95eb64'
+            '5c5e76db7bb0a1b8c1ab80e0100c4cb2134f2244709355077138bb281aa46193'
+            'fbedfaca6c3db517a198fc0b1d6108baf0774f5c211d45d314fd1fc552e1f388'
+            '1a2d87f85c4f50a36a9098eb20cb957340c5b84fedf8a62406ef4a21409ae1d6')
 
 _share=usr/share/choutes/apps
 
 package_choutes-app-base() {
+  install -Dm644 baloofilerc "${pkgdir}/etc/xdg/baloofilerc"
+  install -Dm644 choutes-cleaner-low-priority.conf "${pkgdir}/usr/lib/systemd/system/choutes-cleaner.service.d/10-low-priority.conf"
+  install -Dm644 60-choutes-ioschedulers.rules "${pkgdir}/usr/lib/udev/rules.d/60-choutes-ioschedulers.rules"
+  install -Dm644 zram-generator.conf "${pkgdir}/usr/lib/systemd/zram-generator.conf"
+  install -Dm644 99-choutes-performance.conf "${pkgdir}/usr/lib/sysctl.d/99-choutes-performance.conf"
+  install -Dm644 WindowsApps.qml "${pkgdir}/usr/share/choutes/apps/WindowsApps.qml"
   install -Dm644 choutes-system-health.svg "${pkgdir}/usr/share/icons/hicolor/scalable/apps/choutes-system-health.svg"
   install -Dm644 choutes-system-health.desktop "${pkgdir}/usr/share/applications/choutes-system-health.desktop"
   install -Dm644 choutes-restore-points.svg "${pkgdir}/usr/share/icons/hicolor/scalable/apps/choutes-restore-points.svg"
@@ -224,7 +242,9 @@ package_choutes-app-base() {
            'systemd'
            'vulkan-tools'
            'plasma-systemmonitor'
-           'sddm-kcm')
+           'sddm-kcm'
+           'zram-generator'
+           'winetricks')
   install -Dm755 choutes-apps "${pkgdir}/usr/lib/choutes/apps/choutes-apps"
   # Older launchers and autostart entries start "choutes-welcome ..." with options; it keeps working.
   install -Dm755 choutes-launcher "${pkgdir}/usr/bin/choutes-welcome"

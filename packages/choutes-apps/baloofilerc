@@ -1,0 +1,4 @@
+# Choutes Project: file search finds files by name; it does not read the contents of every file
+# (that made slower computers lag after login). Search inside files can be turned on in System Health.
+[General]
+only basic indexing=true

@@ -8,7 +8,7 @@
 #                   for games.
 # A double-click runs the program at once, as on Windows. Games: right-click > Open With >
 # Play as a Game.
-# Without a file: shows what Windows App Support does and prepares it.
+# Without a file: the Windows App Support window. --prepare: only make the Windows environment.
 set -u
 TITLE="Windows App Support"
 ICON=choutes-windows-apps
@@ -34,6 +34,14 @@ prepare() {   # the Windows environment, once
   }
 }
 
+# Without a file: the Windows App Support window (programs, settings, runtimes), when there is a desktop.
+if (( $# == 0 )) && [[ -n "${WAYLAND_DISPLAY:-}${DISPLAY:-}" ]] && command -v choutes-welcome >/dev/null; then
+  exec choutes-welcome --app windows
+fi
+if [[ "${1:-}" == --prepare ]]; then
+  prepare && exit 0
+  exit 1
+fi
 if (( $# == 0 )); then
   if prepare; then
     kdialog --title "${TITLE}" --msgbox "Windows App Support is ready.

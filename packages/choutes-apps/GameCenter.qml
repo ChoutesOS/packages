@@ -356,6 +356,44 @@ Window {
                 }
             }
 
+            // Discord activity: "Playing ..." on the profile.
+            Card {
+                height: discordCol.implicitHeight + 40
+                Column {
+                    id: discordCol
+                    x: 20
+                    y: 20
+                    width: parent.width - 40
+                    spacing: 10
+                    Title {
+                        title: qsTr("Discord activity")
+                        text: root.info.discordInstalled ? qsTr("Discord shows \"Playing\" with the game you play, as on Windows. Discord finds most games by itself, also Windows games with Proton and Wine.")
+                                                         : qsTr("Discord is not installed. When you install it, the games you play show on your Discord profile.")
+                    }
+                    ChoutesCheck {
+                        label: qsTr("Let Sober, Prism Launcher, Faugus Launcher, Heroic, Lutris, and Bottles tell Discord what you play")
+                        checked: root.info.discord !== false
+                        onToggled: function (value) { backend.setDiscordStatus(value); }
+                    }
+                    Repeater {
+                        model: [
+                            qsTr("A game Discord does not know: Discord > User Settings > Registered Games > Add it, and choose the game."),
+                            qsTr("To hide what you play: Discord > User Settings > Activity Privacy > Share your detected activities with others: off."),
+                            qsTr("Choutes Project sends nothing anywhere: the game and Discord talk only on this computer.")
+                        ]
+                        Text {
+                            required property string modelData
+                            width: discordCol.width
+                            text: "•  " + modelData
+                            color: theme.c.textMuted
+                            font.family: "Inter"
+                            font.pixelSize: 12
+                            wrapMode: Text.WordWrap
+                        }
+                    }
+                }
+            }
+
             // Steam launch options.
             Card {
                 height: optCol.implicitHeight + 40

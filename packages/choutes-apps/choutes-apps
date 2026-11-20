@@ -46,7 +46,7 @@ PAGE_ALIASES = {"drivers": "system", "updates": "system", "gaming": "performance
 APPS_QML = {"welcome": "Main.qml", "drivers": "DriverManager.qml", "store": "Store.qml",
             "cleaner": "Cleaner.qml", "reset": "Reset.qml", "whatsnew": "WhatsNew.qml",
             "setup": "Setup.qml", "kernel": "KernelManager.qml", "games": "GameCenter.qml",
-            "restore": "RestorePoints.qml", "health": "SystemHealth.qml"}   # About is part of Settings since 5.0
+            "restore": "RestorePoints.qml", "health": "SystemHealth.qml", "windows": "WindowsApps.qml"}   # About is part of Settings since 5.0
 DRIVER_HELPER = "/usr/lib/choutes/driver-install"
 AUR_KEYS = "/usr/lib/choutes/aur-keys"     # gets the signing keys of AUR packages, then runs paru
 UPDATE_HELPER = "/usr/lib/choutes/system-update"
@@ -1930,6 +1930,7 @@ def games_info():
         games = [{"appid": "570", "name": "Dota 2", "size": 40e9}, {"appid": "730", "name": "Counter-Strike 2", "size": 33e9}]
     return {"launchers": launchers, "steamGames": games, "protons": proton_versions(),
             "mangohud": {"installed": bool(shutil.which("mangohud")), "preset": preset, "everywhere": overlay},
+            "discord": discord_status_on(), "discordInstalled": bool(shutil.which("discord")),
             "gamemode": bool(shutil.which("gamemoderun")), "gamescope": bool(shutil.which("gamescope"))}
 
 
@@ -2102,6 +2103,62 @@ def autologin_user():
             elif section == "[Autologin]" and line.startswith("User="):
                 user = line.split("=", 1)[1].strip()
     return user
+
+
+WINE_PREFIX = Path(os.environ.get("WINEPREFIX", str(Path.home() / ".wine")))
+WINE_MENU = Path.home() / ".local/share/applications/wine"
+WINDOWS_APPS = "/usr/lib/choutes/windows-apps"
+# Flatpak games that tell Discord what is played (Rich Presence), through the socket of Discord only.
+DISCORD_FLATPAKS = ["org.vinegarhq.Sober", "org.prismlauncher.PrismLauncher", "io.github.Faugus.faugus-launcher",
+                    "com.heroicgameslauncher.hgl", "net.lutris.Lutris", "com.usebottles.bottles"]
+DISCORD_CHOICE = Path(os.environ.get("XDG_CONFIG_HOME", str(Path.home() / ".config"))) / "choutes-discord-status"
+
+
+def windows_info():
+    """Windows App Support: Wine, the Windows environment, and the Windows programs installed in it."""
+    wine = shutil.which("wine")
+    version = run(["wine", "--version"], timeout=10).strip() if wine else ""
+    programs = []
+    try:
+        entries = sorted(WINE_MENU.rglob("*.desktop"))
+    except OSError:
+        entries = []
+    for entry in entries:
+        try:
+            text = entry.read_text(errors="replace")
+        except OSError:
+            continue
+        name = re.search(r"(?m)^Name=(.+)$", text)
+        icon = re.search(r"(?m)^Icon=(.+)$", text)
+        title = name.group(1).strip() if name else entry.stem
+        if re.search(r"(?i)uninstall|readme|help|website|manual", title):
+            continue
+        programs.append({"name": title, "path": str(entry), "icon": icon.group(1).strip() if icon else ""})
+    if os.environ.get("QT_QPA_PLATFORM") == "offscreen" and not programs:
+        programs = [{"name": "Notepad++", "path": "", "icon": ""}, {"name": "7-Zip File Manager", "path": "", "icon": ""}]
+    return {"wine": bool(wine), "version": version, "ready": (WINE_PREFIX / "system.reg").exists(),
+            "prefix": str(WINE_PREFIX), "winetricks": bool(shutil.which("winetricks")),
+            "faugus": bool(run(["flatpak", "info", "io.github.Faugus.faugus-launcher"], timeout=10)) if shutil.which("flatpak") else False,
+            "programs": programs[:60], "discord": discord_status_on()}
+
+
+def discord_status_on():
+    try:
+        return DISCORD_CHOICE.read_text().strip() != "off"
+    except OSError:
+        return True
+
+
+def discord_flatpaks(on):
+    """Lets the Flatpak games reach the socket of Discord (and nothing else), or takes it back."""
+    if not shutil.which("flatpak"):
+        return
+    for app in DISCORD_FLATPAKS:
+        if not run(["flatpak", "info", app], timeout=10):
+            continue
+        flag = "--filesystem=xdg-run/discord-ipc-0" if on else "--nofilesystem=xdg-run/discord-ipc-0"
+        subprocess.run(["flatpak", "override", "--user", flag, app], stdout=subprocess.DEVNULL,
+                       stderr=subprocess.DEVNULL, timeout=30)
 
 
 def is_system_package(name):
@@ -4060,6 +4117,89 @@ def main():
             self._start("kernel", "pkexec", [UPDATE_HELPER, "kernel", "switch", target], restart=True,
                         after=self.refreshKernel, done=f"Done. The {name} is installed. Restart to use it.")
 
+        # Windows App Support ------------------------------------------------------------------
+        _windowsInfo = "{}"
+
+        @pyqtProperty(str, notify=extraChanged)
+        def windowsInfo(self):
+            return self._windowsInfo
+
+        @pyqtSlot()
+        def refreshWindows(self):
+            self._background("windows", windows_info)
+
+        @pyqtSlot(str, bool)
+        def runWindowsFile(self, url, game):
+            """A .exe or .msi chosen in the window: as a program (Wine) or as a game (Faugus and Proton)."""
+            path = QUrl(url).toLocalFile() if url.startswith("file:") else url
+            if path and Path(path).is_file():
+                QProcess.startDetached(WINDOWS_APPS, (["--game"] if game else []) + [path])
+
+        @pyqtSlot(str)
+        def openWindowsProgram(self, path):
+            entry = Path(path)
+            try:
+                inside = entry.resolve().is_relative_to(WINE_MENU.resolve())
+            except (OSError, ValueError):
+                inside = False
+            if inside and entry.suffix == ".desktop" and entry.is_file():
+                QProcess.startDetached("gio", ["launch", str(entry)])
+
+        @pyqtSlot()
+        def prepareWindows(self):
+            self._start("windows", WINDOWS_APPS, ["--prepare"], restart=False, after=self.refreshWindows,
+                        done="Done. Windows App Support is ready.", status="Getting Windows App Support ready…")
+
+        @pyqtSlot()
+        def wineSettings(self):
+            QProcess.startDetached("winecfg", [])
+
+        @pyqtSlot(str)
+        def installWindowsParts(self, which):
+            """Parts that many Windows programs need, from Microsoft (winetricks downloads them)."""
+            parts = {"vcrun": ["vcrun2022"], "fonts": ["corefonts"], "dotnet": ["dotnet48"]}.get(which)
+            if not parts or not shutil.which("winetricks"):
+                return
+            names = {"vcrun": "Visual C++ runtimes", "fonts": "Microsoft fonts", "dotnet": ".NET Framework 4.8"}
+            self._start("windows", "winetricks", ["-q", "--unattended", *parts], restart=False, after=self.refreshWindows,
+                        done=f"Done. {names[which]} are installed.", status=f"Installing {names[which]}… (this can take a while)")
+
+        @pyqtSlot()
+        def resetWindows(self):
+            """A fresh Windows environment: the old one is kept as ~/.wine-before-reset-DATE."""
+            if WINE_PREFIX.exists():
+                target = WINE_PREFIX.with_name(WINE_PREFIX.name + "-before-reset-" + time.strftime("%Y%m%d-%H%M%S"))
+                try:
+                    WINE_PREFIX.rename(target)
+                except OSError as error:
+                    log_problem("Windows reset", error)
+            self.prepareWindows()
+
+        @pyqtSlot()
+        def openWindowsLog(self):
+            log = STATE_DIR / "windows-apps.log"
+            if log.exists():
+                QDesktopServices.openUrl(QUrl.fromLocalFile(str(log)))
+
+        @pyqtSlot()
+        def openWindowsDrive(self):
+            drive = WINE_PREFIX / "drive_c"
+            if drive.exists():
+                QDesktopServices.openUrl(QUrl.fromLocalFile(str(drive)))
+
+        @pyqtSlot(bool)
+        def setDiscordStatus(self, on):
+            try:
+                DISCORD_CHOICE.parent.mkdir(parents=True, exist_ok=True)
+                DISCORD_CHOICE.write_text("on\n" if on else "off\n")
+            except OSError:
+                pass
+
+            def work():
+                discord_flatpaks(on)
+                self.refreshGames()
+            threading.Thread(target=work, daemon=True).start()
+
         @pyqtProperty(str, notify=extraChanged)
         def gamesInfo(self):
             return self._gamesInfo
@@ -5717,7 +5857,7 @@ def main():
     titles = {"welcome": "Welcome to Choutes Project", "drivers": "Drivers", "store": "Software",
               "cleaner": "Cleaner", "reset": "Reset System", "whatsnew": "What's New",
               "setup": "Choutes Project Setup", "kernel": "Kernel Manager", "games": "Game Center",
-              "restore": "Restore Points", "health": "System Health"}
+              "restore": "Restore Points", "health": "System Health", "windows": "Windows App Support"}
     app = QGuiApplication(sys.argv)
     app.setApplicationName(f"choutes-{app_name}")
     app.setApplicationDisplayName(titles[app_name])
@@ -5726,12 +5866,14 @@ def main():
                             "cleaner": "choutes-cleaner", "reset": "choutes-reset",
                             "whatsnew": "choutes-whats-new", "setup": "choutes-setup",
                             "kernel": "choutes-kernel-manager", "games": "choutes-game-center",
-                            "restore": "choutes-restore-points", "health": "choutes-system-health"}[app_name])
+                            "restore": "choutes-restore-points", "health": "choutes-system-health",
+                            "windows": "choutes-windows-apps"}[app_name])
     app.setWindowIcon(QIcon.fromTheme({"store": "choutes-store", "drivers": "choutes-drivers",
                                        "cleaner": "choutes-cleaner", "reset": "choutes-reset",
                                        "whatsnew": "choutes", "setup": "choutes-profile-both",
                                        "kernel": "choutes-kernel-manager", "games": "choutes-game-center",
-                                       "restore": "choutes-restore-points", "health": "choutes-system-health"}.get(app_name, "choutes")))
+                                       "restore": "choutes-restore-points", "health": "choutes-system-health",
+                                       "windows": "choutes-windows-apps"}.get(app_name, "choutes")))
 
     theme = Theme(app)
 
@@ -5831,6 +5973,8 @@ def main():
                 backend._extraLoaded("games", json.dumps(games_info()))
             if name == "health":
                 backend._extraLoaded("health", json.dumps(health_info()))
+            if name == "windows":
+                backend._extraLoaded("windows", json.dumps(windows_info()))
             if name == "restore":
                 backend._extraLoaded("restore", json.dumps({"points": [
                     {"number": 12, "date": "2026-11-20 09:12:01", "description": "pacman -Syu", "kind": "pre", "pre": 0, "user": False, "cleanup": "number"},
