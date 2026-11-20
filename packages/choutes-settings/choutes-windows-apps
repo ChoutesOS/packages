@@ -11,7 +11,7 @@
 # Without a file: shows what Windows App Support does and prepares it.
 set -u
 TITLE="Windows App Support"
-ICON=wine
+ICON=choutes-windows-apps
 export WINEPREFIX="${WINEPREFIX:-${HOME}/.wine}"
 FAUGUS=io.github.Faugus.faugus-launcher
 

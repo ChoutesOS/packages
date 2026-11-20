@@ -24,7 +24,8 @@
         "5.2.0-9": "Updated together with What's New; nothing changes in how Welcome looks or works.",
         "5.2.0-10": "Welcome describes Drivers as it is now.",
         "5.2.0-11": "Updated together with the other Choutes Project applications.",
-        "5.2.0-12": "Updated together with the other Choutes Project applications."
+        "5.2.0-12": "Updated together with the other Choutes Project applications.",
+        "5.2.0-13": "New colourful icons for the Choutes Project applications."
     },
     "choutes-release": {
         "0.3.0-1": "Choutes Project packages are now downloaded from the new Choutes Project package repository.",
@@ -81,7 +82,8 @@
         "0.19.0-9": "Gaming mode no longer shows notifications; it still gives your games full power by itself. An update with pacman, paru, or yay outside Software now shows a clear warning and asks before it continues.",
         "0.19.0-10": "The new Choutes Project logo in fastfetch. Gaming mode shows no notifications, and pacman, paru, or yay outside Software show a warning and ask before they continue.",
         "0.19.0-11": "A double-click on a Windows program runs it at once, as on Windows. For Windows games, right-click the file and choose Open With > Play as a Game.",
-        "0.19.0-12": "Printing is now complete on every computer (see Choutes Project printing)."
+        "0.19.0-12": "Printing is now complete on every computer (see Choutes Project printing).",
+        "0.19.0-13": "Windows App Support has its own new icon."
     },
     "plasma-setup": {
         "6.8.2-4": "The first start wizard has no Restart or Shut Down buttons on its welcome screen.",
@@ -101,7 +103,8 @@
         "5.2.0-9": "Updated together with What's New, which now shows the result of an update installed at a restart.",
         "5.2.0-10": "Steam can be removed in Software now. Haruna and Gwenview stay installed, because Choutes Project uses them to open videos and pictures.",
         "5.2.0-11": "The Updates page no longer shows a KDE Plasma version being tested: KDE Plasma moves only with a new version of Choutes Project.",
-        "5.2.0-12": "Updated together with the other Choutes Project applications."
+        "5.2.0-12": "Updated together with the other Choutes Project applications.",
+        "5.2.0-13": "New colourful icons for the Choutes Project applications."
     },
     "choutes-driver-manager": {
         "3.0.0-1": "Driver Manager is now a package of its own.",
@@ -117,7 +120,8 @@
         "5.2.0-9": "Updated together with What's New; nothing changes in how Drivers looks or works.",
         "5.2.0-10": "Drivers shows your devices right away and never keeps you waiting: when a check cannot finish, it says so and offers Try Again. NVIDIA graphics cards are not supported by Choutes Project, so Drivers no longer offers NVIDIA drivers. A driver that is already installed stays.",
         "5.2.0-11": "The categories of Drivers show every driver of that kind of device: graphics, Wi-Fi, audio, printers and scanners, controllers, mice and tablets, and cameras.",
-        "5.2.0-12": "Drivers no longer stops on computers whose hardware reports names with unusual characters; the scan finishes and shows every device."
+        "5.2.0-12": "Drivers no longer stops on computers whose hardware reports names with unusual characters; the scan finishes and shows every device.",
+        "5.2.0-13": "New colourful icons for the Choutes Project applications."
     },
     "choutes-about": {
         "3.0.0-1": "About Choutes Project is now a package of its own.",
@@ -143,7 +147,8 @@
         "5.2.0-9": "New: What's New. After an update is installed at a restart, a window shows once what changed: the new Choutes Project version, the notes of the Choutes Project apps, a new kernel and whether it is running, and every updated package. It replaces the notification about the kernel.",
         "5.2.0-10": "What's New always shows how to report a problem, on Discord or on GitHub.",
         "5.2.0-11": "Updated together with Drivers and Software.",
-        "5.2.0-12": "The Choutes Project applications no longer stop when a command reports unusual characters."
+        "5.2.0-12": "The Choutes Project applications no longer stop when a command reports unusual characters.",
+        "5.2.0-13": "New colourful icons for the Choutes Project applications."
     },
     "choutes-cleaner": {
         "3.1.0-1": "New: Choutes Project Cleaner frees space by removing old versions of packages, unused Flatpak runtimes, old logs, old thumbnails, and AUR build files. It also cleans by itself once a week and tells you how much space was freed.",
@@ -158,7 +163,8 @@
         "5.2.0-9": "Updated together with What's New; the help page of Cleaner is now on help.choutes.com.",
         "5.2.0-10": "Updated together with the other Choutes Project applications.",
         "5.2.0-11": "Updated together with the other Choutes Project applications.",
-        "5.2.0-12": "Updated together with the other Choutes Project applications."
+        "5.2.0-12": "Updated together with the other Choutes Project applications.",
+        "5.2.0-13": "New colourful icons for the Choutes Project applications."
     },
     "choutes-backgrounds": {
         "5.0.0-1": "Fourteen wallpapers in a dark and a light version."

@@ -9,7 +9,7 @@ pkgbase=choutes-apps
 # About is part of Settings since 5.0 (Settings > About); Welcome replaces the old package.
 pkgname=('choutes-app-base' 'choutes-store' 'choutes-driver-manager' 'choutes-cleaner' 'choutes-welcome')
 pkgver=5.2.0
-pkgrel=12
+pkgrel=13
 arch=('any')
 url='https://choutes.com'
 license=('GPL-3.0-or-later')
@@ -72,8 +72,8 @@ sha256sums=('f48a242bd675622ffa449a852f6f09008bcbc79e43b16eb642f90dbdab3af229'
             'e88e1b35f4a179607a86c96285ded338fc29e837d2c5a03679ea644f3196f660'
             '71cbd753958b6f1a31c8234bf747b8e328bc8e612e734fa6dcfea7076509d7c6'
             '4d56c235bb521ebc33e34443a6de28d5570bfa4f9cc70c2c61a4d5936dc5b00d'
-            'f3577a3ad43672f630d12b1a910fcfbc22e018d9677509f17baec214073bfeda'
-            '28b959aeb4ccf0b1034ff0434191acd3906d2e4801510e5db19ac8a1a0a05fc2'
+            '5f47ec708f8eab9559629833a3d2c2bd8f5b05b8f2efacb8217548435cf605ba'
+            'c6546adf553d609a9c94ae094632758c94ede169eae4c04f48e6056f217d6af2'
             'e93ed4643cdf0c1459f7c4a9a4fb0abec7c1e3abaeb4f8c9df3d4a0a7a1b7940'
             '9d15cb3ebe94615a8751b72c1193fd86c132907dfd8c1aaa1947da9df20c0d35'
             '4b9cb05afbca5705860b40d192d043243f8f4d33cd9d186ab8c8c9c7ec5173d5'
@@ -85,12 +85,12 @@ sha256sums=('f48a242bd675622ffa449a852f6f09008bcbc79e43b16eb642f90dbdab3af229'
             '06a4f885e9e4a3f2516ccd8ea879db6cebbf52973e467739fffdd35bbc8170e3'
             '55f75817054803e1b82f4aaef24615d2d9220ff1092091ae587121579e633554'
             '37d1dfdd1ef239b5b559a3bbf63b7e53b46ee73079ad7a226ef2105f5bfb36e9'
-            'bd0cefbbfd2ef10096efb03bb1c583370f8243ab874f5a9269e36af1d0b4de6a'
+            '669db9284bb88ce3a466f0e1baff997509877e0b888d19628c89c079ff50d7f3'
             '73aaed2a69c27585d2f8aa62db5457d172b53289182a414568eceb4343adbb46'
             'e8bb2a249b854a046a2dcfc797d03b5c18125a8a74035853afbe729e6c21443e'
             'f5e8daa6c7828cc3c44b87ed62860a3959b9bbd020ca08d1ff884a3a2d650c9d'
-            'fdefda5ca8121e2a098ca1163a0036d7c879b449e9a41c9fdd476c1e5c8edcfe'
-            'b7abb29ee3991a7dcc1c75147aee361889a58c378d461a93939fea71b1e0d092'
+            'b68a0d7f6266ab780fa28ff349c92ada87c1b035c80db1bb769099353444f512'
+            '8344d538142d311f2885fe9e74a43adeb640ac06680775820a6d649e84cde949'
             '32d09f048490d1fd74f34c34622199819d8d4799836a6dd6bd5e507a69d0deb0'
             '1b4c2e436c07bfc3cf3fb98b7f05117f84985c26363226aa6e5782b733ff1b2b'
             '33e3e6f7cd7ddf2b50c3e4b8351e2569d9abe834df62f6a3327c16a42967643b'
