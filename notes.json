@@ -95,7 +95,8 @@
         "5.1.0-1": "Every wallpaper has the new logo. Waves is the new default. New: two Horizon wallpapers and three wallpapers of the KDE community (Mountain, Flow, Nuvole).",
         "5.1.0-2": "The two Horizon wallpapers are removed with the theme.",
         "5.1.0-3": "The two Horizon wallpapers are removed with the theme.",
-        "5.1.0-4": "The Wordmark wallpaper shows the Choutes Project logo with the corrected name."
+        "5.1.0-4": "The Wordmark wallpaper shows the Choutes Project logo with the corrected name.",
+        "5.1.0-5": "The picture files of the wallpapers have English names, and the homepage of the package is choutes.com."
     },
     "choutes-settings": {
         "0.11.0-3": "The terminal update (System Update) runs pacman -Syyu and then updates the Flatpak applications.",

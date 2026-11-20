@@ -1,10 +1,10 @@
 # Maintainer: Choutes Project <admin@choutes.com>
 pkgname=choutes-wallpapers
 pkgver=5.1.0
-pkgrel=4
+pkgrel=5
 pkgdesc='Choutes Project wallpapers (3840x2160 and 1920x1080), each in a light and a dark version, with the default wallpaper that follows light and dark, and three wallpapers of the KDE community'
 arch=('any')
-url='https://choutes.com/os'
+url='https://choutes.com'
 license=('custom:Choutes-Project-Artwork' 'CC-BY-SA-4.0')
 # Earlier name of this package; computers that have it get this one instead.
 conflicts=('choutesos-wallpapers')
@@ -73,10 +73,18 @@ package() {
   _metadata Choutes "Choutes Project (light and dark)" > "${auto}/metadata.json"
   sed -i 's/^    }$/    },\n    "X-KDE-PlasmaImageWallpaper-AccentColor": {\n        "Light": "#9660F8",\n        "Dark": "#9660F8"\n    }/' "${auto}/metadata.json"
   python3 -c 'import json,sys; json.load(open(sys.argv[1]))' "${auto}/metadata.json"
-  # The pictures as plain files too, for the login screen and other programs.
+  # The pictures as plain files too, for the login screen and other programs, with English names
+  # (Choutes-Wallpaper-04-waves-dark.jpg).
   install -d "${pkgdir}/usr/share/backgrounds/choutes"
-  install -m644 wallpapers/*.jpg "${pkgdir}/usr/share/backgrounds/choutes/"
-  rm -f "${pkgdir}"/usr/share/backgrounds/choutes/Choutes-Wallpaper-1[56]-*.jpg
+  local pair label variant
+  for item in "${_designs[@]}"; do
+    design="${item%%:*}"; label="${item#*:}"; label="${label// /}"; label="${label,,}"
+    for pair in cerah:light gelap:dark; do
+      variant="wallpapers/Choutes-Wallpaper-${design}-${pair%%:*}.jpg"
+      [[ -f "${variant}" ]] || continue
+      install -m644 "${variant}" "${pkgdir}/usr/share/backgrounds/choutes/Choutes-Wallpaper-${design%%-*}-${label}-${pair#*:}.jpg"
+    done
+  done
   install -Dm644 LICENSE-ARTWORK "${pkgdir}/usr/share/licenses/${pkgname}/LICENSE-ARTWORK"
   # The three wallpapers of the KDE community, with their authors and license.
   local ext author

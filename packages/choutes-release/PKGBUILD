@@ -4,7 +4,7 @@ pkgver=2026.11.20
 pkgrel=1
 pkgdesc='Choutes Project system identity and version (os-release), package mirror list and os-release hook'
 arch=('any')
-url='https://choutes.com/os'
+url='https://choutes.com'
 license=('GPL-3.0-or-later')
 # Earlier name of this package; computers that have it get this one instead.
 conflicts=('choutesos-release')

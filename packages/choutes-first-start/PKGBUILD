@@ -4,7 +4,7 @@ pkgver=5.0.0
 pkgrel=1
 pkgdesc='First start of Choutes Project: the account, the administrator password, and a check of the system files'
 arch=('any')
-url='https://choutes.com/os'
+url='https://choutes.com'
 license=('custom')
 # Earlier name of this package; computers that have it get this one instead.
 conflicts=('choutesos-first-start')
