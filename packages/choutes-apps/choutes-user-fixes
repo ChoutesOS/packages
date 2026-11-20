@@ -9,16 +9,18 @@ starts (/etc/xdg/plasma-workspace/env/choutes-user-fixes.sh). Nothing the user c
   4. The new application launcher icon on the menu button (when it still has a Choutes Project icon).
   5. Horizon is the look of new accounts since 0.15.0; an account that exists keeps its look, so
      the look, colours and animations it had are written into its own files when they are not there.
-  6. Horizon of pack 164 (with the Icons-only Task Manager): Plasma makes the new Horizon panels
+  0. Horizon was removed (pack 169): an account on Horizon goes back to Classic (first step).
+  6. (Before pack 169) Horizon of pack 164 (with the Icons-only Task Manager): Plasma makes the new Horizon panels
      (Choutes Dock, the active application in the top bar). The panels before are kept in
      ~/.local/state/choutes/layout-horizon-164.bak."""
 import os
 import re
+import shutil
 import subprocess
 import time
 from pathlib import Path
 
-VERSION = "166"
+VERSION = "169"
 HOME = Path.home()
 CONFIG = Path(os.environ.get("XDG_CONFIG_HOME", str(HOME / ".config")))
 DATA = Path(os.environ.get("XDG_DATA_HOME", str(HOME / ".local/share")))
@@ -165,13 +167,44 @@ def horizon_panels():
         log("Horizon: the new panels are made by Plasma")
 
 
+def horizon_off():
+    """Horizon is no longer part of Choutes Project: an account that uses it goes back to Classic,
+    with the panels it had before Horizon when they were saved (otherwise the Classic panels)."""
+    globals_ = CONFIG / "kdeglobals"
+    look = own_value(globals_, "KDE", "LookAndFeelPackage") or ""
+    scheme = own_value(globals_, "General", "ColorScheme") or ""
+    if "horizon" not in look and not scheme.startswith("Horizon"):
+        return
+    light = "light" in look or scheme == "HorizonLight"
+    classic = "org.choutes.light.desktop" if light else "org.choutes.desktop"
+    applets = CONFIG / "plasma-org.kde.plasma.desktop-appletsrc"
+    backup = STATE / "layout-backup"
+    STATE.mkdir(parents=True, exist_ok=True)
+    if (backup / applets.name).exists():
+        for name in (applets.name, "plasmashellrc"):
+            if (backup / name).exists():
+                shutil.copy2(backup / name, CONFIG / name)
+        shutil.rmtree(backup, ignore_errors=True)
+        log("Horizon off: the panels from before Horizon")
+    elif applets.exists():
+        os.replace(applets, STATE / "layout-horizon.bak")
+        log("Horizon off: the Classic panels are made by Plasma")
+    kwrite("kdeglobals", "KDE", "LookAndFeelPackage", classic)
+    kwrite("kdeglobals", "General", "ColorScheme", "ChoutesLight" if light else "ChoutesDark")
+    kwrite("kdeglobals", "KDE", "DefaultDarkLookAndFeel", "org.choutes.desktop")
+    kwrite("kdeglobals", "KDE", "DefaultLightLookAndFeel", "org.choutes.light.desktop")
+    kwrite("ksplashrc", "KSplash", "Theme", classic)
+    kwrite("kwinrc", "Plugins", "magiclampEnabled", "false")
+    kwrite("kwinrc", "Plugins", "squashEnabled", "true")
+
+
 def main():
     try:
         if STAMP.read_text().strip() == VERSION:
             return 0
     except OSError:
         pass
-    for step in (projects, decoration, favourites, keep_look, horizon_panels):
+    for step in (horizon_off, projects, decoration, favourites, keep_look):
         try:
             step()
         except Exception as error:      # never stops the login
