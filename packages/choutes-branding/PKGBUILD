@@ -1,7 +1,7 @@
 # Maintainer: Choutes Project <admin@choutes.com>
 pkgname=choutes-branding
 pkgver=5.0.3
-pkgrel=2
+pkgrel=3
 pkgdesc='Choutes Project logo, icons, and boot splash'
 arch=('any')
 url='https://choutes.com'
@@ -26,7 +26,7 @@ source=("${pkgname}-assets-${pkgver}.tar.gz"
         'mascot-wave-frames.png'
         'mascot-celebrate-frames.png'
         'mascot-walk-frames.png')
-sha256sums=('d53bbf316fd1bd6b0b9881d3a156a255b96effd6b6f8e5271d015f80e40a1872'
+sha256sums=('b703b8925e79576f6b6bf1f2613b7a9df84b527b3ab98f3a6d8882a31a2179fd'
             'b1ac885b5ae2f57bb33cece9e13751e16aad5bda446b0b7f43ce6e9b2cc77302'
             'baebbc9598d29895b121a5bd518621c76585ef3a2086b433d43debd57acf5546'
             '285872ba4d3dcb6347187eec2e482902db3f7aaa4f07bb14fd6324e9d88849bc'

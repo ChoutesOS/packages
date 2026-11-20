@@ -1,7 +1,7 @@
 # Maintainer: Choutes Project <admin@choutes.com>
 pkgname=choutes-plasma-theme
 pkgver=0.13.0
-pkgrel=9
+pkgrel=10
 _assets=0.7.0
 _extras=0.11.0
 pkgdesc='Choutes Project global themes (Dark and Light): colours, Plasma style, icons, sounds, fonts, splash, login screen, panel layout, and Konsole profile'
@@ -62,8 +62,8 @@ source=("${pkgname}-assets-${_assets}.tar.gz"
         'choutes-greeter-notify.path'
         'choutes-accent-folders'
         'choutes-scheme-refresh')
-sha256sums=('2c85385768ed13063a475f9bee0feb64c158eeca8b28188d086f9f83d0203084'
-            'f6d835f658c36dc639c79ceeb2edf34af63bd3f984081c9ad50eb0c49dd75299'
+sha256sums=('3e3d4b576ab4efbb7c7b07cb1728d4122c704c5b8c763a58dd84dd9ecbec4ebc'
+            '9e97e11e572ed24700ad47779405c19c89c9447e52538553a5c9fdaab5c1b27e'
             'f020dc2e9204077fbfcabdb49fa25ce48b7fbd48fbebac9447cda299addae339'
             'SKIP'
             'ce240e7b66d01aa0a16a649f138ea6ae5d6089cef554b6da0d04fef88fd857e3'
