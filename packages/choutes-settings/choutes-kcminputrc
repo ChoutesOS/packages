@@ -1,4 +1,0 @@
-# Choutes Project: Num Lock is on when the desktop starts (0 = on). Users can change it in
-# System Settings > Keyboard; their own setting takes the place of this one.
-[Keyboard]
-NumLock=0

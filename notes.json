@@ -45,7 +45,8 @@
         "0.10.0-4": "New lock screen that looks exactly like the login screen, with the same user picture. The login screen clock and date follow Plasma (12 or 24 hours, PG/PTG). Fewer favourites, Konsole unpinned, larger splash logo.",
         "0.10.0-5": "The boot splash and the login screen follow the colour scheme of KDE Plasma again: with Choutes Project Dark they are dark, also when older colours were left in the settings.",
         "0.13.0-7": "Choutes Dark and Choutes Light, with the accent colour you choose, on the desktop, the login screen, and the boot screen.",
-        "0.13.0-8": "The login screen picture no longer has white lines at the top and bottom."
+        "0.13.0-8": "The login screen picture no longer has white lines at the top and bottom.",
+        "0.13.0-9": "The login screen picture no longer has white lines at the top and bottom. Num Lock is on at the login screen and on the desktop."
     },
     "choutes-branding": {
         "0.4.0-1": "New boot splash: the Choutes Project mark with a soft purple light and a spinner, sized for every screen, with \"Shutting down\" and \"Restarting\" at the end and a rounded field for the passphrase of an encrypted disk.",
@@ -72,7 +73,8 @@
         "0.16.0-1": "After a restart into a new XanMod kernel, the files of the old kernel are removed by themselves, only when the new kernel is installed and running. LXQt (X11) is no longer offered and is removed from computers that have it; KDE Plasma stays the desktop of Choutes Project.",
         "0.19.0-6": "The settings of Choutes Project: gaming tuning, zram, the default applications, Fastfetch, and choutes-diag.",
         "0.19.0-7": "The help pages of the system services are now on help.choutes.com.",
-        "0.19.0-8": "Gaming mode no longer shows notifications; it still gives your games full power by itself. Num Lock is on at the login screen and on the desktop. An update with pacman, paru, or yay outside Software now shows a clear warning and asks before it continues."
+        "0.19.0-8": "Gaming mode no longer shows notifications; it still gives your games full power by itself. Num Lock is on at the login screen and on the desktop. An update with pacman, paru, or yay outside Software now shows a clear warning and asks before it continues.",
+        "0.19.0-9": "Gaming mode no longer shows notifications; it still gives your games full power by itself. An update with pacman, paru, or yay outside Software now shows a clear warning and asks before it continues."
     },
     "plasma-setup": {
         "6.8.2-4": "The first start wizard has no Restart or Shut Down buttons on its welcome screen.",
