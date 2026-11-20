@@ -9,7 +9,7 @@ pkgbase=choutes-apps
 # About is part of Settings since 5.0 (Settings > About); Welcome replaces the old package.
 pkgname=('choutes-app-base' 'choutes-store' 'choutes-driver-manager' 'choutes-cleaner' 'choutes-welcome')
 pkgver=5.2.0
-pkgrel=28
+pkgrel=29
 arch=('any')
 url='https://choutes.com'
 license=('GPL-3.0-or-later')
@@ -91,12 +91,28 @@ source=('choutes-apps'
         'choutes-system-health.desktop'
         'choutes-system-health.svg'
         'WindowsApps.qml'
-        'choutes-cleaner-low-priority.conf')
+        'choutes-cleaner-low-priority.conf'
+        'ChoutesMascot.qml'
+        'mascot-hello.png'
+        'mascot-presents.png'
+        'mascot-repair.png'
+        'mascot-gamer.png'
+        'mascot-reader.png'
+        'mascot-sleepy.png'
+        'mascot-party.png'
+        'mascot-delivery.png'
+        'mascot-explorer.png'
+        'mascot-coder.png'
+        'mascot-oops.png'
+        'mascot-guard.png'
+        'mascot-guide.png'
+        'choutes-plasma-setup-mascot'
+        'choutes-plasma-setup-mascot.hook')
 sha256sums=('c12987ccf68385860b93df6d3230795b398e769db26bccb42a842f7504f081d1'
             '1029d676bd1af5d8f0c5878580fee01aa5a7c7da7675dbdf3e13513d2dc65a9c'
-            '1e2963b6d089766ebe885058f8bb43f660e4f391048e327b501caeca845e4ccc'
+            '8608ccb14c140ad2aa495ec85e7a0256db83a6857e4672c9391a13f9efa9dc21'
             'b4a2161eaf2074db7b386e5337838a9449624e544a1c25288b95a67bd7b9ae95'
-            '8006fc8383a06c231074ccd92261485b30ad33faf26c96151ce343b9a1ed76a1'
+            '21cbf4142d51e7defacff4c3caddf58bfbede44a9985be2ccdd65646ccd6e26e'
             'a496a1f54322eb9be18bc30d41869f12584bfad3fb373536801fd9ea9dc78386'
             '1473a7f46849dcb2e36db87dac43cc8cd61d97d38bf02106d2cc468d8bd2cfa5'
             'b7092c33d35b93b38ebf85a5d95a354d1caebb63794b07e52b90cefae83dc2cb'
@@ -117,7 +133,7 @@ sha256sums=('c12987ccf68385860b93df6d3230795b398e769db26bccb42a842f7504f081d1'
             '0aaac52f6c59b2bc0aa9e98f932b16bebc094e43f7621cc6d450faa9a853f034'
             '995e083d7fe8112cfdec07c17375d6f82a4b8d1f2d76556fa3093e439be6dcd4'
             'fd8c063f385ac2802719b9afd5fcf23f4661029b33575d536db2b753bd6b9fb7'
-            '60813b8e7fbb3408add3d2315f223a41b064f0a4fbcc102db922c10d3ce19b62'
+            '510a67ce09a7bb943f3998e209b269b19af7ed9bbf901710e98ab5d523a66b7a'
             '19492e2b3354dc9957df6c663abbd778c3f6e16dd1c99f4438fd056be9c95866'
             'd2069ab4a24c6dcefb9d863cec6b267213db51be521868cd7e8b244072842b34'
             '73aaed2a69c27585d2f8aa62db5457d172b53289182a414568eceb4343adbb46'
@@ -151,9 +167,9 @@ sha256sums=('c12987ccf68385860b93df6d3230795b398e769db26bccb42a842f7504f081d1'
             'fe321f8a17ee79f61b593e7755b2ba2246b3b7aed5b3c4902d474c5947979938'
             '95501b888fc08b657d2867234c4b2c185bc02475b4b17baf67e1bb0976c10065'
             'f3c0c891f1336f5a5fd4a48c801ca6dd8fe571882983c6f3bbb6d14bba6c9f80'
-            'bd8bf80c95559aa2c065365aae71fd96efa30f692372976624d3fcbf46bf57db'
-            'ab8a85a380dd0424c870c9174cb65b5a3d9097ae2fd5d92b79245c079b68a14e'
-            '1f3faab68397008f893a2d2e41f48e7027d70f697f66ab9fc62d6d8095816b11'
+            '70e5706ffa8a9f1491af97257a6a172763d86733e7c3d1699a8942a3c075edaa'
+            '8e7c3cc69e63bb2b08c1b920a82df07f247a06bc98a61b0b82d37059f78c1839'
+            'e7a35d75f57ff7dd8f4911269ca463efd39e8193eb45268d989ad0d7e7ca9c15'
             'bd97c47ea56b21f431d2fd5ea0084af7697a16b5364ca9e34889d0df185b1d4b'
             '04ce15a3510726e3adcddcfcd06609b2c299c30fe37303a9a2befa241c9d0b1b'
             'bd814e646a843c05b7b6e19f0b66c2e78c20b7b0a92bf933568a659db897e7f3'
@@ -169,12 +185,44 @@ sha256sums=('c12987ccf68385860b93df6d3230795b398e769db26bccb42a842f7504f081d1'
             '24560414badcfd2acf7fc2da9b06422aed61e4eb86f9e9a15b0dd1f8e8e83405'
             '94433996818a1aa4352609d8a4ff9a7932cb8564576df362e1cb88c319f8c443'
             '281c5651cbc005ef5dee55adf5336524d861f6fd3d10704ac189bc20a734fd58'
-            '1402725b0e55ed97d9015a8fecf6c58d89a59e00b8fb3566afae441e74dc1fdf'
-            'fbedfaca6c3db517a198fc0b1d6108baf0774f5c211d45d314fd1fc552e1f388')
+            'e2d670c550db7c4d9824dc2f653d99486d8a5fb0533031e2392e8fe32c605119'
+            'fbedfaca6c3db517a198fc0b1d6108baf0774f5c211d45d314fd1fc552e1f388'
+            'ba61e8e7928db7dd46ba514bd1205ed29c8f383576d8a77261f38b62807b0ad7'
+            'a3a15f31df4c11f6fe4ad17264b14d9a7316855f02a5400cd0d7ee2f61fb31fd'
+            '4018736a7d7b4c8c35d269f8b88a87bf06d35ab1a263a97471bfeb909f53ebaf'
+            '2affbf54ca2ed3b53e30a5fa83d81d8452c91ef8f7336a5dd498b38d4f6e7075'
+            'cb223bb739a50a900007c8ca8d85b776428b00cbc71876da352dd3923f3bd361'
+            'b99423514dddb51269850c48285cc824ed2f70edaca9e338b54755d41f622c0a'
+            '8b1653b262333c5ad9f9c49d4c59bcc3814cf1c2dafb260f4133d99cb66d02fd'
+            '8fb5dc8b3b5794555f74ad4b808683e9b712253c6f0b80d28a5b0776dde84fd5'
+            '3ecda5061ae2d6e1822f61a4f78e0fcdca32ec759f038e60507d38eca1167df4'
+            '739070d2088cc39008b43e79cd035c55da2e3a52e7798d9de59803429520485c'
+            '429e860148ddb42a7f2109dd457f8d754d5539ae0a75a0b1c664281e265c9641'
+            '5421b5d363d8f50298246a9a9c1dbbe1cbdd07d0f6ec14e329776f8c93b2b11c'
+            '96bc21bea4f41080b4cd39c8e32b7e0504851b1080a6c82193f5b98d338edbe2'
+            '686f79066dc3078929cbbddfe801f950c57c47e6bcfda181a110346b81a21608'
+            'b84d5093b5e0dbe2bf485df0c60d6d489163116c107c3bb7c5f4b78797f59840'
+            'ce229f993b04685ee6879e8e0cce45422eb2483ac0d537347bba5818a782f37c')
 
 _share=usr/share/choutes/apps
 
 package_choutes-app-base() {
+  install -Dm644 choutes-plasma-setup-mascot.hook "${pkgdir}/usr/share/libalpm/hooks/choutes-plasma-setup-mascot.hook"
+  install -Dm755 choutes-plasma-setup-mascot "${pkgdir}/usr/lib/choutes/plasma-setup-mascot"
+  install -Dm644 mascot-guide.png "${pkgdir}/usr/share/choutes/apps/mascot/guide.png"
+  install -Dm644 mascot-guard.png "${pkgdir}/usr/share/choutes/apps/mascot/guard.png"
+  install -Dm644 mascot-oops.png "${pkgdir}/usr/share/choutes/apps/mascot/oops.png"
+  install -Dm644 mascot-coder.png "${pkgdir}/usr/share/choutes/apps/mascot/coder.png"
+  install -Dm644 mascot-explorer.png "${pkgdir}/usr/share/choutes/apps/mascot/explorer.png"
+  install -Dm644 mascot-delivery.png "${pkgdir}/usr/share/choutes/apps/mascot/delivery.png"
+  install -Dm644 mascot-party.png "${pkgdir}/usr/share/choutes/apps/mascot/party.png"
+  install -Dm644 mascot-sleepy.png "${pkgdir}/usr/share/choutes/apps/mascot/sleepy.png"
+  install -Dm644 mascot-reader.png "${pkgdir}/usr/share/choutes/apps/mascot/reader.png"
+  install -Dm644 mascot-gamer.png "${pkgdir}/usr/share/choutes/apps/mascot/gamer.png"
+  install -Dm644 mascot-repair.png "${pkgdir}/usr/share/choutes/apps/mascot/repair.png"
+  install -Dm644 mascot-presents.png "${pkgdir}/usr/share/choutes/apps/mascot/presents.png"
+  install -Dm644 mascot-hello.png "${pkgdir}/usr/share/choutes/apps/mascot/hello.png"
+  install -Dm644 ChoutesMascot.qml "${pkgdir}/usr/share/choutes/apps/ChoutesMascot.qml"
   install -Dm644 choutes-cleaner-low-priority.conf "${pkgdir}/usr/lib/systemd/system/choutes-cleaner.service.d/10-low-priority.conf"
   install -Dm644 WindowsApps.qml "${pkgdir}/usr/share/choutes/apps/WindowsApps.qml"
   install -Dm644 choutes-system-health.svg "${pkgdir}/usr/share/icons/hicolor/scalable/apps/choutes-system-health.svg"

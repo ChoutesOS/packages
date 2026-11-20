@@ -49,16 +49,12 @@ Window {
             width: flick.width - 72
             spacing: 18
 
-            // Heading.
+            // Heading, with the stick figure at work.
             Row {
-                spacing: 16
-                Image {
-                    width: 56
-                    height: 56
-                    source: "file://" + backend.dataDir + "/choutes-reset.svg"
-                    sourceSize.width: 112
-                    sourceSize.height: 112
-                    smooth: true
+                spacing: 18
+                ChoutesMascot {
+                    scene: "repair"
+                    size: 104
                 }
                 Column {
                     anchors.verticalCenter: parent.verticalCenter
@@ -404,17 +400,11 @@ Window {
             anchors.centerIn: parent
             width: Math.min(parent.width - 80, 560)
             spacing: 16
-            AnimatedSprite {
+            // The stick figure at work (a still picture).
+            ChoutesMascot {
                 anchors.horizontalCenter: parent.horizontalCenter
-                width: 110
-                height: 170
-                source: "file:///usr/share/choutes/mascot/walk-frames.png"
-                frameWidth: 220
-                frameHeight: 340
-                frameCount: 16
-                frameDuration: 70
-                running: parent.visible
-                interpolate: false
+                scene: "repair"
+                size: 180
             }
             Text {
                 width: parent.width

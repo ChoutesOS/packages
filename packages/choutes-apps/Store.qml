@@ -1534,9 +1534,15 @@ Window {
                     spacing: 14
                     topPadding: 48
                     bottomPadding: 48
+                    // The stick figure searches (a still picture); the small icon turns while it searches.
+                    ChoutesMascot {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        scene: "explorer"
+                        size: 150
+                    }
                     ChoutesIconTile {
                         anchors.horizontalCenter: parent.horizontalCenter
-                        size: 64
+                        size: 40
                         glyph: "refresh"
                         tone: "accent"
                         spinning: true

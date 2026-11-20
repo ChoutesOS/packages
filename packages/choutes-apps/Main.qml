@@ -329,10 +329,20 @@ Window {
                     color: "#FFFFFF"
                     opacity: 0.06
                 }
+                // The stick figure says hello.
+                ChoutesMascot {
+                    id: heroMascot
+                    anchors.right: parent.right
+                    anchors.rightMargin: 34
+                    anchors.verticalCenter: parent.verticalCenter
+                    visible: hero.width >= 760
+                    scene: "hello"
+                    size: 184
+                }
                 Column {
                     x: 36
                     anchors.verticalCenter: parent.verticalCenter
-                    width: parent.width - 72
+                    width: parent.width - 72 - (heroMascot.visible ? heroMascot.width + 30 : 0)
                     spacing: 10
                     Image {
                         source: "file:///usr/share/choutes/logo/choutes-project-lockup-white.svg"

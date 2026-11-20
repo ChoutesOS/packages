@@ -246,6 +246,16 @@ Window {
                     GradientStop { position: 1.0; color: "#14866D" }
                 }
                 Rectangle { x: parent.width - 240; y: -110; width: 320; height: 320; radius: 160; color: "#FFFFFF"; opacity: 0.06 }
+                // The stick figure: happy when all is well, at work when something needs care.
+                ChoutesMascot {
+                    id: heroMascot
+                    anchors.right: parent.right
+                    anchors.rightMargin: 24
+                    anchors.verticalCenter: parent.verticalCenter
+                    visible: content.width >= 760
+                    scene: !root.loaded ? "explorer" : (root.info.score || 0) >= 90 ? "party" : "repair"
+                    size: 140
+                }
                 Item {
                     id: ring
                     x: 30
@@ -299,7 +309,7 @@ Window {
                     anchors.left: ring.right
                     anchors.leftMargin: 26
                     anchors.right: parent.right
-                    anchors.rightMargin: 28
+                    anchors.rightMargin: 28 + (heroMascot.visible ? heroMascot.width + 20 : 0)
                     anchors.verticalCenter: parent.verticalCenter
                     spacing: 8
                     Text {

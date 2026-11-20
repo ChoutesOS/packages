@@ -80,6 +80,16 @@ Window {
                     GradientStop { position: 1.0; color: "#14B8A6" }
                 }
                 Rectangle { x: parent.width - 220; y: -90; width: 300; height: 300; radius: 150; color: "#FFFFFF"; opacity: 0.06 }
+                // The stick figure keeps the system safe.
+                ChoutesMascot {
+                    id: heroMascot
+                    anchors.right: parent.right
+                    anchors.rightMargin: 24
+                    anchors.verticalCenter: parent.verticalCenter
+                    visible: content.width >= 760
+                    scene: "guard"
+                    size: 132
+                }
                 Row {
                     x: 28
                     anchors.verticalCenter: parent.verticalCenter
@@ -94,7 +104,7 @@ Window {
                     Column {
                         anchors.verticalCenter: parent.verticalCenter
                         spacing: 8
-                        width: content.width - 160
+                        width: content.width - 160 - (heroMascot.visible ? 160 : 0)
                         Text {
                             text: qsTr("Restore Points")
                             color: "#FFFFFF"

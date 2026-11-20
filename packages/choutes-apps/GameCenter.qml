@@ -92,6 +92,15 @@ Window {
                     GradientStop { position: 1.0; color: "#F05A3C" }
                 }
                 Rectangle { x: parent.width - 220; y: -90; width: 300; height: 300; radius: 150; color: "#FFFFFF"; opacity: 0.07 }
+                // The stick figure plays.
+                ChoutesMascot {
+                    anchors.right: parent.right
+                    anchors.rightMargin: 24
+                    anchors.verticalCenter: parent.verticalCenter
+                    visible: parent.width >= 640
+                    scene: "gamer"
+                    size: 122
+                }
                 Row {
                     x: 28
                     anchors.verticalCenter: parent.verticalCenter
