@@ -1,7 +1,7 @@
 # Maintainer: Choutes Project <admin@choutes.com>
 pkgname=choutes-wallpapers
 pkgver=5.1.0
-pkgrel=2
+pkgrel=3
 pkgdesc='Choutes Project wallpapers (3840x2160 and 1920x1080), each in a light and a dark version, with the default wallpaper that follows light and dark, and three wallpapers of the KDE community'
 arch=('any')
 url='https://choutes.com/os'

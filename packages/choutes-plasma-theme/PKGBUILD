@@ -1,7 +1,7 @@
 # Maintainer: Choutes Project <admin@choutes.com>
 pkgname=choutes-plasma-theme
 pkgver=0.16.0
-pkgrel=1
+pkgrel=2
 _assets=0.7.0
 _extras=0.11.0
 pkgdesc='Choutes Project global themes (Dark and Light): colours, Plasma style, icons, sounds, fonts, splash, login screen, panel layout, and Konsole profile'
@@ -576,4 +576,7 @@ PY
   printf '\n[Keyboard]\nNumLock=0\n' >> "${pkgdir}/etc/xdg/kcminputrc"
   bash "${srcdir}/plasma-theme-overlay/install-overlay.sh" "${pkgdir}"
   rm -rf "${pkgdir}/usr/share/plasma/look-and-feel/org.choutes.horizon.desktop" "${pkgdir}/usr/share/plasma/look-and-feel/org.choutes.horizon.light.desktop" "${pkgdir}/usr/share/color-schemes/HorizonDark.colors" "${pkgdir}/usr/share/color-schemes/HorizonLight.colors"
+  sed -i -e 's/^library=org\.kde\.kwin\.aurorae$/library=org.kde.breeze/' -e 's/^theme=__aurorae__svg__Choutes\(Dark\|Light\)$/theme=Breeze/' "${pkgdir}"/usr/share/plasma/look-and-feel/org.choutes*/contents/defaults
+  sed -i '/^# The window decoration of Choutes Project/,/^theme=__aurorae__svg__ChoutesDark$/d' "${pkgdir}/etc/xdg/kwinrc"
+  rm -rf "${pkgdir}/usr/share/aurorae"
 }

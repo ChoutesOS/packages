@@ -3,8 +3,8 @@
 """Choutes Project: small changes for every account, once per version of this list, before Plasma
 starts (/etc/xdg/plasma-workspace/env/choutes-user-fixes.sh). Nothing the user chose is replaced.
   1. The Projects folder and its place in Dolphin get the purple Projects icon (was the blue one).
-  2. The Choutes Project window decoration (dark or light with the colours), when the window
-     decoration is still the Breeze default.
+  2. The window decoration is Breeze again (in the Choutes Project colours): an account with the
+     decoration of pack 164 (Aurorae ChoutesDark/ChoutesLight) gets Breeze back.
   3. Discord instead of Vesktop in the favourites of the application menu and the task bar.
   4. The new application launcher icon on the menu button (when it still has a Choutes Project icon).
   5. Horizon is the look of new accounts since 0.15.0; an account that exists keeps its look, so
@@ -20,7 +20,7 @@ import subprocess
 import time
 from pathlib import Path
 
-VERSION = "169"
+VERSION = "171"
 HOME = Path.home()
 CONFIG = Path(os.environ.get("XDG_CONFIG_HOME", str(HOME / ".config")))
 DATA = Path(os.environ.get("XDG_DATA_HOME", str(HOME / ".local/share")))
@@ -84,15 +84,10 @@ def projects():
 def decoration():
     library = kread("kwinrc", "org.kde.kdecoration2", "library")
     theme = kread("kwinrc", "org.kde.kdecoration2", "theme")
-    if library not in ("", "org.kde.breeze") or theme not in ("", "Breeze"):
-        return
-    scheme = kread("kdeglobals", "General", "ColorScheme").lower()
-    name = "ChoutesLight" if "light" in scheme else "ChoutesDark"
-    if not Path(f"/usr/share/aurorae/themes/{name}/decoration.svg").exists():
-        return
-    kwrite("kwinrc", "org.kde.kdecoration2", "library", "org.kde.kwin.aurorae")
-    kwrite("kwinrc", "org.kde.kdecoration2", "theme", f"__aurorae__svg__{name}")
-    log(f"window decoration: {name}")
+    if library == "org.kde.kwin.aurorae" and theme.startswith("__aurorae__svg__Choutes"):
+        kwrite("kwinrc", "org.kde.kdecoration2", "library", "org.kde.breeze")
+        kwrite("kwinrc", "org.kde.kdecoration2", "theme", "Breeze")
+        log("window decoration: Breeze again")
 
 
 def favourites():
