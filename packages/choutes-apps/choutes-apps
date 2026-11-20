@@ -92,6 +92,8 @@ STORE_OPEN_RECHECK = 15 * 60  # opening Software checks again only after this
 CHECK_INTERVAL = DAY // 2          # not used by the background check any more (see QUICK_INTERVAL)
 DEFAULT_ACCENT = "#9660F8"         # accent colour of Choutes Project Dark and Light (the logo purple)
 SNOOZE = 7 * DAY                   # "Remind me in 7 days"
+PAUSE_CHOICES = (7, 14, 21, 30)    # Pause updates: 1, 2, 3 weeks, or 1 month (never longer)
+PAUSE_MAX = 31 * DAY
 
 # Firmware files that drivers ask for but do not need (debug files, optional databases).
 IGNORED_FIRMWARE = {"iwl-debug-yoyo.bin", "regulatory.db", "regulatory.db.p7s"}
@@ -1464,6 +1466,17 @@ def refresh_flathub_catalog():
     run(["flatpak", "update", "--appstream", "--noninteractive", "flathub"], timeout=300)
 
 
+def paused_until(state=None):
+    """The end of a pause of updates (seconds since 1970), or 0. A pause is never longer than a
+    month: a later end (a wrong clock, an edited file) ends the pause."""
+    state = read_state() if state is None else state
+    until = state.get("paused_until", 0)
+    if not isinstance(until, (int, float)) or isinstance(until, bool):
+        return 0
+    now = time.time()
+    return until if now < until <= now + PAUSE_MAX else 0
+
+
 def update_key(u):
     return f"{u.get('repo')}:{u.get('name')}:{u.get('new')}"
 
@@ -1579,7 +1592,7 @@ def tell(updates):
     """The notification for one check: a new Choutes Project version first, otherwise the waiting
     updates. While a notification waits for an answer, no second one is shown (the updates
     are told at the next check). Returns True when a notification was shown."""
-    if not updates or _SHOWING.is_set() or update_waiting():
+    if not updates or _SHOWING.is_set() or update_waiting() or paused_until():
         return False                  # (an update that waits for the next start is told by Software)
     release = release_update(updates)
     if release is not None:
@@ -1616,6 +1629,10 @@ def background_service():
     time.sleep(START_DELAY)
     first = True
     while True:
+        if paused_until():
+            # Updates are paused: no checks and no notifications until the pause ends.
+            time.sleep(WAKE_INTERVAL)
+            continue
         checked, _state, updates, new = scheduled_check(first)
         if checked:
             # At the first check after login every waiting update is told again; later only
@@ -1841,8 +1858,8 @@ def kernel_status():
 
 
 GAME_LAUNCHERS = [
-    # id, name, what it is for, desktop files (the first found is opened), Software id
-    ("steam", "Steam", "Your Steam library, Proton for Windows games", ["steam.desktop", "com.valvesoftware.Steam.desktop"], "steam"),
+    # id, name, what it is for, desktop files (the first found is opened), Flathub id (its page in Software)
+    ("steam", "Steam", "Your Steam library, Proton for Windows games", ["steam.desktop", "com.valvesoftware.Steam.desktop"], "com.valvesoftware.Steam"),
     ("faugus", "Faugus Launcher", "Windows games outside Steam (Epic, GOG, installers)", ["io.github.Faugus.faugus-launcher.desktop"], "io.github.Faugus.faugus-launcher"),
     ("heroic", "Heroic", "Epic Games, GOG, and Amazon games", ["com.heroicgameslauncher.hgl.desktop", "heroic.desktop"], "com.heroicgameslauncher.hgl"),
     ("lutris", "Lutris", "Games from many stores and emulators", ["net.lutris.Lutris.desktop", "lutris.desktop"], "net.lutris.Lutris"),
@@ -1916,7 +1933,8 @@ def games_info():
     for ident, name, text, desktops, store in GAME_LAUNCHERS:
         found = next((d for d in desktops if desktop_file(d.removesuffix(".desktop"))), "")
         launchers.append({"id": ident, "name": name, "text": text, "desktop": found.removesuffix(".desktop"),
-                          "installed": bool(found), "icon": desktops[0].removesuffix(".desktop"), "store": store})
+                          "installed": bool(found), "icon": desktops[0].removesuffix(".desktop"), "store": store,
+                          "iconFile": launcher_icon(found.removesuffix(".desktop"), store)})
     conf = Path.home() / ".config/MangoHud/MangoHud.conf"
     preset = "none"
     try:
@@ -1986,19 +2004,6 @@ def memory():
             "swapUsed": max(0, info.get("SwapTotal", 0) - info.get("SwapFree", 0))}
 
 
-def top_processes():
-    """The five programs of this user that use the most memory (with their processor use)."""
-    out = run(["ps", "-u", str(os.getuid()), "-o", "pid=,rss=,pcpu=,comm=", "--sort=-rss"], timeout=5)
-    found = []
-    for line in out.splitlines():
-        bits = line.split(None, 3)
-        if len(bits) == 4 and bits[0].isdigit():
-            found.append({"pid": int(bits[0]), "memory": int(bits[1]) * 1024, "cpu": float(bits[2]), "name": bits[3][:40]})
-        if len(found) == 6:
-            break
-    return found
-
-
 _boot_cache = {}
 
 
@@ -2010,7 +2015,7 @@ def boot_info():
         if match:
             seconds = float(match.group(2)) + (float(match.group(1).replace("min", "")) * 60 if match.group(1) else 0)
         slow = []
-        for line in run(["systemd-analyze", "blame", "--no-pager"], timeout=15).splitlines()[:5]:
+        for line in run(["systemd-analyze", "blame", "--no-pager"], timeout=15).splitlines()[:3]:
             bits = line.split()
             if len(bits) >= 2:
                 slow.append({"time": " ".join(bits[:-1]), "name": bits[-1].removesuffix(".service")})
@@ -2047,43 +2052,348 @@ def autostart_entries():
     return sorted(found.values(), key=lambda e: e["name"].lower())
 
 
-def health_info():
-    mem = memory()
-    cpu_temp, gpu_temp = temperatures()
-    disks = []
-    for mount in ("/", str(Path.home())):
+# System Health is a check-up of the computer in plain words, not a monitor (System Monitor and
+# the Task Manager show what runs now): every check says what it found, why it matters, and what
+# helps. Nothing is changed without a question first.
+HEALTH_UNIT = re.compile(r"[A-Za-z0-9@._:-]{1,120}\.(service|socket|mount|timer|path|target)")
+
+
+def _hc(cid, title, state, text, glyph, action=None, details=None):
+    # state: good, warning, problem, or info. action: {id, label, confirm} (confirm: the question
+    # asked first, or "" for opening a window or copying text).
+    return {"id": cid, "title": title, "state": state, "text": text, "glyph": glyph,
+            "action": action or {}, "details": details or []}
+
+
+def _gb(n):
+    return f"{n / 1e9:.0f} GB" if n >= 10e9 else f"{n / 1e9:.1f} GB"
+
+
+def _ago(seconds):
+    days = int(seconds // DAY)
+    if days >= 2:
+        return f"{days} days ago"
+    if days == 1:
+        return "yesterday"
+    hours = int(seconds // 3600)
+    return f"{hours} hours ago" if hours >= 2 else "today"
+
+
+def health_disks():
+    out, seen = [], []
+    for mount, label in (("/", "system"), (str(Path.home()), "home")):
         try:
             usage = shutil.disk_usage(mount)
         except OSError:
             continue
-        if any(d["total"] == usage.total and d["free"] == usage.free for d in disks):
+        if (usage.total, usage.free) in seen:
             continue
-        disks.append({"mount": "System" if mount == "/" else "Home", "total": usage.total, "free": usage.free})
+        seen.append((usage.total, usage.free))
+        part = usage.free / usage.total if usage.total else 1
+        state = "problem" if part < 0.05 else "warning" if part < 0.15 else "good"
+        what = "The system disk" if label == "system" else "The disk of your files"
+        text = f"{_gb(usage.free)} free of {_gb(usage.total)}."
+        if state != "good":
+            text += " A full disk makes updates fail and programs stop. Cleaner frees space safely."
+        out.append(_hc("disk-" + label, what, state, text, "layers",
+                       {"id": "cleaner", "label": "Open Cleaner", "confirm": ""} if state != "good" else None))
+    return out
+
+
+def last_system_update():
+    """The time of the last full system update in the pacman log, or 0."""
     try:
-        uptime = float(Path("/proc/uptime").read_text().split()[0])
-    except (OSError, ValueError, IndexError):
-        uptime = 0
-    cpu = cpu_percent()
-    tips = []
-    if mem["total"] and mem["used"] / mem["total"] > 0.85:
-        tips.append({"tone": "warning", "text": "Memory is almost full. Close programs you do not use; the list below shows the biggest."})
-    if mem["swapTotal"] == 0:
-        tips.append({"tone": "warning", "text": "There is no swap or zram. Games can close when memory runs out."})
-    for d in disks:
-        if d["total"] and d["free"] / d["total"] < 0.1:
-            tips.append({"tone": "warning", "text": f"The {d['mount'].lower()} disk is almost full. Cleaner can free space."})
-    if cpu_temp >= 90:
-        tips.append({"tone": "danger", "text": "The processor is very hot. Clean the fans and keep the air vents free."})
-    if not tips:
-        tips.append({"tone": "success", "text": "Everything looks healthy."})
+        with open("/var/log/pacman.log", "rb") as log:
+            log.seek(0, os.SEEK_END)
+            log.seek(max(0, log.tell() - 2_000_000))
+            text = log.read().decode("utf-8", "replace")
+    except OSError:
+        return 0
+    found = re.findall(r"^\[(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2})[^\]]*\] \[PACMAN\] starting full system upgrade", text, re.M)
+    if not found:
+        return 0
+    try:
+        return time.mktime(time.strptime(found[-1], "%Y-%m-%dT%H:%M:%S"))
+    except ValueError:
+        return 0
+
+
+def health_updates():
+    state = read_state()
+    waiting = len(state.get("updates", []))
+    last = last_system_update()
+    since = time.time() - last if last else 0
+    open_updates = {"id": "updates", "label": "Open Updates", "confirm": ""}
+    until = paused_until(state)
+    if until:
+        day = time.strftime("%d %B", time.localtime(until)).lstrip("0")
+        return _hc("updates", "Updates", "info", f"Updates are paused until {day}. Then they come back by themselves.",
+                   "download", open_updates)
+    if last and since > 30 * DAY:
+        return _hc("updates", "Updates", "warning", f"The last system update was {_ago(since)}. Updates fix "
+                   "security problems and bugs; install them soon.", "download", open_updates)
+    if waiting:
+        return _hc("updates", "Updates", "warning", f"{waiting} update(s) are ready to install.", "download", open_updates)
+    return _hc("updates", "Updates", "good", "Up to date." + (f" The last system update was {_ago(since)}." if last else ""),
+               "download")
+
+
+def health_services():
+    failed = []
+    for user in (False, True):
+        out = run(["systemctl"] + (["--user"] if user else []) + ["--failed", "--no-legend", "--plain", "--no-pager"], timeout=10)
+        for line in out.splitlines():
+            unit = line.split()[0] if line.split() else ""
+            if HEALTH_UNIT.fullmatch(unit):
+                failed.append((unit, user))
+    if not failed:
+        return _hc("services", "Background services", "good", "Every background service runs without errors.", "settings")
+    names = [u.removesuffix(".service") for u, _ in failed]
+    unit, user = failed[0]
+    text = (f"{len(failed)} background service(s) stopped with an error: {', '.join(names[:4])}"
+            + ("…" if len(names) > 4 else "") + ". The part of the computer they run may not work.")
+    action = {"id": ("userservice:" if user else "service:") + unit, "label": "Start it again",
+              "confirm": f"Start {unit.removesuffix('.service')} again? It is stopped and started; "
+                         + ("nothing else changes." if user else "the system asks for your password.")}
+    return _hc("services", "Background services", "problem", text, "settings", action, names[:8])
+
+
+def health_crashes():
+    if not shutil.which("coredumpctl"):
+        return None
+    out = run(["coredumpctl", "list", "--since=-7d", "--no-legend", "--no-pager", "-q"], timeout=15)
+    counts = {}
+    for line in out.splitlines():
+        exe = next((b for b in line.split() if b.startswith("/")), "")
+        if exe:
+            name = os.path.basename(exe)
+            counts[name] = counts.get(name, 0) + 1
+    if not counts:
+        return _hc("crashes", "Programs that stopped", "good", "No program stopped unexpectedly in the last 7 days.", "alert")
+    top = sorted(counts.items(), key=lambda kv: -kv[1])
+    total = sum(counts.values())
+    details = [f"{name}: {n} time(s)" for name, n in top[:8]]
+    desktop = any(name in ("plasmashell", "kwin_wayland", "kwin_x11", "Xwayland") for name, _ in top)
+    text = (f"{total} time(s) in the last 7 days a program stopped unexpectedly: "
+            + ", ".join(name for name, _ in top[:3]) + "."
+            + (" Parts of the desktop were among them; an update often fixes this." if desktop else
+               " When it happens again, Copy details and send them on the Choutes Project Discord server."))
+    return _hc("crashes", "Programs that stopped", "warning", text, "alert",
+               {"id": "copy:crashes", "label": "Copy details", "confirm": ""}, details)
+
+
+def journal_errors():
+    out = run(["journalctl", "-b", "-p", "3", "-q", "--no-pager", "-o", "short-monotonic"], timeout=20)
+    return [line for line in out.splitlines() if line.strip()][-400:]
+
+
+def health_errors():
+    lines = journal_errors()
+    if not lines:
+        return _hc("errors", "Error messages", "good", "No error messages since the computer started.", "terminal")
+    plain = {}
+    for line in lines:
+        message = re.sub(r"^\[\s*[\d.]+\]\s*\S+\s*", "", line)
+        message = re.sub(r"\d+", "#", message)[:160]
+        plain[message] = plain.get(message, 0) + 1
+    state = "warning" if len(plain) >= 25 else "info"
+    text = (f"{len(lines)} error message(s) since the computer started ({len(plain)} different). Most are harmless; "
+            "when something does not work, they help to find out why.")
+    return _hc("errors", "Error messages", state, text, "terminal",
+               {"id": "copy:errors", "label": "Copy them", "confirm": ""},
+               [m for m, _ in sorted(plain.items(), key=lambda kv: -kv[1])[:5]])
+
+
+def health_battery():
+    for bat in sorted(Path("/sys/class/power_supply").glob("BAT*")):
+        def value(*names):
+            for n in names:
+                try:
+                    return int((bat / n).read_text().strip())
+                except (OSError, ValueError):
+                    continue
+            return 0
+        full, design = value("energy_full", "charge_full"), value("energy_full_design", "charge_full_design")
+        if not full or not design:
+            continue
+        part = min(100, round(100 * full / design))
+        cycles = value("cycle_count")
+        state = "good" if part >= 80 else "warning" if part >= 60 else "problem"
+        text = f"The battery holds {part}% of the charge it held when it was new" + (f", after {cycles} charges." if cycles else ".")
+        if state != "good":
+            text += " A worn battery runs out sooner; a new one helps."
+        return _hc("battery", "Battery", state, text, "bolt")
+    return None
+
+
+def health_heat():
+    cpu, gpu = temperatures()
+    if not cpu and not gpu:
+        return None
+    hot = max(cpu, gpu)
+    state = "problem" if hot >= 90 else "warning" if hot >= 80 else "good"
+    parts = ([f"processor {cpu} °C"] if cpu else []) + ([f"graphics {gpu} °C"] if gpu else [])
+    text = "Now: " + ", ".join(parts) + "."
+    if state != "good":
+        text += " Hot parts make the computer slower. Clean the fans and keep the air vents free."
+    return _hc("heat", "Temperature", state, text, "cpu")
+
+
+def health_memory():
+    mem = memory()
+    if not mem["total"]:
+        return None
+    zram = "zram" in Path("/proc/swaps").read_text(errors="replace") if Path("/proc/swaps").exists() else False
+    pressure = 0.0
+    try:
+        match = re.search(r"some avg60=([\d.]+)", Path("/proc/pressure/memory").read_text())
+        pressure = float(match.group(1)) if match else 0.0
+    except (OSError, ValueError):
+        pass
+    if not mem["swapTotal"]:
+        return _hc("memory", "Memory", "warning", f"{_gb(mem['total'])} of memory and no zram or swap: games and "
+                   "browsers can close when memory runs out.", "chip")
+    if pressure >= 10:
+        return _hc("memory", "Memory", "warning", "The computer often waits for memory. Close programs you do not "
+                   "use, or add memory.", "chip")
+    return _hc("memory", "Memory", "good", f"{_gb(mem['total'])} of memory" + (", with zram for when it runs low." if zram else ", with swap."),
+               "chip")
+
+
+def health_clock():
+    out = run(["timedatectl", "show", "-p", "NTP", "-p", "NTPSynchronized"], timeout=10)
+    values = dict(line.split("=", 1) for line in out.splitlines() if "=" in line)
+    if not values:
+        return None
+    if values.get("NTP") != "yes":
+        return _hc("clock", "Clock", "warning", "The clock is not set from the internet. A wrong clock makes "
+                   "websites and updates fail.", "clock",
+                   {"id": "ntp", "label": "Set it automatically",
+                    "confirm": "Set the clock from the internet from now on? The system may ask for your password."})
+    if values.get("NTPSynchronized") != "yes":
+        return _hc("clock", "Clock", "info", "The clock sets itself from the internet as soon as there is a connection.", "clock")
+    return _hc("clock", "Clock", "good", "The clock is set from the internet.", "clock")
+
+
+def health_internet():
+    import socket
+    try:
+        with socket.create_connection(("archlinux.org", 443), timeout=5):
+            pass
+        return _hc("internet", "Internet", "good", "Connected. Names of websites are found (DNS).", "globe")
+    except socket.gaierror:
+        return _hc("internet", "Internet", "warning", "Names of websites cannot be found (DNS). Check the network, "
+                   "or restart the router.", "globe")
+    except OSError:
+        return _hc("internet", "Internet", "warning", "No connection to the internet. Updates and Software need it.", "globe")
+
+
+def health_restore():
+    if os.environ.get("QT_QPA_PLATFORM") == "offscreen":      # the window check asks no password
+        return _hc("restore", "Restore points", "good", "3 restore point(s); the newest is from today.", "history")
+    if run(["findmnt", "-no", "FSTYPE", "/"], timeout=5).strip() != "btrfs":
+        return _hc("restore", "Restore points", "info", "Restore points need the Btrfs file system; this computer "
+                   "uses another one.", "history")
+    if not shutil.which("snapper"):
+        return None
+    try:
+        out = subprocess.run(["pkexec", RESTORE_HELPER, "list"], capture_output=True, text=True, errors="replace", timeout=40)
+        points = json.loads(out.stdout).get("points", []) if out.stdout.strip().startswith("{") else None
+    except (OSError, subprocess.SubprocessError, ValueError):
+        points = None
+    if points is None:
+        return None
+    open_restore = {"id": "restore", "label": "Open Restore Points", "confirm": ""}
+    if not points:
+        return _hc("restore", "Restore points", "warning", "There is no restore point yet. Make one before big changes.",
+                   "history", open_restore)
+    newest = max(points, key=lambda p: p.get("date", ""))
+    try:
+        age = time.time() - time.mktime(time.strptime(newest.get("date", "")[:19], "%Y-%m-%d %H:%M:%S"))
+    except ValueError:
+        age = 0
+    if age > 30 * DAY:
+        return _hc("restore", "Restore points", "warning", f"The newest restore point is from {_ago(age)}.", "history", open_restore)
+    return _hc("restore", "Restore points", "good", f"{len(points)} restore point(s); the newest is from {_ago(age)}.", "history")
+
+
+def health_kernel():
+    release = os.uname().release
+    if not Path(f"/usr/lib/modules/{release}").is_dir():
+        return _hc("kernel", "Restart needed", "warning", "A new kernel is installed, and the one that runs now is "
+                   "removed: some devices may not work until the computer restarts.", "kernel",
+                   {"id": "reboot", "label": "Restart now", "confirm": "Restart the computer now? Save your work first."})
+    kind = "LTS kernel" if "lts" in release else "kernel"
+    return _hc("kernel", "Kernel", "good", f"The {kind} {release.split('-')[0]} runs, and its drivers are there.", "kernel")
+
+
+def health_firmware():
+    if not shutil.which("fwupdmgr"):
+        return None
+    out = run(["fwupdmgr", "get-updates", "--json", "--no-unreported-check", "--no-metadata-check"], timeout=25)
+    try:
+        devices = json.loads(out).get("Devices", []) if out.strip().startswith("{") else []
+    except ValueError:
+        devices = []
+    names = [d.get("Name", "") for d in devices if d.get("Releases")]
+    if not names:
+        return None
+    return _hc("firmware", "Firmware", "info", "New firmware from the maker is available for: " + ", ".join(names[:3])
+               + ". Drivers shows what your devices need.", "firmware",
+               {"id": "drivers", "label": "Open Drivers", "confirm": ""}, names[:8])
+
+
+def health_boot():
+    boot = boot_info()
+    seconds = boot.get("seconds", 0)
+    if not seconds:
+        return None
+    state = "warning" if seconds > 90 else "good"
+    text = f"The last start took {seconds:.0f} seconds until the login screen."
+    if state != "good":
+        text += " Fewer programs that start with the desktop help (below)."
+    return _hc("boot", "Start of the computer", state, text, "rocket", None,
+               [f"{s['name']}: {s['time']}" for s in boot.get("slow", [])])
+
+
+HEALTH_CHECKS = (health_updates, health_services, health_crashes, health_errors, health_kernel, health_restore,
+                 health_memory, health_heat, health_battery, health_clock, health_internet, health_firmware, health_boot)
+
+
+def health_info():
+    from concurrent.futures import ThreadPoolExecutor
+    checks = list(health_disks())
+    with ThreadPoolExecutor(max_workers=6) as pool:
+        futures = [pool.submit(f) for f in HEALTH_CHECKS]
+        for future in futures:
+            try:
+                found = future.result(timeout=60)
+            except Exception as error:      # one check never stops the others
+                log_problem("health check", error)
+                continue
+            if found:
+                checks.append(found)
+    order = {"problem": 0, "warning": 1, "info": 2, "good": 3}
+    checks.sort(key=lambda c: order.get(c["state"], 9))
+    problems = sum(1 for c in checks if c["state"] == "problem")
+    warnings = sum(1 for c in checks if c["state"] == "warning")
+    score = max(0, 100 - 15 * problems - 6 * warnings)
     animations = kde_setting("KDE", "AnimationDurationFactor")
     baloo = run(["balooctl6", "status"], timeout=5) if shutil.which("balooctl6") else ""
-    return {"cpu": cpu, "cores": os.cpu_count() or 1, "cpuTemp": cpu_temp, "gpuTemp": gpu_temp, "memory": mem,
-            "disks": disks, "uptime": uptime, "processes": top_processes(), "boot": boot_info(),
-            "autostart": autostart_entries(), "tips": tips,
+    return {"checks": checks, "score": score, "problems": problems, "warnings": warnings,
+            "checkedAt": time.strftime("%H:%M"), "autostart": autostart_entries(),
             "reduceAnimations": animations not in ("", "1", "1.0"),
             "indexing": "disabled" not in baloo.lower() and "not running" not in baloo.lower() if baloo else False,
             "indexingAvailable": bool(baloo)}
+
+
+def health_report(info):
+    lines = [f"Choutes Project System Health, {time.strftime('%Y-%m-%d %H:%M')}",
+             f"Choutes Project {current_version() or '?'}, kernel {os.uname().release}", ""]
+    for c in info.get("checks", []):
+        lines.append(f"[{c['state']}] {c['title']}: {c['text']}")
+        lines += [f"    {d}" for d in c.get("details", [])]
+    return "\n".join(lines)
 
 
 def autologin_user():
@@ -2182,6 +2492,64 @@ def icon_file(name):
         path = f"/usr/share/pixmaps/{name}.{ext}"
         if os.path.exists(path):
             return "file://" + path
+    return ""
+
+
+# The pictures of the launchers of Game Center: the icon of the application itself (from its
+# .desktop file, Flatpak applications too), never an icon of the icon theme with the same name;
+# when it is not installed, its icon on Flathub (the list of Flathub on this computer, or once from
+# the Flathub website, kept in ~/.cache/choutes-updates/icons).
+FLATPAK_SHARES = [Path("/var/lib/flatpak/exports/share"), Path.home() / ".local/share/flatpak/exports/share"]
+APPSTREAM_ICONS = [Path("/var/lib/flatpak/appstream/flathub/x86_64/active/icons"),
+                   Path.home() / ".local/share/flatpak/appstream/flathub/x86_64/active/icons"]
+ICON_CACHE = CACHE_DIR / "icons"
+
+
+def _hicolor(roots, name):
+    for root in roots:
+        for folder in ("scalable", "512x512", "256x256", "192x192", "128x128", "96x96", "64x64", "48x48"):
+            for ext in ("svg", "png"):
+                path = root / "icons/hicolor" / folder / "apps" / f"{name}.{ext}"
+                if path.is_file():
+                    return "file://" + str(path)
+    return ""
+
+
+def launcher_icon(desktop_id, app_id):
+    """The picture of a launcher (a file URL), or "" (Game Center shows a game icon then)."""
+    if desktop_id:
+        path = desktop_file(desktop_id)
+        name = desktop_icon(path) if path else ""
+        if name.startswith("/") and os.path.isfile(name):
+            return "file://" + name
+        if name and name != "application-x-executable":
+            found = _hicolor(FLATPAK_SHARES + [Path("/usr/share"), Path.home() / ".local/share"], name) or icon_file(name)
+            if found:
+                return found
+    if not app_id or not FLATPAK_ID.match(app_id):
+        return ""
+    for root in APPSTREAM_ICONS:
+        for size in ("128x128", "64x64"):
+            path = root / size / f"{app_id}.png"
+            if path.is_file():
+                return "file://" + str(path)
+    cached = ICON_CACHE / f"{app_id}.png"
+    if cached.is_file() and cached.stat().st_size > 0:
+        return "file://" + str(cached)
+    if os.environ.get("QT_QPA_PLATFORM") == "offscreen":
+        return ""
+    try:
+        import urllib.request
+        with urllib.request.urlopen(f"https://dl.flathub.org/repo/appstream/x86_64/icons/128x128/{app_id}.png", timeout=8) as answer:
+            data = answer.read(2_000_000)
+        if data[:8] == b"\x89PNG\r\n\x1a\n":
+            ICON_CACHE.mkdir(parents=True, exist_ok=True)
+            tmp = cached.with_suffix(".part")
+            tmp.write_bytes(data)
+            tmp.replace(cached)
+            return "file://" + str(cached)
+    except (OSError, ValueError):
+        pass
     return ""
 
 
@@ -3433,9 +3801,14 @@ def main():
     parser.add_argument("--weekly", action="store_true")
     parser.add_argument("--install", action="store_true")
     parser.add_argument("--selftest", metavar="DIR")
+    # Software: open the page of one application (Get in Game Center), for example flathub:org.example.App.
+    parser.add_argument("--show", default="", help=argparse.SUPPRESS)
+    parser.add_argument("--name", default="", help=argparse.SUPPRESS)
     parser.add_argument("--once", action="store_true", help=argparse.SUPPRESS)   # What's New, from update-result
     parser.add_argument("--after-setup", action="store_true", help=argparse.SUPPRESS)   # What's New, from Setup
     args = parser.parse_args()
+    if args.show and not re.fullmatch(r"(flathub|ref|pkg|pacman|aur):[A-Za-z0-9._+-]{1,200}", args.show):
+        args.show = ""
 
     # Software Update is part of Software: its Updates page.
     if args.app == "update":
@@ -3928,6 +4301,30 @@ def main():
         def applications(self):
             return self._apps
 
+        # Software opened at the page of one application (--show); "" once it is shown.
+        _showKey = ""
+        _showName = ""
+        _showReady = False
+
+        @pyqtProperty(str, notify=storeChanged)
+        def startApp(self):
+            return self._showKey if self._showReady else ""
+
+        @pyqtSlot()
+        def startAppShown(self):
+            self._showKey, self._showReady = "", False
+
+        def _prepareShow(self):
+            key = self._showKey
+            if not key or self._store is None:
+                return
+            if key.startswith("flathub:") and key not in self._store.entries and key not in self._store.online:
+                app_id = key.split(":", 1)[1]
+                self._store.online_card({"id": app_id, "origin": "flathub", "name": self._showName or app_id,
+                                         "summary": "", "icon": "", "developer": "", "verified": False,
+                                         "categories": []})
+            self._showReady = True
+
         @pyqtProperty(str, constant=True)
         def startPage(self):
             return PAGE_ALIASES.get(args.page, args.page) if self._app == "welcome" else args.page
@@ -4135,6 +4532,39 @@ def main():
             if path and Path(path).is_file():
                 QProcess.startDetached(WINDOWS_APPS, (["--game"] if game else []) + [path])
 
+        _windowsPicked = pyqtSignal(str, bool)
+
+        @pyqtProperty(bool, constant=True)
+        def nativeFilePicker(self):
+            return bool(shutil.which("kdialog"))
+
+        @pyqtSlot(bool)
+        def chooseWindowsFile(self, game):
+            """Open a Windows program: the file dialog of KDE (as everywhere on the desktop)."""
+            if not shutil.which("kdialog") or getattr(self, "_picking", False):
+                return
+            self._picking = True
+            if not getattr(self, "_pickConnected", False):
+                self._windowsPicked.connect(self.runWindowsFile)
+                self._pickConnected = True
+            title = "Choose a Windows game" if game else "Choose a Windows program"
+            start = Path.home() / "Downloads"
+            start = start if start.is_dir() else Path.home()
+
+            def work():
+                try:
+                    out = subprocess.run(["kdialog", "--title", title, "--getopenfilename", str(start),
+                                          "*.exe *.EXE *.msi *.MSI *.bat *.BAT *.lnk|Windows programs (*.exe, *.msi, *.bat, *.lnk)\n*|All files"],
+                                         capture_output=True, text=True, errors="replace", timeout=6 * 3600)
+                    path = out.stdout.strip()
+                    if out.returncode == 0 and path:
+                        self._windowsPicked.emit(path, game)
+                except (OSError, subprocess.SubprocessError):
+                    pass
+                finally:
+                    self._picking = False
+            threading.Thread(target=work, daemon=True).start()
+
         @pyqtSlot(str)
         def openWindowsProgram(self, path):
             entry = Path(path)
@@ -4296,15 +4726,36 @@ def main():
         def refreshHealth(self):
             self._background("health", health_info)
 
-        @pyqtSlot(int)
-        def endProcess(self, pid):
-            """Ends a program of this user (never one of another user or of the system)."""
-            try:
-                if Path(f"/proc/{pid}").stat().st_uid == os.getuid() and pid != os.getpid():
-                    os.kill(pid, signal.SIGTERM)
-            except OSError:
-                pass
-            QTimer.singleShot(800, self.refreshHealth)
+        @pyqtSlot(str)
+        def healthAction(self, action):
+            """What helps, for a check of System Health. The window asks first where it changes
+            something (the question is in the check)."""
+            if action in ("cleaner", "restore", "drivers"):
+                self.openApp(action)
+            elif action == "updates":
+                QProcess.startDetached(sys.executable, [os.path.abspath(sys.argv[0]), "--app", "update"])
+            elif action in ("copy:errors", "copy:crashes", "copy:report"):
+                if action == "copy:errors":
+                    text = "\n".join(journal_errors()[-200:])
+                elif action == "copy:crashes":
+                    text = run(["coredumpctl", "list", "--since=-7d", "--no-pager"], timeout=15)
+                else:
+                    text = health_report(json.loads(self._healthInfo or "{}"))
+                QGuiApplication.clipboard().setText(text or "Nothing to copy.")
+                self._result = "ok: Copied. Paste it in a message on the Choutes Project Discord server."
+                self.taskChanged.emit()
+            elif action == "ntp" and not self._task:
+                self._start("health", "timedatectl", ["set-ntp", "true"], restart=False, after=self.refreshHealth,
+                            done="Done. The clock is set from the internet.", status="Waiting for your password…")
+            elif action.startswith(("service:", "userservice:")) and not self._task:
+                kind, unit = action.split(":", 1)
+                if HEALTH_UNIT.fullmatch(unit):
+                    argv = (["--user"] if kind == "userservice" else []) + ["restart", unit]
+                    self._start("health", "systemctl", argv, restart=False, after=self.refreshHealth,
+                                done=f"Done. {unit.removesuffix('.service')} was started again.",
+                                status="Starting the service again…")
+            elif action == "reboot":
+                self.restartComputer()
 
         @pyqtSlot(str, bool)
         def setAutostart(self, filename, on):
@@ -4611,6 +5062,17 @@ def main():
                 return
             QProcess.startDetached(sys.executable, [os.path.abspath(sys.argv[0]), "--app", name])
 
+        @pyqtSlot(str, str)
+        def openStorePage(self, app_id, name):
+            """Get in Game Center: Software opens at the page of that application."""
+            if not FLATPAK_ID.match(app_id or ""):
+                return
+            if not (SHARE / APPS_QML["store"]).is_file():
+                print("choutes-apps: Software is not installed", file=sys.stderr)
+                return
+            QProcess.startDetached(sys.executable, [os.path.abspath(sys.argv[0]), "--app", "store",
+                                                    "--show", "flathub:" + app_id, "--name", (name or app_id)[:80]])
+
         @pyqtSlot(str)
         def openUrl(self, url):
             QDesktopServices.openUrl(QUrl(url))
@@ -4881,7 +5343,7 @@ def main():
             if not error:
                 self._updates, self._checkedAt = data, time.time()
             self.updatesChanged.emit()
-            if self._autoInstall and not error:
+            if self._autoInstall and not error and not paused_until():
                 self._autoInstall = False
                 items = json.loads(data)
                 system = any(u.get("repo") in ("choutes", "arch") for u in items)
@@ -4911,6 +5373,38 @@ def main():
         def currentVersion(self):
             return current_version()
 
+        @pyqtProperty(str, notify=updatesChanged)
+        def pausedUntil(self):
+            """The day the paused updates come back ("28 November"), or "" when they are not paused."""
+            until = paused_until()
+            if not until:
+                return ""
+            return time.strftime("%A, %d %B", time.localtime(until)).replace(" 0", " ")
+
+        @pyqtProperty("QVariantList", constant=True)
+        def pauseChoices(self):
+            return list(PAUSE_CHOICES)
+
+        @pyqtSlot(int)
+        def pauseUpdates(self, days):
+            """No checks, notifications, or updates for 1, 2, 3 weeks or 1 month."""
+            if days not in PAUSE_CHOICES or self._task:
+                return
+            state = read_state()
+            state["paused_until"] = time.time() + days * DAY
+            state.pop("snooze_until", None)
+            write_state(state)
+            self._autoInstall = False
+            self.updatesChanged.emit()
+
+        @pyqtSlot()
+        def resumeUpdates(self):
+            state = read_state()
+            state.pop("paused_until", None)
+            write_state(state)
+            self.updatesChanged.emit()
+            self._check()
+
         @pyqtSlot(bool)
         def later(self, snooze):
             state = read_state()
@@ -4922,6 +5416,8 @@ def main():
         def updateNow(self, system, apps):
             """system: the Choutes Project system update (Choutes Project and Arch together, pacman -Syyu);
             apps: the Flatpak applications (flatpak update), after the system update."""
+            if paused_until():
+                return
             items = json.loads(self._updates)
             packages = [u for u in items if u.get("repo") != "flatpak"]
             flatpaks = [u for u in items if u.get("repo") == "flatpak"]
@@ -5155,6 +5651,7 @@ def main():
 
         def _storeLoaded(self):
             self._loadDiscover()
+            self._prepareShow()
             self._storeState = "ready" if self._store and self._store.shop() else "empty"
             self._storeRevision += 1
             self.storeChanged.emit()
@@ -6137,13 +6634,16 @@ def main():
     backend = Backend(app_name)
     backend._setupOnce = app_name == "setup" and args.once
     if app_name == "store":
+        backend._showKey, backend._showName = args.show, re.sub(r"[^\w .+-]", "", args.name)[:80]
         backend.loadStore()
         backend.useState(read_state())
         # Opened with "Update Now" of a notification: every update is installed after the check.
         backend._autoInstall = args.install
         # A check when the window opens, unless the last one is recent (opening the window again
         # and again must not ask the servers again and again).
-        if args.install or time.time() - read_state().get("checked_at", 0) > STORE_OPEN_RECHECK:
+        if paused_until():
+            backend._autoInstall = False      # updates are paused
+        elif args.install or time.time() - read_state().get("checked_at", 0) > STORE_OPEN_RECHECK:
             QTimer.singleShot(1500 if args.page != "updates" else 300, backend._check)
     if app_name == "drivers":
         QTimer.singleShot(200, backend.scanDrivers)

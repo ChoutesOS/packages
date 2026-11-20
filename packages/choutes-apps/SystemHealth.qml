@@ -1,8 +1,10 @@
 /*
-    System Health: how the computer is doing now, in plain words. Processor, memory, temperature,
-    and disks; the programs that use the most memory (end one with a click); how long the start
-    takes and what slows it; programs that start with the desktop; and safe settings for slow
-    computers (fewer animations, no search indexing). Read every few seconds while open.
+    System Health: a check-up of the computer in plain words, not a monitor (System Monitor and the
+    Task Manager show what runs now). Every check says what it found, why it matters, and what
+    helps: disks, updates, background services, programs that stopped, error messages, kernel,
+    restore points, memory, temperature, battery, clock, internet, firmware, and the start. What
+    needs attention comes first. Nothing is changed without a question first, and no program is
+    ended here. Also: programs that start with the desktop, and safe settings for slow computers.
     SPDX-License-Identifier: GPL-3.0-or-later
 */
 import QtQuick
@@ -11,9 +13,9 @@ import QtQuick.Controls as Controls
 
 Window {
     id: root
-    width: 1040
+    width: 1000
     height: 760
-    minimumWidth: 820
+    minimumWidth: 800
     minimumHeight: 580
     visible: true
     color: theme.c.bg
@@ -22,92 +24,39 @@ Window {
     ChoutesBackdrop { }
 
     readonly property var info: JSON.parse(backend.healthInfo || "{}")
-    readonly property bool loaded: info.memory !== undefined
-    readonly property var mem: info.memory || ({ total: 0, used: 0, swapTotal: 0, swapUsed: 0 })
+    readonly property bool loaded: info.checks !== undefined
+    readonly property var checks: info.checks || []
+    readonly property var attention: checks.filter(function (c) { return c.state === "problem" || c.state === "warning"; })
+    readonly property var fine: checks.filter(function (c) { return c.state === "good" || c.state === "info"; })
+    readonly property bool working: backend.task === "health"
+    property bool checking: false
+    // The check whose action waits for "Yes" (its id), and the checks shown with their details.
+    property string asking: ""
+    property bool showFine: false
 
-    Component.onCompleted: backend.refreshHealth()
-    Timer {
-        interval: 3000
-        repeat: true
-        running: root.visible
-        onTriggered: backend.refreshHealth()
+    Component.onCompleted: { root.checking = true; backend.refreshHealth(); }
+    Connections {
+        target: backend
+        function onExtraChanged() { root.checking = false; }
+    }
+    function again() {
+        root.checking = true;
+        root.asking = "";
+        backend.refreshHealth();
+    }
+    function tone(state) {
+        return state === "problem" ? "danger" : state === "warning" ? "warning" : state === "good" ? "success" : "neutral";
+    }
+    function verdict() {
+        if (!root.loaded)
+            return qsTr("Checking your computer…");
+        if ((root.info.problems || 0) > 0)
+            return qsTr("%n thing(s) need care", "", root.info.problems + (root.info.warnings || 0));
+        if ((root.info.warnings || 0) > 0)
+            return qsTr("%n thing(s) need attention", "", root.info.warnings);
+        return qsTr("Your computer is healthy");
     }
 
-    function gb(n) {
-        if (n >= 1073741824) return (n / 1073741824).toFixed(1) + " GB";
-        if (n >= 1048576) return Math.round(n / 1048576) + " MB";
-        return Math.round(n / 1024) + " KB";
-    }
-    function uptimeText(s) {
-        var h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60);
-        return h > 0 ? qsTr("%1 h %2 min").arg(h).arg(m) : qsTr("%1 min").arg(m);
-    }
-
-    component Gauge: Rectangle {
-        id: gauge
-        property string label
-        property string value
-        property string note
-        property real level: 0          // 0 to 1
-        property string glyph
-        width: parent ? Math.floor((parent.width - 48) / 4) : 200
-        height: 150
-        radius: 18
-        color: theme.c.surface
-        border.width: 1
-        border.color: theme.c.border
-        readonly property color tint: gauge.level > 0.9 ? theme.c.danger : gauge.level > 0.75 ? theme.c.warning : theme.c.accent
-        ChoutesIconTile {
-            x: 16
-            y: 16
-            size: 38
-            glyph: gauge.glyph
-            tone: gauge.level > 0.9 ? "danger" : gauge.level > 0.75 ? "warning" : "accent"
-        }
-        Text {
-            x: 64
-            y: 26
-            text: gauge.label
-            color: theme.c.textMuted
-            font.family: "Inter"
-            font.pixelSize: 12
-            font.weight: Font.DemiBold
-        }
-        Text {
-            x: 16
-            y: 66
-            text: gauge.value
-            color: theme.c.text
-            font.family: "Inter"
-            font.pixelSize: 24
-            font.weight: Font.Bold
-        }
-        Text {
-            x: 16
-            y: 98
-            width: parent.width - 32
-            text: gauge.note
-            color: theme.c.textFaint
-            font.family: "Inter"
-            font.pixelSize: 11
-            elide: Text.ElideRight
-        }
-        Rectangle {
-            x: 16
-            y: parent.height - 22
-            width: parent.width - 32
-            height: 6
-            radius: 3
-            color: theme.c.track
-            Rectangle {
-                width: parent.width * Math.max(0, Math.min(1, gauge.level))
-                height: parent.height
-                radius: 3
-                color: gauge.tint
-                Behavior on width { NumberAnimation { duration: 400 } }
-            }
-        }
-    }
     component Section: Rectangle {
         width: parent ? parent.width : 0
         radius: 18
@@ -139,6 +88,136 @@ Window {
         }
     }
 
+    // One check: what was found, why it matters, and what helps (asked first when it changes something).
+    component CheckCard: Rectangle {
+        id: card
+        required property var modelData
+        // The window (inline components do not see its ids).
+        property var host
+        readonly property bool asked: !!card.host && card.host.asking === card.modelData.id
+        readonly property var act: card.modelData.action || ({})
+        width: parent ? parent.width : 0
+        height: cardCol.implicitHeight + 32
+        radius: 16
+        color: theme.c.surface
+        border.width: card.asked ? 2 : 1
+        border.color: card.asked ? theme.c.accent : card.modelData.state === "problem" ? theme.c.dangerBorder
+                    : card.modelData.state === "warning" ? theme.c.warningBorder : theme.c.border
+        ChoutesIconTile {
+            id: cardIcon
+            x: 18
+            y: 16
+            size: 44
+            glyph: card.modelData.glyph || "info"
+            tone: card.host ? card.host.tone(card.modelData.state) : "neutral"
+        }
+        Column {
+            id: cardCol
+            anchors.left: cardIcon.right
+            anchors.leftMargin: 14
+            anchors.right: cardButton.visible ? cardButton.left : parent.right
+            anchors.rightMargin: 16
+            y: 16
+            spacing: 5
+            Row {
+                spacing: 8
+                Text {
+                    text: card.modelData.title
+                    color: theme.c.text
+                    font.family: "Inter"
+                    font.pixelSize: 15
+                    font.weight: Font.DemiBold
+                }
+                Rectangle {
+                    anchors.verticalCenter: parent.verticalCenter
+                    height: 20
+                    width: badge.implicitWidth + 16
+                    radius: 10
+                    color: card.modelData.state === "problem" ? theme.c.dangerSoft : card.modelData.state === "warning" ? theme.c.warningSoft
+                         : card.modelData.state === "good" ? theme.c.successSoft : theme.c.surfaceAlt
+                    Text {
+                        id: badge
+                        anchors.centerIn: parent
+                        text: card.modelData.state === "problem" ? qsTr("Needs care") : card.modelData.state === "warning" ? qsTr("Attention")
+                            : card.modelData.state === "good" ? qsTr("Good") : qsTr("Note")
+                        color: card.modelData.state === "problem" ? theme.c.dangerText : card.modelData.state === "warning" ? theme.c.warningText
+                             : card.modelData.state === "good" ? theme.c.successText : theme.c.textMuted
+                        font.family: "Inter"
+                        font.pixelSize: 11
+                        font.weight: Font.DemiBold
+                    }
+                }
+            }
+            Text {
+                width: parent.width
+                text: card.modelData.text
+                color: theme.c.textMuted
+                font.family: "Inter"
+                font.pixelSize: 13
+                wrapMode: Text.WordWrap
+            }
+            Repeater {
+                model: card.modelData.state === "good" ? [] : (card.modelData.details || [])
+                Text {
+                    required property string modelData
+                    width: cardCol.width
+                    text: "•  " + modelData
+                    color: theme.c.textFaint
+                    font.family: "JetBrains Mono"
+                    font.pixelSize: 11
+                    elide: Text.ElideRight
+                }
+            }
+            // The question before anything is changed.
+            Column {
+                visible: card.asked
+                width: parent.width
+                spacing: 10
+                topPadding: 6
+                Text {
+                    width: parent.width
+                    text: card.act.confirm || ""
+                    color: theme.c.text
+                    font.family: "Inter"
+                    font.pixelSize: 13
+                    wrapMode: Text.WordWrap
+                }
+                Row {
+                    spacing: 10
+                    ChoutesButton {
+                        primary: true
+                        label: card.act.label || qsTr("Yes")
+                        active: backend.task === ""
+                        onActivated: {
+                            card.host.asking = "";
+                            backend.healthAction(card.act.id);
+                        }
+                    }
+                    ChoutesButton {
+                        label: qsTr("Cancel")
+                        onActivated: card.host.asking = ""
+                    }
+                }
+            }
+        }
+        ChoutesButton {
+            id: cardButton
+            visible: !!card.act.id && !card.asked
+            anchors.right: parent.right
+            anchors.rightMargin: 16
+            y: 20
+            compact: true
+            label: card.act.label || ""
+            active: backend.task === "" || (card.act.confirm || "") === ""
+            onActivated: {
+                if ((card.act.confirm || "") !== "")
+                    card.host.asking = card.modelData.id;
+                else
+                    backend.healthAction(card.act.id);
+            }
+        }
+    }
+
     Flickable {
         id: flick
         objectName: "page"
@@ -153,187 +232,224 @@ Window {
             x: 36
             y: 32
             width: flick.width - 72
-            spacing: 18
+            spacing: 16
 
-            Row {
-                spacing: 16
-                ChoutesIconTile {
-                    size: 56
-                    glyph: "heart"
-                    tone: "accent"
+            // The result of the check-up: a score and what it means.
+            Rectangle {
+                width: parent.width
+                height: 184
+                radius: 24
+                clip: true
+                gradient: Gradient {
+                    orientation: Gradient.Horizontal
+                    GradientStop { position: 0.0; color: "#0F5132" }
+                    GradientStop { position: 1.0; color: "#14866D" }
+                }
+                Rectangle { x: parent.width - 240; y: -110; width: 320; height: 320; radius: 160; color: "#FFFFFF"; opacity: 0.06 }
+                Item {
+                    id: ring
+                    x: 30
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: 124
+                    height: 124
+                    readonly property real level: root.loaded ? (root.info.score || 0) / 100 : 0
+                    Canvas {
+                        id: ringCanvas
+                        anchors.fill: parent
+                        property real level: ring.level
+                        Behavior on level { NumberAnimation { duration: 700; easing.type: Easing.OutCubic } }
+                        onLevelChanged: requestPaint()
+                        onPaint: {
+                            var c = getContext("2d");
+                            c.reset();
+                            c.lineWidth = 12;
+                            c.lineCap = "round";
+                            c.strokeStyle = "rgba(255,255,255,0.18)";
+                            c.beginPath();
+                            c.arc(width / 2, height / 2, width / 2 - 8, 0, 2 * Math.PI);
+                            c.stroke();
+                            if (level > 0) {
+                                c.strokeStyle = level >= 0.9 ? "#A7F3D0" : level >= 0.7 ? "#FDE68A" : "#FCA5A5";
+                                c.beginPath();
+                                c.arc(width / 2, height / 2, width / 2 - 8, -Math.PI / 2, -Math.PI / 2 + 2 * Math.PI * level);
+                                c.stroke();
+                            }
+                        }
+                    }
+                    Column {
+                        anchors.centerIn: parent
+                        Text {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            text: root.loaded ? String(root.info.score || 0) : "…"
+                            color: "#FFFFFF"
+                            font.family: "Inter"
+                            font.pixelSize: 34
+                            font.weight: Font.Bold
+                        }
+                        Text {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            text: qsTr("of 100")
+                            color: "#D1FAE5"
+                            font.family: "Inter"
+                            font.pixelSize: 11
+                        }
+                    }
                 }
                 Column {
+                    anchors.left: ring.right
+                    anchors.leftMargin: 26
+                    anchors.right: parent.right
+                    anchors.rightMargin: 28
                     anchors.verticalCenter: parent.verticalCenter
-                    spacing: 3
+                    spacing: 8
                     Text {
-                        text: qsTr("System Health")
-                        color: theme.c.text
+                        width: parent.width
+                        text: root.verdict()
+                        color: "#FFFFFF"
                         font.family: "Inter"
                         font.pixelSize: 26
                         font.weight: Font.Bold
+                        wrapMode: Text.WordWrap
                     }
                     Text {
-                        text: root.loaded ? qsTr("On for %1. Updated every few seconds.").arg(root.uptimeText(root.info.uptime || 0))
-                                          : qsTr("Reading…")
-                        color: theme.c.textMuted
-                        font.family: "Inter"
-                        font.pixelSize: 13
-                    }
-                }
-            }
-
-            // Advice.
-            Repeater {
-                model: root.info.tips || []
-                Rectangle {
-                    id: tip
-                    required property var modelData
-                    width: content.width
-                    height: tipText.implicitHeight + 26
-                    radius: 14
-                    color: tip.modelData.tone === "success" ? theme.c.successSoft : tip.modelData.tone === "danger" ? theme.c.dangerSoft : theme.c.warningSoft
-                    border.width: 1
-                    border.color: tip.modelData.tone === "success" ? theme.c.successBorder : tip.modelData.tone === "danger" ? theme.c.dangerBorder : theme.c.warningBorder
-                    ChoutesGlyph {
-                        x: 16
-                        anchors.verticalCenter: parent.verticalCenter
-                        name: tip.modelData.tone === "success" ? "check" : "alert"
-                        size: 18
-                        color: tip.modelData.tone === "success" ? theme.c.successText : tip.modelData.tone === "danger" ? theme.c.dangerText : theme.c.warningText
-                    }
-                    Text {
-                        id: tipText
-                        x: 46
-                        anchors.verticalCenter: parent.verticalCenter
-                        width: parent.width - 62
-                        text: tip.modelData.text
-                        color: tip.modelData.tone === "success" ? theme.c.successText : tip.modelData.tone === "danger" ? theme.c.dangerText : theme.c.warningText
+                        width: parent.width
+                        text: root.checking ? qsTr("Looking at the disks, updates, services, error messages, and more…")
+                              : root.loaded ? qsTr("%1 checks at %2. What needs attention is first, with what helps.").arg(root.checks.length).arg(root.info.checkedAt || "")
+                              : ""
+                        color: "#D1FAE5"
                         font.family: "Inter"
                         font.pixelSize: 13
                         wrapMode: Text.WordWrap
                     }
+                    Row {
+                        spacing: 10
+                        ChoutesButton {
+                            primary: true
+                            glyph: "refresh"
+                            label: root.checking ? qsTr("Checking…") : qsTr("Check again")
+                            active: !root.checking
+                            onActivated: root.again()
+                        }
+                        ChoutesButton {
+                            glyph: "info"
+                            label: qsTr("Copy report")
+                            active: root.loaded
+                            onActivated: backend.healthAction("copy:report")
+                        }
+                    }
                 }
             }
 
-            Flow {
+            // A task of a check (the clock, a service) and its result, or "Copied".
+            Rectangle {
                 width: parent.width
-                spacing: 16
-                Gauge {
-                    label: qsTr("Processor")
-                    glyph: "cpu"
-                    value: (root.info.cpu || 0) + " %"
-                    note: qsTr("%n core(s)", "", root.info.cores || 1)
-                    level: (root.info.cpu || 0) / 100
-                }
-                Gauge {
-                    label: qsTr("Memory")
-                    glyph: "layers"
-                    value: root.mem.total > 0 ? Math.round(100 * root.mem.used / root.mem.total) + " %" : "–"
-                    note: root.gb(root.mem.used) + " / " + root.gb(root.mem.total)
-                    level: root.mem.total > 0 ? root.mem.used / root.mem.total : 0
-                }
-                Gauge {
-                    label: qsTr("Temperature")
-                    glyph: "bolt"
-                    value: (root.info.cpuTemp || 0) > 0 ? root.info.cpuTemp + " °C" : "–"
-                    note: (root.info.gpuTemp || 0) > 0 ? qsTr("Graphics %1 °C").arg(root.info.gpuTemp) : qsTr("Processor")
-                    level: (root.info.cpuTemp || 0) / 100
-                }
-                Repeater {
-                    model: root.info.disks || []
-                    Gauge {
-                        required property var modelData
-                        label: modelData.mount === "System" ? qsTr("System disk") : qsTr("Home disk")
-                        glyph: "package"
-                        value: root.gb(modelData.free)
-                        note: qsTr("free of %1").arg(root.gb(modelData.total))
-                        level: modelData.total > 0 ? 1 - modelData.free / modelData.total : 0
+                visible: root.working || (backend.taskResult !== "" && backend.taskStatus === "")
+                height: visible ? taskCol.implicitHeight + 32 : 0
+                radius: 16
+                color: theme.c.surface
+                border.width: 1
+                border.color: theme.c.border
+                Column {
+                    id: taskCol
+                    x: 18
+                    y: 16
+                    width: parent.width - 36
+                    spacing: 10
+                    Text {
+                        width: parent.width
+                        text: root.working ? backend.taskStatus : backend.taskResult.replace(/^(ok|error): /, "")
+                        color: backend.taskResult.indexOf("error") === 0 && !root.working ? theme.c.dangerText : theme.c.text
+                        font.family: "Inter"
+                        font.pixelSize: 13
+                        wrapMode: Text.WordWrap
+                    }
+                    ChoutesProgress {
+                        visible: root.working
+                        width: parent.width
                     }
                 }
             }
 
-            // Programs that use the most memory.
+            Text {
+                visible: root.loaded && root.attention.length > 0
+                text: qsTr("Needs attention")
+                color: theme.c.text
+                font.family: "Inter"
+                font.pixelSize: 17
+                font.weight: Font.Bold
+            }
+            Repeater {
+                model: root.attention
+                CheckCard { host: root }
+            }
+
+            // Everything that is fine: one line each; the full cards when opened.
             Section {
-                height: procCol.implicitHeight + 36
+                visible: root.loaded && root.fine.length > 0
+                height: visible ? fineCol.implicitHeight + 36 : 0
                 Column {
-                    id: procCol
+                    id: fineCol
                     x: 20
                     y: 18
                     width: parent.width - 40
-                    spacing: 6
-                    SectionHead {
-                        title: qsTr("Using the most memory")
-                        text: qsTr("Your programs. End one that does not respond; save your work in it first if you can.")
-                    }
-                    Repeater {
-                        model: root.info.processes || []
-                        Item {
-                            id: proc
-                            required property var modelData
-                            width: procCol.width
-                            height: 40
-                            Text {
-                                anchors.verticalCenter: parent.verticalCenter
-                                width: parent.width * 0.45
-                                text: proc.modelData.name
-                                color: theme.c.text
-                                font.family: "Inter"
-                                font.pixelSize: 13
-                                font.weight: Font.DemiBold
-                                elide: Text.ElideRight
-                            }
-                            Text {
-                                x: parent.width * 0.47
-                                anchors.verticalCenter: parent.verticalCenter
-                                text: root.gb(proc.modelData.memory) + "   ·   " + qsTr("processor %1 %").arg(Math.round(proc.modelData.cpu))
-                                color: theme.c.textMuted
-                                font.family: "Inter"
-                                font.pixelSize: 12
-                            }
-                            ChoutesButton {
-                                anchors.right: parent.right
-                                anchors.verticalCenter: parent.verticalCenter
-                                compact: true
-                                label: qsTr("End")
-                                onActivated: backend.endProcess(proc.modelData.pid)
-                            }
+                    spacing: 10
+                    Row {
+                        width: parent.width
+                        spacing: 12
+                        SectionHead {
+                            width: parent.width - fineButton.width - 12
+                            title: root.attention.length > 0 ? qsTr("In good shape") : qsTr("Everything is in good shape")
+                            text: qsTr("%n check(s) found nothing to do.", "", root.fine.length)
+                        }
+                        ChoutesButton {
+                            id: fineButton
+                            compact: true
+                            label: root.showFine ? qsTr("Less") : qsTr("Details")
+                            onActivated: root.showFine = !root.showFine
                         }
                     }
-                    ChoutesButton {
-                        compact: true
-                        glyph: "monitor"
-                        label: qsTr("Open Task Manager")
-                        onActivated: backend.launch("choutes-task-manager")
+                    Flow {
+                        visible: !root.showFine
+                        width: parent.width
+                        spacing: 8
+                        Repeater {
+                            model: root.fine
+                            Rectangle {
+                                id: chip
+                                required property var modelData
+                                height: 32
+                                width: chipRow.implicitWidth + 24
+                                radius: 16
+                                color: chip.modelData.state === "good" ? theme.c.successSoft : theme.c.surfaceAlt
+                                border.width: 1
+                                border.color: chip.modelData.state === "good" ? theme.c.successBorder : theme.c.border
+                                Row {
+                                    id: chipRow
+                                    anchors.centerIn: parent
+                                    spacing: 6
+                                    ChoutesGlyph {
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        size: 15
+                                        name: chip.modelData.state === "good" ? "check" : "info"
+                                        color: chip.modelData.state === "good" ? theme.c.successText : theme.c.textMuted
+                                    }
+                                    Text {
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        text: chip.modelData.title
+                                        color: chip.modelData.state === "good" ? theme.c.successText : theme.c.textMuted
+                                        font.family: "Inter"
+                                        font.pixelSize: 12
+                                        font.weight: Font.DemiBold
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
             }
-
-            // The start of the computer.
-            Section {
-                height: bootCol.implicitHeight + 36
-                Column {
-                    id: bootCol
-                    x: 20
-                    y: 18
-                    width: parent.width - 40
-                    spacing: 6
-                    SectionHead {
-                        title: qsTr("Start of the computer")
-                        text: ((root.info.boot || {}).seconds || 0) > 0
-                              ? qsTr("The last start took %1 seconds (until the login screen). The slowest parts:").arg(root.info.boot.seconds)
-                              : qsTr("The time of the start is not known yet.")
-                    }
-                    Repeater {
-                        model: (root.info.boot || {}).slow || []
-                        Text {
-                            required property var modelData
-                            text: modelData.time + "   " + modelData.name
-                            color: theme.c.textMuted
-                            font.family: "JetBrains Mono"
-                            font.pixelSize: 12
-                        }
-                    }
-                }
+            Repeater {
+                model: root.showFine ? root.fine : []
+                CheckCard { host: root }
             }
 
             // Programs that start with the desktop.

@@ -163,6 +163,17 @@ Window {
         root.view = "details";
         flick.contentY = 0;
     }
+    // Opened at the page of one application (Get in Game Center).
+    function showStartApp() {
+        if (backend.startApp !== "") {
+            root.openApp(backend.startApp);
+            backend.startAppShown();
+        }
+    }
+    Connections {
+        target: backend
+        function onStoreChanged() { root.showStartApp(); }
+    }
     function go(view, category) {
         root.selecting = false;
         root.selectedApps = [];
@@ -2139,7 +2150,7 @@ Window {
                              : wait > 0 ? qsTr("Check again in %1").arg(Math.floor(wait / 60) + ":" + ("0" + (wait % 60)).slice(-2))
                              : qsTr("Check Now")
                         glyph: "refresh"
-                        active: backend.task === "" && !backend.checking && wait === 0
+                        active: backend.task === "" && !backend.checking && wait === 0 && backend.pausedUntil === ""
                         onActivated: backend.checkNow()
                         Timer {
                             interval: 1000
@@ -2150,6 +2161,89 @@ Window {
                         Connections {
                             target: backend
                             function onUpdatesChanged() { checkButton.now = Date.now(); }
+                        }
+                    }
+                }
+
+                // Pause updates: 1, 2, or 3 weeks, or 1 month, never longer.
+                Rectangle {
+                    id: pauseCard
+                    readonly property bool paused: backend.pausedUntil !== ""
+                    width: parent.width
+                    visible: !root.updating && (paused || !backend.updateWaiting)
+                    height: visible ? pauseCol.implicitHeight + 32 : 0
+                    radius: 16
+                    color: paused ? theme.c.warningSoft : theme.c.surface
+                    border.width: 1
+                    border.color: paused ? theme.c.warningBorder : theme.c.border
+                    Column {
+                        id: pauseCol
+                        x: 18
+                        y: 16
+                        width: parent.width - 36
+                        spacing: 12
+                        Row {
+                            width: parent.width
+                            spacing: 14
+                            ChoutesIconTile {
+                                id: pauseTile
+                                anchors.verticalCenter: parent.verticalCenter
+                                size: 40
+                                glyph: "clock"
+                                tone: pauseCard.paused ? "warning" : "neutral"
+                            }
+                            Column {
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: parent.width - pauseTile.width - 14 - (pauseCard.paused ? resumeButton.width + 14 : 0)
+                                spacing: 3
+                                Text {
+                                    width: parent.width
+                                    text: pauseCard.paused ? qsTr("Updates are paused until %1").arg(backend.pausedUntil)
+                                                           : qsTr("Pause updates")
+                                    color: pauseCard.paused ? theme.c.warningText : theme.c.text
+                                    font.family: "Inter"
+                                    font.pixelSize: 15
+                                    font.weight: Font.DemiBold
+                                    wrapMode: Text.WordWrap
+                                }
+                                Text {
+                                    width: parent.width
+                                    text: pauseCard.paused
+                                          ? qsTr("Software does not look for updates, tell you about them, or install them until then. Then updates come back by themselves. Fixes for security problems wait too, so do not pause for longer than you need.")
+                                          : qsTr("No updates and no update notifications for a while, for example during a trip or before an exam. At most one month; then updates come back by themselves.")
+                                    color: pauseCard.paused ? theme.c.warningText : theme.c.textMuted
+                                    font.family: "Inter"
+                                    font.pixelSize: 12
+                                    wrapMode: Text.WordWrap
+                                }
+                            }
+                            ChoutesButton {
+                                id: resumeButton
+                                visible: pauseCard.paused
+                                anchors.verticalCenter: parent.verticalCenter
+                                primary: true
+                                glyph: "refresh"
+                                label: qsTr("Resume updates")
+                                active: backend.task === ""
+                                onActivated: backend.resumeUpdates()
+                            }
+                        }
+                        Flow {
+                            visible: !pauseCard.paused
+                            width: parent.width
+                            spacing: 8
+                            leftPadding: pauseTile.width + 14
+                            Repeater {
+                                model: backend.pauseChoices
+                                ChoutesButton {
+                                    required property int modelData
+                                    compact: true
+                                    label: modelData === 7 ? qsTr("1 week") : modelData === 14 ? qsTr("2 weeks")
+                                         : modelData === 21 ? qsTr("3 weeks") : qsTr("1 month")
+                                    active: backend.task === "" && !backend.checking
+                                    onActivated: backend.pauseUpdates(modelData)
+                                }
+                            }
                         }
                     }
                 }
@@ -2345,7 +2439,7 @@ Window {
                     }
                 }
                 ChoutesButton {
-                    visible: root.updates.length > 0 && !backend.updateWaiting
+                    visible: root.updates.length > 0 && !backend.updateWaiting && backend.pausedUntil === ""
                     primary: true
                     glyph: "download"
                     label: qsTr("Update All (%1)").arg(root.updates.length)

@@ -31,6 +31,15 @@ Window {
 
     Component.onCompleted: backend.refreshWindows()
 
+    // The file dialog of KDE (kdialog), as everywhere on the desktop; the dialog of Qt Quick only
+    // when kdialog is missing.
+    function choose(game) {
+        root.asGame = game;
+        if (backend.nativeFilePicker)
+            backend.chooseWindowsFile(game);
+        else
+            picker.open();
+    }
     FileDialog {
         id: picker
         title: root.asGame ? qsTr("Choose a Windows game") : qsTr("Choose a Windows program")
@@ -136,13 +145,13 @@ Window {
                                 glyph: "rocket"
                                 label: qsTr("Open a Windows program")
                                 active: !!root.info.wine
-                                onActivated: { root.asGame = false; picker.open(); }
+                                onActivated: root.choose(false)
                             }
                             ChoutesButton {
                                 glyph: "gamepad"
                                 label: qsTr("Play a Windows game")
                                 active: !!root.info.faugus
-                                onActivated: { root.asGame = true; picker.open(); }
+                                onActivated: root.choose(true)
                             }
                             ChoutesButton {
                                 visible: !!root.info.wine && !root.info.ready

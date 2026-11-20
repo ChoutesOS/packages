@@ -238,7 +238,8 @@ Window {
                                     anchors.verticalCenter: parent.verticalCenter
                                     width: 44
                                     height: 44
-                                    source: lt.modelData.icon
+                                    // The icon of the application itself (or of Flathub), not one of the icon theme.
+                                    source: lt.modelData.iconFile || lt.modelData.icon
                                     fallback: "applications-games"
                                 }
                                 Column {
@@ -280,7 +281,7 @@ Window {
                                         if (lt.modelData.installed)
                                             backend.launch(lt.modelData.desktop);
                                         else
-                                            backend.openApp("store");
+                                            backend.openStorePage(lt.modelData.store, lt.modelData.name);
                                     }
                                 }
                             }
