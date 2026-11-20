@@ -43,6 +43,11 @@ Window {
     property bool selecting: false
     property var selectedApps: []
     property bool confirmRemove: false
+    // Applications that wait to be installed ("source:id").
+    readonly property var queue: JSON.parse(backend.storeQueue)
+    // The screenshot shown large (-1: none), and the screenshots of that application.
+    property int shotIndex: -1
+    property var shotList: []
     property bool removeData: false
     // Updates: the history of the last changes, opened on request.
     property bool historyOpen: false
@@ -276,6 +281,7 @@ Window {
         signal removeRequested()
         readonly property var variant: card.app.variants && card.app.variants.length > 0 ? card.app.variants[0] : ({})
         readonly property bool busy: backend.storeBusy !== "" && backend.storeBusy === (card.variant.source + ":" + card.variant.id)
+        readonly property bool queued: root.queue.indexOf(card.variant.source + ":" + card.variant.id) >= 0
         readonly property bool removable: card.selectable && !!card.variant.id
                                           && backend.storeCanRemove(card.variant.source || "", card.variant.id || "")
         height: 218
@@ -373,13 +379,16 @@ Window {
             anchors.bottomMargin: 16
             visible: !card.selectable
             compact: true
-            glyph: card.app.installed ? "" : "download"
-            primary: !card.app.installed && !card.busy
-            active: !card.busy && (card.app.installed || backend.task === "")
-            label: card.busy ? qsTr("Working…") : card.app.installed ? qsTr("Open") : qsTr("Install")
+            glyph: card.app.installed ? "" : card.queued ? "clock" : "download"
+            primary: !card.app.installed && !card.busy && !card.queued
+            active: !card.busy
+            label: card.busy ? qsTr("Working…") : card.app.installed ? qsTr("Open")
+                 : card.queued ? qsTr("Queued") : backend.task !== "" ? qsTr("Add to queue") : qsTr("Install")
             onActivated: {
                 if (card.app.installed)
                     backend.storeOpen(card.variant.source, card.variant.id);
+                else if (card.queued)
+                    backend.storeUnqueue(card.variant.source + ":" + card.variant.id);
                 else
                     backend.storeInstall(card.variant.source, card.variant.id, card.app.name);
             }
@@ -1177,9 +1186,11 @@ Window {
                                 topPadding: 4
                                 ChoutesButton {
                                     primary: true
-                                    glyph: spotlight.app.installed ? "rocket" : "download"
-                                    label: spotlight.app.installed ? qsTr("Open") : qsTr("Install")
-                                    active: !!spotlight.app.installed || backend.task === ""
+                                    readonly property bool queued: root.queue.indexOf(spotlight.variant.source + ":" + spotlight.variant.id) >= 0
+                                    glyph: spotlight.app.installed ? "rocket" : queued ? "clock" : "download"
+                                    label: spotlight.app.installed ? qsTr("Open") : queued ? qsTr("Queued")
+                                         : backend.task !== "" ? qsTr("Add to queue") : qsTr("Install")
+                                    active: !queued
                                     onActivated: {
                                         if (spotlight.app.installed)
                                             backend.storeOpen(spotlight.variant.source, spotlight.variant.id);
@@ -1583,6 +1594,7 @@ Window {
                 readonly property var variants: root.detail.variants || []
                 readonly property var variant: variants.length > 0 ? variants[Math.min(root.variantIndex, variants.length - 1)] : ({})
                 readonly property bool busy: backend.storeBusy !== "" && backend.storeBusy === (variant.source + ":" + variant.id)
+                readonly property bool queued: root.queue.indexOf(variant.source + ":" + variant.id) >= 0
                 readonly property bool openable: !!variant.id && root.rev >= 0 && backend.storeCanOpen(variant.source || "", variant.id || "")
                 // Sizes, read in the background (redrawn with storeRevision).
                 readonly property var sizes: root.rev >= 0 && !!variant.id && !variant.ref
@@ -1698,15 +1710,18 @@ Window {
                             primary: true
                             visible: !details.variant.installed || details.openable
                             readonly property bool stoppable: details.busy && backend.canCancel
-                            glyph: detailMain.stoppable ? "close" : details.variant.installed ? "rocket" : "download"
+                            glyph: detailMain.stoppable ? "close" : details.variant.installed ? "rocket" : details.queued ? "close" : "download"
                             label: detailMain.stoppable ? qsTr("Cancel")
-                                 : details.busy ? qsTr("Working…") : details.variant.installed ? qsTr("Open") : qsTr("Install")
-                            active: detailMain.stoppable || (!details.busy && (!!details.variant.installed || backend.task === ""))
+                                 : details.busy ? qsTr("Working…") : details.variant.installed ? qsTr("Open")
+                                 : details.queued ? qsTr("Remove from queue") : backend.task !== "" ? qsTr("Add to queue") : qsTr("Install")
+                            active: detailMain.stoppable || !details.busy
                             onActivated: {
                                 if (detailMain.stoppable)
                                     backend.cancelTask();
                                 else if (details.variant.installed)
                                     backend.storeOpen(details.variant.source, details.variant.id);
+                                else if (details.queued)
+                                    backend.storeUnqueue(details.variant.source + ":" + details.variant.id);
                                 else
                                     backend.storeInstall(details.variant.source, details.variant.id, root.detail.name || "");
                             }
@@ -1812,44 +1827,98 @@ Window {
                     }
                 }
                 // Screenshots.
-                ListView {
-                    id: shots
+                Item {
+                    id: shotsBox
                     width: parent.width
                     height: (root.detail.screenshots || []).length > 0 ? 340 : 0
                     visible: height > 0
-                    orientation: ListView.Horizontal
-                    spacing: 14
-                    clip: true
-                    boundsBehavior: Flickable.StopAtBounds
-                    model: root.detail.screenshots || []
-                    delegate: Rectangle {
-                        id: shot
-                        required property string modelData
-                        width: 560
-                        height: shots.height
-                        radius: 14
-                        color: theme.c.surfaceAlt
-                        border.width: 1
-                        border.color: theme.c.border
+                    ListView {
+                        id: shots
+                        anchors.fill: parent
+                        orientation: ListView.Horizontal
+                        spacing: 14
                         clip: true
-                        Image {
-                            id: shotImage
-                            anchors.fill: parent
-                            anchors.margins: 1
-                            source: shot.modelData
-                            fillMode: Image.PreserveAspectFit
-                            asynchronous: true
-                            smooth: true
-                            mipmap: true
-                            sourceSize.width: 1120
+                        boundsBehavior: Flickable.StopAtBounds
+                        highlightMoveDuration: 250
+                        model: root.detail.screenshots || []
+                        delegate: Rectangle {
+                            id: shot
+                            required property string modelData
+                            required property int index
+                            width: 560
+                            height: shots.height
+                            radius: 14
+                            color: theme.c.surfaceAlt
+                            border.width: 1
+                            border.color: shotArea.containsMouse ? theme.c.accentSoftBorder : theme.c.border
+                            clip: true
+                            Image {
+                                id: shotImage
+                                anchors.fill: parent
+                                anchors.margins: 1
+                                source: shot.modelData
+                                fillMode: Image.PreserveAspectFit
+                                asynchronous: true
+                                smooth: true
+                                mipmap: true
+                                sourceSize.width: 1120
+                            }
+                            Text {
+                                anchors.centerIn: parent
+                                visible: shotImage.status !== Image.Ready
+                                text: shotImage.status === Image.Loading ? qsTr("Loading…") : qsTr("No picture")
+                                color: theme.c.textFaint
+                                font.family: "Inter"
+                                font.pixelSize: 12
+                            }
+                            MouseArea {
+                                id: shotArea
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: {
+                                    root.shotList = root.detail.screenshots || [];
+                                    root.shotIndex = shot.index;
+                                }
+                            }
                         }
-                        Text {
-                            anchors.centerIn: parent
-                            visible: shotImage.status !== Image.Ready
-                            text: shotImage.status === Image.Loading ? qsTr("Loading…") : qsTr("No picture")
-                            color: theme.c.textFaint
-                            font.family: "Inter"
-                            font.pixelSize: 12
+                    }
+                    // Arrows: one screenshot to the left or the right.
+                    Repeater {
+                        model: [-1, 1]
+                        Rectangle {
+                            id: arrow
+                            required property int modelData
+                            readonly property bool can: arrow.modelData < 0 ? !shots.atXBeginning : !shots.atXEnd
+                            x: arrow.modelData < 0 ? 12 : shotsBox.width - width - 12
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: 44
+                            height: 44
+                            radius: 22
+                            visible: shots.contentWidth > shots.width + 4
+                            opacity: arrow.can ? 1 : 0.35
+                            color: arrowArea.containsMouse && arrow.can ? theme.c.accent : theme.c.raised
+                            border.width: 1
+                            border.color: theme.c.border
+                            ChoutesGlyph {
+                                anchors.centerIn: parent
+                                name: "chevronRight"
+                                size: 20
+                                rotation: arrow.modelData < 0 ? 180 : 0
+                                color: arrowArea.containsMouse && arrow.can ? "#FFFFFF" : theme.c.text
+                            }
+                            MouseArea {
+                                id: arrowArea
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: arrow.can ? Qt.PointingHandCursor : Qt.ArrowCursor
+                                onClicked: {
+                                    if (!arrow.can)
+                                        return;
+                                    var step = 574 * arrow.modelData;
+                                    shots.contentX = Math.max(0, Math.min(shots.contentWidth - shots.width, shots.contentX + step));
+                                }
+                            }
                         }
                     }
                 }
@@ -2758,6 +2827,113 @@ Window {
             anchors.fill: parent
             cursorShape: Qt.PointingHandCursor
             onClicked: root.toastOpen = false
+        }
+    }
+
+    Rectangle {
+        id: viewer
+        anchors.fill: parent
+        z: 1000
+        visible: root.shotIndex >= 0 && root.shotIndex < root.shotList.length
+        color: "#E6000000"
+        onVisibleChanged: if (visible) forceActiveFocus()
+        Keys.onEscapePressed: root.shotIndex = -1
+        Keys.onLeftPressed: if (root.shotIndex > 0) root.shotIndex -= 1
+        Keys.onRightPressed: if (root.shotIndex < root.shotList.length - 1) root.shotIndex += 1
+        MouseArea {
+            anchors.fill: parent
+            onClicked: root.shotIndex = -1
+            onWheel: function (wheel) {
+                if (wheel.angleDelta.y < 0 && root.shotIndex < root.shotList.length - 1) root.shotIndex += 1;
+                else if (wheel.angleDelta.y > 0 && root.shotIndex > 0) root.shotIndex -= 1;
+            }
+        }
+        Image {
+            id: big
+            anchors.centerIn: parent
+            width: parent.width - 200
+            height: parent.height - 140
+            source: viewer.visible ? root.shotList[root.shotIndex] : ""
+            fillMode: Image.PreserveAspectFit
+            asynchronous: true
+            smooth: true
+            mipmap: true
+            MouseArea {
+                // A click on the picture itself does not close the viewer.
+                x: (big.width - big.paintedWidth) / 2
+                y: (big.height - big.paintedHeight) / 2
+                width: big.paintedWidth
+                height: big.paintedHeight
+            }
+        }
+        Text {
+            anchors.centerIn: parent
+            visible: big.status === Image.Loading
+            text: qsTr("Loading…")
+            color: "#FFFFFF"
+            font.family: "Inter"
+            font.pixelSize: 14
+        }
+        Repeater {
+            model: [-1, 1]
+            Rectangle {
+                id: bigArrow
+                required property int modelData
+                readonly property bool can: bigArrow.modelData < 0 ? root.shotIndex > 0 : root.shotIndex < root.shotList.length - 1
+                x: bigArrow.modelData < 0 ? 32 : viewer.width - width - 32
+                anchors.verticalCenter: parent.verticalCenter
+                width: 56
+                height: 56
+                radius: 28
+                visible: bigArrow.can
+                color: bigArrowArea.containsMouse ? theme.c.accent : "#33FFFFFF"
+                ChoutesGlyph {
+                    anchors.centerIn: parent
+                    name: "chevronRight"
+                    size: 24
+                    rotation: bigArrow.modelData < 0 ? 180 : 0
+                    color: "#FFFFFF"
+                }
+                MouseArea {
+                    id: bigArrowArea
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: root.shotIndex += bigArrow.modelData
+                }
+            }
+        }
+        Rectangle {
+            anchors.right: parent.right
+            anchors.top: parent.top
+            anchors.margins: 24
+            width: 44
+            height: 44
+            radius: 22
+            color: closeArea.containsMouse ? theme.c.danger : "#33FFFFFF"
+            ChoutesGlyph {
+                anchors.centerIn: parent
+                name: "close"
+                size: 18
+                color: "#FFFFFF"
+            }
+            MouseArea {
+                id: closeArea
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: root.shotIndex = -1
+            }
+        }
+        Text {
+            anchors.horizontalCenter: parent.horizontalCenter
+            anchors.bottom: parent.bottom
+            anchors.bottomMargin: 26
+            text: (root.shotIndex + 1) + " / " + root.shotList.length
+            color: "#FFFFFF"
+            font.family: "Inter"
+            font.pixelSize: 14
+            font.weight: Font.DemiBold
         }
     }
 }

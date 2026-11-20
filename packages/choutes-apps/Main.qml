@@ -631,6 +631,38 @@ Window {
                         text: qsTr("Back to a fresh Choutes Project when nothing else helps")
                         onActivated: backend.openApp("reset")
                     }
+                    ToolTile {
+                        width: (parent.width - 32) / 3
+                        icon: "choutes-game-center"
+                        fallback: "gamepad"
+                        name: qsTr("Game Center")
+                        text: qsTr("Your games and launchers, Proton, and the performance overlay")
+                        onActivated: backend.openApp("games")
+                    }
+                    ToolTile {
+                        width: (parent.width - 32) / 3
+                        icon: "choutes-restore-points"
+                        fallback: "history"
+                        name: qsTr("Restore Points")
+                        text: qsTr("Go back to how the system was before a change")
+                        onActivated: backend.openApp("restore")
+                    }
+                    ToolTile {
+                        width: (parent.width - 32) / 3
+                        icon: "choutes-system-health"
+                        fallback: "heart"
+                        name: qsTr("System Health")
+                        text: qsTr("Memory, temperature, disks, and what slows the computer")
+                        onActivated: backend.openApp("health")
+                    }
+                    ToolTile {
+                        width: (parent.width - 32) / 3
+                        icon: "choutes-kernel-manager"
+                        fallback: "kernel"
+                        name: qsTr("Kernel Manager")
+                        text: qsTr("The Choutes Project kernel or the LTS kernel")
+                        onActivated: backend.openApp("kernel")
+                    }
                 }
             }
 
@@ -696,6 +728,200 @@ Window {
                                 onClicked: backend.launch(appTile.modelData.id)
                             }
                         }
+                    }
+                }
+            }
+
+            // Theme: Classic or Horizon (each dark or light, below).
+            Rectangle {
+                id: themeCard
+                width: parent.width
+                height: themeColumn.implicitHeight + 40
+                radius: 18
+                color: theme.c.surface
+                border.width: 1
+                border.color: theme.c.border
+                property string asking: ""
+                Column {
+                    id: themeColumn
+                    x: 20
+                    y: 20
+                    width: parent.width - 40
+                    spacing: 14
+                    Heading {
+                        title: qsTr("Theme")
+                        text: qsTr("Classic: the familiar panel at the bottom. Horizon: a thin bar at the top and a floating dock. Both come dark and light.")
+                    }
+                    Row {
+                        spacing: 14
+                        Repeater {
+                            model: [{ id: "classic", label: qsTr("Classic"), note: qsTr("Panel at the bottom") },
+                                    { id: "horizon", label: qsTr("Horizon"), note: qsTr("Top bar and dock") }]
+                            Rectangle {
+                                id: familyCard
+                                required property var modelData
+                                readonly property bool current: backend.themeFamily === familyCard.modelData.id
+                                readonly property bool dark: backend.colourScheme !== "light"
+                                width: 220
+                                height: 156
+                                radius: 14
+                                color: theme.c.surfaceAlt
+                                border.width: familyCard.current ? 2 : 1
+                                border.color: familyCard.current ? theme.c.accent : theme.c.border
+                                // A small picture of the desktop of the theme.
+                                Rectangle {
+                                    id: shotFrame
+                                    x: 10
+                                    y: 10
+                                    width: parent.width - 20
+                                    height: 96
+                                    radius: 9
+                                    clip: true
+                                    gradient: Gradient {
+                                        GradientStop { position: 0.0; color: familyCard.dark ? "#1B1338" : "#EFE8FF" }
+                                        GradientStop { position: 1.0; color: familyCard.dark ? "#3A1F7A" : "#C9B5FA" }
+                                    }
+                                    Rectangle {      // top bar of Horizon
+                                        visible: familyCard.modelData.id === "horizon"
+                                        width: parent.width
+                                        height: 9
+                                        color: familyCard.dark ? "#CC0E0B18" : "#CCFFFFFF"
+                                    }
+                                    Rectangle {      // a window
+                                        x: 30
+                                        y: familyCard.modelData.id === "horizon" ? 18 : 12
+                                        width: 110
+                                        height: 52
+                                        radius: 5
+                                        color: familyCard.dark ? "#1E1A2C" : "#FFFFFF"
+                                        Rectangle { width: parent.width; height: 9; radius: 5; color: familyCard.dark ? "#2A2440" : "#F1EDF9" }
+                                        Rectangle { x: parent.width - 9; y: 2; width: 5; height: 5; radius: 2.5; color: "#8B5CF6" }
+                                    }
+                                    Rectangle {      // the panel or the dock
+                                        readonly property bool dock: familyCard.modelData.id === "horizon"
+                                        width: dock ? 92 : parent.width - 12
+                                        height: 12
+                                        radius: 6
+                                        anchors.horizontalCenter: parent.horizontalCenter
+                                        y: parent.height - 17
+                                        color: familyCard.dark ? "#DD15121F" : "#DDFFFFFF"
+                                        Row {
+                                            anchors.centerIn: parent
+                                            spacing: 4
+                                            Repeater {
+                                                model: 5
+                                                Rectangle { width: 7; height: 7; radius: 2; color: ["#38BDF8", "#8B5CF6", "#E25FD9", "#10B981", "#F59E0B"][index]; required property int index }
+                                            }
+                                        }
+                                    }
+                                }
+                                Column {
+                                    x: 12
+                                    y: 112
+                                    spacing: 1
+                                    Text {
+                                        text: familyCard.modelData.label
+                                        color: theme.c.text
+                                        font.family: "Inter"
+                                        font.pixelSize: 14
+                                        font.weight: Font.DemiBold
+                                    }
+                                    Text {
+                                        text: familyCard.modelData.note
+                                        color: theme.c.textMuted
+                                        font.family: "Inter"
+                                        font.pixelSize: 11
+                                    }
+                                }
+                                MouseArea {
+                                    anchors.fill: parent
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: if (!familyCard.current) themeCard.asking = familyCard.modelData.id
+                                }
+                            }
+                        }
+                    }
+                    // Asked once before the panels change.
+                    Rectangle {
+                        width: parent.width
+                        visible: themeCard.asking !== ""
+                        height: visible ? askColumn.implicitHeight + 28 : 0
+                        radius: 14
+                        color: theme.c.warningSoft
+                        border.width: 1
+                        border.color: theme.c.warningBorder
+                        Column {
+                            id: askColumn
+                            x: 16
+                            y: 14
+                            width: parent.width - 32
+                            spacing: 10
+                            Text {
+                                width: parent.width
+                                text: qsTr("Switching the theme sets up new panels. Your files and settings stay, and your current panels are saved, so you can bring them back here at any time.")
+                                color: theme.c.warningText
+                                font.family: "Inter"
+                                font.pixelSize: 13
+                                wrapMode: Text.WordWrap
+                            }
+                            Row {
+                                spacing: 10
+                                ChoutesButton {
+                                    primary: true
+                                    label: qsTr("Switch theme")
+                                    onActivated: {
+                                        backend.setThemeFamily(themeCard.asking);
+                                        themeCard.asking = "";
+                                    }
+                                }
+                                ChoutesButton {
+                                    label: qsTr("Cancel")
+                                    onActivated: themeCard.asking = ""
+                                }
+                            }
+                        }
+                    }
+                    ChoutesButton {
+                        visible: backend.layoutSaved && themeCard.asking === ""
+                        compact: true
+                        glyph: "history"
+                        label: qsTr("Bring back my previous panels")
+                        onActivated: backend.restoreLayout()
+                    }
+                }
+            }
+
+            // Sign in by itself.
+            Rectangle {
+                width: parent.width
+                height: signColumn.implicitHeight + 40
+                radius: 18
+                color: theme.c.surface
+                border.width: 1
+                border.color: theme.c.border
+                Column {
+                    id: signColumn
+                    x: 20
+                    y: 20
+                    width: parent.width - 40
+                    spacing: 12
+                    Heading {
+                        title: qsTr("Sign in")
+                        text: qsTr("With automatic login, this account opens without the password when the computer starts. The lock screen and the administrator password stay. Use it only on a computer that only you use.")
+                    }
+                    ChoutesCheck {
+                        label: backend.autologinBusy ? qsTr("Changing…") : qsTr("Sign in automatically when the computer starts")
+                        checked: backend.autologin
+                        onToggled: function (value) { backend.setAutologin(value); }
+                    }
+                    Text {
+                        width: parent.width
+                        visible: backend.autologin
+                        text: qsTr("Saved passwords (the wallet) may ask for your password once after an automatic login.")
+                        color: theme.c.textFaint
+                        font.family: "Inter"
+                        font.pixelSize: 12
+                        wrapMode: Text.WordWrap
                     }
                 }
             }

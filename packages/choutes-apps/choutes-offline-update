@@ -20,6 +20,10 @@ export OFFLINE_LINES=/run/choutes-offline-update.lines     # the lines of pacman
 if [[ -f /var/lib/choutes/reset/armed && -x /usr/lib/choutes/system-reset ]]; then
   exec /usr/lib/choutes/system-reset run
 fi
+# Restore Points uses it too: the system goes back to a restore point before anyone logs in.
+if [[ -f /var/lib/choutes/restore-points/armed && -x /usr/lib/choutes/restore-points ]]; then
+  exec /usr/lib/choutes/restore-points run
+fi
 
 # The update runs once: the link goes first, so that a failure never starts it again.
 rm -f /system-update
@@ -71,7 +75,7 @@ with open(path, "w") as out:
                "changes": changes, "time": int(time.time())}, out)
 PY
   chmod 644 "${RESULT}"
-  rm -rf "${DIR}/aur" "${DIR}/sync" "${DIR}/plan" "${DIR}/install" "${DIR}/remove" "${DIR}/kind" "${DIR}/boot-images" "${DIR}/before.list"
+  rm -rf "${DIR}/aur" "${DIR}/sync" "${DIR}/plan" "${DIR}/install" "${DIR}/remove" "${DIR}/kind" "${DIR}/boot-images" "${DIR}/before.list" "${DIR}/kernel"
   if [[ "${state}" == failed ]]; then
     [[ -n "${detail}" ]] && say "$(tail -n 1 <<<"${detail}")"
     say "${text}"
@@ -88,7 +92,7 @@ PY
   exit 0
 }
 kernel_versions() {   # the installed kernel packages and their versions
-  pacman -Q 2>/dev/null | awk '$1 ~ /^(linux|linux-lts|linux-zen|linux-hardened|linux-xanmod.*)$/ {print $1" "$2}' \
+  pacman -Q 2>/dev/null | awk '$1 ~ /^(linux|linux-lts|linux-zen|linux-hardened|linux-xanmod.*|linux-choutesproject.*)$/ {print $1" "$2}' \
     | tr '\n' ',' | sed 's/,$//'
 }
 
@@ -186,12 +190,26 @@ fi
 shopt -s nullglob
 files=()
 for f in "${DIR}"/aur/*.pkg.tar.*; do
-  [[ "${f}" == *.sig ]] || files+=("${f}")
+  [[ "${f}" == *.sig ]] && continue
+  # XanMod from the AUR is replaced by the Choutes Project kernel in this update.
+  [[ -f "${DIR}/kernel" && "$(basename "${f}")" == linux-xanmod* ]] && continue
+  files+=("${f}")
 done
 if (( ${#files[@]} > 0 )); then
   say "Adding the packages built from the AUR…"
   if ! "${inhibit[@]}" bash -c "$(declare -f run_pacman say progress have_plymouth); run_pacman 70 98 -U --noconfirm --needed -- $(printf '%q ' "${files[@]}")"; then
     finish failed "One AUR package was left out; everything else is in place. Start the update again from Software."
+  fi
+fi
+
+# 3. The Choutes Project kernel for this processor (downloaded before the restart). The other kernels
+#    are removed only when the new one is complete and in the boot menu; otherwise they stay.
+if [[ -f "${DIR}/kernel" && -x /usr/lib/choutes/kernel ]]; then
+  say "Setting up the Choutes Project kernel…"
+  progress 98
+  if ! "${inhibit[@]}" /usr/lib/choutes/kernel apply "$(head -n 1 "${DIR}/kernel")" >> "${OFFLINE_LINES}" 2>&1; then
+    say "The new kernel was not set up; the current kernel stays."
+    tail -n 3 "${OFFLINE_LINES}" 2>/dev/null
   fi
 fi
 

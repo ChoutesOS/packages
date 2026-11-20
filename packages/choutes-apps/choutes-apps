@@ -45,7 +45,8 @@ PAGES = ["welcome", "performance", "look", "system", "apps", "done"]
 PAGE_ALIASES = {"drivers": "system", "updates": "system", "gaming": "performance", "help": "done"}
 APPS_QML = {"welcome": "Main.qml", "drivers": "DriverManager.qml", "store": "Store.qml",
             "cleaner": "Cleaner.qml", "reset": "Reset.qml", "whatsnew": "WhatsNew.qml",
-            "setup": "Setup.qml"}   # About is part of Settings since 5.0
+            "setup": "Setup.qml", "kernel": "KernelManager.qml", "games": "GameCenter.qml",
+            "restore": "RestorePoints.qml", "health": "SystemHealth.qml"}   # About is part of Settings since 5.0
 DRIVER_HELPER = "/usr/lib/choutes/driver-install"
 AUR_KEYS = "/usr/lib/choutes/aur-keys"     # gets the signing keys of AUR packages, then runs paru
 UPDATE_HELPER = "/usr/lib/choutes/system-update"
@@ -72,6 +73,9 @@ NO_PASSWORD_TASKS = {"install", "remove", "flatpakref", "keyring", "offline-canc
 APP_ONLY_PACKAGES = {"choutes-app-base", "choutes-store", "choutes-driver-manager", "choutes-cleaner",
                      "choutes-welcome"}
 RESET_HELPER = "/usr/lib/choutes/system-reset"       # Reset System (choutes-app-base)
+AUTOLOGIN_HELPER = "/usr/lib/choutes/autologin"      # automatic login (no password, polkit)
+RESTORE_HELPER = "/usr/lib/choutes/restore-points"   # Restore Points: list and create (no password)
+RESTORE_CHANGE = "/usr/lib/choutes/restore-points-change"   # restore and delete (password)
 ACCENT_FOLDERS = "/usr/lib/choutes/accent-folders"   # folders in the accent colour (choutes-plasma-theme)
 PLASMA_GATE = "/usr/lib/choutes/plasma-gate"    # KDE Plasma updates wait until Choutes Project releases them
 STORE_SUDO = "/usr/lib/choutes/store-sudo"      # what paru calls instead of sudo (see RootSession)
@@ -1423,7 +1427,8 @@ def aur_updates():
     found = []
     for line in run(["paru", "-Qua"], timeout=90).splitlines():
         match = re.match(r"^(\S+)\s+(\S+)\s+->\s+(\S+)", line)
-        if match and "[ignored]" not in line and PACKAGE_NAME.match(match.group(1)):
+        if match and "[ignored]" not in line and PACKAGE_NAME.match(match.group(1)) \
+                and not match.group(1).startswith("linux-xanmod"):
             found.append({"name": match.group(1), "old": match.group(2), "new": match.group(3), "repo": "aur",
                           "description": "Built from the AUR on this computer", "bytes": 0, "category": "AUR",
                           "glyph": "package", "kind": update_kind(match.group(2), match.group(3)),
@@ -1770,7 +1775,7 @@ def user_setup():
         projects.mkdir(exist_ok=True)
         directory = projects / ".directory"
         if not directory.exists():
-            directory.write_text("[Desktop Entry]\nIcon=folder-development\n")
+            directory.write_text("[Desktop Entry]\nIcon=folder-projects\n")
     except OSError:
         pass
     places = Path(os.environ.get("XDG_DATA_HOME", str(home / ".local/share"))) / "user-places.xbel"
@@ -1779,7 +1784,7 @@ def user_setup():
         uri = projects.as_uri()
         if f'href="{uri}"' not in text and "</xbel>" in text and "xmlns:bookmark" in text:
             entry = (f' <bookmark href="{uri}">\n  <title>Projects</title>\n  <info>\n'
-                     '   <metadata owner="http://freedesktop.org">\n    <bookmark:icon name="folder-development"/>\n'
+                     '   <metadata owner="http://freedesktop.org">\n    <bookmark:icon name="folder-projects"/>\n'
                      '   </metadata>\n   <metadata owner="http://www.kde.org">\n    <ID>choutes-projects</ID>\n'
                      '    <isSystemItem>false</isSystemItem>\n   </metadata>\n  </info>\n </bookmark>\n')
             places.write_text(text.replace("</xbel>", entry + "</xbel>", 1), encoding="utf-8")
@@ -1796,6 +1801,307 @@ def user_setup():
                  "org.kde.Solid.PowerManagement", "reparseConfiguration"], timeout=5)
     STATE_DIR.mkdir(parents=True, exist_ok=True)
     done.write_text(time.strftime("%Y-%m-%d %H:%M\n"))
+
+
+def kernel_status():
+    """Kernel Manager: the running kernel, what this processor supports, and the Choutes Project
+    kernels (installed and available)."""
+    help_text = run(["/usr/lib/ld-linux-x86-64.so.2", "--help"], timeout=5)
+    v3 = "x86-64-v3 (supported" in help_text
+    secure = False
+    try:
+        raw = Path("/sys/firmware/efi/efivars/SecureBoot-8be4df61-93ca-11d2-aa0d-00e098032b8c").read_bytes()
+        secure = len(raw) >= 5 and raw[4] == 1
+    except OSError:
+        pass
+    installed = {}
+    for line in run(["pacman", "-Q"], timeout=20).splitlines():
+        bits = line.split()
+        if len(bits) == 2 and re.fullmatch(r"linux(-lts|-zen|-hardened|-rt|-rt-lts|-xanmod.*|-cachyos.*|-choutesproject|-choutesproject-lts)?", bits[0]):
+            installed[bits[0]] = bits[1]
+    available = {}
+    for name in ("linux-choutesproject", "linux-choutesproject-lts"):
+        for line in run(["pacman", "-Si", name], timeout=20).splitlines():
+            if line.startswith("Version"):
+                available[name] = line.split(":", 1)[1].strip()
+                break
+    running = os.uname().release
+    pkgbase = ""
+    try:
+        pkgbase = Path(f"/usr/lib/modules/{running}/pkgbase").read_text().strip()
+    except OSError:
+        pass
+    current = "choutes" if pkgbase == "linux-choutesproject" else "lts" if pkgbase == "linux-choutesproject-lts" else "other"
+    if os.environ.get("QT_QPA_PLATFORM") == "offscreen":
+        installed = installed or {"linux-xanmod-lts": "6.12.40-1"}
+        available = available or {"linux-choutesproject": "7.3.5-1", "linux-choutesproject-lts": "6.18.64-1"}
+    return {"running": running, "pkgbase": pkgbase, "current": current, "v3": v3, "secureBoot": secure,
+            "installed": [{"name": k, "version": v} for k, v in sorted(installed.items())],
+            "available": available}
+
+
+GAME_LAUNCHERS = [
+    # id, name, what it is for, desktop files (the first found is opened), Software id
+    ("steam", "Steam", "Your Steam library, Proton for Windows games", ["steam.desktop", "com.valvesoftware.Steam.desktop"], "steam"),
+    ("faugus", "Faugus Launcher", "Windows games outside Steam (Epic, GOG, installers)", ["io.github.Faugus.faugus-launcher.desktop"], "io.github.Faugus.faugus-launcher"),
+    ("heroic", "Heroic", "Epic Games, GOG, and Amazon games", ["com.heroicgameslauncher.hgl.desktop", "heroic.desktop"], "com.heroicgameslauncher.hgl"),
+    ("lutris", "Lutris", "Games from many stores and emulators", ["net.lutris.Lutris.desktop", "lutris.desktop"], "net.lutris.Lutris"),
+    ("prism", "Prism Launcher", "Minecraft: Java Edition with mods", ["org.prismlauncher.PrismLauncher.desktop"], "org.prismlauncher.PrismLauncher"),
+    ("sober", "Sober", "Roblox", ["org.vinegarhq.Sober.desktop"], "org.vinegarhq.Sober"),
+    ("protonplus", "ProtonPlus", "Install and update Proton and Wine versions", ["com.vysp3r.ProtonPlus.desktop"], "com.vysp3r.ProtonPlus"),
+    ("bottles", "Bottles", "Windows programs in separate bottles", ["com.usebottles.bottles.desktop"], "com.usebottles.bottles"),
+]
+MANGOHUD_PRESETS = {
+    "fps": "fps_only\nposition=top-left\nbackground_alpha=0.4\n",
+    "basic": "fps\nframetime=0\ncpu_stats\ngpu_stats\nram\nposition=top-left\nbackground_alpha=0.4\nround_corners=8\nfont_size=20\n",
+    "full": "fps\nframetime\nframe_timing\ncpu_stats\ncpu_temp\ngpu_stats\ngpu_temp\nram\nvram\nposition=top-left\nbackground_alpha=0.4\nround_corners=8\nfont_size=20\n",
+}
+MANGOHUD_MARK = "# Choutes Project Game Center preset: "
+
+
+def steam_games():
+    """The installed Steam games: [{appid, name, size}] (not the runtimes and Proton itself)."""
+    homes = [Path.home() / ".local/share/Steam", Path.home() / ".steam/steam",
+             Path.home() / ".var/app/com.valvesoftware.Steam/.local/share/Steam"]
+    libraries = []
+    for home in homes:
+        folders = home / "steamapps/libraryfolders.vdf"
+        if (home / "steamapps").is_dir():
+            libraries.append(home / "steamapps")
+        try:
+            for path in re.findall(r'"path"\s+"([^"]+)"', folders.read_text(errors="replace")):
+                libraries.append(Path(path.replace("\\\\", "/")) / "steamapps")
+        except OSError:
+            pass
+    games, seen = [], set()
+    for library in libraries:
+        try:
+            manifests = list(library.glob("appmanifest_*.acf"))
+        except OSError:
+            continue
+        for manifest in manifests:
+            try:
+                text = manifest.read_text(errors="replace")
+            except OSError:
+                continue
+            appid = re.search(r'"appid"\s+"(\d+)"', text)
+            name = re.search(r'"name"\s+"([^"]+)"', text)
+            size = re.search(r'"SizeOnDisk"\s+"(\d+)"', text)
+            if not appid or not name or appid.group(1) in seen:
+                continue
+            title = name.group(1)
+            if re.search(r"(Proton|Steam Linux Runtime|Steamworks Common|Steam Runtime)", title):
+                continue
+            seen.add(appid.group(1))
+            games.append({"appid": appid.group(1), "name": title, "size": int(size.group(1)) if size else 0})
+    return sorted(games, key=lambda g: g["name"].lower())
+
+
+def proton_versions():
+    found = []
+    for base in (Path.home() / ".local/share/Steam", Path.home() / ".steam/root",
+                 Path.home() / ".var/app/com.valvesoftware.Steam/.local/share/Steam"):
+        for folder in (base / "compatibilitytools.d", base / "steamapps/common"):
+            try:
+                for entry in folder.iterdir():
+                    if entry.is_dir() and re.search(r"proton|ge-", entry.name, re.I) and entry.name not in found:
+                        found.append(entry.name)
+            except OSError:
+                pass
+    return sorted(found)
+
+
+def games_info():
+    launchers = []
+    for ident, name, text, desktops, store in GAME_LAUNCHERS:
+        found = next((d for d in desktops if desktop_file(d.removesuffix(".desktop"))), "")
+        launchers.append({"id": ident, "name": name, "text": text, "desktop": found.removesuffix(".desktop"),
+                          "installed": bool(found), "icon": desktops[0].removesuffix(".desktop"), "store": store})
+    conf = Path.home() / ".config/MangoHud/MangoHud.conf"
+    preset = "none"
+    try:
+        first = conf.read_text(errors="replace").splitlines()[0]
+        preset = first[len(MANGOHUD_MARK):].strip() if first.startswith(MANGOHUD_MARK) else "custom"
+    except (OSError, IndexError):
+        pass
+    overlay = (Path.home() / ".config/environment.d/90-choutes-mangohud.conf").exists()
+    games = steam_games()
+    if os.environ.get("QT_QPA_PLATFORM") == "offscreen" and not games:
+        games = [{"appid": "570", "name": "Dota 2", "size": 40e9}, {"appid": "730", "name": "Counter-Strike 2", "size": 33e9}]
+    return {"launchers": launchers, "steamGames": games, "protons": proton_versions(),
+            "mangohud": {"installed": bool(shutil.which("mangohud")), "preset": preset, "everywhere": overlay},
+            "gamemode": bool(shutil.which("gamemoderun")), "gamescope": bool(shutil.which("gamescope"))}
+
+
+_cpu_last = None
+
+
+def cpu_percent():
+    global _cpu_last
+    try:
+        bits = [int(x) for x in Path("/proc/stat").read_text().splitlines()[0].split()[1:]]
+    except (OSError, ValueError, IndexError):
+        return 0
+    idle, total = bits[3] + (bits[4] if len(bits) > 4 else 0), sum(bits)
+    last, _cpu_last = _cpu_last, (idle, total)
+    if not last or total == last[1]:
+        return 0
+    return max(0, min(100, round(100 * (1 - (idle - last[0]) / (total - last[1])))))
+
+
+def temperatures():
+    """The warmest sensor of the processor and of the graphics card, in °C."""
+    cpu, gpu = 0.0, 0.0
+    for hw in Path("/sys/class/hwmon").glob("hwmon*"):
+        try:
+            name = (hw / "name").read_text().strip()
+        except OSError:
+            continue
+        for sensor in hw.glob("temp*_input"):
+            try:
+                value = int(sensor.read_text().strip()) / 1000
+            except (OSError, ValueError):
+                continue
+            if not 0 < value < 130:
+                continue
+            if name in ("coretemp", "k10temp", "zenpower", "cpu_thermal", "acpitz"):
+                cpu = max(cpu, value)
+            elif name in ("amdgpu", "radeon", "nouveau", "i915", "xe"):
+                gpu = max(gpu, value)
+    return round(cpu), round(gpu)
+
+
+def memory():
+    info = {}
+    try:
+        for line in Path("/proc/meminfo").read_text().splitlines():
+            key, value = line.split(":", 1)
+            info[key] = int(value.split()[0]) * 1024
+    except (OSError, ValueError):
+        pass
+    total = info.get("MemTotal", 0)
+    available = info.get("MemAvailable", 0)
+    return {"total": total, "used": max(0, total - available), "swapTotal": info.get("SwapTotal", 0),
+            "swapUsed": max(0, info.get("SwapTotal", 0) - info.get("SwapFree", 0))}
+
+
+def top_processes():
+    """The five programs of this user that use the most memory (with their processor use)."""
+    out = run(["ps", "-u", str(os.getuid()), "-o", "pid=,rss=,pcpu=,comm=", "--sort=-rss"], timeout=5)
+    found = []
+    for line in out.splitlines():
+        bits = line.split(None, 3)
+        if len(bits) == 4 and bits[0].isdigit():
+            found.append({"pid": int(bits[0]), "memory": int(bits[1]) * 1024, "cpu": float(bits[2]), "name": bits[3][:40]})
+        if len(found) == 6:
+            break
+    return found
+
+
+_boot_cache = {}
+
+
+def boot_info():
+    if not _boot_cache:
+        text = run(["systemd-analyze", "time"], timeout=10)
+        match = re.search(r"=\s*([\d.]+min\s*)?([\d.]+)s", text)
+        seconds = 0.0
+        if match:
+            seconds = float(match.group(2)) + (float(match.group(1).replace("min", "")) * 60 if match.group(1) else 0)
+        slow = []
+        for line in run(["systemd-analyze", "blame", "--no-pager"], timeout=15).splitlines()[:5]:
+            bits = line.split()
+            if len(bits) >= 2:
+                slow.append({"time": " ".join(bits[:-1]), "name": bits[-1].removesuffix(".service")})
+        _boot_cache.update({"seconds": round(seconds, 1), "slow": slow})
+    return dict(_boot_cache)
+
+
+def autostart_entries():
+    """Programs that start with the desktop: [{file, name, enabled, user}]."""
+    found = {}
+    local = Path.home() / ".config/autostart"
+    for folder, user in ((Path("/etc/xdg/autostart"), False), (local, True)):
+        try:
+            files = sorted(folder.glob("*.desktop"))
+        except OSError:
+            continue
+        for path in files:
+            try:
+                text = path.read_text(errors="replace")
+            except OSError:
+                continue
+            name = re.search(r"(?m)^Name=(.+)$", text)
+            hidden = re.search(r"(?m)^Hidden=true", text) is not None
+            only = re.search(r"(?m)^OnlyShowIn=(.+)$", text)
+            if only and "KDE" not in only.group(1):
+                continue
+            if re.search(r"(?m)^NoDisplay=true", text) and not user:
+                continue
+            if path.name.startswith(("choutes-", "org.kde.", "kde", "plasma", "polkit", "xdg-user", "at-spi", "pam_kwallet",
+                                     "baloo", "geoclue", "kaccess", "powerdevil", "gmenudbusmenuproxy", "xembedsniproxy")):
+                continue
+            found[path.name] = {"file": path.name, "name": name.group(1).strip() if name else path.stem,
+                                "enabled": not hidden, "user": user}
+    return sorted(found.values(), key=lambda e: e["name"].lower())
+
+
+def health_info():
+    mem = memory()
+    cpu_temp, gpu_temp = temperatures()
+    disks = []
+    for mount in ("/", str(Path.home())):
+        try:
+            usage = shutil.disk_usage(mount)
+        except OSError:
+            continue
+        if any(d["total"] == usage.total and d["free"] == usage.free for d in disks):
+            continue
+        disks.append({"mount": "System" if mount == "/" else "Home", "total": usage.total, "free": usage.free})
+    try:
+        uptime = float(Path("/proc/uptime").read_text().split()[0])
+    except (OSError, ValueError, IndexError):
+        uptime = 0
+    cpu = cpu_percent()
+    tips = []
+    if mem["total"] and mem["used"] / mem["total"] > 0.85:
+        tips.append({"tone": "warning", "text": "Memory is almost full. Close programs you do not use; the list below shows the biggest."})
+    if mem["swapTotal"] == 0:
+        tips.append({"tone": "warning", "text": "There is no swap or zram. Games can close when memory runs out."})
+    for d in disks:
+        if d["total"] and d["free"] / d["total"] < 0.1:
+            tips.append({"tone": "warning", "text": f"The {d['mount'].lower()} disk is almost full. Cleaner can free space."})
+    if cpu_temp >= 90:
+        tips.append({"tone": "danger", "text": "The processor is very hot. Clean the fans and keep the air vents free."})
+    if not tips:
+        tips.append({"tone": "success", "text": "Everything looks healthy."})
+    animations = kde_setting("KDE", "AnimationDurationFactor")
+    baloo = run(["balooctl6", "status"], timeout=5) if shutil.which("balooctl6") else ""
+    return {"cpu": cpu, "cores": os.cpu_count() or 1, "cpuTemp": cpu_temp, "gpuTemp": gpu_temp, "memory": mem,
+            "disks": disks, "uptime": uptime, "processes": top_processes(), "boot": boot_info(),
+            "autostart": autostart_entries(), "tips": tips,
+            "reduceAnimations": animations not in ("", "1", "1.0"),
+            "indexing": "disabled" not in baloo.lower() and "not running" not in baloo.lower() if baloo else False,
+            "indexingAvailable": bool(baloo)}
+
+
+def autologin_user():
+    """The user that SDDM signs in by itself, or an empty string."""
+    user = ""
+    files = [Path("/etc/sddm.conf")] + sorted(Path("/etc/sddm.conf.d").glob("*.conf"))
+    for path in files:
+        try:
+            text = path.read_text(errors="replace")
+        except OSError:
+            continue
+        section = ""
+        for line in text.splitlines():
+            line = line.strip()
+            if line.startswith("["):
+                section = line
+            elif section == "[Autologin]" and line.startswith("User="):
+                user = line.split("=", 1)[1].strip()
+    return user
 
 
 def is_system_package(name):
@@ -3393,6 +3699,8 @@ def main():
         _sizesReady = pyqtSignal(str, str)
         cleanerChanged = pyqtSignal()
         _cleanerReady = pyqtSignal(str, str, str)
+        extraChanged = pyqtSignal()
+        _extraReady = pyqtSignal(str, str)
 
         def __init__(self, app_name):
             super().__init__()
@@ -3435,6 +3743,8 @@ def main():
             self._sizes, self._sizing, self._openable = {}, set(), {}
             self._cleanerItems, self._cleanerState, self._cleanerResult, self._cleanerStatus = "[]", "idle", "", ""
             self._cleanerReady.connect(self._cleanerLoaded)
+            self._extraReady.connect(self._extraLoaded)
+            self._queue = []      # Software: applications that wait to be installed
 
         # Cleaner -----------------------------------------------------------------
         @pyqtProperty(str, notify=cleanerChanged)
@@ -3598,6 +3908,293 @@ def main():
                 return
             self.lookChanged.emit()
 
+        # Automatic login (Welcome) ---------------------------------------------------------
+        _autologinBusy = False
+
+        @pyqtProperty(bool, notify=lookChanged)
+        def autologin(self):
+            try:
+                import pwd
+                me = pwd.getpwuid(os.getuid()).pw_name
+            except (KeyError, ImportError):
+                me = os.environ.get("USER", "")
+            return bool(me) and autologin_user() == me
+
+        @pyqtProperty(bool, notify=lookChanged)
+        def autologinBusy(self):
+            return self._autologinBusy
+
+        @pyqtSlot(bool)
+        def setAutologin(self, on):
+            if self._autologinBusy:
+                return
+            self._autologinBusy = True
+            self.lookChanged.emit()
+
+            def work():
+                run(["pkexec", AUTOLOGIN_HELPER, "on" if on else "off"], timeout=120)
+                self._autologinBusy = False
+                self.lookChanged.emit()
+            threading.Thread(target=work, daemon=True).start()
+
+        # Themes: Classic or Horizon, each dark or light (Welcome) ----------------------------------
+        @pyqtProperty(str, notify=lookChanged)
+        def themeFamily(self):
+            if self._familyChosen:
+                return self._familyChosen
+            return "horizon" if "horizon" in kde_setting("KDE", "LookAndFeelPackage") else "classic"
+
+        _familyChosen = ""
+
+        @pyqtProperty(bool, notify=lookChanged)
+        def layoutSaved(self):
+            return (STATE_DIR / "layout-backup" / "plasma-org.kde.plasma.desktop-appletsrc").exists()
+
+        @staticmethod
+        def look_package(family, scheme):
+            if family == "horizon":
+                return "org.choutes.horizon.light.desktop" if scheme == "light" else "org.choutes.horizon.desktop"
+            return "org.choutes.light.desktop" if scheme == "light" else "org.choutes.desktop"
+
+        @pyqtSlot(str)
+        def setThemeFamily(self, family):
+            """Classic or Horizon: the panels change, so the panels of now are saved first and can
+            come back (restoreLayout). Colours, icons, and wallpaper follow the theme."""
+            if family not in ("classic", "horizon") or family == self.themeFamily:
+                return
+            scheme = self.colourScheme
+            self._familyChosen = family
+            self.lookChanged.emit()
+
+            def work():
+                backup = STATE_DIR / "layout-backup"
+                try:
+                    backup.mkdir(parents=True, exist_ok=True)
+                    for name in ("plasma-org.kde.plasma.desktop-appletsrc", "plasmashellrc"):
+                        source = CONFIG.parent / name
+                        if source.exists():
+                            shutil.copy2(source, backup / name)
+                    (backup / "theme").write_text(self.look_package("classic" if family == "horizon" else "horizon", scheme))
+                except OSError as error:
+                    log_problem("layout backup", error)
+                subprocess.run(["plasma-apply-lookandfeel", "--apply", self.look_package(family, scheme), "--resetLayout"],
+                               stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=120)
+                if os.access(ACCENT_FOLDERS, os.X_OK):
+                    subprocess.run([ACCENT_FOLDERS], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=60)
+                self.lookChanged.emit()
+            threading.Thread(target=work, daemon=True).start()
+
+        @pyqtSlot()
+        def restoreLayout(self):
+            """The panels as they were before the last switch of theme."""
+            backup = STATE_DIR / "layout-backup"
+            applets = backup / "plasma-org.kde.plasma.desktop-appletsrc"
+            if not applets.exists():
+                return
+
+            def work():
+                theme = ""
+                try:
+                    theme = (backup / "theme").read_text().strip()
+                except OSError:
+                    pass
+                if theme.startswith("org.choutes."):
+                    subprocess.run(["plasma-apply-lookandfeel", "--apply", theme], stdout=subprocess.DEVNULL,
+                                   stderr=subprocess.DEVNULL, timeout=120)
+                subprocess.run(["systemctl", "--user", "stop", "plasma-plasmashell.service"], timeout=60)
+                for name in ("plasma-org.kde.plasma.desktop-appletsrc", "plasmashellrc"):
+                    if (backup / name).exists():
+                        shutil.copy2(backup / name, CONFIG.parent / name)
+                subprocess.run(["systemctl", "--user", "start", "plasma-plasmashell.service"], timeout=60)
+                shutil.rmtree(backup, ignore_errors=True)
+                self._familyChosen = ""
+                self.lookChanged.emit()
+            threading.Thread(target=work, daemon=True).start()
+
+        # Kernel Manager, Game Center, Restore Points, System Health ------------------------------
+        _kernelInfo = "{}"
+        _gamesInfo = "{}"
+        _restoreInfo = "{}"
+        _healthInfo = "{}"
+
+        def _extraLoaded(self, which, text):
+            setattr(self, "_" + which + "Info", text)
+            self.extraChanged.emit()
+
+        def _background(self, which, function):
+            def work():
+                try:
+                    value = function()
+                except Exception as error:      # shown in the window, never a crash
+                    value = {"error": str(error)[:200]}
+                self._extraReady.emit(which, json.dumps(value))
+            threading.Thread(target=work, daemon=True).start()
+
+        @pyqtProperty(str, notify=extraChanged)
+        def kernelInfo(self):
+            return self._kernelInfo
+
+        @pyqtSlot()
+        def refreshKernel(self):
+            self._background("kernel", kernel_status)
+
+        @pyqtSlot(str)
+        def switchKernel(self, target):
+            if target not in ("choutes", "lts"):
+                return
+            name = "Choutes Project kernel" if target == "choutes" else "Choutes Project LTS kernel"
+            self._start("kernel", "pkexec", [UPDATE_HELPER, "kernel", "switch", target], restart=True,
+                        after=self.refreshKernel, done=f"Done. The {name} is installed. Restart to use it.")
+
+        @pyqtProperty(str, notify=extraChanged)
+        def gamesInfo(self):
+            return self._gamesInfo
+
+        @pyqtSlot()
+        def refreshGames(self):
+            self._background("games", games_info)
+
+        @pyqtSlot(str)
+        def playSteamGame(self, appid):
+            if appid.isdigit():
+                QDesktopServices.openUrl(QUrl(f"steam://rungameid/{appid}"))
+
+        @pyqtSlot(str)
+        def setMangoHudPreset(self, preset):
+            conf = Path.home() / ".config/MangoHud/MangoHud.conf"
+            try:
+                if preset == "none":
+                    if conf.exists() and conf.read_text(errors="replace").startswith(MANGOHUD_MARK):
+                        conf.unlink()
+                elif preset in MANGOHUD_PRESETS:
+                    if conf.exists() and not conf.read_text(errors="replace").startswith(MANGOHUD_MARK):
+                        shutil.copy2(conf, conf.with_name("MangoHud.conf.before-game-center"))
+                    conf.parent.mkdir(parents=True, exist_ok=True)
+                    conf.write_text(MANGOHUD_MARK + preset + "\n" + MANGOHUD_PRESETS[preset])
+            except OSError as error:
+                log_problem("MangoHud preset", error)
+            self.refreshGames()
+
+        @pyqtSlot(bool)
+        def setMangoHudEverywhere(self, on):
+            """The performance overlay in every Vulkan and OpenGL game (from the next sign in)."""
+            path = Path.home() / ".config/environment.d/90-choutes-mangohud.conf"
+            try:
+                if on:
+                    path.parent.mkdir(parents=True, exist_ok=True)
+                    path.write_text("# Choutes Project Game Center: the performance overlay in every game.\nMANGOHUD=1\n")
+                elif path.exists():
+                    path.unlink()
+            except OSError as error:
+                log_problem("MangoHud everywhere", error)
+            self.refreshGames()
+
+        @pyqtSlot(str)
+        def copyText(self, text):
+            QGuiApplication.clipboard().setText(text)
+
+        @pyqtProperty(str, notify=extraChanged)
+        def restoreInfo(self):
+            return self._restoreInfo
+
+        @pyqtSlot()
+        def refreshRestore(self):
+            def read():
+                if os.environ.get("QT_QPA_PLATFORM") == "offscreen":
+                    return {"points": [{"number": 12, "date": "2026-11-20 09:12:01", "description": "pacman -Syu", "kind": "pre", "pre": 0, "user": False, "cleanup": "number"},
+                                       {"number": 13, "date": "2026-11-20 09:14:40", "description": "", "kind": "post", "pre": 12, "user": False, "cleanup": "number"},
+                                       {"number": 14, "date": "2026-11-20 18:02:10", "description": "Before installing games", "kind": "single", "pre": 0, "user": True, "cleanup": "number"}],
+                            "armed": 0}
+                if not shutil.which("snapper"):
+                    return {"error": "Restore points need snapper, which is not installed.", "points": []}
+                out = subprocess.run(["pkexec", RESTORE_HELPER, "list"], capture_output=True, text=True, errors="replace", timeout=120)
+                if out.returncode != 0 or not out.stdout.strip().startswith("{"):
+                    return {"error": (out.stdout.strip().splitlines() or ["The restore points could not be read."])[-1], "points": []}
+                return json.loads(out.stdout)
+            self._background("restore", read)
+
+        @pyqtSlot(str)
+        def createRestorePoint(self, text):
+            text = re.sub(r"[^\w .,:()'-]", "", text or "").strip()[:80] or "My restore point"
+            self._start("restore", "pkexec", [RESTORE_HELPER, "create", text], restart=False,
+                        after=self.refreshRestore, done="Done. The restore point is made.", status="Making a restore point…")
+
+        @pyqtSlot(int)
+        def restoreTo(self, number):
+            self._start("restore", "pkexec", [RESTORE_CHANGE, "restore", str(int(number))], restart=True,
+                        after=self.refreshRestore, done="Done. Restart the computer to go back to this restore point.")
+
+        @pyqtSlot(int)
+        def deleteRestorePoint(self, number):
+            self._start("restore", "pkexec", [RESTORE_CHANGE, "delete", str(int(number))], restart=False,
+                        after=self.refreshRestore, done="Done. The restore point is deleted.")
+
+        @pyqtSlot()
+        def cancelRestore(self):
+            self._start("restore", "pkexec", [RESTORE_CHANGE, "cancel"], restart=False,
+                        after=self.refreshRestore, done="Done. Nothing happens at the next start.")
+
+        @pyqtProperty(str, notify=extraChanged)
+        def healthInfo(self):
+            return self._healthInfo
+
+        @pyqtSlot()
+        def refreshHealth(self):
+            self._background("health", health_info)
+
+        @pyqtSlot(int)
+        def endProcess(self, pid):
+            """Ends a program of this user (never one of another user or of the system)."""
+            try:
+                if Path(f"/proc/{pid}").stat().st_uid == os.getuid() and pid != os.getpid():
+                    os.kill(pid, signal.SIGTERM)
+            except OSError:
+                pass
+            QTimer.singleShot(800, self.refreshHealth)
+
+        @pyqtSlot(str, bool)
+        def setAutostart(self, filename, on):
+            """A program that starts with the desktop: on or off for this user (a copy in
+            ~/.config/autostart with Hidden=true turns a system entry off)."""
+            if not re.fullmatch(r"[\w.@+-]+\.desktop", filename):
+                return
+            local = Path.home() / ".config/autostart" / filename
+            system = Path("/etc/xdg/autostart") / filename
+            try:
+                if local.exists():
+                    text = local.read_text(errors="replace")
+                elif system.exists():
+                    text = system.read_text(errors="replace")
+                else:
+                    return
+                text = re.sub(r"(?m)^Hidden=.*\n?", "", text)
+                if not on:
+                    text = text.replace("[Desktop Entry]\n", "[Desktop Entry]\nHidden=true\n", 1)
+                local.parent.mkdir(parents=True, exist_ok=True)
+                if on and system.exists() and text == system.read_text(errors="replace"):
+                    local.unlink(missing_ok=True)
+                else:
+                    local.write_text(text)
+            except OSError as error:
+                log_problem("autostart", error)
+            self.refreshHealth()
+
+        @pyqtSlot(bool)
+        def setReduceAnimations(self, on):
+            if shutil.which("kwriteconfig6"):
+                args = ["kwriteconfig6", "--file", "kdeglobals", "--group", "KDE", "--key", "AnimationDurationFactor"]
+                subprocess.run(args + (["0.5"] if on else ["--delete"]), timeout=10)
+                QProcess.startDetached("dbus-send", ["--session", "--type=signal", "/KGlobalSettings",
+                                                     "org.kde.KGlobalSettings.notifyChange", "int32:3", "int32:0"])
+            self.refreshHealth()
+
+        @pyqtSlot(bool)
+        def setSearchIndexing(self, on):
+            if shutil.which("balooctl6"):
+                subprocess.run(["balooctl6", "enable" if on else "disable"], stdout=subprocess.DEVNULL,
+                               stderr=subprocess.DEVNULL, timeout=60)
+            self.refreshHealth()
+
         @pyqtSlot()
         def signOut(self):
             QProcess.startDetached("busctl", ["--user", "call", "org.kde.Shutdown", "/Shutdown",
@@ -3695,7 +4292,7 @@ def main():
 
         @pyqtSlot(str)
         def setColourScheme(self, scheme):
-            theme = "org.choutes.light.desktop" if scheme == "light" else "org.choutes.desktop"
+            theme = self.look_package(self.themeFamily, scheme)
             self._schemeChosen = "light" if scheme == "light" else "dark"
             self.lookChanged.emit()
             def work():
@@ -4432,6 +5029,24 @@ def main():
         def storeBusy(self):
             return self._storeBusy if self._task == "store" else ""
 
+        @pyqtProperty(str, notify=taskChanged)
+        def storeQueue(self):
+            """The applications that wait to be installed: ["source:id", ...]."""
+            return json.dumps([f"{q[0]}:{q[1]}" for q in self._queue])
+
+        @pyqtSlot(str)
+        def storeUnqueue(self, key):
+            self._queue = [q for q in self._queue if f"{q[0]}:{q[1]}" != key]
+            self.taskChanged.emit()
+
+        def _drainQueue(self):
+            """The next application of the queue, when nothing else runs."""
+            if self._task or not self._queue:
+                return
+            source, ident, name = self._queue.pop(0)
+            self.taskChanged.emit()
+            self.storeInstall(source, ident, name)
+
         @pyqtSlot(result=str)
         def storeHome(self):
             return json.dumps(self._store.home() if self._store else [])
@@ -4543,8 +5158,13 @@ def main():
         @pyqtSlot(str, str, str)
         def storeInstall(self, source, ident, name):
             """Installs an application: Flatpak from Flathub, a package of the Arch or Choutes Project
-            repositories (administrator password), or an AUR package (built in a terminal)."""
+            repositories (administrator password), or an AUR package (built in a terminal).
+            While something else runs, the application waits in the queue and is installed next."""
+            key = f"{source}:{ident}"
             if self._task:
+                if key != self._storeBusy and all(f"{q[0]}:{q[1]}" != key for q in self._queue):
+                    self._queue.append((source, ident, name))
+                    self.taskChanged.emit()
                 return
             self._storeBusy = f"{source}:{ident}"
             label = name or ident
@@ -5001,6 +5621,7 @@ def main():
                     self._relay = None
                 last = lines[-1] if lines else ""
                 if self._cancelling and code != 0:
+                    self._queue = []      # Cancel stops the applications that wait too
                     self._cancelling, self._cancellable = False, False
                     self._task, self._status = "", ""
                     self._result = "error: Cancelled. Nothing was installed."
@@ -5032,10 +5653,14 @@ def main():
                 self._task, self._status = "", ""
                 self.taskChanged.emit()
                 after()
+                # Applications that wait in the queue of Software: the next one.
+                QTimer.singleShot(600, self._drainQueue)
 
             quiet = bool(argv) and (argv[0] in (DRIVER_HELPER, PROFILE_HELPER)
                                     or (argv[0] == UPDATE_HELPER and len(argv) > 1 and argv[1] in NO_PASSWORD_TASKS))
-            if program == "pkexec" and not (quiet and self._root._connect() is None):
+            # Helpers with polkit actions of their own never go through the shared root session.
+            direct = bool(argv) and argv[0] in (AUTOLOGIN_HELPER, RESTORE_HELPER, RESTORE_CHANGE)
+            if program == "pkexec" and not direct and not (quiet and self._root._connect() is None):
                 # Root tasks that need the password share it for 20 minutes (RootSession).
                 tool = {DRIVER_HELPER: "driver", RESET_HELPER: "reset"}.get(argv[0] if argv else "", "update")
                 self._rootIdent = self._root.run(tool, list(argv[1:]), output, finished)
@@ -5077,17 +5702,22 @@ def main():
     app_name = "welcome" if args.autostart else args.app
     titles = {"welcome": "Welcome to Choutes Project", "drivers": "Drivers", "store": "Software",
               "cleaner": "Cleaner", "reset": "Reset System", "whatsnew": "What's New",
-              "setup": "Choutes Project Setup"}
+              "setup": "Choutes Project Setup", "kernel": "Kernel Manager", "games": "Game Center",
+              "restore": "Restore Points", "health": "System Health"}
     app = QGuiApplication(sys.argv)
     app.setApplicationName(f"choutes-{app_name}")
     app.setApplicationDisplayName(titles[app_name])
     app.setDesktopFileName({"welcome": "choutes-welcome", "drivers": "choutes-drivers",
                             "store": "choutes-store",
                             "cleaner": "choutes-cleaner", "reset": "choutes-reset",
-                            "whatsnew": "choutes-whats-new", "setup": "choutes-setup"}[app_name])
+                            "whatsnew": "choutes-whats-new", "setup": "choutes-setup",
+                            "kernel": "choutes-kernel-manager", "games": "choutes-game-center",
+                            "restore": "choutes-restore-points", "health": "choutes-system-health"}[app_name])
     app.setWindowIcon(QIcon.fromTheme({"store": "choutes-store", "drivers": "choutes-drivers",
                                        "cleaner": "choutes-cleaner", "reset": "choutes-reset",
-                                       "whatsnew": "choutes", "setup": "choutes-profile-both"}.get(app_name, "choutes")))
+                                       "whatsnew": "choutes", "setup": "choutes-profile-both",
+                                       "kernel": "choutes-kernel-manager", "games": "choutes-game-center",
+                                       "restore": "choutes-restore-points", "health": "choutes-system-health"}.get(app_name, "choutes")))
 
     theme = Theme(app)
 
@@ -5181,6 +5811,17 @@ def main():
                 backend._cleanerLoaded("ready", json.dumps(SAMPLE_CLEANER), "")
             if name == "setup":
                 backend._profileInstalled = {"steam", "gamemode", "org.onlyoffice.desktopeditors"}
+            if name == "kernel":
+                backend._extraLoaded("kernel", json.dumps(kernel_status()))
+            if name == "games":
+                backend._extraLoaded("games", json.dumps(games_info()))
+            if name == "health":
+                backend._extraLoaded("health", json.dumps(health_info()))
+            if name == "restore":
+                backend._extraLoaded("restore", json.dumps({"points": [
+                    {"number": 12, "date": "2026-11-20 09:12:01", "description": "pacman -Syu", "kind": "pre", "pre": 0, "user": False, "cleanup": "number"},
+                    {"number": 14, "date": "2026-11-20 18:02:10", "description": "Before installing games", "kind": "single", "pre": 0, "user": True, "cleanup": "number"}],
+                    "armed": 0}))
             if name == "whatsnew":
                 backend._whatsNew = json.dumps(whats_new(SAMPLE_WHATSNEW_RESULT, SAMPLE_WHATSNEW_NOTES, "7.2.16-x64v2-xanmod1"))
             if name == "store":

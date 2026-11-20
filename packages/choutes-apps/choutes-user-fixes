@@ -1,0 +1,128 @@
+#!/usr/bin/python3 -I
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""Choutes Project: small changes for every account, once per version of this list, before Plasma
+starts (/etc/xdg/plasma-workspace/env/choutes-user-fixes.sh). Nothing the user chose is replaced.
+  1. The Projects folder and its place in Dolphin get the purple Projects icon (was the blue one).
+  2. The Choutes Project window decoration (dark or light with the colours), when the window
+     decoration is still the Breeze default.
+  3. Discord instead of Vesktop in the favourites of the application menu and the task bar.
+  4. The new application launcher icon on the menu button (when it still has a Choutes Project icon)."""
+import os
+import re
+import subprocess
+import time
+from pathlib import Path
+
+VERSION = "164"
+HOME = Path.home()
+CONFIG = Path(os.environ.get("XDG_CONFIG_HOME", str(HOME / ".config")))
+DATA = Path(os.environ.get("XDG_DATA_HOME", str(HOME / ".local/share")))
+STATE = Path(os.environ.get("XDG_STATE_HOME", str(HOME / ".local/state"))) / "choutes"
+STAMP = STATE / "user-fixes"
+
+
+def log(text):
+    try:
+        STATE.mkdir(parents=True, exist_ok=True)
+        with (STATE / "user-fixes.log").open("a", encoding="utf-8") as f:
+            f.write(time.strftime("%Y-%m-%d %H:%M ") + text + "\n")
+    except OSError:
+        pass
+
+
+def edit(path, change):
+    try:
+        text = path.read_text(encoding="utf-8")
+    except OSError:
+        return False
+    new = change(text)
+    if new != text:
+        tmp = path.with_name(path.name + ".choutes-tmp")
+        tmp.write_text(new, encoding="utf-8")
+        os.replace(tmp, path)
+        return True
+    return False
+
+
+def kread(file, group, key):
+    try:
+        return subprocess.run(["kreadconfig6", "--file", file, "--group", group, "--key", key],
+                              capture_output=True, text=True, timeout=10).stdout.strip()
+    except (OSError, subprocess.SubprocessError):
+        return ""
+
+
+def kwrite(file, group, key, value):
+    try:
+        subprocess.run(["kwriteconfig6", "--file", file, "--group", group, "--key", key, value],
+                       capture_output=True, timeout=10)
+    except (OSError, subprocess.SubprocessError):
+        pass
+
+
+def projects():
+    directory = HOME / "Projects" / ".directory"
+    if edit(directory, lambda t: t.replace("Icon=folder-development", "Icon=folder-projects")):
+        log("Projects folder: purple icon")
+    places = DATA / "user-places.xbel"
+    uri = (HOME / "Projects").as_uri()
+
+    def change(text):
+        pattern = re.compile(r'(<bookmark href="' + re.escape(uri) + r'">.*?<bookmark:icon name=")folder-development(")', re.S)
+        return pattern.sub(r"\1folder-projects\2", text, count=1)
+    if edit(places, change):
+        log("Projects in Places: purple icon")
+
+
+def decoration():
+    library = kread("kwinrc", "org.kde.kdecoration2", "library")
+    theme = kread("kwinrc", "org.kde.kdecoration2", "theme")
+    if library not in ("", "org.kde.breeze") or theme not in ("", "Breeze"):
+        return
+    scheme = kread("kdeglobals", "General", "ColorScheme").lower()
+    name = "ChoutesLight" if "light" in scheme else "ChoutesDark"
+    if not Path(f"/usr/share/aurorae/themes/{name}/decoration.svg").exists():
+        return
+    kwrite("kwinrc", "org.kde.kdecoration2", "library", "org.kde.kwin.aurorae")
+    kwrite("kwinrc", "org.kde.kdecoration2", "theme", f"__aurorae__svg__{name}")
+    log(f"window decoration: {name}")
+
+
+def favourites():
+    applets = CONFIG / "plasma-org.kde.plasma.desktop-appletsrc"
+    has_discord = any(Path(p).exists() for p in ("/usr/share/applications/discord.desktop",))
+
+    def change(text):
+        if has_discord:
+            text = text.replace("applications:vesktop.desktop", "applications:discord.desktop")
+            text = re.sub(r"(?m)^(favorites=.*?)\bvesktop\.desktop", r"\1discord.desktop", text)
+        else:
+            text = re.sub(r",?applications:vesktop\.desktop", "", text)
+        # The launcher button: the new launcher icon instead of a Choutes Project logo.
+        text = re.sub(r"(?m)^icon=(choutes|choutes-project|choutesos|start-here-choutes)$", "icon=choutes-menu", text)
+        return text
+    if edit(applets, change):
+        log("menu favourites and launcher icon")
+
+
+def main():
+    try:
+        if STAMP.read_text().strip() == VERSION:
+            return 0
+    except OSError:
+        pass
+    for step in (projects, decoration, favourites):
+        try:
+            step()
+        except Exception as error:      # never stops the login
+            log(f"{step.__name__}: {error}")
+    try:
+        STATE.mkdir(parents=True, exist_ok=True)
+        STAMP.write_text(VERSION + "\n")
+    except OSError:
+        pass
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

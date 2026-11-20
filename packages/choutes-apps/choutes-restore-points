@@ -1,0 +1,200 @@
+#!/usr/bin/python3 -I
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""Restore Points: the Btrfs snapshots of the system (snapper, configuration "root"), in plain words.
+Runs as root through pkexec (polkit action org.choutes.restore-points, no password):
+  restore-points list            the restore points as JSON
+  restore-points create TEXT     a new restore point now
+Through restore-points-change (polkit action org.choutes.restore-points.change, password):
+  restore NUMBER                 the system goes back to that point at the next start (before
+                                 anyone logs in); a restore point of now is taken first, so it can
+                                 be undone. Home folders are not changed.
+  delete NUMBER                  delete a restore point
+  cancel                         no restore at the next start
+At the start (offline-update, system-update.target):
+  run                            the restore itself"""
+import json
+import os
+import re
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+STATE = Path("/var/lib/choutes/restore-points")
+ARMED = STATE / "armed"
+OFFLINE = Path("/var/lib/choutes/offline-update")
+LOG = Path("/var/log/choutes-restore-points.log")
+
+
+def fail(text):
+    print(text)
+    sys.exit(1)
+
+
+def snapper(*args, timeout=600):
+    return subprocess.run(["snapper", "-c", "root", *args], capture_output=True, text=True,
+                          errors="replace", timeout=timeout)
+
+
+def points():
+    """[{number, date, description, kind, user}] without number 0 (the system now)."""
+    out = snapper("--jsonout", "list", "--disable-used-space", timeout=60)
+    found = []
+    if out.returncode == 0 and out.stdout.strip().startswith("{"):
+        data = json.loads(out.stdout)
+        rows = next(iter(data.values()), []) if isinstance(data, dict) else []
+        for r in rows:
+            n = int(r.get("number", 0))
+            if n == 0:
+                continue
+            user = r.get("userdata") or {}
+            found.append({"number": n, "date": str(r.get("date", "")), "description": str(r.get("description", "")),
+                          "kind": str(r.get("type", "single")), "pre": int(r.get("pre-number") or 0),
+                          "user": isinstance(user, dict) and user.get("choutes") == "user",
+                          "cleanup": str(r.get("cleanup", ""))})
+        return found
+    out = snapper("--csvout", "list", "--columns", "number,type,pre-number,date,cleanup,description,userdata", timeout=60)
+    if out.returncode != 0:
+        fail("The restore points could not be read: " + (out.stderr.strip() or "snapper failed"))
+    lines = out.stdout.splitlines()
+    for line in lines[1:]:
+        cells = next(iter([line.split(",", 6)]))
+        if len(cells) < 7 or not cells[0].isdigit() or cells[0] == "0":
+            continue
+        found.append({"number": int(cells[0]), "kind": cells[1], "pre": int(cells[2] or 0), "date": cells[3],
+                      "cleanup": cells[4], "description": cells[5], "user": "choutes=user" in cells[6]})
+    return found
+
+
+def plymouth(*args):
+    try:
+        subprocess.run(["plymouth", *args], timeout=5, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    except (OSError, subprocess.SubprocessError):
+        pass
+
+
+def say(text):
+    print(text, flush=True)
+    plymouth("display-message", f"--text={text[:96]}")
+
+
+def result(state, text):
+    OFFLINE.mkdir(parents=True, exist_ok=True)
+    path = OFFLINE / "result.json"
+    path.write_text(json.dumps({"state": state, "text": text, "detail": "", "old": "", "new": "",
+                                "changes": [], "time": int(time.time())}))
+    os.chmod(path, 0o644)
+
+
+def run_restore():
+    try:
+        os.unlink("/system-update")
+    except OSError:
+        pass
+    try:
+        number = int(ARMED.read_text().split()[0])
+    except (OSError, ValueError, IndexError):
+        number = 0
+    try:
+        ARMED.unlink()
+    except OSError:
+        pass
+    log = open(LOG, "a")
+    sys.stdout = log
+    print(f"== Restore Points, {time.strftime('%Y-%m-%d %H:%M:%S')}: back to {number}")
+    plymouth("change-mode", "--updates")
+    if number <= 0 or not any(p["number"] == number for p in points()):
+        result("failed", "The restore point was not found, so nothing was changed.")
+        subprocess.run(["systemctl", "reboot"])
+        return 0
+    say("Taking a restore point of now (so this can be undone)…")
+    snapper("create", "-t", "single", "-c", "number", "-d", f"Before going back to restore point {number}",
+            "--userdata", "choutes=user")
+    say(f"Going back to restore point {number}… This takes a few minutes.")
+    plymouth("system-update", "--progress=20")
+    undo = snapper("undochange", f"{number}..0", timeout=7200)
+    print(undo.stdout[-4000:], undo.stderr[-4000:])
+    plymouth("system-update", "--progress=80")
+    # The kernel files of the restored packages, the startup files, and the boot menu.
+    say("Making the startup files…")
+    for modules in Path("/usr/lib/modules").glob("*/pkgbase"):
+        base = modules.read_text().strip()
+        image = modules.parent / "vmlinuz"
+        if re.fullmatch(r"[a-z0-9._+-]+", base) and image.is_file():
+            subprocess.run(["install", "-Dm644", str(image), f"/boot/vmlinuz-{base}"])
+    subprocess.run(["mkinitcpio", "-P"], stdout=log, stderr=log)
+    if Path("/boot/grub").is_dir():
+        subprocess.run(["grub-mkconfig", "-o", "/boot/grub/grub.cfg"], stdout=log, stderr=log)
+    plymouth("system-update", "--progress=100")
+    if undo.returncode == 0:
+        result("ok", f"Your system is back at restore point {number}. Your files in your home folder did not change.")
+        say("Done. Restarting…")
+    else:
+        result("failed", "Not every file could go back. Open Restore Points to try again or to undo it.")
+        say("Some files could not go back. Restarting…")
+    time.sleep(3)
+    subprocess.run(["systemctl", "reboot"])
+    return 0
+
+
+def main():
+    if os.geteuid() != 0:
+        fail("Run this through Restore Points.")
+    if not Path("/usr/bin/snapper").exists():
+        fail("Restore points need snapper, which is not installed.")
+    cmd = sys.argv[1] if len(sys.argv) > 1 else ""
+    change = os.environ.get("CHOUTES_RP_CHANGE") == "1"
+    if cmd == "list":
+        armed = 0
+        try:
+            armed = int(ARMED.read_text().split()[0])
+        except (OSError, ValueError, IndexError):
+            pass
+        print(json.dumps({"points": points(), "armed": armed}))
+        return 0
+    if cmd == "create":
+        text = " ".join(sys.argv[2:]).strip()[:80] or "Restore point"
+        text = re.sub(r"[^\w .,:()'-]", "", text)
+        out = snapper("create", "-t", "single", "-c", "number", "-d", text, "--userdata", "choutes=user")
+        if out.returncode != 0:
+            fail("The restore point could not be made: " + out.stderr.strip()[:200])
+        print("Done. The restore point is made.")
+        return 0
+    if cmd == "run":
+        return run_restore()
+    if not change:
+        fail("This needs the password: use Restore Points.")
+    if cmd == "cancel":
+        try:
+            ARMED.unlink()
+        except OSError:
+            pass
+        if os.path.islink("/system-update") and not (OFFLINE / "sync").exists():
+            os.unlink("/system-update")
+        print("Done. Nothing happens at the next start.")
+        return 0
+    if cmd in ("restore", "delete"):
+        if len(sys.argv) < 3 or not sys.argv[2].isdigit():
+            fail("Choose a restore point.")
+        number = int(sys.argv[2])
+        if not any(p["number"] == number for p in points()):
+            fail("That restore point does not exist any more.")
+        if cmd == "delete":
+            out = snapper("delete", str(number))
+            if out.returncode != 0:
+                fail("The restore point could not be deleted: " + out.stderr.strip()[:200])
+            print("Done. The restore point is deleted.")
+            return 0
+        if os.path.exists("/system-update"):
+            fail("An update or a reset waits for the restart. Restart first, then try again.")
+        STATE.mkdir(parents=True, exist_ok=True)
+        ARMED.write_text(f"{number}\n")
+        OFFLINE.mkdir(parents=True, exist_ok=True)
+        os.symlink(str(OFFLINE), "/system-update")
+        print("Done. Restart the computer to go back to this restore point.")
+        return 0
+    fail("Usage: restore-points list | create TEXT")
+
+
+if __name__ == "__main__":
+    sys.exit(main())
