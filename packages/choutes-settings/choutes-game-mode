@@ -117,6 +117,7 @@ def main():
     current = None
     active = set()
     on = False
+    idle_since = 0.0
     while True:
         wanted = mode()
         if wanted != current:
@@ -137,10 +138,15 @@ def main():
                 if active and not on:
                     on = True
                     power_profile("performance")
-                    notify("Gaming mode is on", "Your game gets full power and priority until you close it.")
-                elif not active and on:
-                    on = False
-                    power_profile("balanced")
+                    idle_since = 0.0      # no notification; GameMode works without telling
+                elif active:
+                    idle_since = 0.0
+                elif on:
+                    idle_since = idle_since or time.monotonic()
+                    if time.monotonic() - idle_since >= 15:
+                        on = False
+                        idle_since = 0.0
+                        power_profile("balanced")
         (STATE / "mode").write_text(f"{current} {'game' if active else 'idle'}\n")
         time.sleep(3)
 

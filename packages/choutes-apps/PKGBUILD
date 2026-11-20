@@ -58,10 +58,10 @@ source=('choutes-apps'
         'choutes-update-result-autostart.desktop'
         'choutes-aur-keys'
         'choutes-system-packages')
-sha256sums=('2415ea25020e11c032933b3183cbe9324da4ba6d595faff75462a8149c60ca79'
+sha256sums=('2155fde3d37db9196cbde3cd7199b0fc54a08c72d442d86ce02ff14213f90fe9'
             '5e5f6aa1084eb3e6e9c7a15baad55906c51992a78d18db76a2341a575cfc8b17'
-            'e3ce21c16113d99b84554912515b4300557af804fb3b7139182789509f1375ad'
-            '4512aff3672e864ac9fb169146c679adefa7be98198f62fafb4d38700c190988'
+            '7bfbf8ee907a6bb22e017b8680045ecd093ce883a661545ea4db78d456eb6cbe'
+            '719dd03bbc3fc9bce92ac1d528a97eded1552cfff9a6cb91af4a42016cc8ce91'
             '36a48b9f42b89e8df1bdf6fafef5e8961bd4c92f58f2cb9ea41606da5514db2e'
             'd78882357da19f7407e8ba1a2a95cedc1cda4e4c26eeb9185e60b1724a80c3f7'
             'd147ef053692f0411c8191cacf33bdb9f3a5c4d1d4d13560594b9c2c381df66a'
@@ -102,7 +102,7 @@ sha256sums=('2415ea25020e11c032933b3183cbe9324da4ba6d595faff75462a8149c60ca79'
             '70280ef470536a69ee3ddd200a764b57a19e5a8ce4cb1091cacc2b59db3ece33'
             '294cbad3f72c6e5a00c0080b7e1ee849d2f6b7233bf08b1f4f66e42deb454e04'
             'b04401f26b0e7307146db724b946cf9bd256c57c96d98d2412ba343cb8f9b3b1'
-            '0ca3775cc7c7e879eaa3ac45bd5dab2ec54a3869e0518c79f6f28627feadd556')
+            '5d924edc471c56649c527e8cf7c09f4aa79527d159a1154544246ad02c482fcf')
 
 _share=usr/share/choutes/apps
 

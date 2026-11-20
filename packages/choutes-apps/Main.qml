@@ -805,7 +805,7 @@ Window {
                     glyph: "cpu"
                     tone: "accent"
                     title: qsTr("Drivers")
-                    text: qsTr("Finds what your hardware still needs, including NVIDIA, and lets you search for printers, controllers, and more.")
+                    text: qsTr("Finds what your hardware still needs and lets you search for printers, controllers, and more.")
                     action: qsTr("Open")
                     onTriggered: backend.openApp("drivers")
                 }

@@ -449,38 +449,13 @@ def driver_devices():
                               pkgs, have=not missing, recommended=True)]
             watch, version = pkgs, package_version("mesa")
         elif v == "10de":
-            family = nvidia_family(dev["device"])
-            open_on = any(p in have for p in ("nvidia-open-dkms", "nvidia-open", "nvidia-open-lts", "nvidia-lts-open"))
-            legacy_on = "nvidia-580xx-dkms" in have or "nvidia-580xx-utils" in have
-            nouveau_on = not (open_on or legacy_on) and all(p in have for p in NOUVEAU_PACKAGES)
-            nouveau = option("nouveau", "Open-source driver (Nouveau, NVK Vulkan)",
-                             "Included in Choutes Project and works without extra steps; games run slower than "
-                             "with the NVIDIA driver.", NOUVEAU_PACKAGES, have=nouveau_on,
-                             recommended=family == "old")
-            if family == "open":
-                pkgs = NVIDIA_PACKAGES + kernel_headers(have) + (["nvidia-prime"] if hybrid else [])
-                remove = NVIDIA_PACKAGES + (["nvidia-prime"] if "nvidia-prime" in have else [])
-                options = [option("nvidia", "NVIDIA driver (open kernel modules)",
-                                  "The best performance for games on this card, with Vulkan, CUDA, and video "
-                                  "encoding. Built for every installed kernel; restart the computer afterwards."
-                                  + (" With two graphics chips, start a game on the NVIDIA card with prime-run."
-                                     if hybrid else ""),
-                                  pkgs, have=open_on, recommended=True, removable=True, remove=remove),
-                           nouveau]
-                version = package_version("nvidia-utils") if open_on else package_version("mesa")
-            elif family == "legacy":
-                options = [option("nvidia580", "NVIDIA 580 legacy driver (AUR)",
-                                  "NVIDIA's newest driver no longer supports this card. The 580 legacy driver is "
-                                  "built from the AUR on this computer; your password is asked before it is "
-                                  "installed. Restart the computer afterwards.",
-                                  have=legacy_on, recommended=True, aur=NVIDIA_LEGACY_AUR + kernel_headers(have)),
-                           nouveau]
-                version = package_version("nvidia-580xx-utils") if legacy_on else package_version("mesa")
-            else:
-                options = [nouveau]
-                note = "NVIDIA no longer makes drivers for this card; the open-source driver is the right choice."
-                version = package_version("mesa")
-            watch = NVIDIA_PACKAGES + NOUVEAU_PACKAGES + ["nvidia-prime"]
+            # NVIDIA graphics cards are not supported by Choutes Project: no driver is offered.
+            # A driver that is already installed stays; nothing is removed here.
+            options = [option("none", "No driver offered",
+                              "NVIDIA graphics cards are not supported by Choutes Project.", have=True,
+                              recommended=True)]
+            note = "NVIDIA graphics cards are not supported by Choutes Project."
+            watch, version = [], ""
         else:
             pkgs = ["mesa", "lib32-mesa"]
             options = [option("mesa", "Open-source driver (Mesa)", "For virtual machines and other graphics.",
@@ -547,7 +522,7 @@ def driver_devices():
                     "watch": kernels + [h for h in kernel_headers(have) if h in have] + sorted(p for p in have if p.startswith("linux-firmware")),
                     "version": package_version("linux-firmware"),
                     "options": [option("kernel", "Kernel and firmware of Choutes Project",
-                                       "XanMod by default, with the LTS kernel as a fallback in the boot menu.",
+                                       "The kernel of Choutes Project, with the LTS kernel as a fallback in the boot menu.",
                                        have=True, recommended=True)]})
 
     firmware = missing_firmware()
@@ -581,12 +556,12 @@ def driver_devices():
 
 DRIVER_NAME = re.compile(
     r"^(lib32-)?("
-    r"(nvidia|vulkan|xf86-video|xf86-input|libva|intel-media|intel-compute|vpl-gpu|level-zero|opencl|rocm|"
+    r"(vulkan|xf86-video|xf86-input|libva|intel-media|intel-compute|vpl-gpu|level-zero|opencl|rocm|"
     r"amdvlk|broadcom-wl|rtl8|rtw8|r8168|r8125|r8152|8812|88x2|sof-|alsa-firmware|openrazer|xpadneo|xone|"
     r"hplip|gutenprint|foomatic|splix|brlaser|epson-|brother-|cnijfilter|canon-|sane|ipp-usb|bluez-firmware|"
     r"v4l2loopback)[a-z0-9@._+-]*"
     r"|[a-z0-9@._+-]*(-dkms|-firmware|-ucode|-driver|-drivers)"
-    r"|mesa|wacomtablet|fprintd|solaar|piper|libratbag|nvidia-prime|game-devices-udev"
+    r"|mesa|wacomtablet|fprintd|solaar|piper|libratbag|game-devices-udev"
     r")$")
 
 DRIVER_CATALOG = [
@@ -673,6 +648,8 @@ DRIVER_CATALOG = [
      "detail": "A virtual webcam, for example for OBS Studio in video calls.",
      "keywords": "webcam camera virtual obs v4l2loopback", "packages": ["v4l2loopback-dkms"], "dkms": True},
 ]
+# NVIDIA graphics cards are not supported by Choutes Project.
+DRIVER_CATALOG = [e for e in DRIVER_CATALOG if not e["id"].startswith("nvidia")]
 
 
 def repo_sizes(names):
@@ -886,6 +863,20 @@ def read_state():
                 and (key.endswith("_check") or key.endswith("_at") or key in ("manual_check", "last_check")):
             state[key] = 0
     return state
+
+
+def log_problem(what, error):
+    """Writes a problem to ~/.local/state/choutes/problems.log (kept small); nothing is sent anywhere."""
+    import traceback
+    try:
+        STATE_DIR.mkdir(parents=True, exist_ok=True)
+        log = STATE_DIR / "problems.log"
+        old = log.read_text(errors="replace")[-20000:] if log.exists() else ""
+        stamp = time.strftime("%Y-%m-%d %H:%M:%S")
+        text = "".join(traceback.format_exception(type(error), error, error.__traceback__))
+        log.write_text(old + f"[{stamp}] {what}\n{text}\n")
+    except OSError:
+        pass
 
 
 def write_state(state):
@@ -1676,7 +1667,7 @@ EXTRA_MAX_AGE = 7 * DAY
 PROTECTED_PACKAGES = re.compile(r"^(base|base-devel|linux.*|systemd.*|glibc|pacman.*|plasma.*|kwin.*|sddm.*|choutes-.*|"
                                 r"grub|mkinitcpio.*|networkmanager.*|pipewire.*|wireplumber|sudo|polkit.*|dolphin|"
                                 r"konsole|systemsettings|flatpak|xdg-desktop-portal.*|mesa|lib32-mesa|nvidia.*|"
-                                r"calamares.*|kio.*|breeze.*|qt6-.*|kf6-.*|python.*|paru.*|steam)$")
+                                r"calamares.*|kio.*|breeze.*|qt6-.*|kf6-.*|python.*|paru.*|haruna|gwenview)$")
 PACKAGE_NAME = re.compile(r"^[a-z0-9@._+-]+$")
 FLATPAK_ID = re.compile(r"^[A-Za-z0-9_.-]+$")
 # The packages of the image (the cursor, the browser, the kernel, the desktop, ...): shown in the
@@ -3763,17 +3754,30 @@ def main():
             self.hardwareChanged.emit()
 
             def work():
-                # Drivers are compared with the newest versions online: without the internet
-                # Drivers says so and checks nothing.
-                if not internet_available():
-                    self._driversReady.emit("[]", "offline")
+                # Every step has its own error, so the window never waits for ever. The hardware
+                # is shown first; the newest versions online are compared afterwards.
+                try:
+                    devices = driver_devices()
+                except Exception as error:      # noqa: BLE001 (any failure must reach the window)
+                    log_problem("drivers: the hardware check failed", error)
+                    self._driversReady.emit("[]", "failed")
                     return
-                devices = driver_devices()
+                try:
+                    state = read_state()
+                    known = still_pending(state.get("updates", []))
+                except Exception as error:      # noqa: BLE001
+                    log_problem("drivers: the list of waiting updates could not be read", error)
+                    state, known = {}, []
+                if not internet_available():
+                    self._driversReady.emit(json.dumps(annotate(devices, known)), "offline")
+                    return
                 # First what is installed, at once; then what is newer in the repositories.
-                state = read_state()
-                known = still_pending(state.get("updates", []))
                 self._driversReady.emit(json.dumps(annotate(devices, known)), "online")
-                updates, error = check_updates(full=True)
+                try:
+                    updates, error = check_updates(full=True)
+                except Exception as error:      # noqa: BLE001
+                    log_problem("drivers: the check for newer drivers failed", error)
+                    updates, error = [], str(error) or "error"
                 if error:
                     # Online, but the repositories did not answer (or the computer went offline
                     # in the meantime): the installed drivers stay on screen.
@@ -3787,6 +3791,18 @@ def main():
                 write_state(state)
                 self._driversReady.emit(json.dumps(annotate(devices, updates)), "done")
             threading.Thread(target=work, daemon=True).start()
+            # A watchdog: a scan that has not finished in time stops waiting. Without a device list
+            # after 45 seconds the window says the check did not finish (with Try Again); a check
+            # for newer drivers that is still waiting after 3 minutes keeps the devices on screen.
+            token = object()
+            self._scanToken = token
+
+            def watchdog(phase, then):
+                if getattr(self, "_scanToken", None) is token and self._driverCheck == phase:
+                    log_problem("drivers: the scan did not finish in time (%s)" % phase, TimeoutError(phase))
+                    self._driversReady.emit("[]" if then == "failed" else self._devices, then)
+            QTimer.singleShot(45000, lambda: watchdog("scanning", "failed"))
+            QTimer.singleShot(180000, lambda: watchdog("online", "unreachable"))
 
         def _setDevices(self, data, phase="done"):
             self._devices, self._driverCheck = data, phase

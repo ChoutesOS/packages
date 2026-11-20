@@ -165,7 +165,6 @@ sof-firmware
 spectacle
 spice-vdagent
 squashfs-tools
-steam
 sudo
 switcheroo-control
 syslinux
@@ -181,7 +180,6 @@ unp
 unrar
 unzip
 usbutils
-vesktop-bin
 vim
 virtualbox-guest-utils
 vulkan-icd-loader

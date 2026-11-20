@@ -1,9 +1,8 @@
 /*
     Drivers: scans the hardware, shows for every device whether its driver is
     installed, missing, or out of date, and installs or updates drivers, firmware, and processor
-    microcode in one click. NVIDIA graphics get the NVIDIA driver (Turing and newer) or the 580
-    legacy driver from the AUR (Maxwell, Pascal, Volta). Follows the light or dark colours of
-    the system.
+    microcode in one click. NVIDIA graphics cards are not supported by Choutes Project, so no
+    NVIDIA driver is offered. Follows the light or dark colours of the system.
     SPDX-License-Identifier: GPL-3.0-or-later
 */
 import QtQuick
@@ -26,6 +25,10 @@ Window {
     readonly property bool offline: backend.driverCheck === "offline"
     // Online, but the package repositories did not answer: the installed drivers are shown.
     readonly property bool unreachable: backend.driverCheck === "unreachable"
+    // A step of the scan failed or did not finish in time: Try Again, never an endless wait.
+    readonly property bool checkFailed: backend.driverCheck === "failed"
+    // Offline with no device list at all: the full offline page. With devices, they are shown.
+    readonly property bool offlineOnly: root.offline && (root.devices === null || root.devices.length === 0)
     readonly property bool busy: backend.task !== ""
     readonly property bool done: backend.taskResult.indexOf("ok: ") === 0
     readonly property bool failed: backend.taskResult.indexOf("error: ") === 0
@@ -65,7 +68,7 @@ Window {
         { label: qsTr("Scanners"), glyph: "scanner", term: "scanner" },
         { label: qsTr("Wi-Fi"), glyph: "wifi", term: "wifi" },
         { label: qsTr("Bluetooth"), glyph: "bluetooth", term: "bluetooth" },
-        { label: qsTr("Graphics"), glyph: "gpu", term: "nvidia" },
+        { label: qsTr("Graphics"), glyph: "gpu", term: "mesa" },
         { label: qsTr("Controllers"), glyph: "gamepad", term: "controller" },
         { label: qsTr("Tablets"), glyph: "tablet", term: "tablet" },
         { label: qsTr("Webcams"), glyph: "camera", term: "webcam" }
@@ -336,6 +339,7 @@ Window {
             Text {
                 width: parent.width
                 text: root.scanning ? qsTr("Getting to know your hardware…")
+                      : root.checkFailed ? qsTr("Some checks did not finish")
                       : root.offline ? qsTr("You are offline")
                       : root.unreachable ? qsTr("Could not check for newer drivers")
                       : root.busy ? qsTr("Preparing your drivers…")
@@ -352,6 +356,7 @@ Window {
             Text {
                 width: parent.width
                 text: root.scanning ? qsTr("Looking at the processor, graphics, network, sound, and every other device.")
+                      : root.checkFailed ? qsTr("Drivers could not finish checking this computer. Try Again to check once more.")
                       : root.offline ? qsTr("Go online so Drivers can compare your drivers with the latest versions. Search still works with what is installed.")
                       : root.unreachable ? qsTr("The package repositories did not answer. Your installed drivers are shown below; Scan Again tries once more.")
                       : root.online ? qsTr("%n device(s) found. Comparing them with the latest drivers…", "", root.devices.length)
@@ -366,7 +371,7 @@ Window {
             // Counters of the scan.
             Row {
                 spacing: 8
-                visible: !root.scanning && !root.offline
+                visible: !root.scanning && !root.offlineOnly && !root.checkFailed
                 topPadding: 2
                 ChoutesBadge { text: qsTr("%1 missing").arg(root.missingCount); tone: root.missingCount > 0 ? "danger" : "neutral" }
                 ChoutesBadge { text: qsTr("%1 outdated").arg(root.outdatedCount); tone: root.outdatedCount > 0 ? "warning" : "neutral" }
@@ -403,9 +408,57 @@ Window {
 
     // Devices ----------------------------------------------------------------------------
     // Without the internet nothing is checked: a picture, what to do, and Try Again.
+    // A scan that failed or did not finish: what happened, and Try Again.
+    Item {
+        id: failedPanel
+        visible: root.checkFailed
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.top: header.bottom
+        anchors.bottom: footer.top
+        Column {
+            anchors.centerIn: parent
+            width: Math.min(parent.width - 64, 520)
+            spacing: 14
+            ChoutesIconTile {
+                anchors.horizontalCenter: parent.horizontalCenter
+                size: 88
+                glyph: "alert"
+                tone: "accent"
+            }
+            Text {
+                width: parent.width
+                horizontalAlignment: Text.AlignHCenter
+                text: qsTr("Some checks did not finish")
+                color: theme.c.text
+                font.family: "Inter"
+                font.pixelSize: 20
+                font.weight: Font.Bold
+                wrapMode: Text.WordWrap
+            }
+            Text {
+                width: parent.width
+                horizontalAlignment: Text.AlignHCenter
+                text: qsTr("Your installed drivers keep working. Try Again to check this computer once more.")
+                color: theme.c.textMuted
+                font.family: "Inter"
+                font.pixelSize: 13
+                wrapMode: Text.WordWrap
+            }
+            ChoutesButton {
+                anchors.horizontalCenter: parent.horizontalCenter
+                primary: true
+                label: qsTr("Try Again")
+                glyph: "refresh"
+                active: !root.busy
+                onActivated: backend.scanDrivers()
+            }
+        }
+    }
+
     Item {
         id: offlinePanel
-        visible: root.offline
+        visible: root.offlineOnly && !root.checkFailed
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.top: header.bottom
@@ -452,7 +505,7 @@ Window {
 
     Flickable {
         id: flick
-        visible: !root.offline
+        visible: !root.offlineOnly && !root.checkFailed
         objectName: "page"    // found by the package check
         anchors.left: parent.left
         anchors.right: parent.right
@@ -507,7 +560,7 @@ Window {
                     Text {
                         anchors.verticalCenter: parent.verticalCenter
                         visible: driverSearch.text === ""
-                        text: qsTr("Search for a driver: a printer, a controller, Wi-Fi, NVIDIA…")
+                        text: qsTr("Search for a driver: a printer, a controller, Wi-Fi, Bluetooth…")
                         color: theme.c.textFaint
                         font: driverSearch.font
                     }
@@ -1113,7 +1166,7 @@ Window {
                 }
                 Text {
                     width: parent.width - 26
-                    text: qsTr("Drivers come from the Arch and Choutes Project repositories and are updated together with the system. The NVIDIA 580 legacy driver for older GeForce cards is built from the AUR.")
+                    text: qsTr("Drivers come from the Arch and Choutes Project repositories and are updated together with the system.")
                     color: theme.c.textFaint
                     font.family: "Inter"
                     font.pixelSize: 12
