@@ -72,7 +72,8 @@
         "0.16.0-1": "The theme Horizon is removed; Choutes Project has its one desktop again. If you used Horizon, your desktop goes back to the panels you had before, the next time you sign in.",
         "0.16.0-2": "Windows have the Breeze window decoration again, in the Choutes Project colours: no more dark band at the sides of windows. The theme Horizon is removed; Choutes Project has its one desktop again.",
         "0.17.0-1": "The Choutes Project window decoration is back, fixed: a clean 1 pixel border and no dark band at the sides of windows. The start splash has the logo in the middle and the KDE Plasma logo at the bottom right. New backgrounds for the login screen and the lock screen. Projects in Dolphin has an icon like the other places.",
-        "0.17.1-1": "The Choutes Project window decoration is back, fixed: a clean 1 pixel border and no dark band at the sides of windows. The start splash has the logo in the middle and the KDE Plasma logo of KDE at the bottom right. New backgrounds for the login screen and the lock screen. Projects in Dolphin has an icon like the other places."
+        "0.17.1-1": "The Choutes Project window decoration is back, fixed: a clean 1 pixel border and no dark band at the sides of windows. The start splash has the logo in the middle and the KDE Plasma logo of KDE at the bottom right. New backgrounds for the login screen and the lock screen. Projects in Dolphin has an icon like the other places.",
+        "0.17.2-1": "Projects in the Places of Dolphin has the colour of the other places: light in the dark theme, dark in the light theme."
     },
     "choutes-branding": {
         "0.4.0-1": "New boot splash: the Choutes Project mark with a soft purple light and a spinner, sized for every screen, with \"Shutting down\" and \"Restarting\" at the end and a rounded field for the passphrase of an encrypted disk.",
