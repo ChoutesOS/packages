@@ -5,7 +5,10 @@ starts (/etc/xdg/plasma-workspace/env/choutes-user-fixes.sh). Nothing the user c
   1. The Projects folder and its place in Dolphin get the purple Projects icon (was the blue one).
   2. The Choutes Project window decoration (dark or light with the colours), fixed in pack 175: an
      account with the Breeze decoration of pack 171 (or the Breeze default) gets it back, with its
-     1 pixel border (BorderSize Tiny) unless the user chose a border size.
+     1 pixel border (BorderSize Tiny) unless the user chose a border size. Pack 181: the buttons
+     of the new decoration sit in one capsule (minimize, maximize, close on the right, the window
+     menu on the left); buttons that are still the KDE default get this order, buttons the user
+     arranged stay.
   3. Discord instead of Vesktop in the favourites of the application menu and the task bar.
   4. The new application launcher icon on the menu button (when it still has a Choutes Project icon).
   5. Horizon is the look of new accounts since 0.15.0; an account that exists keeps its look, so
@@ -21,7 +24,7 @@ import subprocess
 import time
 from pathlib import Path
 
-VERSION = "175"
+VERSION = "181"
 HOME = Path.home()
 CONFIG = Path(os.environ.get("XDG_CONFIG_HOME", str(HOME / ".config")))
 DATA = Path(os.environ.get("XDG_DATA_HOME", str(HOME / ".local/share")))
@@ -103,6 +106,10 @@ def decoration():
         kwrite("kwinrc", "org.kde.kdecoration2", "BorderSizeAuto", "false")
         kwrite("kwinrc", "org.kde.kdecoration2", "BorderSize", "Tiny")
         log("window decoration: 1 pixel border")
+    for key, kde, ours_value in (("ButtonsOnLeft", "MS", "M"), ("ButtonsOnRight", "HIAX", "IAX")):
+        if own_value(rc, "org.kde.kdecoration2", key) in (None, "", kde):
+            kwrite("kwinrc", "org.kde.kdecoration2", key, ours_value)
+            log(f"window decoration: {key}={ours_value}")
 
 
 def favourites():

@@ -41,7 +41,8 @@
         "5.2.0-26": "Updated together with the other Choutes Project applications.",
         "5.2.0-27": "Updated together with the other Choutes Project applications.",
         "5.2.0-28": "Updated together with the other Choutes Project applications.",
-        "5.2.0-29": "The stick figure of Choutes Project says hello on the first page."
+        "5.2.0-29": "The stick figure of Choutes Project says hello on the first page.",
+        "5.2.0-30": "The Choutes Project stick figure in a new, modern design in every scene."
     },
     "choutes-release": {
         "0.3.0-1": "Choutes Project packages are now downloaded from the new Choutes Project package repository.",
@@ -49,7 +50,8 @@
         "2026.11.07-1": "Choutes Project 2026.11.07: fixes for the installer, the login and lock screens, the Choutes Project Store, and Driver Manager.",
         "2026.11.13-1": "Choutes Project 2026.11.13: the new name, logo, boot splash, wallpapers, and login screen.",
         "2026.11.14-1": "Choutes Project 2026.11.14: the first version under the name Choutes Project.",
-        "2026.11.20-1": "Choutes Project 2026.11.20 is a stable system now. The Arch Linux packages come from one fixed date, so your system stays the way it was tested and does not change every day. New versions of KDE Plasma arrive only together with a new version of Choutes Project."
+        "2026.11.20-1": "Choutes Project 2026.11.20 is a stable system now. The Arch Linux packages come from one fixed date, so your system stays the way it was tested and does not change every day. New versions of KDE Plasma arrive only together with a new version of Choutes Project.",
+        "2026.11.21-1": "Choutes Project 2026.11.21: a window decoration of its own, the stick figure in a new design, and English names for every wallpaper file."
     },
     "choutes-plasma-theme": {
         "0.7.0-9": "New Choutes Project login screen: a large clock, a login card with your picture, the password field with a Caps Lock warning, user and session choice, and Sleep, Restart, and Shut Down, on the Choutes Project contour lines. It replaces the Breeze login screen.",
@@ -73,7 +75,8 @@
         "0.16.0-2": "Windows have the Breeze window decoration again, in the Choutes Project colours: no more dark band at the sides of windows. The theme Horizon is removed; Choutes Project has its one desktop again.",
         "0.17.0-1": "The Choutes Project window decoration is back, fixed: a clean 1 pixel border and no dark band at the sides of windows. The start splash has the logo in the middle and the KDE Plasma logo at the bottom right. New backgrounds for the login screen and the lock screen. Projects in Dolphin has an icon like the other places.",
         "0.17.1-1": "The Choutes Project window decoration is back, fixed: a clean 1 pixel border and no dark band at the sides of windows. The start splash has the logo in the middle and the KDE Plasma logo of KDE at the bottom right. New backgrounds for the login screen and the lock screen. Projects in Dolphin has an icon like the other places.",
-        "0.17.2-1": "Projects in the Places of Dolphin has the colour of the other places: light in the dark theme, dark in the light theme."
+        "0.17.2-1": "Projects in the Places of Dolphin has the colour of the other places: light in the dark theme, dark in the light theme.",
+        "0.18.0-1": "A window decoration of its own: minimize, maximize, and close sit in one capsule, with close as its purple end. Sign out and in again to see it everywhere."
     },
     "choutes-branding": {
         "0.4.0-1": "New boot splash: the Choutes Project mark with a soft purple light and a spinner, sized for every screen, with \"Shutting down\" and \"Restarting\" at the end and a rounded field for the passphrase of an encrypted disk.",
@@ -153,7 +156,8 @@
         "5.2.0-26": "Updates no longer stop with \"Could not reach the package repositories\" when an earlier update was stopped in the middle. When something goes wrong, Copy Log has the real reason.",
         "5.2.0-27": "Pause updates: no updates and no update notifications for 1, 2, or 3 weeks, or 1 month, then they come back by themselves. Get in Game Center opens the page of the application.",
         "5.2.0-28": "Pause updates: no updates and no update notifications for 1, 2, or 3 weeks, or 1 month, then they come back by themselves. A search shows that it searches, without the results of the search before. Get in Game Center opens the page of the application.",
-        "5.2.0-29": "While Software searches, the stick figure looks with its magnifying glass."
+        "5.2.0-29": "While Software searches, the stick figure looks with its magnifying glass.",
+        "5.2.0-30": "The Choutes Project stick figure in a new, modern design in every scene."
     },
     "choutes-driver-manager": {
         "3.0.0-1": "Driver Manager is now a package of its own.",
@@ -186,7 +190,8 @@
         "5.2.0-26": "Updated together with the other Choutes Project applications.",
         "5.2.0-27": "Updated together with the other Choutes Project applications.",
         "5.2.0-28": "Updated together with the other Choutes Project applications.",
-        "5.2.0-29": "Updated together with the other Choutes Project applications."
+        "5.2.0-29": "Updated together with the other Choutes Project applications.",
+        "5.2.0-30": "The Choutes Project stick figure in a new, modern design in every scene."
     },
     "choutes-about": {
         "3.0.0-1": "About Choutes Project is now a package of its own.",
@@ -229,7 +234,8 @@
         "5.2.0-26": "The update installs again: the previous one stopped with \"conflicting files\" because two speed settings were in two packages. Nothing was changed by that stopped update. Updates also no longer stop when an earlier update was stopped in the middle, and Copy Log has the real reason of a problem.",
         "5.2.0-27": "System Health is now a check-up: disks, updates, background services, programs that stopped, error messages, restore points, memory, temperature, battery, clock, internet, and more, each with what helps. Game Center shows the real icons of the launchers. Windows App Support uses the file dialog of KDE. Your account gets the Choutes Project window decoration back at the next sign-in.",
         "5.2.0-28": "System Health is now a check-up: disks, updates, background services, programs that stopped, error messages, restore points, memory, temperature, battery, clock, internet, and more, each with what helps. Reset System no longer stops with \"not enough free disk space\". Game Center shows the real icons of the launchers. Windows App Support uses the file dialog of KDE. Your account gets the Choutes Project window decoration back at the next sign-in.",
-        "5.2.0-29": "The stick figure of Choutes Project in new scenes: it repairs in Reset System and System Health, keeps watch in Restore Points, plays in Game Center, codes in Windows App Support, and celebrates at the end of the first start. Still pictures; it moves only while the computer starts."
+        "5.2.0-29": "The stick figure of Choutes Project in new scenes: it repairs in Reset System and System Health, keeps watch in Restore Points, plays in Game Center, codes in Windows App Support, and celebrates at the end of the first start. Still pictures; it moves only while the computer starts.",
+        "5.2.0-30": "The Choutes Project stick figure in a new, modern design in every scene."
     },
     "choutes-cleaner": {
         "3.1.0-1": "New: Choutes Project Cleaner frees space by removing old versions of packages, unused Flatpak runtimes, old logs, old thumbnails, and AUR build files. It also cleans by itself once a week and tells you how much space was freed.",
@@ -261,7 +267,8 @@
         "5.2.0-26": "Updated together with the other Choutes Project applications.",
         "5.2.0-27": "Updated together with the other Choutes Project applications.",
         "5.2.0-28": "Updated together with the other Choutes Project applications.",
-        "5.2.0-29": "Updated together with the other Choutes Project applications."
+        "5.2.0-29": "Updated together with the other Choutes Project applications.",
+        "5.2.0-30": "The Choutes Project stick figure in a new, modern design in every scene."
     },
     "choutes-backgrounds": {
         "5.0.0-1": "Fourteen wallpapers in a dark and a light version."
