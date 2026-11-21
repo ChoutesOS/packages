@@ -1,7 +1,7 @@
 # Maintainer: Choutes Project <admin@choutes.com>
 pkgname=choutes-branding
 pkgver=5.0.3
-pkgrel=5
+pkgrel=6
 pkgdesc='Choutes Project logo, icons, and boot splash'
 arch=('any')
 url='https://choutes.com'
@@ -26,7 +26,15 @@ source=("${pkgname}-assets-${pkgver}.tar.gz"
         'mascot-wave-frames.png'
         'mascot-celebrate-frames.png'
         'mascot-walk-frames.png'
-        'choutes-firmware-logo-after.hook')
+        'choutes-firmware-logo-after.hook'
+        'fixed-choutes-project-lockup-white-1000.png'
+        'fixed-choutes-project-lockup-white.svg'
+        'fixed-choutes-project-lockup-dark-1000.png'
+        'fixed-choutes-project-lockup-dark.svg'
+        'fixed-choutes-project-lockup-dark-2000.png'
+        'fixed-choutes-project-lockup-dark.png'
+        'fixed-choutes-project-lockup-white-2000.png'
+        'fixed-choutes-project-lockup-white.png')
 sha256sums=('37bdf3401d9d1bcc1cbf7f4db8893bc8762fa0ccd9e680e3b89d1abecd761ac8'
             'b1ac885b5ae2f57bb33cece9e13751e16aad5bda446b0b7f43ce6e9b2cc77302'
             'baebbc9598d29895b121a5bd518621c76585ef3a2086b433d43debd57acf5546'
@@ -42,9 +50,25 @@ sha256sums=('37bdf3401d9d1bcc1cbf7f4db8893bc8762fa0ccd9e680e3b89d1abecd761ac8'
             'a31d29087e4b07d04811bde4f2e76bf170e2e50005f7ad743cbd8a61f953d123'
             '401bfc24b5a9582e6d9a9e47a29c18c7d16bd956525f2123f572515e5cc73c05'
             '2ae2dde947c91d50fea066651e3106be55da7f2113002cc285a7307342e8489b'
-            '483a8284071c557b684f43db25b9c95615ef5731432b2daa141761eec5044dec')
+            '483a8284071c557b684f43db25b9c95615ef5731432b2daa141761eec5044dec'
+            'f438a5852722d5f1bd9910793f9a740cf827c1d0ae29549def572eb2bf17b4d0'
+            'd7aeff16264855c1229df014f26a5536a4cdc62a7875807b3c564cb6a4ac44cb'
+            '41b8d4eac1b3e8181399561013a63d684310446ae0bcbb9b9c205529e9cb1c85'
+            'f9470157eaa7b976ed11af57545f05515ac94ec10f15a420bad155f3beafe1cb'
+            'f0c4a474f4e1c9394f2c4270e6cad765916c05b4ca22d05302f79944820d0526'
+            '41b8d4eac1b3e8181399561013a63d684310446ae0bcbb9b9c205529e9cb1c85'
+            '705344cb07c7b5f4bdb8a138547208d48fffa99388810ff47c068fbc0e96461c'
+            'f438a5852722d5f1bd9910793f9a740cf827c1d0ae29549def572eb2bf17b4d0')
 
 package() {
+  : # the corrected logotype, installed at the end of package()
+  : # the corrected logotype, installed at the end of package()
+  : # the corrected logotype, installed at the end of package()
+  : # the corrected logotype, installed at the end of package()
+  : # the corrected logotype, installed at the end of package()
+  : # the corrected logotype, installed at the end of package()
+  : # the corrected logotype, installed at the end of package()
+  : # the corrected logotype, installed at the end of package()
   install -Dm644 "${srcdir}/choutes-firmware-logo-after.hook" "${pkgdir}/usr/share/libalpm/hooks/80-choutes-firmware-logo-after.hook"
   cd "${srcdir}/assets"
 
@@ -98,4 +122,16 @@ package() {
   install -Dm644 "${srcdir}/choutes-boot-splash.service" "${pkgdir}/usr/lib/systemd/system/choutes-boot-splash.service"
 
   install -Dm644 LICENSE-ARTWORK "${pkgdir}/usr/share/licenses/${pkgname}/LICENSE-ARTWORK"
+  install -Dm644 fixed-choutes-project-lockup-white-1000.png "${pkgdir}/usr/share/choutes/logo/choutes-horizontal-white.png"
+  install -Dm644 fixed-choutes-project-lockup-white.svg "${pkgdir}/usr/share/choutes/logo/choutes-horizontal-white.svg"
+  install -Dm644 fixed-choutes-project-lockup-dark-1000.png "${pkgdir}/usr/share/choutes/logo/choutes-horizontal.png"
+  install -Dm644 fixed-choutes-project-lockup-dark.svg "${pkgdir}/usr/share/choutes/logo/choutes-horizontal.svg"
+  install -Dm644 fixed-choutes-project-lockup-dark-1000.png "${pkgdir}/usr/share/choutes/logo/choutes-project-lockup-dark-1000.png"
+  install -Dm644 fixed-choutes-project-lockup-dark-2000.png "${pkgdir}/usr/share/choutes/logo/choutes-project-lockup-dark-2000.png"
+  install -Dm644 fixed-choutes-project-lockup-dark.png "${pkgdir}/usr/share/choutes/logo/choutes-project-lockup-dark.png"
+  install -Dm644 fixed-choutes-project-lockup-dark.svg "${pkgdir}/usr/share/choutes/logo/choutes-project-lockup-dark.svg"
+  install -Dm644 fixed-choutes-project-lockup-white-1000.png "${pkgdir}/usr/share/choutes/logo/choutes-project-lockup-white-1000.png"
+  install -Dm644 fixed-choutes-project-lockup-white-2000.png "${pkgdir}/usr/share/choutes/logo/choutes-project-lockup-white-2000.png"
+  install -Dm644 fixed-choutes-project-lockup-white.png "${pkgdir}/usr/share/choutes/logo/choutes-project-lockup-white.png"
+  install -Dm644 fixed-choutes-project-lockup-white.svg "${pkgdir}/usr/share/choutes/logo/choutes-project-lockup-white.svg"
 }
