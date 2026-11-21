@@ -6,7 +6,7 @@
 # Update pkgver and _commit together with Plasma (see the Plasma update policy).
 pkgname=plasma-setup
 pkgver=6.8.2
-pkgrel=11
+pkgrel=12
 _commit=1f7fee06103f2b0207a851da9b258c7c241bbb1e  # tag v6.8.2
 pkgdesc='Plasma first start wizard: language, keyboard, time zone, network, and the first user account'
 arch=('x86_64')
@@ -44,7 +44,7 @@ sha256sums=('SKIP'
             '4d512e9f50c1ddd03da123b75e41bd769ac2f78761642f76c094507591af1515'
             '8bd6f4c7f03d4eecfe1d70d3aed846bfbab247d282743b087a0544690c3e930e'
             '795a44ba91b03cef79f886fa8f2d03004d8d314152b4da7ead4d10948a507215'
-            'c8d76b9c07dff6c3436fd77bc480dfa18a7ecf34ff9b98f9ab0840f4c258aefe')
+            '9ab3c60079c3c382b2a62c2babf1024f72640c7edf4c6979e4bf4843ea5b1104')
 
 prepare() {
   # Welcome screen with the Choutes Project logo, name, and wallpaper; no page that switches

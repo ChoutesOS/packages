@@ -108,6 +108,73 @@ if landing:
 else:
     done.append("wallpaper (no first page with a picture)")
 
+
+# Pack 196: the window always full screen (the window manager sometimes showed it as a window).
+main = find("Main.qml")
+if main:
+    edit(main, "full screen", """    visibility: Window.FullScreen
+""", """    visibility: Window.FullScreen
+
+    // Choutes Project: always full screen, also when the window manager first shows a window
+    // (a few tries only, so that it never loops).
+    property int fullScreenTries: 0
+    Component.onCompleted: root.showFullScreen()
+    onVisibilityChanged: {
+        if (root.visibility !== Window.FullScreen && root.visibility !== Window.Hidden && root.fullScreenTries < 5) {
+            root.fullScreenTries++;
+            Qt.callLater(root.showFullScreen);
+        }
+    }
+""", "property int fullScreenTries")
+else:
+    skipped.append("full screen (Main.qml not found)")
+
+if landing:
+    # The background of the welcome screen: the Choutes Project wallpaper (Waves) instead of the old
+    # setup background of choutes-branding.
+    edit(landing, "welcome background", """            const landscapeFile = "setup-background.jpg";
+            const portraitFile  = "setup-background.jpg";
+
+            const lightFolder = "choutes/";
+            const darkFolder  = "choutes/";""", """            const landscapeFile = "3840x2160.jpg";
+            const portraitFile  = "3840x2160.jpg";
+
+            const lightFolder = "wallpapers/ChoutesProject-Waves/contents/images/";
+            const darkFolder  = "wallpapers/ChoutesProject-Waves/contents/images/";""", '"wallpapers/ChoutesProject-Waves/contents/images/";\n            const darkFolder')
+    # The stick figure as a still picture in its new design (it moves only in Plymouth).
+    edit(landing, "still stick figure", """            AnimatedSprite {
+                id: mascot
+                Layout.alignment: Qt.AlignHCenter
+                Layout.preferredHeight: Kirigami.Units.gridUnit * 9
+                Layout.preferredWidth: Math.round(Kirigami.Units.gridUnit * 9 * 220 / 340)
+                source: "file:///usr/share/choutes/mascot/wave-frames.png"
+                frameCount: 24
+                frameWidth: 220
+                frameHeight: 340
+                frameDuration: 80
+                loops: AnimatedSprite.Infinite
+                running: true
+                interpolate: false
+                smooth: true
+            }""", """            Rectangle {
+                id: mascot
+                Layout.alignment: Qt.AlignHCenter
+                Layout.preferredWidth: Kirigami.Units.gridUnit * 8
+                Layout.preferredHeight: Kirigami.Units.gridUnit * 8
+                radius: width / 2
+                color: "#F6F2FC"
+                Image {
+                    anchors.fill: parent
+                    anchors.margins: 4
+                    source: "file:///usr/share/choutes/apps/mascot/hello.png"
+                    sourceSize.width: 320
+                    sourceSize.height: 320
+                    fillMode: Image.PreserveAspectFit
+                    smooth: true
+                    mipmap: true
+                }
+            }""", "/usr/share/choutes/apps/mascot/hello.png")
+
 for d in done:
     print("choutes-restyle: " + d)
 for s in skipped:
