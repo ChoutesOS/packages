@@ -13,10 +13,15 @@ starts (/etc/xdg/plasma-workspace/env/choutes-user-fixes.sh). Nothing the user c
   4. The new application launcher icon on the menu button (when it still has a Choutes Project icon).
   5. Horizon is the look of new accounts since 0.15.0; an account that exists keeps its look, so
      the look, colours and animations it had are written into its own files when they are not there.
+  7. (Pack 185) Every application with the Choutes Project window decoration: Helium uses the title
+     bar of the system (at every sign-in, unless the user turned "Use system title bar" off), and
+     the GTK and libadwaita applications (which always draw their own title bar) get the buttons in
+     one capsule with the purple close button; Flatpak applications may read these styles.
   0. Horizon was removed (pack 169): an account on Horizon goes back to Classic (first step).
   6. (Before pack 169) Horizon of pack 164 (with the Icons-only Task Manager): Plasma makes the new Horizon panels
      (Choutes Dock, the active application in the top bar). The panels before are kept in
      ~/.local/state/choutes/layout-horizon-164.bak."""
+import json
 import os
 import re
 import shutil
@@ -24,7 +29,7 @@ import subprocess
 import time
 from pathlib import Path
 
-VERSION = "181"
+VERSION = "185"
 HOME = Path.home()
 CONFIG = Path(os.environ.get("XDG_CONFIG_HOME", str(HOME / ".config")))
 DATA = Path(os.environ.get("XDG_DATA_HOME", str(HOME / ".local/share")))
@@ -233,13 +238,77 @@ def discord_activity():
     log("Discord activity for the Flatpak games")
 
 
+def helium_frame():
+    """Helium (Chromium) draws its own title bar by default; with the system title bar it gets the
+    Choutes Project window decoration. Only when the user never chose (the key is absent)."""
+    for folder in CONFIG.iterdir():
+        if "helium" not in folder.name.lower() or not (folder / "Local State").exists():
+            continue
+        for prefs in list(folder.glob("*/Preferences")):
+            try:
+                data = json.loads(prefs.read_text(encoding="utf-8"))
+            except (OSError, ValueError):
+                continue
+            browser = data.setdefault("browser", {})
+            if "custom_chrome_frame" in browser:
+                continue
+            browser["custom_chrome_frame"] = False
+            tmp = prefs.with_name(prefs.name + ".choutes-tmp")
+            tmp.write_text(json.dumps(data, separators=(",", ":")), encoding="utf-8")
+            os.replace(tmp, prefs)
+            log(f"Helium {prefs.parent.name}: system title bar")
+
+
+GTK_CSS = """/* Choutes Project: the window buttons of GTK and libadwaita applications like the Choutes Project
+   window decoration (minimize, maximize, close in one capsule, close as its purple end).
+   Delete the @import line in gtk.css to go back. */
+windowcontrols { border-radius: 11px; background-color: alpha(currentColor, 0.07); margin: 0; padding: 0; }
+windowcontrols > button, headerbar button.titlebutton, .titlebar button.titlebutton {
+  min-width: 28px; min-height: 22px; margin: 0; padding: 0; border-radius: 0;
+  background-color: transparent; background-image: none; box-shadow: none; border: none; }
+windowcontrols > button > image { background-color: transparent; box-shadow: none; padding: 0; }
+windowcontrols > button:first-child, headerbar button.titlebutton.minimize { border-radius: 11px 0 0 11px; }
+windowcontrols > button:last-child, headerbar button.titlebutton.close { border-radius: 0 11px 11px 0; }
+windowcontrols > button:only-child { border-radius: 11px; }
+windowcontrols > button:hover, headerbar button.titlebutton:hover { background-color: alpha(currentColor, 0.12); }
+windowcontrols > button.close, headerbar button.titlebutton.close { background-color: #8B5CF6; color: #FFFFFF; }
+windowcontrols > button.close:hover, headerbar button.titlebutton.close:hover { background-color: #E5484D; color: #FFFFFF; }
+windowcontrols > button.close:active, headerbar button.titlebutton.close:active { background-color: #C4373C; }
+headerbar button.titlebutton.minimize, headerbar button.titlebutton.maximize { background-color: alpha(currentColor, 0.07); }
+"""
+
+
+def gtk_buttons():
+    for version in ("gtk-3.0", "gtk-4.0"):
+        folder = CONFIG / version
+        folder.mkdir(parents=True, exist_ok=True)
+        (folder / "choutes-window-buttons.css").write_text(GTK_CSS, encoding="utf-8")
+        main_css = folder / "gtk.css"
+        line = "@import 'choutes-window-buttons.css';"
+        try:
+            text = main_css.read_text(encoding="utf-8")
+        except OSError:
+            text = ""
+        if line not in text:
+            main_css.write_text(text + ("" if not text or text.endswith("\n") else "\n") + line + "\n", encoding="utf-8")
+    log("GTK applications: the window buttons of Choutes Project")
+    if shutil.which("flatpak"):
+        # Flatpak applications may read the GTK styles of the account (read only).
+        subprocess.run(["flatpak", "override", "--user", "--filesystem=xdg-config/gtk-3.0:ro",
+                        "--filesystem=xdg-config/gtk-4.0:ro"], capture_output=True, timeout=30)
+
+
 def main():
+    try:
+        helium_frame()             # at every sign-in (Helium makes its profile at its first start)
+    except Exception as error:
+        log(f"helium_frame: {error}")
     try:
         if STAMP.read_text().strip() == VERSION:
             return 0
     except OSError:
         pass
-    for step in (horizon_off, projects, decoration, favourites, keep_look, discord_activity):
+    for step in (horizon_off, projects, decoration, favourites, keep_look, discord_activity, gtk_buttons):
         try:
             step()
         except Exception as error:      # never stops the login
