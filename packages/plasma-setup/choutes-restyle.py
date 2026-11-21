@@ -5,9 +5,14 @@ Run by build() of the plasma-setup PKGBUILD on the unpacked source: python3 chou
   - the card of the steps: the dark purple-night colours of the installer, a thin border, larger;
   - the step heading in Inter, a progress bar of the steps in the Choutes Project purple;
   - Next and Finish are the highlighted (purple) buttons;
-  - the first page shows the Choutes Project wallpaper instead of the KDE one.
+  - the first page shows the dark Choutes Project background (the one of the login screen, without
+    a logo) instead of the KDE one, on a dark colour while it loads;
+  - (pack 197) after Finish, the new account signs in by itself once: straight to the desktop
+    (the temporary automatic login of KDE, removed again by choutes-setup-apply.service as soon as
+    the account is signed in).
 Every change is made only when its place is found exactly once; it prints what it did.
-Running it twice changes nothing. Exits 1 when the card of the steps was not changed."""
+Running it twice changes nothing. Exits 1 when the card of the steps or the automatic first login
+was not changed."""
 import sys
 from pathlib import Path
 
@@ -130,17 +135,29 @@ else:
     skipped.append("full screen (Main.qml not found)")
 
 if landing:
-    # The background of the welcome screen: the Choutes Project wallpaper (Waves) instead of the old
-    # setup background of choutes-branding.
+    # The background of the welcome screen: the dark Choutes Project background of the login screen
+    # (no logo; Choutes Project is dark by default) instead of the old setup background.
     edit(landing, "welcome background", """            const landscapeFile = "setup-background.jpg";
             const portraitFile  = "setup-background.jpg";
 
             const lightFolder = "choutes/";
-            const darkFolder  = "choutes/";""", """            const landscapeFile = "3840x2160.jpg";
-            const portraitFile  = "3840x2160.jpg";
+            const darkFolder  = "choutes/";""", """            const landscapeFile = "background.jpg";
+            const portraitFile  = "background.jpg";
 
-            const lightFolder = "wallpapers/ChoutesProject-Waves/contents/images/";
-            const darkFolder  = "wallpapers/ChoutesProject-Waves/contents/images/";""", '"wallpapers/ChoutesProject-Waves/contents/images/";\n            const darkFolder')
+            const lightFolder = "sddm/themes/choutes/";
+            const darkFolder  = "sddm/themes/choutes/";""", '"sddm/themes/choutes/";\n            const darkFolder')
+    # A dark colour under the picture (never a white screen while it loads).
+    edit(landing, "dark colour under the background", """    Image {
+        id: backgroundImage
+""", """    // Choutes Project: dark under the background picture
+    Rectangle {
+        anchors.fill: parent
+        color: "#0B0816"
+    }
+
+    Image {
+        id: backgroundImage
+""", "// Choutes Project: dark under the background picture")
     # The stick figure as a still picture in its new design (it moves only in Plymouth).
     edit(landing, "still stick figure", """            AnimatedSprite {
                 id: mascot
@@ -175,9 +192,23 @@ if landing:
                 }
             }""", "/usr/share/choutes/apps/mascot/hello.png")
 
+# Pack 197: after Finish, straight to the desktop of the new account (once). KDE's temporary
+# automatic login (Relogin) is used; its own removal hook only works in the setup session, so
+# choutes-setup-apply.service removes it when the new account is signed in.
+util = [p for p in src.rglob("initialstartutil.cpp") if "/src/" in str(p)]
+if len(util) == 1:
+    edit(util[0], "automatic first login", """    // setNewUserTempAutologin();
+    // createNewUserAutostartHook();
+""", """    // Choutes Project: the new account signs in by itself once (choutes-setup-apply.service
+    // removes the temporary automatic login when it is signed in).
+    setNewUserTempAutologin();
+""", "// Choutes Project: the new account signs in by itself once")
+else:
+    skipped.append("automatic first login (initialstartutil.cpp not found)")
+
 for d in done:
     print("choutes-restyle: " + d)
 for s in skipped:
     print("choutes-restyle: NOT changed (not found once): " + s)
-if "card colours" in skipped:
+if "card colours" in skipped or any(x.startswith("automatic first login") for x in skipped):
     sys.exit(1)

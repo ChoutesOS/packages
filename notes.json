@@ -127,7 +127,8 @@
     "plasma-setup": {
         "6.8.2-4": "The first start wizard has no Restart or Shut Down buttons on its welcome screen.",
         "6.8.2-9": "The first start with the Choutes Project look: your account, then light or dark and your accent colour.",
-        "6.8.2-10": "Plasma Setup in the design of the Choutes Project installer."
+        "6.8.2-10": "Plasma Setup in the design of the Choutes Project installer.",
+        "6.8.2-13": "Plasma Setup: choose Gaming, Daily Use, or Both, the picture of the account, the clock, and automatic sign-in; new previews of the looks; after Finish straight to the desktop."
     },
     "choutes-store": {
         "3.0.0-1": "The Choutes Project Store is now a package of its own.",

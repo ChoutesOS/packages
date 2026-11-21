@@ -73,16 +73,25 @@ PlasmaSetupComponents.SetupModule {
         border.color: chosen ? accentColor : Qt.rgba(ink.r, ink.g, ink.b, 0.15)
         Behavior on color { ColorAnimation { duration: 150 } }
 
-        Image {
-            id: shot
+        // The preview of the look in the new design of Choutes Project.
+        Rectangle {
+            id: shotFrame
             x: 10
             y: 10
             width: parent.width - 20
             height: width * 0.5625
-            source: card.preview
-            fillMode: Image.PreserveAspectCrop
-            smooth: true
-            sourceSize.width: 640
+            radius: Kirigami.Units.cornerRadius * 1.5
+            clip: true
+            color: "#0B0816"
+            Image {
+                id: shot
+                anchors.fill: parent
+                source: card.preview
+                fillMode: Image.PreserveAspectCrop
+                smooth: true
+                mipmap: true
+                sourceSize.width: 960
+            }
         }
         RowLayout {
             anchors.left: parent.left
@@ -145,7 +154,7 @@ PlasmaSetupComponents.SetupModule {
                     ink: root.ink
                     onPicked: (key) => root.scheme = key
                     title: i18n("Dark")
-                    preview: "file:///usr/share/plasma/look-and-feel/org.choutes.desktop/contents/previews/preview.png"
+                    preview: "file:///usr/share/choutes/setup/preview-dark.png"
                 }
                 ThemeCard {
                     key: "light"
@@ -154,7 +163,7 @@ PlasmaSetupComponents.SetupModule {
                     ink: root.ink
                     onPicked: (key) => root.scheme = key
                     title: i18n("Light")
-                    preview: "file:///usr/share/plasma/look-and-feel/org.choutes.light.desktop/contents/previews/preview.png"
+                    preview: "file:///usr/share/choutes/setup/preview-light.png"
                 }
             }
 
