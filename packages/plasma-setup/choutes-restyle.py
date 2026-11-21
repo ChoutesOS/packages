@@ -93,18 +93,20 @@ edit(wizard, "Finish button", """                        text: i18nc("@action:bu
 """, """"Finish")
                         highlighted: true""")
 if landing:
-    edit(landing, "wallpaper", """            const landscapeFile = "5120x2880.png";
-            const portraitFile  = "1440x2960.png";
-
-            const lightFolder = "wallpapers/Next/contents/images/";
-            const darkFolder  = "wallpapers/Next/contents/images_dark/";""", """            // Choutes Project: the Choutes Project wallpaper (Waves) instead of the KDE one
-            const landscapeFile = "3840x2160.jpg";
-            const portraitFile  = "1440x2960.jpg";
-
-            const lightFolder = "wallpapers/ChoutesProject-Waves/contents/images/";
-            const darkFolder  = "wallpapers/ChoutesProject-Waves/contents/images_dark/";""", "the Choutes Project wallpaper (Waves)")
+    # Any KDE "Next" wallpaper of the first page becomes the Choutes Project wallpaper (Waves).
+    t = landing.read_text(encoding="utf-8")
+    if "wallpapers/ChoutesProject-" in t:
+        done.append("wallpaper (Choutes Project already)")
+    elif "wallpapers/Next/" in t:
+        t = t.replace("wallpapers/Next/contents/images_dark/", "wallpapers/ChoutesProject-Waves/contents/images_dark/")
+        t = t.replace("wallpapers/Next/contents/images/", "wallpapers/ChoutesProject-Waves/contents/images/")
+        t = t.replace('"5120x2880.png"', '"3840x2160.jpg"').replace('"1440x2960.png"', '"1440x2960.jpg"')
+        landing.write_text(t, encoding="utf-8")
+        done.append("wallpaper")
+    else:
+        done.append("wallpaper (no KDE wallpaper on the first page)")
 else:
-    skipped.append("wallpaper (LandingComponent.qml not found)")
+    done.append("wallpaper (no first page with a picture)")
 
 for d in done:
     print("choutes-restyle: " + d)
