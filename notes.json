@@ -300,7 +300,8 @@
         "5.0.0-1": "The first start creates your account, the administrator password, and the computer name, checks the system files once, and opens the desktop."
     },
     "choutes-calamares-config": {
-        "5.0.0-1": "The installer of the internet connection with a password you can show, and new slides."
+        "5.0.0-1": "The installer of the internet connection with a password you can show, and new slides.",
+        "5.2.0-1": "The installer of Choutes Project 2026.11.21: online installation with the newest updates, the choice of the kernel, the steps of the installation while it runs."
     },
     "choutes-keyring": {
         "20261101-2": "The key that signs the Choutes Project packages."

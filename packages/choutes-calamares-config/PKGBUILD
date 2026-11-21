@@ -1,8 +1,8 @@
 # Maintainer: Choutes Project <admin@choutes.com>
 pkgname=choutes-calamares-config
-pkgver=5.0.0
+pkgver=5.2.0
 pkgrel=1
-_commit=33be0dfb3123a9dc663b9d1e781b49f927433232
+_commit=b4ae87b0a90db5fefbd905bded442fe06e2ea8df
 pkgdesc='Choutes Project configuration, branding, and slideshow for the Calamares installer'
 arch=('any')
 url='https://github.com/Choutes-Project/choutes-calamares-config'
