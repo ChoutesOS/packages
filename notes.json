@@ -44,7 +44,8 @@
         "5.2.0-29": "The stick figure of Choutes Project says hello on the first page.",
         "5.2.0-30": "The Choutes Project stick figure in a new, modern design in every scene.",
         "5.2.0-31": "The Choutes Project stick figure in its new design, without a face, and only photos in the avatar list of System Settings.",
-        "5.2.0-32": "The stick figure without a face, only photos in the avatar list, and the Choutes Project window buttons in Helium and in GTK applications (sign out and in again)."
+        "5.2.0-32": "The stick figure without a face, only photos in the avatar list, and the Choutes Project window buttons in Helium and in GTK applications (sign out and in again).",
+        "5.2.0-33": "Usage Profile is removed: nothing opens after Plasma Setup any more. The stick figure without a face, only photos in the avatar list, and the Choutes Project window buttons in Helium and GTK applications."
     },
     "choutes-release": {
         "0.3.0-1": "Choutes Project packages are now downloaded from the new Choutes Project package repository.",
@@ -161,7 +162,8 @@
         "5.2.0-29": "While Software searches, the stick figure looks with its magnifying glass.",
         "5.2.0-30": "The Choutes Project stick figure in a new, modern design in every scene.",
         "5.2.0-31": "The Choutes Project stick figure in its new design, without a face, and only photos in the avatar list of System Settings.",
-        "5.2.0-32": "The stick figure without a face, only photos in the avatar list, and the Choutes Project window buttons in Helium and in GTK applications (sign out and in again)."
+        "5.2.0-32": "The stick figure without a face, only photos in the avatar list, and the Choutes Project window buttons in Helium and in GTK applications (sign out and in again).",
+        "5.2.0-33": "Usage Profile is removed: nothing opens after Plasma Setup any more. The stick figure without a face, only photos in the avatar list, and the Choutes Project window buttons in Helium and GTK applications."
     },
     "choutes-driver-manager": {
         "3.0.0-1": "Driver Manager is now a package of its own.",
@@ -197,7 +199,8 @@
         "5.2.0-29": "Updated together with the other Choutes Project applications.",
         "5.2.0-30": "The Choutes Project stick figure in a new, modern design in every scene.",
         "5.2.0-31": "The Choutes Project stick figure in its new design, without a face, and only photos in the avatar list of System Settings.",
-        "5.2.0-32": "The stick figure without a face, only photos in the avatar list, and the Choutes Project window buttons in Helium and in GTK applications (sign out and in again)."
+        "5.2.0-32": "The stick figure without a face, only photos in the avatar list, and the Choutes Project window buttons in Helium and in GTK applications (sign out and in again).",
+        "5.2.0-33": "Usage Profile is removed: nothing opens after Plasma Setup any more. The stick figure without a face, only photos in the avatar list, and the Choutes Project window buttons in Helium and GTK applications."
     },
     "choutes-about": {
         "3.0.0-1": "About Choutes Project is now a package of its own.",
@@ -243,7 +246,8 @@
         "5.2.0-29": "The stick figure of Choutes Project in new scenes: it repairs in Reset System and System Health, keeps watch in Restore Points, plays in Game Center, codes in Windows App Support, and celebrates at the end of the first start. Still pictures; it moves only while the computer starts.",
         "5.2.0-30": "The Choutes Project stick figure in a new, modern design in every scene.",
         "5.2.0-31": "The Choutes Project stick figure in its new design, without a face, and only photos in the avatar list of System Settings.",
-        "5.2.0-32": "The stick figure without a face, only photos in the avatar list, and the Choutes Project window buttons in Helium and in GTK applications (sign out and in again)."
+        "5.2.0-32": "The stick figure without a face, only photos in the avatar list, and the Choutes Project window buttons in Helium and in GTK applications (sign out and in again).",
+        "5.2.0-33": "Usage Profile is removed: nothing opens after Plasma Setup any more. The stick figure without a face, only photos in the avatar list, and the Choutes Project window buttons in Helium and GTK applications."
     },
     "choutes-cleaner": {
         "3.1.0-1": "New: Choutes Project Cleaner frees space by removing old versions of packages, unused Flatpak runtimes, old logs, old thumbnails, and AUR build files. It also cleans by itself once a week and tells you how much space was freed.",
@@ -278,7 +282,8 @@
         "5.2.0-29": "Updated together with the other Choutes Project applications.",
         "5.2.0-30": "The Choutes Project stick figure in a new, modern design in every scene.",
         "5.2.0-31": "The Choutes Project stick figure in its new design, without a face, and only photos in the avatar list of System Settings.",
-        "5.2.0-32": "The stick figure without a face, only photos in the avatar list, and the Choutes Project window buttons in Helium and in GTK applications (sign out and in again)."
+        "5.2.0-32": "The stick figure without a face, only photos in the avatar list, and the Choutes Project window buttons in Helium and in GTK applications (sign out and in again).",
+        "5.2.0-33": "Usage Profile is removed: nothing opens after Plasma Setup any more. The stick figure without a face, only photos in the avatar list, and the Choutes Project window buttons in Helium and GTK applications."
     },
     "choutes-backgrounds": {
         "5.0.0-1": "Fourteen wallpapers in a dark and a light version."

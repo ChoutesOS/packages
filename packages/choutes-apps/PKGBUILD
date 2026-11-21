@@ -9,7 +9,7 @@ pkgbase=choutes-apps
 # About is part of Settings since 5.0 (Settings > About); Welcome replaces the old package.
 pkgname=('choutes-app-base' 'choutes-store' 'choutes-driver-manager' 'choutes-cleaner' 'choutes-welcome')
 pkgver=5.2.0
-pkgrel=32
+pkgrel=33
 arch=('any')
 url='https://choutes.com'
 license=('GPL-3.0-or-later')
@@ -62,7 +62,6 @@ source=('choutes-apps'
         'Setup.qml'
         'choutes-profile'
         'org.choutes.profile.policy'
-        'choutes-setup-autostart.desktop'
         'choutes-profile-gaming.svg'
         'choutes-profile-daily.svg'
         'choutes-profile-both.svg'
@@ -158,7 +157,6 @@ sha256sums=('c12987ccf68385860b93df6d3230795b398e769db26bccb42a842f7504f081d1'
             '5021b14b081e1fa34f7d91f95167a68439ebee28a6e7706cd82f410fa7f751b5'
             'd7a18de1ca4db53e6eb31acc96633c46b31de003b7454cd92684832270eea842'
             '8f8edab5d47ddd9991cdd79cb7cb5018f1372a69fbcd0646571b055bb19ea6c1'
-            '4b5613d87eebffebaae005dd36bff1136ed2c6fe986a1c7dd908396335ce1959'
             '97878b37950d91785fb93d98ccc0efd6384f86c69b01605444c34a01d2d22300'
             '1b8abec1bde47d7ebf5d44b30296c32e7546d188a1187d702648d2eed0f523c8'
             '4e2d6fc2384bb395bf9838e3afc36a699e5b597d2059ea45eab379f0822b2066'
@@ -256,7 +254,6 @@ package_choutes-app-base() {
   install -Dm644 choutes-profile-both.svg "${pkgdir}/usr/share/icons/hicolor/scalable/apps/choutes-profile-both.svg"
   install -Dm644 choutes-profile-daily.svg "${pkgdir}/usr/share/icons/hicolor/scalable/apps/choutes-profile-daily.svg"
   install -Dm644 choutes-profile-gaming.svg "${pkgdir}/usr/share/icons/hicolor/scalable/apps/choutes-profile-gaming.svg"
-  install -Dm644 choutes-setup-autostart.desktop "${pkgdir}/etc/xdg/autostart/choutes-setup.desktop"
   install -Dm644 org.choutes.profile.policy "${pkgdir}/usr/share/polkit-1/actions/org.choutes.profile.policy"
   install -Dm755 choutes-profile "${pkgdir}/usr/lib/choutes/profile"
   install -Dm644 Setup.qml "${pkgdir}/usr/share/choutes/apps/Setup.qml"

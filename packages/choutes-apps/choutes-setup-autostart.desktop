@@ -1,9 +1,0 @@
-[Desktop Entry]
-Type=Application
-Name=Choutes Project Setup
-Comment=Choose how you use this computer (once, after the update)
-Exec=/usr/lib/choutes/apps/choutes-apps --app setup --once
-Icon=choutes-profile-both
-NoDisplay=true
-X-KDE-autostart-phase=2
-OnlyShowIn=KDE;
