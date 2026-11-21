@@ -6,7 +6,7 @@
 # Update pkgver and _commit together with Plasma (see the Plasma update policy).
 pkgname=plasma-setup
 pkgver=6.8.2
-pkgrel=9
+pkgrel=10
 _commit=1f7fee06103f2b0207a851da9b258c7c241bbb1e  # tag v6.8.2
 pkgdesc='Plasma first start wizard: language, keyboard, time zone, network, and the first user account'
 arch=('x86_64')
@@ -37,12 +37,14 @@ source=("${pkgname}::git+https://invent.kde.org/plasma/plasma-setup.git#commit=$
         'choutes-branding.patch'
         'appearance-main.qml'
         'appearance-metadata.json'
-        'choutes-setup.tmpfiles')
+        'choutes-setup.tmpfiles'
+        'choutes-restyle.py')
 sha256sums=('SKIP'
             '37346784a66a3d541e48654d8c1bc4e99a7c8d8bbcf3e99e5981c9c5342a5f20'
             '4d512e9f50c1ddd03da123b75e41bd769ac2f78761642f76c094507591af1515'
             '8bd6f4c7f03d4eecfe1d70d3aed846bfbab247d282743b087a0544690c3e930e'
-            '795a44ba91b03cef79f886fa8f2d03004d8d314152b4da7ead4d10948a507215')
+            '795a44ba91b03cef79f886fa8f2d03004d8d314152b4da7ead4d10948a507215'
+            '8a73d8faab29e0594add26cb03d730829460a6c3e116aa4d500919f584092657')
 
 prepare() {
   # Welcome screen with the Choutes Project logo, name, and wallpaper; no page that switches
@@ -53,6 +55,7 @@ prepare() {
 }
 
 build() {
+  python3 "${srcdir}/choutes-restyle.py" "${srcdir}"
   cmake -B build -S "${pkgname}" \
     -DCMAKE_INSTALL_PREFIX=/usr \
     -DCMAKE_BUILD_TYPE=None \
@@ -62,6 +65,7 @@ build() {
 }
 
 package() {
+  : # choutes-restyle.py changes the pages in build()
   DESTDIR="${pkgdir}" cmake --install build
 
   # Choutes Project: the Make It Yours page (dark or light, and an accent colour), applied at
