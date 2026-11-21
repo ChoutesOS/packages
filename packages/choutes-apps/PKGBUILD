@@ -9,7 +9,7 @@ pkgbase=choutes-apps
 # About is part of Settings since 5.0 (Settings > About); Welcome replaces the old package.
 pkgname=('choutes-app-base' 'choutes-store' 'choutes-driver-manager' 'choutes-cleaner' 'choutes-welcome')
 pkgver=5.2.0
-pkgrel=30
+pkgrel=31
 arch=('any')
 url='https://choutes.com'
 license=('GPL-3.0-or-later')
@@ -107,7 +107,8 @@ source=('choutes-apps'
         'mascot-guard.png'
         'mascot-guide.png'
         'choutes-plasma-setup-mascot'
-        'choutes-plasma-setup-mascot.hook')
+        'choutes-plasma-setup-mascot.hook'
+        'choutes-avatars.hook')
 sha256sums=('c12987ccf68385860b93df6d3230795b398e769db26bccb42a842f7504f081d1'
             '1029d676bd1af5d8f0c5878580fee01aa5a7c7da7675dbdf3e13513d2dc65a9c'
             '8608ccb14c140ad2aa495ec85e7a0256db83a6857e4672c9391a13f9efa9dc21'
@@ -188,25 +189,27 @@ sha256sums=('c12987ccf68385860b93df6d3230795b398e769db26bccb42a842f7504f081d1'
             'e2d670c550db7c4d9824dc2f653d99486d8a5fb0533031e2392e8fe32c605119'
             'fbedfaca6c3db517a198fc0b1d6108baf0774f5c211d45d314fd1fc552e1f388'
             'ba61e8e7928db7dd46ba514bd1205ed29c8f383576d8a77261f38b62807b0ad7'
-            '67c05defd62ac1f02788c2a9332e498542a39478117b9878006e1f8756bb4ea9'
-            'ec5201d23044f6a87deaec48bcf297b0d6867243181320f3891de8335ae3a8b4'
-            '5c818a8fc0355d705f4a691b19f7a5cc5a60c049b594c190a79fc80f950f9735'
-            '118061961b9a5a31b06216c22fc382b4bf3599d4b5aab3a2f8f9028d5ceb6a77'
-            '9289d097b816d23c838a3ec27f54ce8357e607c61acfe48c9bf5a3bab11ec552'
-            '4bce8edb1b165a52b93bb901bebce7308a0c3fe3ef9b72bcb80f3d58ce13053a'
-            'c6d48a719f2f24aa5661fdb82e6b500c2360bf475b45e1790ae52699fe1ef764'
-            'ec3bc86942a4e19b8e4407e9640d73d6f0646801ec37782f56bb9de946072b43'
-            '505f8923025b989af521a3da69eb2dcf882e5f1f36fb232f0cb00e1b8a93de7f'
-            '9f991c88905122c7ff87a814f8cb2ed307218095de84da2d4cd4a2bd317f219d'
-            '3f9a2d2b1fde98c3b7dbbab83da339dd20b6bd5f1287ed7f6bf438d5bdc98c63'
-            '39873ef3f00207fa7b754cf93ba96523b9bf99377eda31c209a1ebc3750993c3'
-            '6f2ac61968c60ef8dccabab51f4c7908fe5c19fae0e2cc42e1744e16d4d2adab'
+            'c3dc8ffc323a5fd3ba3d9de8f3a87f63b134a0386fa85a0758755954901fe718'
+            'a50b24bf8e1fff47cc08d131afb4d5c341f4742286357257c59faa56a6bc9ec9'
+            '7bff1fd7b33652dc905e4fd08097d326785c68dab6960f475bcf6628cd5664e3'
+            'e84ded26feb2a0f1019e5e3d661a9d8615259460e4bd30fe3fb6af95be1676c9'
+            'dbb7af6080a3f388828fe6050a9414e01e978c95a1a04c06c03d564023ac1e97'
+            '8698e67edf9ae02e4dcbae36695081b8775dcf928c1c6239a873aafac23477fd'
+            '4df01187ae21a48c5c7f8db4677697bda64ce569cb59ad27363c20cd238fdfc2'
+            '465ead3392c5ffe992d07f00de063090269d5553a9a89c02093bcb1607ab2670'
+            '76eadb8d9428ca5420d6a0b42a9de38435d3d5059ad210855afccaefa8b05a95'
+            'b0fe56ac1bdf9492c074262c31809a3aa89125eae6c684722e8af2addd0709d9'
+            'c2b5ab28b6abb8e5dfe6f784d14187ee876a56652b41eac5c7403b92c647856c'
+            '40093fb06ff1b72d801795508bf00e03eb28086c4b6f9c6f8d9d4e7a6b867f72'
+            'de51bdd9a5e64dcf4a38be7daed05479e4ea81ee608b68d8e2d8f4c56c04db87'
             'b84d5093b5e0dbe2bf485df0c60d6d489163116c107c3bb7c5f4b78797f59840'
-            'ce229f993b04685ee6879e8e0cce45422eb2483ac0d537347bba5818a782f37c')
+            'ce229f993b04685ee6879e8e0cce45422eb2483ac0d537347bba5818a782f37c'
+            '4c83436a848ec4b4b390116c2fce3f45925981388c712d15e3d6f8cd986b6e56')
 
 _share=usr/share/choutes/apps
 
 package_choutes-app-base() {
+  install -Dm644 choutes-avatars.hook "${pkgdir}/usr/share/libalpm/hooks/choutes-avatars.hook"
   install -Dm644 choutes-plasma-setup-mascot.hook "${pkgdir}/usr/share/libalpm/hooks/choutes-plasma-setup-mascot.hook"
   install -Dm755 choutes-plasma-setup-mascot "${pkgdir}/usr/lib/choutes/plasma-setup-mascot"
   install -Dm644 mascot-guide.png "${pkgdir}/usr/share/choutes/apps/mascot/guide.png"
