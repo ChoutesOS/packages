@@ -29,7 +29,7 @@ import subprocess
 import time
 from pathlib import Path
 
-VERSION = "185"
+VERSION = "196"
 HOME = Path.home()
 CONFIG = Path(os.environ.get("XDG_CONFIG_HOME", str(HOME / ".config")))
 DATA = Path(os.environ.get("XDG_DATA_HOME", str(HOME / ".local/share")))
@@ -299,6 +299,9 @@ def gtk_buttons():
 
 
 def main():
+    # The setup session of Plasma Setup (user plasma-setup) is left exactly as Plasma Setup makes it.
+    if os.environ.get("USER") == "plasma-setup" or HOME.name == "plasma-setup":
+        return 0
     try:
         helium_frame()             # at every sign-in (Helium makes its profile at its first start)
     except Exception as error:
