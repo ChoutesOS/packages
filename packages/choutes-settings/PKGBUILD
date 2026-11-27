@@ -1,7 +1,7 @@
 # Maintainer: Choutes Project <admin@choutes.com>
 pkgname=choutes-settings
 pkgver=0.19.0
-pkgrel=17
+pkgrel=18
 pkgdesc='Choutes Project system settings: kernel and gaming tuning, zram, I/O scheduler, ntsync, defaults, Fastfetch, Helium first start, diagnostics, and update helper'
 arch=('any')
 url='https://choutes.com'
@@ -139,7 +139,7 @@ sha256sums=('f1f1d95de050d16d503db8e6db14fe313fd11d557e1856640cea7464e9a0093c'
             '5d72201b43debb12a89cc2e4b6c6d3bd5fec889da10fa90c083b55d1a9a4961b'
             'e7a7bca7886a90661eaf5034afd6c57d8dd36ef7b72ab6b9d06ec4488e7adcf8'
             '937fdf0e8a42f05ddfe18fcf58a55a10e157c25f546cdc36c77a5cdadd98ffa4'
-            '700cf5375db5e2132b5e0e50643a2cc16cfe15433eb78e054cfc6b111098b414'
+            'a7ff4f1d295f1a9a251c924966e06092810bafad581c87123034c0e2d9a4ebfb'
             'b3707e155b5a120dcfe2709bbea6b846bff473b6844ac92c5da2f9a2ecf6bfec'
             'dcd0f3ce9d559f4d7585507ddf1d740ce4f35a4de3bd074ace9db19e116f6621'
             '136fda6466078d4046f505f2e019423c1e22ec9235442b75f124f03369151437')

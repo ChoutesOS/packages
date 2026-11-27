@@ -26,6 +26,7 @@ ${purple}${bold}choutes${plain}: the Choutes Project command
   choutes list                 the applications installed by you (packages and Flatpak)
   choutes clean [-y]           free space: old package versions, unused Flatpak runtimes, old logs
   choutes kernel               the kernel in use, and Kernel Manager
+  choutes desktop on|off       start KDE Plasma at every start, or only the text console
   choutes version              the version of Choutes Project
   choutes help                 this text
 
@@ -192,6 +193,27 @@ case "${cmd}" in
     done
     if [[ -n "${WAYLAND_DISPLAY:-}${DISPLAY:-}" ]] && command -v choutes-kernel-manager >/dev/null; then
       ask "Open Kernel Manager?" && { choutes-kernel-manager >/dev/null 2>&1 & disown; }
+    fi
+    ;;
+  desktop)
+    # The desktop of Choutes Project (KDE Plasma): on at every start, or only the text console.
+    want="${args[0]:-status}"
+    if [[ "${want}" == status ]]; then
+      if systemctl is-enabled --quiet sddm.service 2>/dev/null; then echo "KDE Plasma starts at every start (choutes desktop off: only the text console)."
+      else echo "Only the text console starts (choutes desktop on: KDE Plasma)."; fi
+      exit 0
+    fi
+    [[ "${want}" == on || "${want}" == off ]] || { echo "choutes desktop on|off|status"; exit 2; }
+    if [[ "$(id -u)" != 0 ]]; then
+      exec pkexec /usr/bin/choutes desktop "${want}"
+    fi
+    if [[ "${want}" == on ]]; then
+      systemctl enable sddm.service && systemctl set-default graphical.target || exit 1
+      echo "KDE Plasma starts at every start. Starting it now…"
+      systemctl start sddm.service
+    else
+      systemctl disable sddm.service && systemctl set-default multi-user.target || exit 1
+      echo "Only the text console starts from the next start (KDE Plasma stays installed)."
     fi
     ;;
   version|--version|-V)

@@ -16,13 +16,17 @@ source=('os-release'
         'choutes-os-release.hook'
         'choutes-snapshot.hook'
         'choutes-snapshot-apply'
-        'choutes-snapshot')
+        'choutes-snapshot'
+        'choutes-snapshot-server'
+        'choutes-snapshot-server.hook')
 sha256sums=('19d6d04a7e5d8072e13d7896e291e2cd30f0d84241ba3cf380726faa1cbaaec2'
             '9c81d5df84e61e7ba95dc288c6b30fc2f78bf0e2987e612fcf4c2f8c9dd988fa'
             '840dfae3afb61ab05592e1a937fd8522096363f6366e5e58d423fc1b5d209ae5'
             '9e95111a010d78af9fb34bbea24c57a2478639e28d7a92bd7fd3cce62e108c15'
             '29743c0875a80e24d6261db2e11e1ec8f0763ac994bc96e48624a2cd408cea19'
-            'c49c17dc79c8b2879d33986575cfe6807aff0aaf4f16e43d0a119865d7348710')
+            'c49c17dc79c8b2879d33986575cfe6807aff0aaf4f16e43d0a119865d7348710'
+            'e660e426356c9828fbebc855e7a2bb176af56b7984d75b2fd6d868495ef4a179'
+            '857bef2a0b755828e3cda601fa0aae525a7d5ea9c3876e7c163589461e43ee37')
 
 # The version of this package is the version of Choutes Project (YYYY.MM.DD, the date of the release).
 # A new Choutes Project release updates it on every installed system: the App Store then tells the
@@ -34,4 +38,7 @@ package() {
   install -Dm644 os-release "${pkgdir}/usr/share/choutes/os-release"
   install -Dm644 choutes-mirrorlist "${pkgdir}/etc/pacman.d/choutes-mirrorlist"
   install -Dm644 choutes-os-release.hook "${pkgdir}/usr/share/libalpm/hooks/choutes-os-release.hook"
+  # Pack 214: the download servers chosen in the installer (see snapshot-server).
+  install -Dm755 "${srcdir}/choutes-snapshot-server" "${pkgdir}/usr/lib/choutes/snapshot-server"
+  install -Dm644 "${srcdir}/choutes-snapshot-server.hook" "${pkgdir}/usr/share/libalpm/hooks/choutes-snapshot-server.hook"
 }
