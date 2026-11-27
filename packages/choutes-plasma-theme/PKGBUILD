@@ -582,7 +582,7 @@ PY
   # decoration, and the Choutes Project menu icon under the names of the KDE default, so that
   # "Reset to Default" of the Application Launcher keeps the Choutes Project icon.
   install -d "${pkgdir}/etc/xdg"
-  cat choutes-rounded-corners.kwinrc >> "${pkgdir}/etc/xdg/kwinrc"
+  cat "${srcdir}/choutes-rounded-corners.kwinrc" >> "${pkgdir}/etc/xdg/kwinrc"
   local _theme _icon _src
   for _theme in Choutes Choutes-Light; do
     [[ -d "${pkgdir}/usr/share/icons/${_theme}" ]] || continue

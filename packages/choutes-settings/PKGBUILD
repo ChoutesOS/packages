@@ -250,10 +250,10 @@ package() {
   done
   # Pack 212: the remove guard (the parts of Choutes Project cannot be removed), the choutes
   # command, and Fastfetch when a terminal or a text console opens.
-  install -Dm755 choutes-remove-guard "${pkgdir}/usr/lib/choutes/remove-guard"
-  install -Dm644 choutes-guard-remove.hook "${pkgdir}/usr/share/libalpm/hooks/00-choutes-guard-remove.hook"
-  install -Dm755 choutes-command "${pkgdir}/usr/bin/choutes"
-  install -Dm755 choutes-fastfetch-greeting "${pkgdir}/usr/lib/choutes/fastfetch-greeting"
-  install -Dm644 choutes-fastfetch.sh "${pkgdir}/etc/profile.d/choutes-fastfetch.sh"
-  install -Dm644 choutes-fastfetch.fish "${pkgdir}/etc/fish/conf.d/choutes-fastfetch.fish"
+  install -Dm755 "${srcdir}/choutes-remove-guard" "${pkgdir}/usr/lib/choutes/remove-guard"
+  install -Dm644 "${srcdir}/choutes-guard-remove.hook" "${pkgdir}/usr/share/libalpm/hooks/00-choutes-guard-remove.hook"
+  install -Dm755 "${srcdir}/choutes-command" "${pkgdir}/usr/bin/choutes"
+  install -Dm755 "${srcdir}/choutes-fastfetch-greeting" "${pkgdir}/usr/lib/choutes/fastfetch-greeting"
+  install -Dm644 "${srcdir}/choutes-fastfetch.sh" "${pkgdir}/etc/profile.d/choutes-fastfetch.sh"
+  install -Dm644 "${srcdir}/choutes-fastfetch.fish" "${pkgdir}/etc/fish/conf.d/choutes-fastfetch.fish"
 }
