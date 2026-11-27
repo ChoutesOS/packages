@@ -20,6 +20,8 @@ starts (/etc/xdg/plasma-workspace/env/choutes-user-fixes.sh). Nothing the user c
   8. (Pack 212) The window buttons of GTK and libadwaita applications always show their symbols
      (KDE gives them a transparent colour; GNOME Disks had empty buttons). Fastfetch when a
      terminal opens (a few lines at the end of ~/.bashrc and ~/.zshrc, once).
+  9. (Pack 215) The window decoration is Breeze (the KDE decoration): accounts with the old
+     Choutes Project design go back to Breeze; GTK applications get the Breeze buttons again.
   0. Horizon was removed (pack 169): an account on Horizon goes back to Classic (first step).
   6. (Before pack 169) Horizon of pack 164 (with the Icons-only Task Manager): Plasma makes the new Horizon panels
      (Choutes Dock, the active application in the top bar). The panels before are kept in
@@ -32,7 +34,7 @@ import subprocess
 import time
 from pathlib import Path
 
-VERSION = "212"
+VERSION = "215"
 HOME = Path.home()
 CONFIG = Path(os.environ.get("XDG_CONFIG_HOME", str(HOME / ".config")))
 DATA = Path(os.environ.get("XDG_DATA_HOME", str(HOME / ".local/share")))
@@ -94,30 +96,33 @@ def projects():
 
 
 def decoration():
-    library = kread("kwinrc", "org.kde.kdecoration2", "library")
-    theme = kread("kwinrc", "org.kde.kdecoration2", "theme")
-    ours = library == "org.kde.kwin.aurorae" and theme.startswith("__aurorae__svg__Choutes")
-    if library in ("", "org.kde.breeze") and theme in ("", "Breeze"):
-        scheme = kread("kdeglobals", "General", "ColorScheme").lower()
-        name = "ChoutesLight" if "light" in scheme else "ChoutesDark"
-        if Path(f"/usr/share/aurorae/themes/{name}/decoration.svg").exists():
-            kwrite("kwinrc", "org.kde.kdecoration2", "library", "org.kde.kwin.aurorae")
-            kwrite("kwinrc", "org.kde.kdecoration2", "theme", f"__aurorae__svg__{name}")
-            log(f"window decoration: {name}")
-            ours = True
-    if not ours:
-        return
-    # KWin makes the border 4 pixels with the border size Normal; the theme has 1 pixel. A border
-    # size the user chose (BorderSizeAuto=false) stays.
+    """Breeze, the window decoration of KDE (pack 215, the maintainer's choice): an account with the
+    old Choutes Project design (Aurorae ChoutesDark or ChoutesLight) goes back to Breeze, and the
+    border size and buttons that Choutes Project wrote (Tiny, M, IAX) go back to the KDE default.
+    A decoration, border size, or button order that the user chose stays."""
     rc = CONFIG / "kwinrc"
-    if own_value(rc, "org.kde.kdecoration2", "BorderSizeAuto") != "false":
-        kwrite("kwinrc", "org.kde.kdecoration2", "BorderSizeAuto", "false")
-        kwrite("kwinrc", "org.kde.kdecoration2", "BorderSize", "Tiny")
-        log("window decoration: 1 pixel border")
-    for key, kde, ours_value in (("ButtonsOnLeft", "MS", "M"), ("ButtonsOnRight", "HIAX", "IAX")):
-        if own_value(rc, "org.kde.kdecoration2", key) in (None, "", kde):
-            kwrite("kwinrc", "org.kde.kdecoration2", key, ours_value)
-            log(f"window decoration: {key}={ours_value}")
+    group = "org.kde.kdecoration2"
+    library = own_value(rc, group, "library") or ""
+    theme = own_value(rc, group, "theme") or ""
+    if not (library == "org.kde.kwin.aurorae" and theme.startswith("__aurorae__svg__Choutes")):
+        return
+    for key in ("library", "theme"):
+        kdelete("kwinrc", group, key)
+    if own_value(rc, group, "BorderSize") == "Tiny" and own_value(rc, group, "BorderSizeAuto") == "false":
+        kdelete("kwinrc", group, "BorderSize")
+        kdelete("kwinrc", group, "BorderSizeAuto")
+    for key, ours in (("ButtonsOnLeft", "M"), ("ButtonsOnRight", "IAX")):
+        if own_value(rc, group, key) == ours:
+            kdelete("kwinrc", group, key)
+    log("window decoration: Breeze")
+
+
+def kdelete(file, group, key):
+    try:
+        subprocess.run(["kwriteconfig6", "--file", file, "--group", group, "--key", key, "--delete"],
+                       capture_output=True, timeout=10)
+    except (OSError, subprocess.SubprocessError):
+        pass
 
 
 def favourites():
@@ -385,23 +390,17 @@ headerbar button.titlebutton.titlebutton.titlebutton.titlebutton.maximize.maximi
 
 
 def gtk_buttons():
+    """Pack 215: the window decoration is Breeze again, so GTK and libadwaita applications use the
+    Breeze buttons that KDE gives them; the stylesheet of the Choutes Project buttons is removed."""
+    line = "@import 'choutes-window-buttons.css';"
     for version in ("gtk-3.0", "gtk-4.0"):
         folder = CONFIG / version
-        folder.mkdir(parents=True, exist_ok=True)
-        (folder / "choutes-window-buttons.css").write_text(GTK_CSS, encoding="utf-8")
-        main_css = folder / "gtk.css"
-        line = "@import 'choutes-window-buttons.css';"
         try:
-            text = main_css.read_text(encoding="utf-8")
+            (folder / "choutes-window-buttons.css").unlink()
         except OSError:
-            text = ""
-        if line not in text:
-            main_css.write_text(text + ("" if not text or text.endswith("\n") else "\n") + line + "\n", encoding="utf-8")
-    log("GTK applications: the window buttons of Choutes Project")
-    if shutil.which("flatpak"):
-        # Flatpak applications may read the GTK styles of the account (read only).
-        subprocess.run(["flatpak", "override", "--user", "--filesystem=xdg-config/gtk-3.0:ro",
-                        "--filesystem=xdg-config/gtk-4.0:ro"], capture_output=True, timeout=30)
+            pass
+        edit(folder / "gtk.css", lambda text: "".join(l for l in text.splitlines(True) if l.strip() != line))
+    log("GTK applications: the Breeze window buttons of KDE")
 
 
 SHELL_BLOCK = """

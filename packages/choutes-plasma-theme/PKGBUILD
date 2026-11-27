@@ -1,7 +1,7 @@
 # Maintainer: Choutes Project <admin@choutes.com>
 pkgname=choutes-plasma-theme
 pkgver=0.18.0
-pkgrel=5
+pkgrel=6
 _assets=0.7.0
 _extras=0.11.0
 pkgdesc='Choutes Project global themes (Dark and Light): colours, Plasma style, icons, sounds, fonts, splash, login screen, panel layout, and Konsole profile'
@@ -597,6 +597,23 @@ PY
       fi
     done
   done
+  # Pack 215: the window decoration is Breeze (the maintainer's choice), with the KDE border size and
+  # buttons; Breeze rounds all four corners itself, so the Rounded Corners effect is off. The own
+  # Aurorae design (ChoutesDark, ChoutesLight) is removed.
+  sed -i -e 's/^library=org\.kde\.kwin\.aurorae$/library=org.kde.breeze/' \
+         -e 's/^theme=__aurorae__svg__Choutes\(Dark\|Light\)$/theme=Breeze/' \
+         -e '/^BorderSize=Tiny$/d' -e '/^BorderSizeAuto=false$/d' -e '/^ButtonsOnLeft=M$/d' -e '/^ButtonsOnRight=IAX$/d' \
+         -e 's/^kwin4_effect_shapecornersEnabled=true$/kwin4_effect_shapecornersEnabled=false/' \
+         -e 's/^# The window decoration of Choutes Project.*/# The window decoration: Breeze (KDE)./' \
+         -e '/^# its 1 pixel border and its buttons/d' "${pkgdir}/etc/xdg/kwinrc"
+  local _lnf
+  for _lnf in "${pkgdir}"/usr/share/plasma/look-and-feel/*/contents/defaults; do
+    [[ -f "${_lnf}" ]] || continue
+    sed -i -e 's/^library=org\.kde\.kwin\.aurorae$/library=org.kde.breeze/' \
+           -e 's/^theme=__aurorae__svg__Choutes\(Dark\|Light\)$/theme=Breeze/' "${_lnf}"
+  done
+  rm -rf "${pkgdir}/usr/share/aurorae/themes/ChoutesDark" "${pkgdir}/usr/share/aurorae/themes/ChoutesLight"
+  rmdir "${pkgdir}/usr/share/aurorae/themes" "${pkgdir}/usr/share/aurorae" 2>/dev/null || true
 }
 
 # The Choutes Project cursors (pack 206).
