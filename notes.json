@@ -54,7 +54,8 @@
         "2026.11.13-1": "Choutes Project 2026.11.13: the new name, logo, boot splash, wallpapers, and login screen.",
         "2026.11.14-1": "Choutes Project 2026.11.14: the first version under the name Choutes Project.",
         "2026.11.20-1": "Choutes Project 2026.11.20 is a stable system now. The Arch Linux packages come from one fixed date, so your system stays the way it was tested and does not change every day. New versions of KDE Plasma arrive only together with a new version of Choutes Project.",
-        "2026.11.21-1": "Choutes Project 2026.11.21: a window decoration of its own, the stick figure in a new design, and English names for every wallpaper file."
+        "2026.11.21-1": "Choutes Project 2026.11.21: a window decoration of its own, the stick figure in a new design, and English names for every wallpaper file.",
+        "2026.11.27-1": "Choutes Project 2026.11.27: a Kernel page in the installer, Wi-Fi in the installer fixed, Mission Center as the task manager."
     },
     "choutes-plasma-theme": {
         "0.7.0-9": "New Choutes Project login screen: a large clock, a login card with your picture, the password field with a Caps Lock warning, user and session choice, and Sleep, Restart, and Shut Down, on the Choutes Project contour lines. It replaces the Breeze login screen.",
