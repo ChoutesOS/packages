@@ -1,7 +1,7 @@
 # Maintainer: Choutes Project <admin@choutes.com>
 pkgname=choutes-plasma-theme
 pkgver=0.18.0
-pkgrel=4
+pkgrel=5
 _assets=0.7.0
 _extras=0.11.0
 pkgdesc='Choutes Project global themes (Dark and Light): colours, Plasma style, icons, sounds, fonts, splash, login screen, panel layout, and Konsole profile'
@@ -62,7 +62,8 @@ source=("${pkgname}-assets-${_assets}.tar.gz"
         'choutes-greeter-notify.path'
         'choutes-accent-folders'
         'choutes-scheme-refresh'
-        'choutes-plasma-theme-overlay-0.18.0.tar.gz')
+        'choutes-plasma-theme-overlay-0.18.0.tar.gz'
+        'choutes-rounded-corners.kwinrc')
 sha256sums=('2c19ecceb4aea41e04b73b09dc7ea76207ebe11cfb813d81c196757d3a4ae94e'
             '9e97e11e572ed24700ad47779405c19c89c9447e52538553a5c9fdaab5c1b27e'
             'f020dc2e9204077fbfcabdb49fa25ce48b7fbd48fbebac9447cda299addae339'
@@ -106,7 +107,8 @@ sha256sums=('2c19ecceb4aea41e04b73b09dc7ea76207ebe11cfb813d81c196757d3a4ae94e'
             'ae0fb05d70e9b21bfae0d097f1fd3eb0a48c7e49fec95b9ba3dd6cc562bc6f38'
             'a15da41dcb24ba0919ef91c77a0d1df2543a6a2092a7fb3f1d4341eb9d725138'
             '30d7b2edf36a0f9c536f5fe428e246557d8949f51b6a3877dab99b1c768ae264'
-            'bbe5925c3f1d5a7f2ae6727f20fad441757a24a8ed2ef7b0ab7bf58a2e004eb8')
+            'bbe5925c3f1d5a7f2ae6727f20fad441757a24a8ed2ef7b0ab7bf58a2e004eb8'
+            'fd7cd3d2142dd981c9207feb0c06df198b34e5c173a1f4b9a9e229819de9ff2b')
 
 package() {
   # 0.18.0: window decoration (1 pixel border), start splash, sounds, launcher icon, Projects place icon, login and lock screen backgrounds (install-overlay.sh, at the end)
@@ -576,6 +578,25 @@ PY
   printf '\n[Keyboard]\nNumLock=0\n' >> "${pkgdir}/etc/xdg/kcminputrc"
   bash "${srcdir}/plasma-theme-overlay/install-overlay.sh" "${pkgdir}"
   rm -rf "${pkgdir}/usr/share/plasma/look-and-feel/org.choutes.horizon.desktop" "${pkgdir}/usr/share/plasma/look-and-feel/org.choutes.horizon.light.desktop" "${pkgdir}/usr/share/color-schemes/HorizonDark.colors" "${pkgdir}/usr/share/color-schemes/HorizonLight.colors"
+  # Pack 212: rounded corners for every window (choutes-rounded-corners) with the radius of the window
+  # decoration, and the Choutes Project menu icon under the names of the KDE default, so that
+  # "Reset to Default" of the Application Launcher keeps the Choutes Project icon.
+  install -d "${pkgdir}/etc/xdg"
+  cat choutes-rounded-corners.kwinrc >> "${pkgdir}/etc/xdg/kwinrc"
+  local _theme _icon _src
+  for _theme in Choutes Choutes-Light; do
+    [[ -d "${pkgdir}/usr/share/icons/${_theme}" ]] || continue
+    install -d "${pkgdir}/usr/share/icons/${_theme}/scalable/apps"
+    for _icon in start-here start-here-symbolic start-here-kde start-here-kde-symbolic \
+                 start-here-kde-plasma start-here-kde-plasma-symbolic; do
+      _src="${pkgdir}/usr/share/icons/${_theme}/scalable/apps/choutes-menu.svg"
+      if [[ -f "${_src}" ]]; then
+        install -m644 "${_src}" "${pkgdir}/usr/share/icons/${_theme}/scalable/apps/${_icon}.svg"
+      else
+        ln -sf ../../../hicolor/scalable/apps/choutes-menu.svg "${pkgdir}/usr/share/icons/${_theme}/scalable/apps/${_icon}.svg"
+      fi
+    done
+  done
 }
 
 # The Choutes Project cursors (pack 206).

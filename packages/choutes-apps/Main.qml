@@ -635,11 +635,11 @@ Window {
                     }
                     ToolTile {
                         width: (parent.width - 32) / 3
-                        icon: "choutes-reset"
-                        fallback: "refresh"
-                        name: qsTr("Reset System")
-                        text: qsTr("Back to a fresh Choutes Project when nothing else helps")
-                        onActivated: backend.openApp("reset")
+                        icon: "io.missioncenter.MissionCenter"
+                        fallback: "apps"
+                        name: qsTr("Task Manager")
+                        text: qsTr("What runs now, and how busy the processor, memory, and graphics are")
+                        onActivated: backend.launch("choutes-task-manager")
                     }
                     ToolTile {
                         width: (parent.width - 32) / 3

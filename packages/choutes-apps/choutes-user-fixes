@@ -17,6 +17,9 @@ starts (/etc/xdg/plasma-workspace/env/choutes-user-fixes.sh). Nothing the user c
      bar of the system (at every sign-in, unless the user turned "Use system title bar" off), and
      the GTK and libadwaita applications (which always draw their own title bar) get the buttons in
      one capsule with the purple close button; Flatpak applications may read these styles.
+  8. (Pack 212) The window buttons of GTK and libadwaita applications always show their symbols
+     (KDE gives them a transparent colour; GNOME Disks had empty buttons). Fastfetch when a
+     terminal opens (a few lines at the end of ~/.bashrc and ~/.zshrc, once).
   0. Horizon was removed (pack 169): an account on Horizon goes back to Classic (first step).
   6. (Before pack 169) Horizon of pack 164 (with the Icons-only Task Manager): Plasma makes the new Horizon panels
      (Choutes Dock, the active application in the top bar). The panels before are kept in
@@ -29,7 +32,7 @@ import subprocess
 import time
 from pathlib import Path
 
-VERSION = "196"
+VERSION = "212"
 HOME = Path.home()
 CONFIG = Path(os.environ.get("XDG_CONFIG_HOME", str(HOME / ".config")))
 DATA = Path(os.environ.get("XDG_DATA_HOME", str(HOME / ".local/share")))
@@ -261,20 +264,123 @@ def helium_frame():
 
 GTK_CSS = """/* Choutes Project: the window buttons of GTK and libadwaita applications like the Choutes Project
    window decoration (minimize, maximize, close in one capsule, close as its purple end).
+   KDE draws these buttons with pictures and a transparent text colour; these rules draw the
+   symbols of the icon theme instead, in every state, so that no button is ever empty (pack 212).
    Delete the @import line in gtk.css to go back. */
 windowcontrols { border-radius: 11px; background-color: alpha(currentColor, 0.07); margin: 0; padding: 0; }
-windowcontrols > button, headerbar button.titlebutton, .titlebar button.titlebutton {
-  min-width: 28px; min-height: 22px; margin: 0; padding: 0; border-radius: 0;
-  background-color: transparent; background-image: none; box-shadow: none; border: none; }
-windowcontrols > button > image { background-color: transparent; box-shadow: none; padding: 0; }
-windowcontrols > button:first-child, headerbar button.titlebutton.minimize { border-radius: 11px 0 0 11px; }
-windowcontrols > button:last-child, headerbar button.titlebutton.close { border-radius: 0 11px 11px 0; }
-windowcontrols > button:only-child { border-radius: 11px; }
-windowcontrols > button:hover, headerbar button.titlebutton:hover { background-color: alpha(currentColor, 0.12); }
-windowcontrols > button.close, headerbar button.titlebutton.close { background-color: #8B5CF6; color: #FFFFFF; }
-windowcontrols > button.close:hover, headerbar button.titlebutton.close:hover { background-color: #E5484D; color: #FFFFFF; }
-windowcontrols > button.close:active, headerbar button.titlebutton.close:active { background-color: #C4373C; }
-headerbar button.titlebutton.minimize, headerbar button.titlebutton.maximize { background-color: alpha(currentColor, 0.07); }
+headerbar button.titlebutton.titlebutton.titlebutton.titlebutton.close.close,
+.titlebar button.titlebutton.titlebutton.titlebutton.titlebutton.close.close,
+windowcontrols > button.close.close.close.close.close.close,
+headerbar button.titlebutton.titlebutton.titlebutton.titlebutton.minimize.minimize,
+.titlebar button.titlebutton.titlebutton.titlebutton.titlebutton.minimize.minimize,
+windowcontrols > button.minimize.minimize.minimize.minimize.minimize.minimize,
+headerbar button.titlebutton.titlebutton.titlebutton.titlebutton.maximize.maximize,
+.titlebar button.titlebutton.titlebutton.titlebutton.titlebutton.maximize.maximize,
+windowcontrols > button.maximize.maximize.maximize.maximize.maximize.maximize {
+  min-width: 28px; min-height: 22px; margin: 0; padding: 0; border-radius: 0; box-shadow: none; border: none;
+  background-repeat: no-repeat; background-position: center; background-size: 16px 16px; }
+headerbar button.titlebutton.titlebutton.titlebutton.titlebutton.close.close,
+.titlebar button.titlebutton.titlebutton.titlebutton.titlebutton.close.close,
+windowcontrols > button.close.close.close.close.close.close {
+  background-image: -gtk-icontheme("window-close-symbolic"); background-color: #8B5CF6; color: #FFFFFF; }
+headerbar button.titlebutton.titlebutton.titlebutton.titlebutton.close.close:hover,
+.titlebar button.titlebutton.titlebutton.titlebutton.titlebutton.close.close:hover,
+windowcontrols > button.close.close.close.close.close.close:hover {
+  background-image: -gtk-icontheme("window-close-symbolic"); background-color: #E5484D; color: #FFFFFF; }
+headerbar button.titlebutton.titlebutton.titlebutton.titlebutton.close.close:active,
+.titlebar button.titlebutton.titlebutton.titlebutton.titlebutton.close.close:active,
+windowcontrols > button.close.close.close.close.close.close:active {
+  background-image: -gtk-icontheme("window-close-symbolic"); background-color: #C4373C; color: #FFFFFF; }
+headerbar button.titlebutton.titlebutton.titlebutton.titlebutton.close.close:backdrop,
+.titlebar button.titlebutton.titlebutton.titlebutton.titlebutton.close.close:backdrop,
+windowcontrols > button.close.close.close.close.close.close:backdrop {
+  background-image: -gtk-icontheme("window-close-symbolic"); background-color: #8B5CF6; color: #FFFFFF; }
+headerbar button.titlebutton.titlebutton.titlebutton.titlebutton.close.close:backdrop:hover,
+.titlebar button.titlebutton.titlebutton.titlebutton.titlebutton.close.close:backdrop:hover,
+windowcontrols > button.close.close.close.close.close.close:backdrop:hover {
+  background-image: -gtk-icontheme("window-close-symbolic"); background-color: #E5484D; color: #FFFFFF; }
+headerbar button.titlebutton.titlebutton.titlebutton.titlebutton.minimize.minimize,
+.titlebar button.titlebutton.titlebutton.titlebutton.titlebutton.minimize.minimize,
+windowcontrols > button.minimize.minimize.minimize.minimize.minimize.minimize {
+  background-image: -gtk-icontheme("window-minimize-symbolic"); background-color: transparent; color: @theme_fg_color; }
+headerbar button.titlebutton.titlebutton.titlebutton.titlebutton.minimize.minimize:hover,
+.titlebar button.titlebutton.titlebutton.titlebutton.titlebutton.minimize.minimize:hover,
+windowcontrols > button.minimize.minimize.minimize.minimize.minimize.minimize:hover {
+  background-image: -gtk-icontheme("window-minimize-symbolic"); background-color: alpha(@theme_fg_color, 0.12); color: @theme_fg_color; }
+headerbar button.titlebutton.titlebutton.titlebutton.titlebutton.minimize.minimize:active,
+.titlebar button.titlebutton.titlebutton.titlebutton.titlebutton.minimize.minimize:active,
+windowcontrols > button.minimize.minimize.minimize.minimize.minimize.minimize:active {
+  background-image: -gtk-icontheme("window-minimize-symbolic"); background-color: alpha(@theme_fg_color, 0.18); color: @theme_fg_color; }
+headerbar button.titlebutton.titlebutton.titlebutton.titlebutton.minimize.minimize:backdrop,
+.titlebar button.titlebutton.titlebutton.titlebutton.titlebutton.minimize.minimize:backdrop,
+windowcontrols > button.minimize.minimize.minimize.minimize.minimize.minimize:backdrop {
+  background-image: -gtk-icontheme("window-minimize-symbolic"); background-color: transparent; color: @theme_fg_color; }
+headerbar button.titlebutton.titlebutton.titlebutton.titlebutton.minimize.minimize:backdrop:hover,
+.titlebar button.titlebutton.titlebutton.titlebutton.titlebutton.minimize.minimize:backdrop:hover,
+windowcontrols > button.minimize.minimize.minimize.minimize.minimize.minimize:backdrop:hover {
+  background-image: -gtk-icontheme("window-minimize-symbolic"); background-color: alpha(@theme_fg_color, 0.12); color: @theme_fg_color; }
+headerbar button.titlebutton.titlebutton.titlebutton.titlebutton.maximize.maximize,
+.titlebar button.titlebutton.titlebutton.titlebutton.titlebutton.maximize.maximize,
+windowcontrols > button.maximize.maximize.maximize.maximize.maximize.maximize {
+  background-image: -gtk-icontheme("window-maximize-symbolic"); background-color: transparent; color: @theme_fg_color; }
+headerbar button.titlebutton.titlebutton.titlebutton.titlebutton.maximize.maximize:hover,
+.titlebar button.titlebutton.titlebutton.titlebutton.titlebutton.maximize.maximize:hover,
+windowcontrols > button.maximize.maximize.maximize.maximize.maximize.maximize:hover {
+  background-image: -gtk-icontheme("window-maximize-symbolic"); background-color: alpha(@theme_fg_color, 0.12); color: @theme_fg_color; }
+headerbar button.titlebutton.titlebutton.titlebutton.titlebutton.maximize.maximize:active,
+.titlebar button.titlebutton.titlebutton.titlebutton.titlebutton.maximize.maximize:active,
+windowcontrols > button.maximize.maximize.maximize.maximize.maximize.maximize:active {
+  background-image: -gtk-icontheme("window-maximize-symbolic"); background-color: alpha(@theme_fg_color, 0.18); color: @theme_fg_color; }
+headerbar button.titlebutton.titlebutton.titlebutton.titlebutton.maximize.maximize:backdrop,
+.titlebar button.titlebutton.titlebutton.titlebutton.titlebutton.maximize.maximize:backdrop,
+windowcontrols > button.maximize.maximize.maximize.maximize.maximize.maximize:backdrop {
+  background-image: -gtk-icontheme("window-maximize-symbolic"); background-color: transparent; color: @theme_fg_color; }
+headerbar button.titlebutton.titlebutton.titlebutton.titlebutton.maximize.maximize:backdrop:hover,
+.titlebar button.titlebutton.titlebutton.titlebutton.titlebutton.maximize.maximize:backdrop:hover,
+windowcontrols > button.maximize.maximize.maximize.maximize.maximize.maximize:backdrop:hover {
+  background-image: -gtk-icontheme("window-maximize-symbolic"); background-color: alpha(@theme_fg_color, 0.12); color: @theme_fg_color; }
+window.maximized headerbar button.titlebutton.titlebutton.titlebutton.titlebutton.maximize.maximize,
+window.maximized .titlebar button.titlebutton.titlebutton.titlebutton.titlebutton.maximize.maximize,
+window.maximized windowcontrols > button.maximize.maximize.maximize.maximize.maximize.maximize,
+window.maximized headerbar button.titlebutton.titlebutton.titlebutton.titlebutton.maximize.maximize:hover,
+window.maximized .titlebar button.titlebutton.titlebutton.titlebutton.titlebutton.maximize.maximize:hover,
+window.maximized windowcontrols > button.maximize.maximize.maximize.maximize.maximize.maximize:hover,
+window.maximized headerbar button.titlebutton.titlebutton.titlebutton.titlebutton.maximize.maximize:active,
+window.maximized .titlebar button.titlebutton.titlebutton.titlebutton.titlebutton.maximize.maximize:active,
+window.maximized windowcontrols > button.maximize.maximize.maximize.maximize.maximize.maximize:active,
+window.maximized headerbar button.titlebutton.titlebutton.titlebutton.titlebutton.maximize.maximize:backdrop,
+window.maximized .titlebar button.titlebutton.titlebutton.titlebutton.titlebutton.maximize.maximize:backdrop,
+window.maximized windowcontrols > button.maximize.maximize.maximize.maximize.maximize.maximize:backdrop,
+window.maximized headerbar button.titlebutton.titlebutton.titlebutton.titlebutton.maximize.maximize:backdrop:hover,
+window.maximized .titlebar button.titlebutton.titlebutton.titlebutton.titlebutton.maximize.maximize:backdrop:hover,
+window.maximized windowcontrols > button.maximize.maximize.maximize.maximize.maximize.maximize:backdrop:hover {
+  background-image: -gtk-icontheme("window-restore-symbolic"); }
+headerbar button.titlebutton.titlebutton.titlebutton.titlebutton.close.close > image,
+.titlebar button.titlebutton.titlebutton.titlebutton.titlebutton.close.close > image,
+windowcontrols > button.close.close.close.close.close.close > image,
+headerbar button.titlebutton.titlebutton.titlebutton.titlebutton.minimize.minimize > image,
+.titlebar button.titlebutton.titlebutton.titlebutton.titlebutton.minimize.minimize > image,
+windowcontrols > button.minimize.minimize.minimize.minimize.minimize.minimize > image,
+headerbar button.titlebutton.titlebutton.titlebutton.titlebutton.maximize.maximize > image,
+.titlebar button.titlebutton.titlebutton.titlebutton.titlebutton.maximize.maximize > image,
+windowcontrols > button.maximize.maximize.maximize.maximize.maximize.maximize > image { opacity: 0; }
+headerbar button.titlebutton.titlebutton.titlebutton.titlebutton.minimize.minimize,
+.titlebar button.titlebutton.titlebutton.titlebutton.titlebutton.minimize.minimize,
+windowcontrols > button.close.close.close.close.close.close:first-child,
+windowcontrols > button.minimize.minimize.minimize.minimize.minimize.minimize:first-child,
+windowcontrols > button.maximize.maximize.maximize.maximize.maximize.maximize:first-child { border-radius: 11px 0 0 11px; }
+headerbar button.titlebutton.titlebutton.titlebutton.titlebutton.close.close,
+.titlebar button.titlebutton.titlebutton.titlebutton.titlebutton.close.close,
+windowcontrols > button.close.close.close.close.close.close:last-child,
+windowcontrols > button.minimize.minimize.minimize.minimize.minimize.minimize:last-child,
+windowcontrols > button.maximize.maximize.maximize.maximize.maximize.maximize:last-child { border-radius: 0 11px 11px 0; }
+windowcontrols > button.close.close.close.close.close.close:only-child,
+windowcontrols > button.minimize.minimize.minimize.minimize.minimize.minimize:only-child,
+windowcontrols > button.maximize.maximize.maximize.maximize.maximize.maximize:only-child { border-radius: 11px; }
+headerbar button.titlebutton.titlebutton.titlebutton.titlebutton.minimize.minimize,
+.titlebar button.titlebutton.titlebutton.titlebutton.titlebutton.minimize.minimize,
+headerbar button.titlebutton.titlebutton.titlebutton.titlebutton.maximize.maximize,
+.titlebar button.titlebutton.titlebutton.titlebutton.titlebutton.maximize.maximize { background-color: alpha(@theme_fg_color, 0.07); }
 """
 
 
@@ -298,6 +404,40 @@ def gtk_buttons():
                         "--filesystem=xdg-config/gtk-4.0:ro"], capture_output=True, timeout=30)
 
 
+SHELL_BLOCK = """
+# Choutes Project: the system information when a terminal opens (Fastfetch).
+# To turn it off: echo off > ~/.config/choutes-fastfetch
+if [[ $- == *i* && -z ${CHOUTES_FASTFETCH_SHOWN-} && -x /usr/lib/choutes/fastfetch-greeting ]]; then
+  /usr/lib/choutes/fastfetch-greeting && export CHOUTES_FASTFETCH_SHOWN=1
+fi
+"""
+
+
+def fastfetch_shell():
+    """Fastfetch when a terminal opens (pack 212): a few lines at the end of ~/.bashrc (and of
+    ~/.zshrc when the account has one), once; lines that the user deleted are not added again.
+    Text consoles and fish have it from the system (/etc/profile.d, /etc/fish/conf.d)."""
+    stamp = STATE / "fastfetch-added"
+    if stamp.exists():
+        return
+    for name, make in ((".bashrc", True), (".zshrc", False)):
+        rc = HOME / name
+        try:
+            text = rc.read_text(encoding="utf-8")
+        except FileNotFoundError:
+            if not make:
+                continue
+            text = ""
+        except OSError:
+            continue
+        if "fastfetch-greeting" in text:
+            continue
+        rc.write_text(text + ("" if not text or text.endswith("\n") else "\n") + SHELL_BLOCK, encoding="utf-8")
+        log(f"Fastfetch when a terminal opens ({name})")
+    STATE.mkdir(parents=True, exist_ok=True)
+    stamp.write_text("212\n")
+
+
 def main():
     # The setup session of Plasma Setup (user plasma-setup) is left exactly as Plasma Setup makes it.
     if os.environ.get("USER") == "plasma-setup" or HOME.name == "plasma-setup":
@@ -311,7 +451,7 @@ def main():
             return 0
     except OSError:
         pass
-    for step in (horizon_off, projects, decoration, favourites, keep_look, discord_activity, gtk_buttons):
+    for step in (horizon_off, projects, decoration, favourites, keep_look, discord_activity, gtk_buttons, fastfetch_shell):
         try:
             step()
         except Exception as error:      # never stops the login

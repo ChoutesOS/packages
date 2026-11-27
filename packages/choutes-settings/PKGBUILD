@@ -1,7 +1,7 @@
 # Maintainer: Choutes Project <admin@choutes.com>
 pkgname=choutes-settings
 pkgver=0.19.0
-pkgrel=16
+pkgrel=17
 pkgdesc='Choutes Project system settings: kernel and gaming tuning, zram, I/O scheduler, ntsync, defaults, Fastfetch, Helium first start, diagnostics, and update helper'
 arch=('any')
 url='https://choutes.com'
@@ -71,7 +71,13 @@ source=('60-choutes-xdg.conf'
         'choutes-windows-games.desktop'
         'choutes-windows-apps.svg'
         'choutes-helium-newtab'
-        'org.choutes.helium-newtab.policy')
+        'org.choutes.helium-newtab.policy'
+        'choutes-remove-guard'
+        'choutes-guard-remove.hook'
+        'choutes-command'
+        'choutes-fastfetch-greeting'
+        'choutes-fastfetch.sh'
+        'choutes-fastfetch.fish')
 sha256sums=('f1f1d95de050d16d503db8e6db14fe313fd11d557e1856640cea7464e9a0093c'
             '04101f05ea2dbc16120270b8ac1f0b223d62119ffb466c9f54ce87ce6c0d4a71'
             '547ca5386eba029a913b86003de05085b68a86dd544c436aff1cd43839e6a084'
@@ -92,7 +98,7 @@ sha256sums=('f1f1d95de050d16d503db8e6db14fe313fd11d557e1856640cea7464e9a0093c'
             '51072799f4aec27bf2c06d159297a35360b8bae53087ac3f71d07e53fb74f614'
             '67e240133d6c4ad538cf261f48b104ede36dbd0633ddd400f2ce8bc35dd3977b'
             '6e88a987d53025c370381a634d65a748b6273c0564b310f40bad7cf09e4035d7'
-            '1e201df124d28f80b790816b981298146f0b5b4598e07cb162c9d2dce63424b4'
+            'c9cf20769dc45ff9fbbae5fdb78a758f4d5565c9691ae69a945dfffa5c5b158f'
             '13262d5a5c5810e4789c127169e692a3c9163d21d4ed16ceed4b8585365f7216'
             'cb7cc34dc3ebac64482d843722194f8079e1ad2fa28ca37afee9fcce3c251890'
             'd38025a0ec814c40cd74aff886b424ed34f71ea29752a8611cc109c126a3e16a'
@@ -130,7 +136,13 @@ sha256sums=('f1f1d95de050d16d503db8e6db14fe313fd11d557e1856640cea7464e9a0093c'
             '4c2cf15afe55f117afd1f34d3371445a12f75455bca5e151d374e2020e38efa8'
             'e8113eeb263a26500301b144c29ef16de5a69cadbc4bf7559924430020d3ece7'
             '30681acdea8808209c12d1eafa27b472cdefe15db0f0330db18670aaa8e68793'
-            '5d72201b43debb12a89cc2e4b6c6d3bd5fec889da10fa90c083b55d1a9a4961b')
+            '5d72201b43debb12a89cc2e4b6c6d3bd5fec889da10fa90c083b55d1a9a4961b'
+            'e7a7bca7886a90661eaf5034afd6c57d8dd36ef7b72ab6b9d06ec4488e7adcf8'
+            '937fdf0e8a42f05ddfe18fcf58a55a10e157c25f546cdc36c77a5cdadd98ffa4'
+            '700cf5375db5e2132b5e0e50643a2cc16cfe15433eb78e054cfc6b111098b414'
+            'b3707e155b5a120dcfe2709bbea6b846bff473b6844ac92c5da2f9a2ecf6bfec'
+            'dcd0f3ce9d559f4d7585507ddf1d740ce4f35a4de3bd074ace9db19e116f6621'
+            '136fda6466078d4046f505f2e019423c1e22ec9235442b75f124f03369151437')
 
 package() {
   install -Dm644 org.choutes.helium-newtab.policy "${pkgdir}/usr/share/polkit-1/actions/org.choutes.helium-newtab.policy"
@@ -236,4 +248,12 @@ package() {
     install -d "${pkgdir}/usr/lib/systemd/system/multi-user.target.wants"
     ln -s "../${unit}" "${pkgdir}/usr/lib/systemd/system/multi-user.target.wants/${unit}"
   done
+  # Pack 212: the remove guard (the parts of Choutes Project cannot be removed), the choutes
+  # command, and Fastfetch when a terminal or a text console opens.
+  install -Dm755 choutes-remove-guard "${pkgdir}/usr/lib/choutes/remove-guard"
+  install -Dm644 choutes-guard-remove.hook "${pkgdir}/usr/share/libalpm/hooks/00-choutes-guard-remove.hook"
+  install -Dm755 choutes-command "${pkgdir}/usr/bin/choutes"
+  install -Dm755 choutes-fastfetch-greeting "${pkgdir}/usr/lib/choutes/fastfetch-greeting"
+  install -Dm644 choutes-fastfetch.sh "${pkgdir}/etc/profile.d/choutes-fastfetch.sh"
+  install -Dm644 choutes-fastfetch.fish "${pkgdir}/etc/fish/conf.d/choutes-fastfetch.fish"
 }

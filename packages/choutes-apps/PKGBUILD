@@ -9,7 +9,7 @@ pkgbase=choutes-apps
 # About is part of Settings since 5.0 (Settings > About); Welcome replaces the old package.
 pkgname=('choutes-app-base' 'choutes-store' 'choutes-driver-manager' 'choutes-cleaner' 'choutes-welcome')
 pkgver=5.2.0
-pkgrel=34
+pkgrel=35
 arch=('any')
 url='https://choutes.com'
 license=('GPL-3.0-or-later')
@@ -110,7 +110,7 @@ source=('choutes-apps'
         'choutes-avatars.hook')
 sha256sums=('c12987ccf68385860b93df6d3230795b398e769db26bccb42a842f7504f081d1'
             '1029d676bd1af5d8f0c5878580fee01aa5a7c7da7675dbdf3e13513d2dc65a9c'
-            '8608ccb14c140ad2aa495ec85e7a0256db83a6857e4672c9391a13f9efa9dc21'
+            '960e87d318024dfef32400cc510043faa27c740be1be21e54ee037acef442d6d'
             'b4a2161eaf2074db7b386e5337838a9449624e544a1c25288b95a67bd7b9ae95'
             '21cbf4142d51e7defacff4c3caddf58bfbede44a9985be2ccdd65646ccd6e26e'
             'a496a1f54322eb9be18bc30d41869f12584bfad3fb373536801fd9ea9dc78386'
@@ -155,7 +155,7 @@ sha256sums=('c12987ccf68385860b93df6d3230795b398e769db26bccb42a842f7504f081d1'
             '5d924edc471c56649c527e8cf7c09f4aa79527d159a1154544246ad02c482fcf'
             'd76593254c894a05d2328804f62bc97b400c829f0996d40777350448d2b8c07a'
             '5021b14b081e1fa34f7d91f95167a68439ebee28a6e7706cd82f410fa7f751b5'
-            'd7a18de1ca4db53e6eb31acc96633c46b31de003b7454cd92684832270eea842'
+            'f5338cd488065ce7d859f972789817ad5f53a3625e1053c522972a5b40e9e405'
             '8f8edab5d47ddd9991cdd79cb7cb5018f1372a69fbcd0646571b055bb19ea6c1'
             '97878b37950d91785fb93d98ccc0efd6384f86c69b01605444c34a01d2d22300'
             '1b8abec1bde47d7ebf5d44b30296c32e7546d188a1187d702648d2eed0f523c8'
@@ -163,8 +163,8 @@ sha256sums=('c12987ccf68385860b93df6d3230795b398e769db26bccb42a842f7504f081d1'
             'b7d8752ce1bbfa13c80d26514164443ebf53d71dd71a68eba53127015a88be35'
             '01785762feabd1f37a829930e1d2c038dd86473e17ee6acdfc89ab4b766e2e97'
             'e08abdf31523f4e20fb0802a68435bfa3f2434c23e8fa3d35b99a507c232baef'
-            'fe321f8a17ee79f61b593e7755b2ba2246b3b7aed5b3c4902d474c5947979938'
-            '95501b888fc08b657d2867234c4b2c185bc02475b4b17baf67e1bb0976c10065'
+            'fa420647cc224568299cb5bd22e286d2754a7a33604cf945f500855c1fde3ddd'
+            'bb07ec33bb3ce0f93467efb8bb2cd517e89139c193dbf642f04bdd2826810bcd'
             'f3c0c891f1336f5a5fd4a48c801ca6dd8fe571882983c6f3bbb6d14bba6c9f80'
             '70e5706ffa8a9f1491af97257a6a172763d86733e7c3d1699a8942a3c075edaa'
             '8e7c3cc69e63bb2b08c1b920a82df07f247a06bc98a61b0b82d37059f78c1839'
@@ -174,7 +174,7 @@ sha256sums=('c12987ccf68385860b93df6d3230795b398e769db26bccb42a842f7504f081d1'
             'bd814e646a843c05b7b6e19f0b66c2e78c20b7b0a92bf933568a659db897e7f3'
             'b8ec166b091616888e4b7f9e16271a5275d17a2f018b5cf7afa95dc4a169c5be'
             '8a2c9737917e98bc19ed68be60bce7050379da5cc849e0638f2cb3ec49b1081d'
-            '56793f466ad87c14b0b08e802cbf52bcde1a8264930817404a2e1f49222101b2'
+            '473f54741e7599b7abf1d02c85fe8851f8d3c3f3a72c36aaab3e5ffff45d6246'
             '5dbf4f30b2ebb416ad3572fa9786f644a468a8a55c7a2a90cac8ae80681c8830'
             'afcf039ca1f4fc603587da4fc8fa9429c561be337f208b4d26233494325a0d42'
             '4f91c7d95fe4763bff8dcbcb5eadf38959a6f6641dda685f519b4bec50fbe564'
@@ -277,7 +277,6 @@ package_choutes-app-base() {
            'qt6-declarative'
            'systemd'
            'vulkan-tools'
-           'plasma-systemmonitor'
            'sddm-kcm'
            'zram-generator'
            'winetricks')
@@ -318,6 +317,9 @@ package_choutes-app-base() {
   install -d "${pkgdir}/usr/lib/systemd/system/multi-user.target.wants"
   ln -s ../choutes-reset-cleanup.service \
     "${pkgdir}/usr/lib/systemd/system/multi-user.target.wants/choutes-reset-cleanup.service"
+  # Pack 212: Reset System is no longer an application (Task Manager takes its place in Welcome);
+  # its helper stays for a reset that was already prepared.
+  rm -f "${pkgdir}/usr/bin/choutes-reset" "${pkgdir}/usr/share/applications/choutes-reset.desktop"
 }
 
 package_choutes-store() {

@@ -6,6 +6,8 @@
 #   profile skip                      keep everything (Both), choose later in Usage Profile
 # Gaming: Steam, GameMode, MangoHud, Gamescope, Faugus Launcher, ProtonPlus, Prism Launcher, Sober.
 # Work:   ONLYOFFICE.
+# Printing and scanning: Gaming removes them (choutes-printing-off takes the place of
+# choutes-printing); Daily Use and Both install them again.
 # Every profile: Showtime, the video player (replaces Haruna), and Discord (replaces Vesktop).
 # Gaming = core + gaming, Daily Use = core + work, Both = everything. Only applications are
 # removed: never saves, Steam libraries, Wine prefixes, settings, or files of the home folders
@@ -67,6 +69,43 @@ drop_apps() {
   fi
 }
 
+# Printing and scanning (pack 212): the Gaming profile has none. choutes-printing-off takes the place
+# of choutes-printing, then the print server, the printer drivers, and the scanner tools go when
+# nothing else needs them. Daily Use and Both install choutes-printing again.
+PRINTING_PKGS=(print-manager skanlite system-config-printer cups-pk-helper hplip foomatic-db-gutenprint-ppds
+               foomatic-db-ppds foomatic-db-engine foomatic-db gutenprint cups-pdf sane-airscan sane ipp-usb
+               cups-filters cups lib32-libcups)
+printing_off() {
+  local pass p
+  if ! pacman -Q choutes-printing-off >/dev/null 2>&1; then
+    say "Removing printing and scanning (not needed for gaming)…"
+    choutes_pacman_token
+    if ! pacman -S --noconfirm --ask 4 choutes-printing-off >/dev/null 2>&1; then
+      say "Printing and scanning stay for now (offline?)."
+      return 0
+    fi
+  fi
+  systemctl disable --now cups.socket cups.path cups.service cups-browsed.service >/dev/null 2>&1 || true
+  choutes_pacman_token
+  for pass in 1 2 3; do
+    for p in $(installed_pkgs "${PRINTING_PKGS[@]}"); do
+      if pacman -Qi "$p" | grep -E '^Required By +: None$' >/dev/null; then
+        pacman -Rs --noconfirm "$p" >/dev/null 2>&1 || true
+      fi
+    done
+  done
+}
+printing_on() {
+  pacman -Q choutes-printing >/dev/null 2>&1 && return 0
+  say "Installing printing and scanning…"
+  choutes_pacman_token
+  if pacman -S --noconfirm --ask 4 choutes-printing >/dev/null 2>&1; then
+    systemctl enable --now cups.socket >/dev/null 2>&1 || true
+  else
+    say "Printing and scanning could not be installed now (offline?)."
+  fi
+}
+
 case "${1:-}" in
   apply)
     profile="${2:-}"
@@ -97,9 +136,9 @@ case "${1:-}" in
       fi
     fi
     case "${profile}" in
-      gaming) add "${GAMING_PKGS[@]}"; add_apps "${GAMING_APPS[@]}"; drop_apps "${WORK_APPS[@]}" ;;
-      daily)  add_apps "${WORK_APPS[@]}"; drop_apps "${GAMING_APPS[@]}"; drop lib32-mangohud lib32-gamemode gamescope mangohud gamemode steam ;;
-      both)   add "${GAMING_PKGS[@]}"; add_apps "${GAMING_APPS[@]}" "${WORK_APPS[@]}" ;;
+      gaming) add "${GAMING_PKGS[@]}"; add_apps "${GAMING_APPS[@]}"; drop_apps "${WORK_APPS[@]}"; printing_off ;;
+      daily)  add_apps "${WORK_APPS[@]}"; drop_apps "${GAMING_APPS[@]}"; drop lib32-mangohud lib32-gamemode gamescope mangohud gamemode steam; printing_on ;;
+      both)   add "${GAMING_PKGS[@]}"; add_apps "${GAMING_APPS[@]}" "${WORK_APPS[@]}"; printing_on ;;
     esac
     install -d -m 755 /var/lib/choutes
     printf '%s\n' "${profile}" > "${STATE}"

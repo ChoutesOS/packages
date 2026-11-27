@@ -83,7 +83,8 @@
         "0.18.0-1": "A window decoration of its own: minimize, maximize, and close sit in one capsule, with close as its purple end. Sign out and in again to see it everywhere.",
         "0.18.0-2": "The default cursor and the cursor of the login screen are the new Choutes Project cursor.",
         "0.18.0-3": "The default cursor and the cursor of the login screen are the new Choutes Project cursor.",
-        "0.18.0-4": "The default cursor and the cursor of the login screen are the new Choutes Project cursor."
+        "0.18.0-4": "The default cursor and the cursor of the login screen are the new Choutes Project cursor.",
+        "0.18.0-5": "Rounded corners for every window. Reset to Default in the Application Launcher keeps the Choutes Project menu icon."
     },
     "choutes-branding": {
         "0.4.0-1": "New boot splash: the Choutes Project mark with a soft purple light and a spinner, sized for every screen, with \"Shutting down\" and \"Restarting\" at the end and a rounded field for the passphrase of an encrypted disk.",
@@ -126,7 +127,8 @@
         "0.19.0-13": "Windows App Support has its own new icon.",
         "0.19.0-14": "Helium opens the home page of your search engine (for example Google) for a new tab and the Home button. Showtime replaces Haruna as the video player. Windows programs get the sound and multimedia libraries they need, so older programs no longer stop when they play sound. Windows App Support has its own new icon.",
         "0.19.0-15": "choutes-update in a terminal installs the whole update (the system, the Choutes Project kernel for your processor, and the Flatpak applications). From the menu it opens Software as before.",
-        "0.19.0-16": "Windows App Support opens its new window from the application menu."
+        "0.19.0-16": "Windows App Support opens its new window from the application menu.",
+        "0.19.0-17": "The choutes command (choutes update, upgrade, install, remove, search, clean). The parts of Choutes Project cannot be removed. Fastfetch in every terminal and text console."
     },
     "plasma-setup": {
         "6.8.2-4": "The first start wizard has no Restart or Shut Down buttons on its welcome screen.",
@@ -325,5 +327,14 @@
     "choutes-cursors": {
         "1.0.0-1": "The Choutes Project cursors, an original design: Choutes (dark) and Choutes Light. They replace the old default cursor.",
         "1.0.1-1": "The Choutes Project cursors in folders of their own (Choutes-Cursors, Choutes-Cursors-Light), apart from the icon themes."
+    },
+    "choutes-apps": {
+        "5.2.0-35": "Mission Center is the Task Manager (Ctrl+Shift+Esc). The window buttons of GTK applications always show their symbols. Fastfetch when a terminal opens. The Gaming profile removes printing and scanning. Reset System is no longer an application."
+    },
+    "choutes-printing-off": {
+        "1.0.0-1": "The Gaming profile without printing and scanning."
+    },
+    "choutes-rounded-corners": {
+        "0.11.0-1": "Rounded corners for every window of Choutes Project."
     }
 }

@@ -48,6 +48,29 @@ for arg in "$@"; do
   esac
 done
 
+# The guards of Choutes Project cannot be switched off from here (pack 212): no other hook folder on
+# the command line, and no hook of the same name in a hook folder of pacman.conf (it would hide a guard).
+if ! allowed; then
+  for arg in "$@"; do
+    case "${arg}" in
+      --hookdir|--hookdir=*)
+        echo "  pacman --hookdir is not used on Choutes Project (it could switch off its guards). Nothing was changed." >&2
+        exit 1 ;;
+    esac
+  done
+  hookdirs=(/etc/pacman.d/hooks)
+  while read -r d; do [[ -n "${d}" ]] && hookdirs+=("${d}"); done \
+    < <(sed -n 's/^[[:space:]]*HookDir[[:space:]]*=[[:space:]]*//p' /etc/pacman.conf 2>/dev/null)
+  for d in "${hookdirs[@]}"; do
+    for h in "${d%/}"/00-choutes-guard-*.hook; do
+      if [[ -e "${h}" || -L "${h}" ]]; then
+        echo "  ${h} hides a guard of Choutes Project; remove it first (sudo rm ${h}). Nothing was changed." >&2
+        exit 1
+      fi
+    done
+  done
+fi
+
 if (( sync && (refresh || upgrade) && ! other_db )) && ! allowed; then
   cat >&2 <<TEXT
 
@@ -57,10 +80,11 @@ if (( sync && (refresh || upgrade) && ! other_db )) && ! allowed; then
   snapshot before and after on Btrfs. Updating a part of the system from a terminal can
   break Choutes Project, so it is stopped here. Nothing was changed.
 
-  Open Software and choose Updates. If an update fails there, choose Copy Log
-  and send it on the Choutes Project Discord server: ${DISCORD}
+  Open Software and choose Updates, or type: choutes upgrade
+  If an update fails in Software, choose Copy Log and send it on the
+  Choutes Project Discord server: ${DISCORD}
 
-  Installing a new application stays possible, for example: sudo pacman -S name
+  Installing a new application stays possible, for example: choutes install name
 
 TEXT
   exit 1
