@@ -1,7 +1,7 @@
 # Maintainer: Choutes Project <admin@choutes.com>
 pkgname=choutes-plasma-theme
 pkgver=0.18.0
-pkgrel=1
+pkgrel=2
 _assets=0.7.0
 _extras=0.11.0
 pkgdesc='Choutes Project global themes (Dark and Light): colours, Plasma style, icons, sounds, fonts, splash, login screen, panel layout, and Konsole profile'
@@ -63,7 +63,7 @@ source=("${pkgname}-assets-${_assets}.tar.gz"
         'choutes-accent-folders'
         'choutes-scheme-refresh'
         'choutes-plasma-theme-overlay-0.18.0.tar.gz')
-sha256sums=('3e3d4b576ab4efbb7c7b07cb1728d4122c704c5b8c763a58dd84dd9ecbec4ebc'
+sha256sums=('90fb6488fc75b0350801a592a82769da21f69eafd93768a85947008260b0bcd9'
             '9e97e11e572ed24700ad47779405c19c89c9447e52538553a5c9fdaab5c1b27e'
             'f020dc2e9204077fbfcabdb49fa25ce48b7fbd48fbebac9447cda299addae339'
             'SKIP'
@@ -247,7 +247,7 @@ PY
   install -Dm644 "${srcdir}/choutes-session.desktop" "${pkgdir}/usr/share/choutes/wayland-sessions/plasma.desktop"
   install -Dm644 "${srcdir}/20-choutes-sessions.conf" "${pkgdir}/etc/sddm.conf.d/20-choutes-sessions.conf"
 
-  # Bibata Modern Classic on the login screen (SDDM), set in every place the greeter reads:
+  # Choutes Modern Classic on the login screen (SDDM), set in every place the greeter reads:
   # - zz-choutes-cursor.conf: read after every other file of /etc/sddm.conf.d (also
   #   after kde_settings.conf of System Settings), so nothing replaces the cursor;
   # - the environment of the greeter (XCURSOR_THEME, XCURSOR_SIZE);
@@ -256,22 +256,22 @@ PY
   # The system-wide default cursor (/usr/share/icons/default) belongs to the Arch Linux
   # package default-cursors and is left alone; Plasma sessions use kcminputrc.
   cat > "${pkgdir}/etc/sddm.conf.d/zz-choutes-cursor.conf" <<'EOF'
-# Choutes Project: Bibata Modern Classic on the login screen.
+# Choutes Project: Choutes Modern Classic on the login screen.
 [Theme]
-CursorTheme=Bibata-Modern-Classic
+CursorTheme=Choutes
 CursorSize=24
 
 [General]
-GreeterEnvironment=XCURSOR_THEME=Bibata-Modern-Classic,XCURSOR_SIZE=24,QT_WAYLAND_SHELL_INTEGRATION=layer-shell
+GreeterEnvironment=XCURSOR_THEME=Choutes,XCURSOR_SIZE=24,QT_WAYLAND_SHELL_INTEGRATION=layer-shell
 EOF
   install -d "${pkgdir}/usr/share/choutes/sddm"
-  printf '[Icon Theme]\nName=Default\nComment=Choutes login screen cursor\nInherits=Bibata-Modern-Classic\n' \
+  printf '[Icon Theme]\nName=Default\nComment=Choutes login screen cursor\nInherits=Choutes\n' \
     > "${pkgdir}/usr/share/choutes/sddm/index.theme"
-  printf '[Mouse]\ncursorTheme=Bibata-Modern-Classic\ncursorSize=24\n' \
+  printf '[Mouse]\ncursorTheme=Choutes\ncursorSize=24\n' \
     > "${pkgdir}/usr/share/choutes/sddm/kcminputrc"
   install -d "${pkgdir}/usr/lib/tmpfiles.d"
   cat > "${pkgdir}/usr/lib/tmpfiles.d/choutes-sddm-cursor.conf" <<'EOF'
-# Choutes Project: Bibata Modern Classic for the login screen (greeter account sddm).
+# Choutes Project: Choutes Modern Classic for the login screen (greeter account sddm).
 d  /var/lib/sddm/.icons                    0755 sddm sddm -
 d  /var/lib/sddm/.icons/default            0755 sddm sddm -
 L+ /var/lib/sddm/.icons/default/index.theme -   -    -    - /usr/share/choutes/sddm/index.theme
@@ -577,3 +577,6 @@ PY
   bash "${srcdir}/plasma-theme-overlay/install-overlay.sh" "${pkgdir}"
   rm -rf "${pkgdir}/usr/share/plasma/look-and-feel/org.choutes.horizon.desktop" "${pkgdir}/usr/share/plasma/look-and-feel/org.choutes.horizon.light.desktop" "${pkgdir}/usr/share/color-schemes/HorizonDark.colors" "${pkgdir}/usr/share/color-schemes/HorizonLight.colors"
 }
+
+# The Choutes Project cursors (pack 206).
+depends+=(choutes-cursors)
