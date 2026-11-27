@@ -1,0 +1,25 @@
+# Maintainer: Choutes Project <348852249+Choutes-Project@users.noreply.github.com>
+# The cursors of Choutes Project, an original design in two looks: Choutes (dark body, white
+# outline, the default) and Choutes Light (white body, dark outline). SVG cursors for KDE Plasma 6
+# and X cursors (24 to 96 pixels) for every other program. Replaces the old default cursor (Bibata).
+pkgname=choutes-cursors
+pkgver=1.0.0
+pkgrel=1
+pkgdesc="Choutes Project cursors: Choutes (dark) and Choutes Light"
+arch=('any')
+url="https://choutes.com"
+license=('CC-BY-SA-4.0')
+conflicts=('bibata-cursor-theme-bin')
+replaces=('bibata-cursor-theme-bin')
+source=("choutes-cursors-${pkgver}.tar.gz")
+sha256sums=('37ac27547e1f501d2035d7f42ae003d23ded6733a5766e58fd5b88cb6a9a96e0')
+
+package() {
+  cd "choutes-cursors-${pkgver}"
+  install -d "${pkgdir}/usr/share/icons"
+  cp -a --no-preserve=ownership Choutes Choutes-Light "${pkgdir}/usr/share/icons/"
+  find "${pkgdir}/usr/share/icons" -type d -exec chmod 755 {} +
+  find "${pkgdir}/usr/share/icons" -type f -exec chmod 644 {} +
+  install -Dm644 README.md "${pkgdir}/usr/share/doc/${pkgname}/README.md"
+  install -Dm644 source/gen.py "${pkgdir}/usr/share/doc/${pkgname}/gen.py"
+}

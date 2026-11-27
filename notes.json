@@ -316,5 +316,8 @@
     },
     "linux-choutesproject-lts": {
         "6.18.64-1": "The Choutes Project LTS kernel, for every 64-bit processor."
+    },
+    "choutes-cursors": {
+        "1.0.0-1": "The Choutes Project cursors, an original design: Choutes (dark) and Choutes Light. They replace the old default cursor."
     }
 }
