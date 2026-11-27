@@ -82,7 +82,8 @@
         "0.17.2-1": "Projects in the Places of Dolphin has the colour of the other places: light in the dark theme, dark in the light theme.",
         "0.18.0-1": "A window decoration of its own: minimize, maximize, and close sit in one capsule, with close as its purple end. Sign out and in again to see it everywhere.",
         "0.18.0-2": "The default cursor and the cursor of the login screen are the new Choutes Project cursor.",
-        "0.18.0-3": "The default cursor and the cursor of the login screen are the new Choutes Project cursor."
+        "0.18.0-3": "The default cursor and the cursor of the login screen are the new Choutes Project cursor.",
+        "0.18.0-4": "The default cursor and the cursor of the login screen are the new Choutes Project cursor."
     },
     "choutes-branding": {
         "0.4.0-1": "New boot splash: the Choutes Project mark with a soft purple light and a spinner, sized for every screen, with \"Shutting down\" and \"Restarting\" at the end and a rounded field for the passphrase of an encrypted disk.",

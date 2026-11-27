@@ -1,7 +1,7 @@
 # Maintainer: Choutes Project <admin@choutes.com>
 pkgname=choutes-plasma-theme
 pkgver=0.18.0
-pkgrel=3
+pkgrel=4
 _assets=0.7.0
 _extras=0.11.0
 pkgdesc='Choutes Project global themes (Dark and Light): colours, Plasma style, icons, sounds, fonts, splash, login screen, panel layout, and Konsole profile'
@@ -247,7 +247,7 @@ PY
   install -Dm644 "${srcdir}/choutes-session.desktop" "${pkgdir}/usr/share/choutes/wayland-sessions/plasma.desktop"
   install -Dm644 "${srcdir}/20-choutes-sessions.conf" "${pkgdir}/etc/sddm.conf.d/20-choutes-sessions.conf"
 
-  # Choutes Modern Classic on the login screen (SDDM), set in every place the greeter reads:
+  # Choutes-Cursors Modern Classic on the login screen (SDDM), set in every place the greeter reads:
   # - zz-choutes-cursor.conf: read after every other file of /etc/sddm.conf.d (also
   #   after kde_settings.conf of System Settings), so nothing replaces the cursor;
   # - the environment of the greeter (XCURSOR_THEME, XCURSOR_SIZE);
@@ -256,22 +256,22 @@ PY
   # The system-wide default cursor (/usr/share/icons/default) belongs to the Arch Linux
   # package default-cursors and is left alone; Plasma sessions use kcminputrc.
   cat > "${pkgdir}/etc/sddm.conf.d/zz-choutes-cursor.conf" <<'EOF'
-# Choutes Project: Choutes Modern Classic on the login screen.
+# Choutes Project: Choutes-Cursors Modern Classic on the login screen.
 [Theme]
 CursorTheme=Choutes-Cursors
 CursorSize=24
 
 [General]
-GreeterEnvironment=XCURSOR_THEME=Choutes,XCURSOR_SIZE=24,QT_WAYLAND_SHELL_INTEGRATION=layer-shell
+GreeterEnvironment=XCURSOR_THEME=Choutes-Cursors,XCURSOR_SIZE=24,QT_WAYLAND_SHELL_INTEGRATION=layer-shell
 EOF
   install -d "${pkgdir}/usr/share/choutes/sddm"
-  printf '[Icon Theme]\nName=Default\nComment=Choutes login screen cursor\nInherits=Choutes\n' \
+  printf '[Icon Theme]\nName=Default\nComment=Choutes login screen cursor\nInherits=Choutes-Cursors\n' \
     > "${pkgdir}/usr/share/choutes/sddm/index.theme"
-  printf '[Mouse]\ncursorTheme=Choutes\ncursorSize=24\n' \
+  printf '[Mouse]\ncursorTheme=Choutes-Cursors\ncursorSize=24\n' \
     > "${pkgdir}/usr/share/choutes/sddm/kcminputrc"
   install -d "${pkgdir}/usr/lib/tmpfiles.d"
   cat > "${pkgdir}/usr/lib/tmpfiles.d/choutes-sddm-cursor.conf" <<'EOF'
-# Choutes Project: Choutes Modern Classic for the login screen (greeter account sddm).
+# Choutes Project: Choutes-Cursors Modern Classic for the login screen (greeter account sddm).
 d  /var/lib/sddm/.icons                    0755 sddm sddm -
 d  /var/lib/sddm/.icons/default            0755 sddm sddm -
 L+ /var/lib/sddm/.icons/default/index.theme -   -    -    - /usr/share/choutes/sddm/index.theme
