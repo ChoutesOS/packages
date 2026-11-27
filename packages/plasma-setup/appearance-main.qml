@@ -13,11 +13,12 @@ import org.kde.kirigami as Kirigami
 import org.kde.plasmasetup.components as PlasmaSetupComponents
 
 /**
- * Choutes Project: the look of the new account, dark or light, and an accent colour. The
- * choice is kept in /var/lib/choutes/setup/appearance.conf, shown at once in this setup session
- * (choutes-setup-preview.path), and applied to the new account before its first desktop
- * starts (/usr/lib/choutes/first-appearance). The folders follow the accent colour. Both can
- * be changed later in System Settings (Colours & Themes).
+ * Choutes Project: the look of the new account, dark or light, an accent colour, and the cursor
+ * (Choutes or Choutes Light). The choice is kept in /var/lib/choutes/setup/appearance.conf, shown
+ * at once in this setup session (choutes-setup-preview.path), and applied to the new account before
+ * its first desktop starts (/usr/lib/choutes/first-appearance); the cursor at its first login
+ * (/usr/lib/choutes/setup-user). The folders follow the accent colour. All can be changed later in
+ * System Settings (Colours & Themes).
  */
 PlasmaSetupComponents.SetupModule {
     id: root
@@ -26,6 +27,7 @@ PlasmaSetupComponents.SetupModule {
 
     property string scheme: "dark"
     property string accent: "#9660F8"
+    property string cursor: "Choutes"
     readonly property color accentColor: root.accent
     readonly property color ink: Kirigami.Theme.textColor
     readonly property var accents: [
@@ -44,15 +46,18 @@ PlasmaSetupComponents.SetupModule {
         location: "file:///var/lib/choutes/setup/appearance.conf"
         property string scheme: "dark"
         property string accent: "#9660F8"
+        property string cursor: "Choutes"
     }
     Component.onCompleted: {
         root.scheme = saved.scheme === "light" ? "light" : "dark";
         root.accent = /^#[0-9A-Fa-f]{6}$/.test(saved.accent) ? saved.accent : "#9660F8";
+        root.cursor = saved.cursor === "Choutes-Light" ? "Choutes-Light" : "Choutes";
     }
     // Written to the disk at once: the setup session shows the choice right away
     // (choutes-setup-preview), and the new account gets it at its first login.
     onSchemeChanged: { saved.scheme = root.scheme; saved.sync(); }
     onAccentChanged: { saved.accent = root.accent; saved.sync(); }
+    onCursorChanged: { saved.cursor = root.cursor; saved.sync(); }
 
     // Inline components do not see the ids of this file: the state is passed in.
     component ThemeCard: Rectangle {
@@ -63,10 +68,12 @@ PlasmaSetupComponents.SetupModule {
         property string current
         property color accentColor
         property color ink
+        // Height of the picture against its width (16:9 for the looks, wider for the cursors).
+        property real ratio: 0.5625
         signal picked(string key)
         readonly property bool chosen: card.current === card.key
         Layout.fillWidth: true
-        Layout.preferredHeight: width * 0.62 + 52
+        Layout.preferredHeight: width * card.ratio + 20 + 52
         radius: Kirigami.Units.cornerRadius * 2
         color: chosen ? Qt.rgba(accentColor.r, accentColor.g, accentColor.b, 0.16) : Qt.rgba(ink.r, ink.g, ink.b, 0.05)
         border.width: chosen ? 2 : 1
@@ -79,7 +86,7 @@ PlasmaSetupComponents.SetupModule {
             x: 10
             y: 10
             width: parent.width - 20
-            height: width * 0.5625
+            height: width * card.ratio
             radius: Kirigami.Units.cornerRadius * 1.5
             clip: true
             color: "#0B0816"
@@ -141,7 +148,7 @@ PlasmaSetupComponents.SetupModule {
                 Layout.topMargin: Kirigami.Units.largeSpacing
                 horizontalAlignment: Text.AlignHCenter
                 wrapMode: Text.WordWrap
-                text: i18n("Pick a look and a colour. You can change both any time in System Settings.")
+                text: i18n("Pick a look, a colour, and a cursor. You can change them any time in System Settings.")
             }
 
             RowLayout {
@@ -225,16 +232,52 @@ PlasmaSetupComponents.SetupModule {
                 }
             }
 
-            // Back to the look of Choutes Project: dark, purple.
+            Label {
+                Layout.fillWidth: true
+                Layout.topMargin: Kirigami.Units.largeSpacing
+                horizontalAlignment: Text.AlignHCenter
+                text: i18n("Cursor")
+                font.weight: Font.DemiBold
+            }
+
+            // The Choutes Project cursors: dark with a white outline, or light with a dark outline.
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: Kirigami.Units.largeSpacing * 2
+                ThemeCard {
+                    key: "Choutes"
+                    ratio: 0.46875
+                    current: root.cursor
+                    accentColor: root.accentColor
+                    ink: root.ink
+                    onPicked: (key) => root.cursor = key
+                    title: i18n("Choutes")
+                    preview: "file:///usr/share/choutes/setup/cursor-dark.png"
+                }
+                ThemeCard {
+                    key: "Choutes-Light"
+                    ratio: 0.46875
+                    current: root.cursor
+                    accentColor: root.accentColor
+                    ink: root.ink
+                    onPicked: (key) => root.cursor = key
+                    title: i18n("Choutes Light")
+                    preview: "file:///usr/share/choutes/setup/cursor-light.png"
+                }
+            }
+
+            // Back to the look of Choutes Project: dark, purple, the Choutes cursor.
             Button {
                 Layout.alignment: Qt.AlignHCenter
                 Layout.topMargin: Kirigami.Units.largeSpacing
                 icon.name: "edit-reset"
                 text: i18n("Reset to the Choutes Project look")
                 enabled: root.scheme !== "dark" || root.accent.toUpperCase() !== root.accents[0].color.toUpperCase()
+                         || root.cursor !== "Choutes"
                 onClicked: {
                     root.scheme = "dark";
                     root.accent = root.accents[0].color;
+                    root.cursor = "Choutes";
                 }
             }
         }

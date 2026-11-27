@@ -6,7 +6,7 @@
 # Update pkgver and _commit together with Plasma (see the Plasma update policy).
 pkgname=plasma-setup
 pkgver=6.8.2
-pkgrel=14
+pkgrel=15
 _commit=1f7fee06103f2b0207a851da9b258c7c241bbb1e  # tag v6.8.2
 pkgdesc='Plasma first start wizard: language, keyboard, time zone, network, and the first user account'
 arch=('x86_64')
@@ -42,11 +42,11 @@ source=("${pkgname}::git+https://invent.kde.org/plasma/plasma-setup.git#commit=$
         'choutes-setup-extra.tar.gz')
 sha256sums=('SKIP'
             '37346784a66a3d541e48654d8c1bc4e99a7c8d8bbcf3e99e5981c9c5342a5f20'
-            '5e794bf1428c0f5862591dea5ed129bb90188755a4a2f1204e02e330800895d2'
+            '34e43b414be751451f1ddaf8c7ed502418a4169e5d84cbe7f4fad79fd8439527'
             '8bd6f4c7f03d4eecfe1d70d3aed846bfbab247d282743b087a0544690c3e930e'
             '795a44ba91b03cef79f886fa8f2d03004d8d314152b4da7ead4d10948a507215'
             '9f943572faa3bcb13ad0f9dc921d745d29da177d1bf1eccee3c61615bba1757a'
-            '497698579260144721fd86b51a8200f41be366da5cfe47be8c065350af860d20')
+            '4f796058f5f79b1494483ae1dfe9fd9b1bee60a9870f53c53cec4ea373953695')
 
 prepare() {
   # Welcome screen with the Choutes Project logo, name, and wallpaper; no page that switches
@@ -96,3 +96,6 @@ package() {
   test -x "${pkgdir}/usr/lib/plasma-setup-bootutil"
   bash "${srcdir}/choutes-setup-extra/install.sh" "${srcdir}/choutes-setup-extra" "${pkgdir}"
 }
+
+# The Choutes Project cursors (pack 206).
+depends+=(choutes-cursors)
