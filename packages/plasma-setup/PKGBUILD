@@ -6,7 +6,7 @@
 # Update pkgver and _commit together with Plasma (see the Plasma update policy).
 pkgname=plasma-setup
 pkgver=6.8.2
-pkgrel=15
+pkgrel=16
 _commit=1f7fee06103f2b0207a851da9b258c7c241bbb1e  # tag v6.8.2
 pkgdesc='Plasma first start wizard: language, keyboard, time zone, network, and the first user account'
 arch=('x86_64')
@@ -42,11 +42,11 @@ source=("${pkgname}::git+https://invent.kde.org/plasma/plasma-setup.git#commit=$
         'choutes-setup-extra.tar.gz')
 sha256sums=('SKIP'
             '37346784a66a3d541e48654d8c1bc4e99a7c8d8bbcf3e99e5981c9c5342a5f20'
-            '34e43b414be751451f1ddaf8c7ed502418a4169e5d84cbe7f4fad79fd8439527'
+            '418df9e86496078fc3f8b6aa616247ebda2e91b038468d1f9ddac3bf0127872b'
             '8bd6f4c7f03d4eecfe1d70d3aed846bfbab247d282743b087a0544690c3e930e'
             '795a44ba91b03cef79f886fa8f2d03004d8d314152b4da7ead4d10948a507215'
             '9f943572faa3bcb13ad0f9dc921d745d29da177d1bf1eccee3c61615bba1757a'
-            '4f796058f5f79b1494483ae1dfe9fd9b1bee60a9870f53c53cec4ea373953695')
+            '34d2b13c80b4a59b6b2f8207c1d6b7d51274b8cb7c451d4707fd689cc0a8b5ab')
 
 prepare() {
   # Welcome screen with the Choutes Project logo, name, and wallpaper; no page that switches

@@ -1,7 +1,7 @@
 # Maintainer: Choutes Project <admin@choutes.com>
 pkgname=choutes-plasma-theme
 pkgver=0.18.0
-pkgrel=2
+pkgrel=3
 _assets=0.7.0
 _extras=0.11.0
 pkgdesc='Choutes Project global themes (Dark and Light): colours, Plasma style, icons, sounds, fonts, splash, login screen, panel layout, and Konsole profile'
@@ -63,7 +63,7 @@ source=("${pkgname}-assets-${_assets}.tar.gz"
         'choutes-accent-folders'
         'choutes-scheme-refresh'
         'choutes-plasma-theme-overlay-0.18.0.tar.gz')
-sha256sums=('90fb6488fc75b0350801a592a82769da21f69eafd93768a85947008260b0bcd9'
+sha256sums=('2c19ecceb4aea41e04b73b09dc7ea76207ebe11cfb813d81c196757d3a4ae94e'
             '9e97e11e572ed24700ad47779405c19c89c9447e52538553a5c9fdaab5c1b27e'
             'f020dc2e9204077fbfcabdb49fa25ce48b7fbd48fbebac9447cda299addae339'
             'SKIP'
@@ -258,7 +258,7 @@ PY
   cat > "${pkgdir}/etc/sddm.conf.d/zz-choutes-cursor.conf" <<'EOF'
 # Choutes Project: Choutes Modern Classic on the login screen.
 [Theme]
-CursorTheme=Choutes
+CursorTheme=Choutes-Cursors
 CursorSize=24
 
 [General]

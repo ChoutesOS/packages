@@ -14,7 +14,7 @@ import org.kde.plasmasetup.components as PlasmaSetupComponents
 
 /**
  * Choutes Project: the look of the new account, dark or light, an accent colour, and the cursor
- * (Choutes or Choutes Light). The choice is kept in /var/lib/choutes/setup/appearance.conf, shown
+ * (Choutes or Choutes Light; folders Choutes-Cursors and Choutes-Cursors-Light). The choice is kept in /var/lib/choutes/setup/appearance.conf, shown
  * at once in this setup session (choutes-setup-preview.path), and applied to the new account before
  * its first desktop starts (/usr/lib/choutes/first-appearance); the cursor at its first login
  * (/usr/lib/choutes/setup-user). The folders follow the accent colour. All can be changed later in
@@ -27,7 +27,7 @@ PlasmaSetupComponents.SetupModule {
 
     property string scheme: "dark"
     property string accent: "#9660F8"
-    property string cursor: "Choutes"
+    property string cursor: "Choutes-Cursors"
     readonly property color accentColor: root.accent
     readonly property color ink: Kirigami.Theme.textColor
     readonly property var accents: [
@@ -46,12 +46,12 @@ PlasmaSetupComponents.SetupModule {
         location: "file:///var/lib/choutes/setup/appearance.conf"
         property string scheme: "dark"
         property string accent: "#9660F8"
-        property string cursor: "Choutes"
+        property string cursor: "Choutes-Cursors"
     }
     Component.onCompleted: {
         root.scheme = saved.scheme === "light" ? "light" : "dark";
         root.accent = /^#[0-9A-Fa-f]{6}$/.test(saved.accent) ? saved.accent : "#9660F8";
-        root.cursor = saved.cursor === "Choutes-Light" ? "Choutes-Light" : "Choutes";
+        root.cursor = saved.cursor === "Choutes-Cursors-Light" ? "Choutes-Cursors-Light" : "Choutes-Cursors";
     }
     // Written to the disk at once: the setup session shows the choice right away
     // (choutes-setup-preview), and the new account gets it at its first login.
@@ -245,7 +245,7 @@ PlasmaSetupComponents.SetupModule {
                 Layout.fillWidth: true
                 spacing: Kirigami.Units.largeSpacing * 2
                 ThemeCard {
-                    key: "Choutes"
+                    key: "Choutes-Cursors"
                     ratio: 0.46875
                     current: root.cursor
                     accentColor: root.accentColor
@@ -255,7 +255,7 @@ PlasmaSetupComponents.SetupModule {
                     preview: "file:///usr/share/choutes/setup/cursor-dark.png"
                 }
                 ThemeCard {
-                    key: "Choutes-Light"
+                    key: "Choutes-Cursors-Light"
                     ratio: 0.46875
                     current: root.cursor
                     accentColor: root.accentColor
@@ -273,11 +273,11 @@ PlasmaSetupComponents.SetupModule {
                 icon.name: "edit-reset"
                 text: i18n("Reset to the Choutes Project look")
                 enabled: root.scheme !== "dark" || root.accent.toUpperCase() !== root.accents[0].color.toUpperCase()
-                         || root.cursor !== "Choutes"
+                         || root.cursor !== "Choutes-Cursors"
                 onClicked: {
                     root.scheme = "dark";
                     root.accent = root.accents[0].color;
-                    root.cursor = "Choutes";
+                    root.cursor = "Choutes-Cursors";
                 }
             }
         }

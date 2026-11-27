@@ -81,7 +81,8 @@
         "0.17.1-1": "The Choutes Project window decoration is back, fixed: a clean 1 pixel border and no dark band at the sides of windows. The start splash has the logo in the middle and the KDE Plasma logo of KDE at the bottom right. New backgrounds for the login screen and the lock screen. Projects in Dolphin has an icon like the other places.",
         "0.17.2-1": "Projects in the Places of Dolphin has the colour of the other places: light in the dark theme, dark in the light theme.",
         "0.18.0-1": "A window decoration of its own: minimize, maximize, and close sit in one capsule, with close as its purple end. Sign out and in again to see it everywhere.",
-        "0.18.0-2": "The default cursor and the cursor of the login screen are the new Choutes Project cursor."
+        "0.18.0-2": "The default cursor and the cursor of the login screen are the new Choutes Project cursor.",
+        "0.18.0-3": "The default cursor and the cursor of the login screen are the new Choutes Project cursor."
     },
     "choutes-branding": {
         "0.4.0-1": "New boot splash: the Choutes Project mark with a soft purple light and a spinner, sized for every screen, with \"Shutting down\" and \"Restarting\" at the end and a rounded field for the passphrase of an encrypted disk.",
@@ -132,7 +133,8 @@
         "6.8.2-10": "Plasma Setup in the design of the Choutes Project installer.",
         "6.8.2-13": "Plasma Setup: choose Gaming, Daily Use, or Both, the picture of the account, the clock, and automatic sign-in; new previews of the looks; after Finish straight to the desktop.",
         "6.8.2-14": "Make It Yours shows real pictures of the Choutes Project desktop. The icons of the desktop are arranged in columns.",
-        "6.8.2-15": "Make It Yours: choose the cursor, Choutes or Choutes Light (the new Choutes Project cursors)."
+        "6.8.2-15": "Make It Yours: choose the cursor, Choutes or Choutes Light (the new Choutes Project cursors).",
+        "6.8.2-16": "Make It Yours: choose the cursor, Choutes or Choutes Light (the new Choutes Project cursors)."
     },
     "choutes-store": {
         "3.0.0-1": "The Choutes Project Store is now a package of its own.",
@@ -320,6 +322,7 @@
         "6.18.64-1": "The Choutes Project LTS kernel, for every 64-bit processor."
     },
     "choutes-cursors": {
-        "1.0.0-1": "The Choutes Project cursors, an original design: Choutes (dark) and Choutes Light. They replace the old default cursor."
+        "1.0.0-1": "The Choutes Project cursors, an original design: Choutes (dark) and Choutes Light. They replace the old default cursor.",
+        "1.0.1-1": "The Choutes Project cursors in folders of their own (Choutes-Cursors, Choutes-Cursors-Light), apart from the icon themes."
     }
 }
