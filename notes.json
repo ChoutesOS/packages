@@ -142,7 +142,8 @@
         "0.19.0-18": "choutes desktop on or off: KDE Plasma at every start, or only the text console.",
         "0.19.0-19": "The official Choutes Project logo in the terminal.",
         "0.19.0-20": "The boot menu says Choutes Project.",
-        "0.19.0-21": "A clear picture on older AMD graphics cards (Radeon HD 7000, R5 340X, R7 240 and similar)."
+        "0.19.0-21": "A clear picture on older AMD graphics cards (Radeon HD 7000, R5 340X, R7 240 and similar).",
+        "0.19.0-22": "The Choutes Project kernel is the kernel that starts, also when other kernels are installed (the first entry of the boot menu)."
     },
     "plasma-setup": {
         "6.8.2-4": "The first start wizard has no Restart or Shut Down buttons on its welcome screen.",

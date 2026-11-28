@@ -2,11 +2,14 @@
 Type = Package
 Operation = Install
 Operation = Upgrade
+Operation = Remove
 Target = grub
 Target = choutes-settings
 Target = choutes-branding
 Target = memtest86+
 Target = memtest86+-efi
+Target = linux-choutesproject
+Target = linux-choutesproject-lts
 
 [Action]
 Description = Preparing the Choutes Project boot menu...

@@ -6,6 +6,7 @@
 #   - the Choutes Project theme of the menu (choutes-branding), unless another theme was chosen;
 #   - the memory test that fits the computer: memtest86+-efi on UEFI, memtest86+ on BIOS;
 #   - old AMD graphics (GCN 1.0 and 1.1) with the amdgpu driver (kernel command line).
+#   - the Choutes Project kernel as the first entry (GRUB_TOP_LEVEL), unless the user chose one.
 # Then the GRUB menu of an installed system is made again when something changed.
 set -u
 changed=0
@@ -36,6 +37,29 @@ if [ -f "${grub}" ]; then
     echo "GRUB_THEME='${theme}'" >> "${grub}"
     changed=1
   fi
+  # The Choutes Project kernel is the first entry of the menu, the one that starts: GRUB sorts the
+  # kernels by name, and linux-lts came before linux-choutesproject-lts (pack 237). A kernel chosen
+  # by the user with GRUB_TOP_LEVEL stays.
+  top=""
+  for k in linux-choutesproject linux-choutesproject-lts; do
+    if [ -s "/boot/vmlinuz-${k}" ]; then top="/boot/vmlinuz-${k}"; break; fi
+  done
+  cur="$(sed -n 's/^GRUB_TOP_LEVEL=//p' "${grub}" | tail -n 1 | tr -d "'\"")"
+  case "${cur}" in
+    ""|/boot/vmlinuz-linux-choutesproject|/boot/vmlinuz-linux-choutesproject-lts)
+      if [ -n "${top}" ] && [ "${cur}" != "${top}" ]; then
+        if grep -q '^GRUB_TOP_LEVEL=' "${grub}"; then
+          sed -i -E "s|^GRUB_TOP_LEVEL=.*|GRUB_TOP_LEVEL='${top}'|" "${grub}"
+        else
+          echo "GRUB_TOP_LEVEL='${top}'" >> "${grub}"
+        fi
+        changed=1
+      elif [ -z "${top}" ] && [ -n "${cur}" ]; then
+        sed -i '/^GRUB_TOP_LEVEL=/d' "${grub}"
+        changed=1
+      fi
+      ;;
+  esac
   # Old AMD graphics (GCN 1.0 and 1.1) use the amdgpu driver, as with kernel 6.19 and newer: with
   # the radeon driver the picture of KDE Plasma was garbled on some of them (pack 229).
   if ! grep -q 'amdgpu.si_support=1' "${grub}"; then
