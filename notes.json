@@ -341,7 +341,8 @@
         "5.2.0-36": "The window decoration is Breeze again.",
         "5.2.0-37": "Kernel Manager adds other kernels (Arch Linux, and CachyOS and others from the AUR). Software shows ratings and reviews. Drivers has an Updates filter. The stick figure is back in its first style.",
         "5.2.0-38": "Ratings and reviews in Software open correctly. The stick figure has a new look.",
-        "5.2.0-39": "Software has a new look: places on the left, the search in the middle, a large picture of the pick of the moment, and wide tiles. The Drivers headline is no longer cut off."
+        "5.2.0-39": "Software has a new look: places on the left, the search in the middle, a large picture of the pick of the moment, and wide tiles. The Drivers headline is no longer cut off.",
+        "5.2.0-40": "Software has a new look: places on the left, the search in the middle, a large picture of the pick of the moment, wide tiles, and a large card for every application with its rating."
     },
     "choutes-printing-off": {
         "1.0.0-1": "The Gaming profile without printing and scanning."

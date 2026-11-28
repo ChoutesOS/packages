@@ -1783,20 +1783,43 @@ Window {
                     glyph: "home"
                     onActivated: root.go(root.backView)
                 }
-                Item {
+                // The application, like the stores of other systems (pack 226): a large card with the
+                // icon on a plate, the name, the developer, the rating, and Install or Open.
+                Rectangle {
+                    id: detailHero
                     width: parent.width
-                    height: 132
-                    AppIcon {
-                        id: detailIcon
-                        size: 116
+                    height: Math.max(200, detailInfo.implicitHeight + 60)
+                    radius: 22
+                    gradient: Gradient {
+                        orientation: Gradient.Horizontal
+                        GradientStop { position: 0.0; color: theme.c.heroTop }
+                        GradientStop { position: 1.0; color: theme.c.surface }
+                    }
+                    border.width: 1
+                    border.color: theme.c.accentSoftBorder
+                    Rectangle {
+                        id: detailPlate
+                        x: 28
                         anchors.verticalCenter: parent.verticalCenter
-                        source: root.detail.icon || ""
+                        width: 140
+                        height: 140
+                        radius: 30
+                        color: theme.c.surfaceAlt
+                        border.width: 1
+                        border.color: theme.c.divider
+                        AppIcon {
+                            id: detailIcon
+                            anchors.centerIn: parent
+                            size: 108
+                            source: root.detail.icon || ""
+                        }
                     }
                     Column {
-                        anchors.left: detailIcon.right
-                        anchors.leftMargin: 24
+                        id: detailInfo
+                        anchors.left: detailPlate.right
+                        anchors.leftMargin: 26
                         anchors.right: detailButtons.left
-                        anchors.rightMargin: 20
+                        anchors.rightMargin: 24
                         anchors.verticalCenter: parent.verticalCenter
                         spacing: 7
                         Text {
@@ -1804,7 +1827,7 @@ Window {
                             text: root.detail.name || ""
                             color: theme.c.text
                             font.family: "Inter"
-                            font.pixelSize: 28
+                            font.pixelSize: 30
                             font.weight: Font.Bold
                             elide: Text.ElideRight
                         }
@@ -1815,6 +1838,30 @@ Window {
                                   : ""
                             verified: !!root.detail.verified
                             size: 14
+                        }
+                        // The rating, from the reviews (Flatpak applications).
+                        Row {
+                            visible: reviewsBox.visible && reviewsBox.total > 0
+                            spacing: 8
+                            Text {
+                                text: reviewsBox.average.toFixed(1)
+                                color: theme.c.text
+                                font.family: "Inter"
+                                font.pixelSize: 14
+                                font.weight: Font.Bold
+                            }
+                            Text {
+                                text: reviewsBox.stars(reviewsBox.average)
+                                color: "#F5B83D"
+                                font.family: "Inter"
+                                font.pixelSize: 14
+                            }
+                            Text {
+                                text: qsTr("%n rating(s)", "", reviewsBox.total)
+                                color: theme.c.textMuted
+                                font.family: "Inter"
+                                font.pixelSize: 13
+                            }
                         }
                         Text {
                             width: parent.width
@@ -1871,19 +1918,15 @@ Window {
                             elide: Text.ElideRight
                         }
                     }
-                    Row {
+                    Column {
                         id: detailButtons
                         anchors.right: parent.right
+                        anchors.rightMargin: 28
                         anchors.verticalCenter: parent.verticalCenter
                         spacing: 10
                         ChoutesButton {
-                            visible: !!details.variant.installed && backend.storeCanRemove(details.variant.source || "", details.variant.id || "")
-                            label: qsTr("Remove")
-                            active: backend.task === ""
-                            onActivated: backend.storeRemove(details.variant.source, details.variant.id, root.detail.name || "")
-                        }
-                        ChoutesButton {
                             id: detailMain
+                            width: Math.max(implicitWidth, 200)
                             primary: true
                             visible: !details.variant.installed || details.openable
                             readonly property bool stoppable: details.busy && backend.canCancel
@@ -1902,6 +1945,13 @@ Window {
                                 else
                                     backend.storeInstall(details.variant.source, details.variant.id, root.detail.name || "");
                             }
+                        }
+                        ChoutesButton {
+                            visible: !!details.variant.installed && backend.storeCanRemove(details.variant.source || "", details.variant.id || "")
+                            width: Math.max(implicitWidth, 200)
+                            label: qsTr("Remove")
+                            active: backend.task === ""
+                            onActivated: backend.storeRemove(details.variant.source, details.variant.id, root.detail.name || "")
                         }
                     }
                 }
