@@ -89,7 +89,8 @@
         "0.18.0-6": "The window decoration is Breeze, with rounded corners on all four sides.",
         "0.18.0-7": "New accounts get random wallpapers (a new one every 30 minutes).",
         "0.18.0-8": "The official Choutes Project logo in the login splash and the menu.",
-        "0.18.0-9": "The official Choutes Project logo v8-fixed."
+        "0.18.0-9": "The official Choutes Project logo v8-fixed.",
+        "0.18.0-10": "A clear login screen on older AMD graphics cards."
     },
     "choutes-branding": {
         "0.4.0-1": "New boot splash: the Choutes Project mark with a soft purple light and a spinner, sized for every screen, with \"Shutting down\" and \"Restarting\" at the end and a rounded field for the passphrase of an encrypted disk.",
@@ -139,7 +140,8 @@
         "0.19.0-17": "The choutes command (choutes update, upgrade, install, remove, search, clean). The parts of Choutes Project cannot be removed. Fastfetch in every terminal and text console.",
         "0.19.0-18": "choutes desktop on or off: KDE Plasma at every start, or only the text console.",
         "0.19.0-19": "The official Choutes Project logo in the terminal.",
-        "0.19.0-20": "The boot menu says Choutes Project."
+        "0.19.0-20": "The boot menu says Choutes Project.",
+        "0.19.0-21": "A clear picture on older AMD graphics cards (Radeon HD 7000, R5 340X, R7 240 and similar)."
     },
     "plasma-setup": {
         "6.8.2-4": "The first start wizard has no Restart or Shut Down buttons on its welcome screen.",

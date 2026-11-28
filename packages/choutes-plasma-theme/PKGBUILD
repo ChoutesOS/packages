@@ -1,7 +1,7 @@
 # Maintainer: Choutes Project <admin@choutes.com>
 pkgname=choutes-plasma-theme
 pkgver=0.18.0
-pkgrel=9
+pkgrel=10
 _assets=0.7.0
 _extras=0.11.0
 pkgdesc='Choutes Project global themes (Dark and Light): colours, Plasma style, icons, sounds, fonts, splash, login screen, panel layout, and Konsole profile'
@@ -264,7 +264,7 @@ CursorTheme=Choutes-Cursors
 CursorSize=24
 
 [General]
-GreeterEnvironment=XCURSOR_THEME=Choutes-Cursors,XCURSOR_SIZE=24,QT_WAYLAND_SHELL_INTEGRATION=layer-shell
+GreeterEnvironment=XCURSOR_THEME=Choutes-Cursors,XCURSOR_SIZE=24,QT_WAYLAND_SHELL_INTEGRATION=layer-shell,KWIN_DRM_PREFER_COLOR_DEPTH=24
 EOF
   install -d "${pkgdir}/usr/share/choutes/sddm"
   printf '[Icon Theme]\nName=Default\nComment=Choutes login screen cursor\nInherits=Choutes-Cursors\n' \

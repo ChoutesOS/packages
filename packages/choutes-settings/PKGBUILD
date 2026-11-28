@@ -1,7 +1,7 @@
 # Maintainer: Choutes Project <admin@choutes.com>
 pkgname=choutes-settings
 pkgver=0.19.0
-pkgrel=20
+pkgrel=21
 pkgdesc='Choutes Project system settings: kernel and gaming tuning, zram, I/O scheduler, ntsync, defaults, Fastfetch, Helium first start, diagnostics, and update helper'
 arch=('any')
 url='https://choutes.com'
@@ -77,7 +77,8 @@ source=('60-choutes-xdg.conf'
         'choutes-command'
         'choutes-fastfetch-greeting'
         'choutes-fastfetch.sh'
-        'choutes-fastfetch.fish')
+        'choutes-fastfetch.fish'
+        'choutes-kwin-color-depth')
 sha256sums=('f1f1d95de050d16d503db8e6db14fe313fd11d557e1856640cea7464e9a0093c'
             '04101f05ea2dbc16120270b8ac1f0b223d62119ffb466c9f54ce87ce6c0d4a71'
             '547ca5386eba029a913b86003de05085b68a86dd544c436aff1cd43839e6a084'
@@ -85,7 +86,7 @@ sha256sums=('f1f1d95de050d16d503db8e6db14fe313fd11d557e1856640cea7464e9a0093c'
             '4681b0637aa9acee9b4708950d766efd86f312cfa6d445b08eb445af2d269c1f'
             'c48fa755fb7388a471bed6fa0c8703dd7da3f2bdc9346d1c827c9f49bcab33f7'
             '47cfd2dae0a985b36588c5d5dc1c6738b92fcbbf84cd25608f54f122ff080844'
-            '1f9a6574fadedf71e98d7d97fa586376481caa18afa204e09a73581dd7dffb22'
+            '7acef4191f752114632c6587e2aaae390bd4c885f4d3f98855a2f3bdf39240ba'
             'a723a34f98e3a1dd400d42a4320e8e55f553e437a547fdd1fd0c0df87ff212bc'
             'da2359ae06434b2da095c7adeccbbbc79d95c7ba4eff99c193a908d9e1ec3ef5'
             'f1ae107b757378acd7f61ea695542ddc7de491bf098a80ec426b7da59240ca7c'
@@ -142,7 +143,8 @@ sha256sums=('f1f1d95de050d16d503db8e6db14fe313fd11d557e1856640cea7464e9a0093c'
             'a7ff4f1d295f1a9a251c924966e06092810bafad581c87123034c0e2d9a4ebfb'
             'b3707e155b5a120dcfe2709bbea6b846bff473b6844ac92c5da2f9a2ecf6bfec'
             'dcd0f3ce9d559f4d7585507ddf1d740ce4f35a4de3bd074ace9db19e116f6621'
-            '136fda6466078d4046f505f2e019423c1e22ec9235442b75f124f03369151437')
+            '136fda6466078d4046f505f2e019423c1e22ec9235442b75f124f03369151437'
+            'a7a46d12523bc2a40189352ec10d5c50c9f6bf4a17d4ab6f98f6ec2529e64b1e')
 
 package() {
   install -Dm644 org.choutes.helium-newtab.policy "${pkgdir}/usr/share/polkit-1/actions/org.choutes.helium-newtab.policy"
@@ -233,6 +235,7 @@ package() {
 
   # No GRUB loading messages before the boot splash.
   install -Dm755 choutes-grub-quiet "${pkgdir}/usr/lib/choutes/grub-quiet"
+  install -Dm755 choutes-kwin-color-depth "${pkgdir}/usr/lib/systemd/user-environment-generators/60-choutes-kwin-color-depth"
   install -Dm644 choutes-grub-quiet.hook "${pkgdir}/usr/share/libalpm/hooks/choutes-grub-quiet.hook"
 
   # Helium: the launcher and the hooks that keep its desktop entry (it starts on the new tab page).

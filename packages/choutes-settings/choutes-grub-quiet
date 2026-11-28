@@ -4,7 +4,8 @@
 #   - no "Loading Linux ..." and "Loading initial ramdisk ..." lines before the boot splash;
 #   - the entries are called "Choutes Project" (not "Choutes Linux" or "Arch Linux");
 #   - the Choutes Project theme of the menu (choutes-branding), unless another theme was chosen;
-#   - the memory test that fits the computer: memtest86+-efi on UEFI, memtest86+ on BIOS.
+#   - the memory test that fits the computer: memtest86+-efi on UEFI, memtest86+ on BIOS;
+#   - old AMD graphics (GCN 1.0 and 1.1) with the amdgpu driver (kernel command line).
 # Then the GRUB menu of an installed system is made again when something changed.
 set -u
 changed=0
@@ -33,6 +34,12 @@ if [ -f "${grub}" ]; then
   theme=/usr/share/grub/themes/choutes/theme.txt
   if [ -f "${theme}" ] && ! grep -q '^GRUB_THEME=' "${grub}"; then
     echo "GRUB_THEME='${theme}'" >> "${grub}"
+    changed=1
+  fi
+  # Old AMD graphics (GCN 1.0 and 1.1) use the amdgpu driver, as with kernel 6.19 and newer: with
+  # the radeon driver the picture of KDE Plasma was garbled on some of them (pack 229).
+  if ! grep -q 'amdgpu.si_support=1' "${grub}"; then
+    echo 'GRUB_CMDLINE_LINUX_DEFAULT="${GRUB_CMDLINE_LINUX_DEFAULT} radeon.si_support=0 amdgpu.si_support=1 radeon.cik_support=0 amdgpu.cik_support=1"' >> "${grub}"
     changed=1
   fi
 fi
