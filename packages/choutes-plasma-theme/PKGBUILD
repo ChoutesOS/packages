@@ -1,7 +1,7 @@
 # Maintainer: Choutes Project <admin@choutes.com>
 pkgname=choutes-plasma-theme
 pkgver=0.18.0
-pkgrel=6
+pkgrel=7
 _assets=0.7.0
 _extras=0.11.0
 pkgdesc='Choutes Project global themes (Dark and Light): colours, Plasma style, icons, sounds, fonts, splash, login screen, panel layout, and Konsole profile'
@@ -88,7 +88,7 @@ sha256sums=('2c19ecceb4aea41e04b73b09dc7ea76207ebe11cfb813d81c196757d3a4ae94e'
             '35a76f021ea306983980328e0ff4eae4a386653fb55fc2fd02ecf69dc7680f4f'
             '0227a79e2cb68a6d5f041bdc6d8c0f37e45fbf986072774a7465705421aca22b'
             '311557f07c91310d2c636d96ed057ed5f7050c6c7564d395d86d0ab40570ca58'
-            'f4b48e451c1d64cda4931de83c9a396db8c4a562a54d46ce58a09884e1631ed4'
+            '43f34a39c0804cd066029aabf118374e2adaa5ce8b1a6afecd9dc59a0f969d76'
             '63ee91e70354bd124eb2ec220e976a6ded62d51f7967fc27748d7c3bfbb141ea'
             '5d29e2c34703088fd9525d7e51122ba50a39530f7a71157c236e11578e5073c0'
             'bc851c1d5df6eddc0f6bac1a4ed4da088c21aa5d0970389badb0dc6760f59aa2'

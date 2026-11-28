@@ -321,6 +321,205 @@ Window {
                 }
             }
 
+            // Other kernels (pack 220): kernels of the Arch Linux repositories next to the Choutes
+            // Project kernel, and kernels of the AUR (CachyOS and others), which Software builds.
+            Rectangle {
+                id: others
+                width: parent.width
+                height: othersCol.implicitHeight + 36
+                radius: 18
+                color: theme.c.surface
+                border.width: 1
+                border.color: theme.c.border
+                readonly property var catalog: root.info.catalog || []
+                readonly property var found: JSON.parse(backend.kernelSearchInfo || "{}")
+                property string term: ""
+                function matches(k) {
+                    var t = others.term.toLowerCase();
+                    return t === "" || (k.name + " " + k.title + " " + k.text).toLowerCase().indexOf(t) >= 0;
+                }
+                Column {
+                    id: othersCol
+                    x: 20
+                    y: 18
+                    width: parent.width - 40
+                    spacing: 10
+                    Text {
+                        text: qsTr("Other kernels")
+                        color: theme.c.text
+                        font.family: "Inter"
+                        font.pixelSize: 15
+                        font.weight: Font.Bold
+                    }
+                    Text {
+                        width: parent.width
+                        text: qsTr("Add a kernel next to the Choutes Project kernel and choose it in the boot menu. Kernels of the AUR, such as CachyOS, are built on this computer by Software.")
+                        color: theme.c.textMuted
+                        font.family: "Inter"
+                        font.pixelSize: 12
+                        wrapMode: Text.WordWrap
+                    }
+                    Rectangle {
+                        width: parent.width
+                        height: 42
+                        radius: 21
+                        color: theme.c.bg
+                        border.width: kernelSearch.activeFocus ? 2 : 1
+                        border.color: kernelSearch.activeFocus ? theme.c.accent : theme.c.border
+                        ChoutesGlyph {
+                            id: kernelSearchGlyph
+                            x: 14
+                            anchors.verticalCenter: parent.verticalCenter
+                            size: 16
+                            name: "search"
+                            color: theme.c.textFaint
+                        }
+                        TextInput {
+                            id: kernelSearch
+                            anchors.left: kernelSearchGlyph.right
+                            anchors.leftMargin: 10
+                            anchors.right: parent.right
+                            anchors.rightMargin: 14
+                            anchors.verticalCenter: parent.verticalCenter
+                            color: theme.c.text
+                            selectionColor: theme.c.accent
+                            selectedTextColor: theme.c.onAccent
+                            font.family: "Inter"
+                            font.pixelSize: 13
+                            clip: true
+                            onTextChanged: others.term = text.trim()
+                            Keys.onReturnPressed: if (others.term.length >= 2) backend.searchKernels(others.term)
+                            Text {
+                                visible: kernelSearch.text === ""
+                                text: qsTr("Search kernels, for example zen, lts, or cachyos")
+                                color: theme.c.textFaint
+                                font: kernelSearch.font
+                            }
+                        }
+                    }
+                    Repeater {
+                        model: others.catalog
+                        delegate: Rectangle {
+                            id: krow
+                            required property var modelData
+                            visible: others.matches(modelData)
+                            width: othersCol.width
+                            height: visible ? 62 : 0
+                            radius: 12
+                            color: theme.c.surfaceAlt
+                            border.width: 1
+                            border.color: theme.c.border
+                            Column {
+                                x: 14
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: parent.width - kbtn.width - 40
+                                spacing: 2
+                                Text {
+                                    width: parent.width
+                                    text: krow.modelData.title + "  ·  " + krow.modelData.name
+                                          + (krow.modelData.installed ? "  ·  " + qsTr("installed") : "")
+                                          + (krow.modelData.running ? "  ·  " + qsTr("running now") : "")
+                                    color: theme.c.text
+                                    font.family: "Inter"
+                                    font.pixelSize: 13
+                                    font.weight: Font.DemiBold
+                                    elide: Text.ElideRight
+                                }
+                                Text {
+                                    width: parent.width
+                                    text: krow.modelData.text + (krow.modelData.version ? "  ·  " + krow.modelData.version : "")
+                                          + (krow.modelData.source === "aur" ? "  ·  AUR" : "  ·  Arch Linux")
+                                    color: theme.c.textMuted
+                                    font.family: "Inter"
+                                    font.pixelSize: 12
+                                    elide: Text.ElideRight
+                                }
+                            }
+                            ChoutesButton {
+                                id: kbtn
+                                anchors.right: parent.right
+                                anchors.rightMargin: 12
+                                anchors.verticalCenter: parent.verticalCenter
+                                compact: true
+                                label: krow.modelData.installed ? qsTr("Remove")
+                                       : krow.modelData.source === "aur" ? qsTr("Open in Software") : qsTr("Add")
+                                primary: !krow.modelData.installed
+                                active: root.loaded && backend.task === "" && !root.info.secureBoot
+                                        && !(krow.modelData.installed && krow.modelData.running)
+                                onActivated: {
+                                    if (krow.modelData.installed)
+                                        backend.removeKernel(krow.modelData.name);
+                                    else if (krow.modelData.source === "aur")
+                                        backend.openKernelAur(krow.modelData.name);
+                                    else
+                                        backend.addKernel(krow.modelData.name);
+                                }
+                            }
+                        }
+                    }
+                    ChoutesButton {
+                        label: qsTr("Search the AUR for more kernels")
+                        glyph: "search"
+                        active: others.term.length >= 2 && backend.task === ""
+                        onActivated: backend.searchKernels(others.term)
+                    }
+                    Text {
+                        visible: (others.found.error || "") !== ""
+                        width: parent.width
+                        text: others.found.error || ""
+                        color: theme.c.warningText
+                        font.family: "Inter"
+                        font.pixelSize: 12
+                        wrapMode: Text.WordWrap
+                    }
+                    Repeater {
+                        model: others.found.results || []
+                        delegate: Rectangle {
+                            id: arow
+                            required property var modelData
+                            width: othersCol.width
+                            height: 58
+                            radius: 12
+                            color: theme.c.surfaceAlt
+                            border.width: 1
+                            border.color: theme.c.border
+                            Column {
+                                x: 14
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: parent.width - abtn.width - 40
+                                spacing: 2
+                                Text {
+                                    width: parent.width
+                                    text: arow.modelData.name + "  ·  " + arow.modelData.version + "  ·  AUR"
+                                    color: theme.c.text
+                                    font.family: "Inter"
+                                    font.pixelSize: 13
+                                    font.weight: Font.DemiBold
+                                    elide: Text.ElideRight
+                                }
+                                Text {
+                                    width: parent.width
+                                    text: arow.modelData.summary
+                                    color: theme.c.textMuted
+                                    font.family: "Inter"
+                                    font.pixelSize: 12
+                                    elide: Text.ElideRight
+                                }
+                            }
+                            ChoutesButton {
+                                id: abtn
+                                anchors.right: parent.right
+                                anchors.rightMargin: 12
+                                anchors.verticalCenter: parent.verticalCenter
+                                compact: true
+                                label: qsTr("Open in Software")
+                                onActivated: backend.openKernelAur(arow.modelData.name)
+                            }
+                        }
+                    }
+                }
+            }
+
             // Every kernel on this computer.
             Rectangle {
                 width: parent.width
@@ -355,7 +554,7 @@ Window {
                     Text {
                         visible: (root.info.installed || []).length > 1
                         width: parent.width
-                        text: qsTr("Other kernels (for example XanMod) are removed by the next update or when you switch here, after the Choutes Project kernel is in place.")
+                        text: qsTr("XanMod is removed when you switch to a Choutes Project kernel; the kernels you added stay.")
                         color: theme.c.textFaint
                         font.family: "Inter"
                         font.pixelSize: 12

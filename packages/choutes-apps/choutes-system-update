@@ -320,10 +320,10 @@ case "${mode}" in
   kernel)
     # The Choutes Project kernels (Kernel Manager): /usr/lib/choutes/kernel status|plan|switch TARGET.
     case "${1:-}" in
-      status|plan|switch) ;;
+      status|plan|switch|available|add|remove) ;;
       *) fail "Not allowed: kernel ${1:-}" ;;
     esac
-    [[ "${1}" == switch ]] && export ONLINE=1
+    [[ "${1}" == switch || "${1}" == add ]] && export ONLINE=1
     exec /usr/lib/choutes/kernel "$@"
     ;;
   flatpakref)

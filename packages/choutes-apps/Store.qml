@@ -1987,6 +1987,162 @@ Window {
                     lineHeight: 1.3
                     wrapMode: Text.WordWrap
                 }
+                // Ratings and reviews (pack 220): from the Open Desktop Ratings Service, the reviews
+                // of GNOME Software and KDE Discover; Flatpak applications only.
+                Column {
+                    id: reviewsBox
+                    readonly property string appId: details.variant.source === "flatpak" ? (details.variant.id || "") : ""
+                    readonly property var data: JSON.parse(backend.reviewsInfo || "{}")
+                    readonly property bool mine: reviewsBox.data.id === reviewsBox.appId
+                    readonly property var ratings: reviewsBox.mine ? (reviewsBox.data.ratings || {}) : {}
+                    readonly property int total: reviewsBox.ratings.total || 0
+                    readonly property real average: {
+                        var sum = 0, n = 0;
+                        for (var s = 1; s <= 5; s++) {
+                            var c = reviewsBox.ratings["star" + s] || 0;
+                            sum += s * c;
+                            n += c;
+                        }
+                        return n > 0 ? sum / n : 0;
+                    }
+                    readonly property var list: reviewsBox.mine ? (reviewsBox.data.reviews || []) : []
+                    function stars(value) {
+                        var full = Math.round(value), out = "";
+                        for (var i = 1; i <= 5; i++) out += i <= full ? "★" : "☆";
+                        return out;
+                    }
+                    width: parent.width
+                    visible: reviewsBox.appId !== ""
+                    spacing: 10
+                    onAppIdChanged: if (reviewsBox.appId !== "") backend.loadReviews(reviewsBox.appId)
+                    Component.onCompleted: if (reviewsBox.appId !== "") backend.loadReviews(reviewsBox.appId)
+                    SectionTitle { text: qsTr("Ratings and reviews") }
+                    Text {
+                        visible: !reviewsBox.mine || reviewsBox.data.loading === true
+                        text: qsTr("Reading the reviews…")
+                        color: theme.c.textMuted
+                        font.family: "Inter"
+                        font.pixelSize: 13
+                    }
+                    Text {
+                        visible: reviewsBox.mine && reviewsBox.data.loading !== true && reviewsBox.total === 0 && reviewsBox.list.length === 0
+                        width: parent.width
+                        text: (reviewsBox.data.error || "") !== "" ? reviewsBox.data.error : qsTr("No reviews yet.")
+                        color: theme.c.textMuted
+                        font.family: "Inter"
+                        font.pixelSize: 13
+                        wrapMode: Text.WordWrap
+                    }
+                    Row {
+                        visible: reviewsBox.total > 0
+                        spacing: 18
+                        Column {
+                            spacing: 2
+                            Text {
+                                text: reviewsBox.average.toFixed(1)
+                                color: theme.c.text
+                                font.family: "Inter"
+                                font.pixelSize: 40
+                                font.weight: Font.Bold
+                            }
+                            Text {
+                                text: reviewsBox.stars(reviewsBox.average)
+                                color: theme.c.accent
+                                font.pixelSize: 16
+                            }
+                            Text {
+                                text: qsTr("%n rating(s)", "", reviewsBox.total)
+                                color: theme.c.textMuted
+                                font.family: "Inter"
+                                font.pixelSize: 12
+                            }
+                        }
+                        Column {
+                            anchors.verticalCenter: parent.verticalCenter
+                            spacing: 4
+                            Repeater {
+                                model: [5, 4, 3, 2, 1]
+                                delegate: Row {
+                                    required property int modelData
+                                    spacing: 8
+                                    Text {
+                                        width: 14
+                                        text: String(modelData)
+                                        color: theme.c.textMuted
+                                        font.family: "Inter"
+                                        font.pixelSize: 11
+                                    }
+                                    Rectangle {
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        width: 180
+                                        height: 6
+                                        radius: 3
+                                        color: theme.c.border
+                                        Rectangle {
+                                            width: reviewsBox.total > 0 ? parent.width * (reviewsBox.ratings["star" + modelData] || 0) / reviewsBox.total : 0
+                                            height: parent.height
+                                            radius: 3
+                                            color: theme.c.accent
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    Repeater {
+                        model: reviewsBox.list
+                        delegate: Rectangle {
+                            id: review
+                            required property var modelData
+                            width: reviewsBox.width
+                            height: reviewCol.implicitHeight + 28
+                            radius: 14
+                            color: theme.c.surface
+                            border.width: 1
+                            border.color: theme.c.border
+                            Column {
+                                id: reviewCol
+                                x: 16
+                                y: 14
+                                width: parent.width - 32
+                                spacing: 4
+                                Text {
+                                    text: reviewsBox.stars(review.modelData.rating / 20)
+                                    color: theme.c.accent
+                                    font.pixelSize: 13
+                                }
+                                Text {
+                                    width: parent.width
+                                    text: review.modelData.summary
+                                    textFormat: Text.PlainText
+                                    color: theme.c.text
+                                    font.family: "Inter"
+                                    font.pixelSize: 14
+                                    font.weight: Font.DemiBold
+                                    wrapMode: Text.WordWrap
+                                }
+                                Text {
+                                    width: parent.width
+                                    visible: text !== ""
+                                    text: review.modelData.description
+                                    textFormat: Text.PlainText
+                                    color: theme.c.textMuted
+                                    font.family: "Inter"
+                                    font.pixelSize: 13
+                                    lineHeight: 1.2
+                                    wrapMode: Text.WordWrap
+                                }
+                                Text {
+                                    text: [review.modelData.user, review.modelData.date, review.modelData.version ? qsTr("version %1").arg(review.modelData.version) : ""]
+                                          .filter(function (x) { return x; }).join("  ·  ")
+                                    color: theme.c.textFaint
+                                    font.family: "Inter"
+                                    font.pixelSize: 11
+                                }
+                            }
+                        }
+                    }
+                }
                 SectionTitle { text: qsTr("Information") }
                 Flow {
                     width: parent.width

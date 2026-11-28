@@ -116,6 +116,8 @@ Window {
     // Search: drivers that the user looks for by name (a printer, a controller, graphics).
     readonly property var searchResults: JSON.parse(backend.driverResults || "[]")
     // A kind of device chosen with a shortcut ("category:graphics"), or "" (search by words).
+    // Updates (pack 220): only the drivers that are missing or have a newer version.
+    property bool onlyUpdates: false
     property string category: ""
     readonly property bool searching: driverSearch.text.trim().length >= 2 || root.category !== ""
     function chooseCategory(term) {
@@ -632,6 +634,46 @@ Window {
                 width: parent.width
                 spacing: 8
                 visible: driverSearch.text.trim().length < 2
+                // Updates (pack 220): only the drivers that are missing or have a newer version.
+                Rectangle {
+                    id: updatesChip
+                    visible: root.issueCount > 0 || root.onlyUpdates
+                    width: updatesRow.implicitWidth + 26
+                    height: 36
+                    radius: 18
+                    color: root.onlyUpdates ? theme.c.accent : updatesArea.containsMouse ? theme.c.accentSoft : theme.c.surface
+                    border.width: 1
+                    border.color: root.onlyUpdates || updatesArea.containsMouse ? theme.c.accent : theme.c.border
+                    Row {
+                        id: updatesRow
+                        anchors.centerIn: parent
+                        spacing: 8
+                        ChoutesGlyph {
+                            anchors.verticalCenter: parent.verticalCenter
+                            size: 16
+                            name: "download"
+                            color: root.onlyUpdates ? theme.c.onAccent : theme.c.accentText
+                        }
+                        Text {
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: qsTr("Updates (%1)").arg(root.issueCount)
+                            color: root.onlyUpdates ? theme.c.onAccent : theme.c.text
+                            font.family: "Inter"
+                            font.pixelSize: 13
+                            font.weight: Font.Medium
+                        }
+                    }
+                    MouseArea {
+                        id: updatesArea
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: {
+                            root.onlyUpdates = !root.onlyUpdates;
+                            if (root.category !== "") root.chooseCategory(root.category);
+                        }
+                    }
+                }
                 Repeater {
                     model: root.shortcuts
                     Rectangle {
@@ -858,7 +900,7 @@ Window {
             }
 
             Repeater {
-                model: root.devices ? root.devices : []
+                model: root.devices ? (root.onlyUpdates ? root.devices.filter(function (d) { return d.state === "outdated" || d.state === "missing"; }) : root.devices) : []
                 Rectangle {
                     id: card
                     required property var modelData

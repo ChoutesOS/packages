@@ -1854,8 +1854,112 @@ def kernel_status():
         available = available or {"linux-choutesproject": "7.3.5-1", "linux-choutesproject-lts": "6.18.64-1"}
     return {"running": running, "pkgbase": pkgbase, "current": current, "v3": v3, "secureBoot": secure,
             "installed": [{"name": k, "version": v} for k, v in sorted(installed.items())],
-            "available": available}
+            "available": available, "catalog": kernel_catalog(installed, pkgbase)}
 
+
+# Kernel Manager, other kernels (pack 220): the kernels of the Arch Linux repositories can be added
+# next to the Choutes Project kernel; kernels of the AUR (CachyOS and others) are built by Software.
+REPO_KERNELS = [
+    ("linux", "Arch Linux kernel", "The newest stable kernel of Arch Linux"),
+    ("linux-lts", "Arch Linux LTS kernel", "Long-term support kernel of Arch Linux"),
+    ("linux-zen", "Zen kernel", "Tuned for desktops and games (lower latency)"),
+    ("linux-hardened", "Hardened kernel", "Extra security protections, a little slower"),
+    ("linux-rt", "Real-time kernel", "For audio and music production"),
+    ("linux-rt-lts", "Real-time LTS kernel", "Real-time, long-term support"),
+]
+AUR_KERNELS = [
+    ("linux-cachyos", "CachyOS kernel", "BORE scheduler and the CachyOS tuning; built on this computer by Software (about an hour)"),
+    ("linux-cachyos-lts", "CachyOS LTS kernel", "The CachyOS tuning on the long-term support kernel; built on this computer by Software"),
+]
+
+
+def kernel_catalog(installed, running_pkgbase):
+    """The kernels that can be added: [{name, title, text, source, version, installed, running}]."""
+    out = []
+    offscreen = os.environ.get("QT_QPA_PLATFORM") == "offscreen"
+    for name, title, text in REPO_KERNELS:
+        version = ""
+        for line in run(["pacman", "-Si", name], timeout=20).splitlines():
+            if line.startswith("Version"):
+                version = line.split(":", 1)[1].strip()
+                break
+        if offscreen and not version:
+            version = "sample"
+        if version or name in installed:
+            out.append({"name": name, "title": title, "text": text, "source": "repo", "version": installed.get(name, version),
+                        "installed": name in installed, "running": name == running_pkgbase})
+    for name, title, text in AUR_KERNELS:
+        out.append({"name": name, "title": title, "text": text, "source": "aur", "version": installed.get(name, ""),
+                    "installed": name in installed, "running": name == running_pkgbase})
+    return out
+
+
+def kernel_search(term):
+    """Kernels of the AUR for a search (Kernel Manager): packages named linux-... that are a kernel."""
+    term = " ".join(term.split())[:40]
+    if len(term) < 2:
+        return {"results": [], "error": ""}
+    found, error = aur_search(term if "linux" in term.lower() else "linux " + term)
+    if not found and not error and "linux" not in term.lower():
+        found, error = aur_search(term)
+    skip = re.compile(r"-(headers|docs|api-headers|firmware|tools|meta)$")
+    results = [r for r in found if r["name"].startswith("linux-") and not skip.search(r["name"])
+               and "kernel" in (r["summary"] or "").lower()]
+    return {"results": results[:12], "error": error}
+
+
+def odrs_reviews(app_id):
+    """Ratings and reviews of an application from the Open Desktop Ratings Service (the reviews of
+    GNOME Software and KDE Discover). Nothing about this computer is sent: the user hash is random
+    for every request. Returns {id, ratings, reviews, error}."""
+    import random
+    import urllib.request
+    if not FLATPAK_ID.match(app_id or ""):
+        return {"id": app_id, "ratings": {}, "reviews": [], "error": ""}
+    if os.environ.get("QT_QPA_PLATFORM") == "offscreen":
+        return {"id": app_id, "ratings": {"star1": 2, "star2": 1, "star3": 4, "star4": 12, "star5": 31, "total": 50},
+                "reviews": [{"rating": 100, "summary": "Works great", "description": "Fast, and everything I need is there.",
+                             "user": "Alex", "date": "2026-11-20", "version": "1.2"},
+                            {"rating": 60, "summary": "Good, a few rough edges", "description": "Startup could be faster.",
+                             "user": "Sam", "date": "2026-10-02", "version": "1.1"}], "error": ""}
+    base = "https://odrs.gnome.org/1.0/reviews/api"
+    head = {"User-Agent": "Choutes Project-Store", "Content-Type": "application/json"}
+    ratings, reviews, error = {}, [], ""
+    for ident in (app_id, app_id + ".desktop"):
+        body = json.dumps({"app_id": ident, "user_hash": "%040x" % random.getrandbits(160), "locale": "en_US",
+                           "distro": "Choutes Project", "version": "unknown", "limit": 8}).encode()
+        try:
+            with urllib.request.urlopen(urllib.request.Request(f"{base}/fetch", data=body, headers=head), timeout=12) as answer:
+                data = json.loads(answer.read(1024 * 1024).decode("utf-8")) or []
+        except (OSError, ValueError):
+            error = "The reviews cannot be reached now."
+            continue
+        error = ""
+        for r in data if isinstance(data, list) else []:
+            if not isinstance(r, dict) or not r.get("summary"):
+                continue
+            when = r.get("date_created") or 0
+            reviews.append({"rating": int(r.get("rating") or 0), "summary": str(r.get("summary"))[:160],
+                            "description": str(r.get("description") or "")[:1200], "user": str(r.get("user_display") or "")[:60],
+                            "date": time.strftime("%Y-%m-%d", time.gmtime(when)) if when else "", "version": str(r.get("version") or "")[:30]})
+        # The star counts of every rating (also ratings without a text); optional.
+        try:
+            with urllib.request.urlopen(urllib.request.Request(f"{base}/ratings/{ident}", headers=head), timeout=12) as answer:
+                ratings = json.loads(answer.read(65536).decode("utf-8")) or {}
+        except (OSError, ValueError):
+            ratings = {}
+        if not isinstance(ratings, dict) or not ratings.get("total"):
+            ratings = {}
+            for r in reviews:
+                key = "star%d" % max(1, min(5, round(r["rating"] / 20)))
+                ratings[key] = ratings.get(key, 0) + 1
+            if reviews:
+                ratings["total"] = len(reviews)
+        if reviews or ratings.get("total"):
+            break
+    if not isinstance(ratings, dict):
+        ratings = {}
+    return {"id": app_id, "ratings": {k: int(v) for k, v in ratings.items() if isinstance(v, int)}, "reviews": reviews[:8], "error": error}
 
 GAME_LAUNCHERS = [
     # id, name, what it is for, desktop files (the first found is opened), Flathub id (its page in Software)
@@ -4513,6 +4617,53 @@ def main():
             name = "Choutes Project kernel" if target == "choutes" else "Choutes Project LTS kernel"
             self._start("kernel", "pkexec", [UPDATE_HELPER, "kernel", "switch", target], restart=True,
                         after=self.refreshKernel, done=f"Done. The {name} is installed. Restart to use it.")
+
+        # Kernel Manager: other kernels (pack 220) ----------------------------------------------
+        _kernelSearchInfo = "{}"
+
+        @pyqtProperty(str, notify=extraChanged)
+        def kernelSearchInfo(self):
+            return self._kernelSearchInfo
+
+        @pyqtSlot(str)
+        def searchKernels(self, term):
+            self._background("kernelSearch", lambda: kernel_search(term))
+
+        @pyqtSlot(str)
+        def addKernel(self, name):
+            if name not in [k[0] for k in REPO_KERNELS]:
+                return
+            self._start("kernel", "pkexec", [UPDATE_HELPER, "kernel", "add", name], restart=True,
+                        after=self.refreshKernel, done=f"Done. {name} is added; choose it in the boot menu when you want it.")
+
+        @pyqtSlot(str)
+        def removeKernel(self, name):
+            if not re.fullmatch(r"linux(-[a-z0-9]+)*", name or "") or name.startswith("linux-choutesproject"):
+                return
+            self._start("kernel", "pkexec", [UPDATE_HELPER, "kernel", "remove", name], restart=False,
+                        after=self.refreshKernel, done=f"Done. {name} is removed.")
+
+        @pyqtSlot(str)
+        def openKernelAur(self, name):
+            if not PACKAGE_NAME.match(name or "") or not (SHARE / APPS_QML["store"]).is_file():
+                return
+            QProcess.startDetached(sys.executable, [os.path.abspath(sys.argv[0]), "--app", "store",
+                                                    "--show", "aur:" + name, "--name", name[:80]])
+
+        # Software: ratings and reviews (pack 220) ------------------------------------------------
+        _reviewsInfo = "{}"
+
+        @pyqtProperty(str, notify=extraChanged)
+        def reviewsInfo(self):
+            return self._reviewsInfo
+
+        @pyqtSlot(str)
+        def loadReviews(self, app_id):
+            if json.loads(self._reviewsInfo or "{}").get("id") == app_id:
+                return
+            self._reviewsInfo = json.dumps({"id": app_id, "loading": True})
+            self.extraChanged.emit()
+            self._background("reviews", lambda: odrs_reviews(app_id))
 
         # Windows App Support ------------------------------------------------------------------
         _windowsInfo = "{}"
