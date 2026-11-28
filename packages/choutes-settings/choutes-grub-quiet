@@ -1,14 +1,47 @@
 #!/usr/bin/bash
-# Removes the "Loading Linux ..." and "Loading initial ramdisk ..." lines that GRUB prints
-# before the boot splash, so startup shows only the Choutes Project splash. Runs after every GRUB
-# update, which replaces /etc/grub.d/10_linux, and regenerates the GRUB menu of an
-# installed system when something changed.
+# Choutes Project boot menu (GRUB), after every update of GRUB, choutes-settings, choutes-branding,
+# and memtest86+ (choutes-grub-quiet.hook; also run by the installer):
+#   - no "Loading Linux ..." and "Loading initial ramdisk ..." lines before the boot splash;
+#   - the entries are called "Choutes Project" (not "Choutes Linux" or "Arch Linux");
+#   - the Choutes Project theme of the menu (choutes-branding), unless another theme was chosen;
+#   - the memory test that fits the computer: memtest86+-efi on UEFI, memtest86+ on BIOS.
+# Then the GRUB menu of an installed system is made again when something changed.
 set -u
+changed=0
 file=/etc/grub.d/10_linux
-[ -f "${file}" ] || exit 0
-pattern='^[[:space:]]*echo[[:space:]]+.*\$\(echo "\$message" \| grub_quote\)'
-grep -Eq "${pattern}" "${file}" || exit 0
-sed -i -E "/${pattern}/d" "${file}"
+if [ -f "${file}" ]; then
+  pattern='^[[:space:]]*echo[[:space:]]+.*\$\(echo "\$message" \| grub_quote\)'
+  if grep -Eq "${pattern}" "${file}"; then
+    sed -i -E "/${pattern}/d" "${file}"
+    changed=1
+  fi
+  if grep -q 'OS="${GRUB_DISTRIBUTOR} Linux"' "${file}"; then
+    sed -i 's/OS="${GRUB_DISTRIBUTOR} Linux"/OS="${GRUB_DISTRIBUTOR}"/' "${file}"
+    changed=1
+  fi
+fi
+grub=/etc/default/grub
+if [ -f "${grub}" ]; then
+  if ! grep -qx "GRUB_DISTRIBUTOR='Choutes Project'" "${grub}"; then
+    if grep -q '^GRUB_DISTRIBUTOR=' "${grub}"; then
+      sed -i -E "s|^GRUB_DISTRIBUTOR=.*|GRUB_DISTRIBUTOR='Choutes Project'|" "${grub}"
+    else
+      echo "GRUB_DISTRIBUTOR='Choutes Project'" >> "${grub}"
+    fi
+    changed=1
+  fi
+  theme=/usr/share/grub/themes/choutes/theme.txt
+  if [ -f "${theme}" ] && ! grep -q '^GRUB_THEME=' "${grub}"; then
+    echo "GRUB_THEME='${theme}'" >> "${grub}"
+    changed=1
+  fi
+fi
+# The memory test: only the entry that can start on this computer.
+if [ -d /sys/firmware/efi ]; then on=/etc/grub.d/60_memtest86+-efi; off=/etc/grub.d/60_memtest86+
+else on=/etc/grub.d/60_memtest86+; off=/etc/grub.d/60_memtest86+-efi; fi
+if [ -f "${on}" ] && [ ! -x "${on}" ]; then chmod 755 "${on}"; changed=1; fi
+if [ -f "${off}" ] && [ -x "${off}" ]; then chmod 644 "${off}"; changed=1; fi
+(( changed )) || exit 0
 if [ ! -e /run/archiso ] && [ -f /boot/grub/grub.cfg ] && command -v grub-mkconfig >/dev/null 2>&1; then
   grub-mkconfig -o /boot/grub/grub.cfg >/dev/null 2>&1 || echo "warning: grub-mkconfig failed; run it again manually"
 fi

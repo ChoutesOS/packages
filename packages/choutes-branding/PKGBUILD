@@ -1,7 +1,7 @@
 # Maintainer: Choutes Project <admin@choutes.com>
 pkgname=choutes-branding
 pkgver=5.0.3
-pkgrel=7
+pkgrel=8
 pkgdesc='Choutes Project logo, icons, and boot splash'
 arch=('any')
 url='https://choutes.com'
@@ -27,7 +27,8 @@ source=("${pkgname}-assets-${pkgver}.tar.gz"
         'mascot-celebrate-frames.png'
         'mascot-walk-frames.png'
         'choutes-firmware-logo-after.hook'
-        'choutes-logo-v8.tar.gz')
+        'choutes-logo-v8.tar.gz'
+        'choutes-grub-theme.tar.gz')
 sha256sums=('37bdf3401d9d1bcc1cbf7f4db8893bc8762fa0ccd9e680e3b89d1abecd761ac8'
             'b1ac885b5ae2f57bb33cece9e13751e16aad5bda446b0b7f43ce6e9b2cc77302'
             'baebbc9598d29895b121a5bd518621c76585ef3a2086b433d43debd57acf5546'
@@ -44,7 +45,8 @@ sha256sums=('37bdf3401d9d1bcc1cbf7f4db8893bc8762fa0ccd9e680e3b89d1abecd761ac8'
             '401bfc24b5a9582e6d9a9e47a29c18c7d16bd956525f2123f572515e5cc73c05'
             '2ae2dde947c91d50fea066651e3106be55da7f2113002cc285a7307342e8489b'
             '483a8284071c557b684f43db25b9c95615ef5731432b2daa141761eec5044dec'
-            '071bfa13378385a5c59462bc0f577b008cf89eb73412e57d0a7531e6e168018a')
+            '071bfa13378385a5c59462bc0f577b008cf89eb73412e57d0a7531e6e168018a'
+            'f2e57416b33b6681f43e45b5b798e57963454507e7f921d46d87a1f25cf15fad')
 
 package() {
   install -Dm644 "${srcdir}/choutes-firmware-logo-after.hook" "${pkgdir}/usr/share/libalpm/hooks/80-choutes-firmware-logo-after.hook"
@@ -122,4 +124,10 @@ package() {
     cmp -s "${v8}/logo/${v8name}" "${pkgdir}/usr/share/choutes/logo/${v8name}" \
       || { echo "the logo ${v8name} is not the official one" >&2; return 1; }
   done
+  # The boot menu (GRUB, pack 227): dark, the official logo, a purple bar on the chosen entry; it
+  # is set by /usr/lib/choutes/grub-quiet (choutes-settings) unless another theme was chosen.
+  # Restart and Shut Down at the end of the menu.
+  install -Dm644 -t "${pkgdir}/usr/share/grub/themes/choutes" \
+    "${srcdir}"/grub-theme/{theme.txt,background.png,logo.png,select_c.png,select_w.png,select_e.png}
+  install -Dm755 "${srcdir}/grub-theme/95_choutes-power" "${pkgdir}/etc/grub.d/95_choutes-power"
 }

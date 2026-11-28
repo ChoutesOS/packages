@@ -4,8 +4,11 @@ Operation = Install
 Operation = Upgrade
 Target = grub
 Target = choutes-settings
+Target = choutes-branding
+Target = memtest86+
+Target = memtest86+-efi
 
 [Action]
-Description = Hiding the GRUB loading messages...
+Description = Preparing the Choutes Project boot menu...
 When = PostTransaction
 Exec = /usr/lib/choutes/grub-quiet

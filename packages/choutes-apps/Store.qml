@@ -8,6 +8,7 @@
 */
 import QtQuick
 import QtQuick.Window
+import QtCore
 import QtQuick.Controls as Controls
 
 Window {
@@ -43,6 +44,28 @@ Window {
     property bool selecting: false
     property var selectedApps: []
     property bool confirmRemove: false
+    // Pack 227: the warning before an AUR package that is new or used by few people is shown three
+    // times at most (the note on its page stays); the places on the left can be hidden. Both are
+    // remembered in ~/.config/choutes-store.conf.
+    property bool aurAsk: false
+    property string aurAskName: ""
+    property string aurAskId: ""
+    Settings {
+        id: storePrefs
+        location: StandardPaths.writableLocation(StandardPaths.ConfigLocation) + "/choutes-store.conf"
+        category: "Store"
+        property int aurWarnings: 0
+        property bool railHidden: false
+    }
+    function install(source, id, name, trusted) {
+        if (source === "aur" && !trusted && storePrefs.aurWarnings < 3) {
+            root.aurAskId = id;
+            root.aurAskName = name;
+            root.aurAsk = true;
+            return;
+        }
+        backend.storeInstall(source, id, name);
+    }
     // Applications that wait to be installed ("source:id").
     readonly property var queue: JSON.parse(backend.storeQueue)
     // The screenshot shown large (-1: none), and the screenshots of that application.
@@ -422,6 +445,8 @@ Window {
                     backend.storeOpen(card.variant.source, card.variant.id);
                 else if (card.queued)
                     backend.storeUnqueue(card.variant.source + ":" + card.variant.id);
+                else if (card.variant.source === "aur" && !card.app.trusted && !card.app.verified)
+                    card.opened(card.app.key);
                 else
                     backend.storeInstall(card.variant.source, card.variant.id, card.app.name);
             }
@@ -743,7 +768,10 @@ Window {
         anchors.left: parent.left
         anchors.top: topBar.bottom
         anchors.bottom: taskBar.top
-        width: 92
+        width: storePrefs.railHidden ? 0 : 92
+        visible: width > 0
+        clip: true
+        Behavior on width { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
         color: theme.c.sidebar
         Rectangle { anchors.right: parent.right; width: 1; height: parent.height; color: theme.c.divider }
         Flickable {
@@ -808,9 +836,39 @@ Window {
         height: 66
         color: theme.c.sidebar
         Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 1; color: theme.c.divider }
+        // Show or hide the places on the left (remembered).
+        Rectangle {
+            id: railToggle
+            x: 14
+            anchors.verticalCenter: parent.verticalCenter
+            width: 40
+            height: 40
+            radius: 12
+            color: railToggleArea.containsMouse ? theme.c.surfaceHover : "transparent"
+            Column {
+                anchors.centerIn: parent
+                spacing: 4
+                Repeater {
+                    model: 3
+                    Rectangle {
+                        width: 18
+                        height: 2
+                        radius: 1
+                        color: theme.c.text
+                    }
+                }
+            }
+            MouseArea {
+                id: railToggleArea
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: storePrefs.railHidden = !storePrefs.railHidden
+            }
+        }
         Row {
             id: brand
-            x: 24
+            x: 64
             anchors.verticalCenter: parent.verticalCenter
             spacing: 12
             Item {
@@ -844,7 +902,7 @@ Window {
         }
         Row {
             id: quick
-            visible: false    // pack 222: Installed and Updates are in the rail
+            visible: storePrefs.railHidden    // Installed and Updates are in the rail, unless it is hidden
             anchors.right: parent.right
             anchors.rightMargin: 28
             anchors.verticalCenter: parent.verticalCenter
@@ -885,7 +943,7 @@ Window {
         Rectangle {
             id: searchBox
             anchors.horizontalCenter: parent.horizontalCenter
-            width: Math.min(680, parent.width - 2 * (brand.x + brand.width + 24))
+            width: Math.min(680, parent.width - 2 * (Math.max(brand.x + brand.width, quick.visible ? quick.width + 24 : 0) + 24))
             anchors.verticalCenter: parent.verticalCenter
             height: 42
             radius: 21
@@ -1943,7 +2001,8 @@ Window {
                                 else if (details.queued)
                                     backend.storeUnqueue(details.variant.source + ":" + details.variant.id);
                                 else
-                                    backend.storeInstall(details.variant.source, details.variant.id, root.detail.name || "");
+                                    root.install(details.variant.source, details.variant.id, root.detail.name || "",
+                                                 !!(root.detail.trusted || details.variant.system));
                             }
                         }
                         ChoutesButton {
@@ -3232,6 +3291,90 @@ Window {
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
                             onClicked: root.removeSelected()
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // The warning before an AUR package that is new, used by few people, or has no maintainer
+    // (pack 227): shown three times at most; the note on the page of the package stays.
+    Rectangle {
+        anchors.fill: parent
+        visible: root.aurAsk
+        color: "#A0000000"
+        MouseArea {
+            anchors.fill: parent
+            onClicked: root.aurAsk = false
+        }
+        Rectangle {
+            anchors.centerIn: parent
+            width: Math.min(parent.width - 80, 540)
+            height: aurAskColumn.implicitHeight + 56
+            radius: 22
+            color: theme.c.surface
+            border.width: 1
+            border.color: theme.c.warningBorder
+            MouseArea { anchors.fill: parent }
+            Column {
+                id: aurAskColumn
+                x: 28
+                y: 28
+                width: parent.width - 56
+                spacing: 14
+                ChoutesIconTile {
+                    size: 54
+                    glyph: "alert"
+                    tone: "warning"
+                }
+                Text {
+                    width: parent.width
+                    text: qsTr("Install %1 from the AUR?").arg(root.aurAskName)
+                    color: theme.c.text
+                    font.family: "Inter"
+                    font.pixelSize: 22
+                    font.weight: Font.Bold
+                    wrapMode: Text.WordWrap
+                }
+                Text {
+                    width: parent.width
+                    text: qsTr("This package is new, used by few people, or has no maintainer. Harmful packages have appeared in the AUR this way. Read about the application and its publisher on their official page first, and install it only if you trust them.")
+                    color: theme.c.warningText
+                    font.family: "Inter"
+                    font.pixelSize: 13
+                    wrapMode: Text.WordWrap
+                }
+                Text {
+                    width: parent.width
+                    text: storePrefs.aurWarnings >= 2 ? qsTr("This is the last time this warning is shown. The note stays on the page of every such package.")
+                        : qsTr("This warning is shown %n more time(s).", "", 2 - storePrefs.aurWarnings)
+                    color: theme.c.textMuted
+                    font.family: "Inter"
+                    font.pixelSize: 12
+                    wrapMode: Text.WordWrap
+                }
+                Item { width: 1; height: 4 }
+                Row {
+                    anchors.right: parent.right
+                    spacing: 10
+                    ChoutesButton {
+                        label: qsTr("Cancel")
+                        onActivated: root.aurAsk = false
+                    }
+                    ChoutesButton {
+                        label: qsTr("AUR page")
+                        glyph: "globe"
+                        onActivated: Qt.openUrlExternally("https://aur.archlinux.org/packages/" + encodeURIComponent(root.aurAskId))
+                    }
+                    ChoutesButton {
+                        primary: true
+                        label: qsTr("Install anyway")
+                        glyph: "download"
+                        onActivated: {
+                            storePrefs.aurWarnings = storePrefs.aurWarnings + 1;
+                            root.aurAsk = false;
+                            backend.storeInstall("aur", root.aurAskId, root.aurAskName);
                         }
                     }
                 }

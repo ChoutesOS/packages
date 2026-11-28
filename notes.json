@@ -104,7 +104,8 @@
         "5.0.3-3": "The new Choutes Project logo everywhere in the system: the boot splash (dark and light), the icons, and the logo files used by the applications.",
         "5.0.3-4": "A calmer boot splash: the original Choutes Project logo with a thin loading bar that fills while the computer starts, in dark and light.",
         "5.0.3-5": "The boot splash shows the original Choutes Project logo, and the Choutes Project stick figure is the loading animation for as long as the computer starts. The logo of your computer maker stays at the bottom right after every update.",
-        "5.0.3-7": "The official Choutes Project logo everywhere, also in the start screen."
+        "5.0.3-7": "The official Choutes Project logo everywhere, also in the start screen.",
+        "5.0.3-8": "A new boot menu with the Choutes Project look, Restart, Shut Down, and a memory test."
     },
     "choutes-wallpapers": {
         "0.2.0-2": "New default wallpaper \"Choutes Project (light and dark)\": white contour lines with Choutes Project Light, black ones with Choutes Project Dark.",
@@ -136,7 +137,8 @@
         "0.19.0-16": "Windows App Support opens its new window from the application menu.",
         "0.19.0-17": "The choutes command (choutes update, upgrade, install, remove, search, clean). The parts of Choutes Project cannot be removed. Fastfetch in every terminal and text console.",
         "0.19.0-18": "choutes desktop on or off: KDE Plasma at every start, or only the text console.",
-        "0.19.0-19": "The official Choutes Project logo in the terminal."
+        "0.19.0-19": "The official Choutes Project logo in the terminal.",
+        "0.19.0-20": "The boot menu says Choutes Project."
     },
     "plasma-setup": {
         "6.8.2-4": "The first start wizard has no Restart or Shut Down buttons on its welcome screen.",
@@ -342,7 +344,8 @@
         "5.2.0-37": "Kernel Manager adds other kernels (Arch Linux, and CachyOS and others from the AUR). Software shows ratings and reviews. Drivers has an Updates filter. The stick figure is back in its first style.",
         "5.2.0-38": "Ratings and reviews in Software open correctly. The stick figure has a new look.",
         "5.2.0-39": "Software has a new look: places on the left, the search in the middle, a large picture of the pick of the moment, and wide tiles. The Drivers headline is no longer cut off.",
-        "5.2.0-40": "Software has a new look: places on the left, the search in the middle, a large picture of the pick of the moment, wide tiles, and a large card for every application with its rating."
+        "5.2.0-40": "Software has a new look: places on the left, the search in the middle, a large picture of the pick of the moment, wide tiles, and a large card for every application with its rating.",
+        "5.2.0-41": "Software: the places on the left can be hidden with the menu button."
     },
     "choutes-printing-off": {
         "1.0.0-1": "The Gaming profile without printing and scanning."
