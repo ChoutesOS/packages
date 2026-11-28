@@ -50,6 +50,12 @@ case "${1:-}" in
     exit 0
     ;;
   plan)
+    # An installation whose switch to the Choutes Project kernel did not finish: the kernel package is
+    # there, linux-lts of the installation medium too, and no switch was recorded (pack 235).
+    if [[ ! -s /var/lib/choutes/kernel ]] && pacman -Qq linux-lts >/dev/null 2>&1 && ! secure_boot; then
+      if pacman -Qq "${V3}" >/dev/null 2>&1 && supports_v3; then echo choutes; exit 0; fi
+      if pacman -Qq "${LTS}" >/dev/null 2>&1; then echo lts; exit 0; fi
+    fi
     if installed | grep -qE "^(${V3}|${LTS})$"; then echo none; exit 0; fi
     if secure_boot; then echo none; exit 0; fi
     supports_v3 && echo choutes || echo lts
@@ -137,6 +143,12 @@ if ! pacman -S --needed --noconfirm -- "${pkgs[@]}"; then
   pacman -S --needed --noconfirm -- "${pkgs[@]}" || fail "${kernel} could not be installed. The current kernel stays."
 fi
 
+# A kernel package without its startup files (installed without its hooks): install it again (pack 235).
+if [[ ! -s "/boot/vmlinuz-${kernel}" ]]; then
+  echo "Installing ${kernel} again (its startup files are missing)…"
+  pacman -S --noconfirm -- "${kernel}" || fail "${kernel} could not be installed again. The current kernel stays."
+fi
+
 # Drivers built for the standard Arch kernel only: their DKMS version works with every kernel.
 for p in nvidia nvidia-open nvidia-lts; do
   if pacman -Qq "${p}" >/dev/null 2>&1; then
@@ -154,8 +166,10 @@ grep -qsx "${kernel}" /usr/lib/modules/*/pkgbase || { echo "Missing: the modules
 (( ok )) || fail "The new kernel is not complete, so the other kernels stay. Send this log on the Choutes Project Discord server."
 
 # Only the other Choutes Project kernel and XanMod; kernels the user added stay (pack 220).
+# The first switch also removes linux-lts, the kernel of the installation medium (pack 235).
+medium=""; [[ -s /var/lib/choutes/kernel ]] || medium="|linux-lts"
 mapfile -t old < <(installed | grep -vxF -e "${kernel}" -e "${kernel}-headers" \
-                   | grep -E '^(linux-choutesproject|linux-choutesproject-lts|linux-xanmod.*)(-headers)?$')
+                   | grep -E "^(linux-choutesproject|linux-choutesproject-lts|linux-xanmod.*${medium})(-headers)?\$")
 if (( ${#old[@]} > 0 )); then
   echo "Removing the other kernels: ${old[*]}…"
   pacman -Rdd --noconfirm -- "${old[@]}" || echo "The other kernels could not be removed; the new kernel is still the first in the boot menu."
