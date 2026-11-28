@@ -326,7 +326,8 @@
     },
     "choutes-calamares-config": {
         "5.0.0-1": "The installer of the internet connection with a password you can show, and new slides.",
-        "5.2.0-1": "The installer of Choutes Project 2026.11.21: online installation with the newest updates, the choice of the kernel, the steps of the installation while it runs."
+        "5.2.0-1": "The installer of Choutes Project 2026.11.21: online installation with the newest updates, the choice of the kernel, the steps of the installation while it runs.",
+        "5.3.6-1": "The installer of Choutes Project 2026.11.28: the Choutes Project kernel chosen on the Kernel page is always installed when it can be downloaded, and the Arch Linux LTS kernel of the installation medium is removed."
     },
     "choutes-keyring": {
         "20261101-2": "The key that signs the Choutes Project packages."
