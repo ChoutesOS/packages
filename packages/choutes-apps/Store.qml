@@ -278,8 +278,9 @@ Window {
         }
     }
 
-    // One application, as a tile: a large icon, the name, the developer, two lines of summary,
-    // the source, and Install or Open. Installed > Select: a click chooses it instead.
+    // One application, as a wide tile like the stores of other systems (pack 222): the icon on
+    // the left; the name, the developer, and two lines of summary next to it; the source, and
+    // Install or Open at the bottom. Installed > Select: a click chooses it instead.
     component AppCard: Rectangle {
         id: card
         property var app: ({})
@@ -295,12 +296,13 @@ Window {
         readonly property bool queued: root.queue.indexOf(card.variant.source + ":" + card.variant.id) >= 0
         readonly property bool removable: card.selectable && !!card.variant.id
                                           && backend.storeCanRemove(card.variant.source || "", card.variant.id || "")
-        height: 218
-        radius: 20
+        height: 142
+        radius: 14
         opacity: card.selectable && !card.removable ? 0.45 : 1
         color: card.picked ? theme.c.accentSoft : cardArea.containsMouse ? theme.c.surfaceHover : theme.c.surface
         border.width: card.picked ? 2 : 1
         border.color: card.picked ? theme.c.accent : cardArea.containsMouse ? theme.c.accentSoftBorder : theme.c.border
+        Behavior on color { ColorAnimation { duration: 120 } }
 
         MouseArea {
             id: cardArea
@@ -316,26 +318,29 @@ Window {
                 }
             }
         }
-        AppIcon {
-            id: cardIcon
-            x: 20
-            y: 20
-            size: 68
-            source: card.app.icon || ""
-        }
-        SourceLabel {
-            anchors.right: parent.right
-            anchors.rightMargin: 18
-            y: 22
-            visible: !card.selectable
-            source: card.variant.ref ? "flatpakref" : (card.variant.source || "flatpak")
+        // The icon sits on a soft plate, as in the stores of other systems.
+        Rectangle {
+            id: cardPlate
+            x: 14
+            y: 14
+            width: 76
+            height: 76
+            radius: 16
+            color: theme.c.surfaceAlt
+            border.width: 1
+            border.color: theme.c.divider
+            AppIcon {
+                anchors.centerIn: parent
+                size: 56
+                source: card.app.icon || ""
+            }
         }
         // Installed > Select: chosen or not.
         Rectangle {
             visible: card.selectable
             anchors.right: parent.right
-            anchors.rightMargin: 18
-            y: 20
+            anchors.rightMargin: 14
+            y: 14
             width: 28
             height: 28
             radius: 14
@@ -352,9 +357,12 @@ Window {
             }
         }
         Column {
-            x: 20
-            y: 100
-            width: parent.width - 40
+            id: cardText
+            anchors.left: cardPlate.right
+            anchors.leftMargin: 14
+            anchors.right: parent.right
+            anchors.rightMargin: card.selectable ? 52 : 16
+            y: 14
             spacing: 3
             Text {
                 width: parent.width
@@ -373,7 +381,7 @@ Window {
             }
             Text {
                 width: parent.width
-                height: 34
+                height: 32
                 text: card.app.summary || ""
                 color: theme.c.textMuted
                 font.family: "Inter"
@@ -383,18 +391,32 @@ Window {
                 elide: Text.ElideRight
             }
         }
+        SourceLabel {
+            anchors.left: cardPlate.left
+            anchors.verticalCenter: cardButton.verticalCenter
+            visible: !card.selectable && !(card.app.installed && !card.removeButton)
+            source: card.variant.ref ? "flatpakref" : (card.variant.source || "flatpak")
+        }
+        ChoutesBadge {
+            anchors.left: cardPlate.left
+            anchors.verticalCenter: cardButton.verticalCenter
+            visible: !!card.app.installed && !card.selectable && !card.removeButton
+            text: qsTr("Installed")
+            tone: "success"
+        }
         ChoutesButton {
             id: cardButton
-            x: 20
+            anchors.right: parent.right
+            anchors.rightMargin: 14
             anchors.bottom: parent.bottom
-            anchors.bottomMargin: 16
+            anchors.bottomMargin: 12
             visible: !card.selectable
             compact: true
-            glyph: card.app.installed ? "" : card.queued ? "clock" : "download"
+            glyph: card.app.installed ? "rocket" : card.queued ? "clock" : "download"
             primary: !card.app.installed && !card.busy && !card.queued
             active: !card.busy
             label: card.busy ? qsTr("Working…") : card.app.installed ? qsTr("Open")
-                 : card.queued ? qsTr("Queued") : backend.task !== "" ? qsTr("Add to queue") : qsTr("Install")
+                 : card.queued ? qsTr("Queued") : backend.task !== "" ? qsTr("Add to queue") : qsTr("Get")
             onActivated: {
                 if (card.app.installed)
                     backend.storeOpen(card.variant.source, card.variant.id);
@@ -405,8 +427,8 @@ Window {
             }
         }
         ChoutesButton {
-            anchors.left: cardButton.right
-            anchors.leftMargin: 8
+            anchors.right: cardButton.left
+            anchors.rightMargin: 8
             anchors.verticalCenter: cardButton.verticalCenter
             visible: card.removeButton && !card.selectable && !!card.app.installed && !!card.variant.id
                      && backend.storeCanRemove(card.variant.source || "", card.variant.id || "")
@@ -416,13 +438,89 @@ Window {
             active: backend.task === ""
             onActivated: card.removeRequested()
         }
-        ChoutesBadge {
-            anchors.right: parent.right
-            anchors.rightMargin: 18
-            anchors.verticalCenter: cardButton.verticalCenter
-            visible: !!card.app.installed && !card.selectable && !card.removeButton
-            text: qsTr("Installed")
-            tone: "success"
+    }
+
+    // One place in the navigation rail on the left (pack 222): its line icon over its name; the
+    // current place has a coloured tile and a bar on its left.
+    component RailItem: Rectangle {
+        id: railItem
+        property var entry: ({})
+        property int slot: -1
+        property int badge: 0
+        readonly property bool current: root.navIndex === railItem.slot
+        width: 76
+        height: 64
+        radius: 12
+        color: railItem.current ? theme.c.surfaceHover : railArea.containsMouse ? theme.c.surface : "transparent"
+        Rectangle {
+            visible: railItem.current
+            x: 0
+            anchors.verticalCenter: parent.verticalCenter
+            width: 4
+            height: 26
+            radius: 2
+            color: theme.c.accent
+        }
+        Item {
+            id: railTile
+            anchors.horizontalCenter: parent.horizontalCenter
+            y: 9
+            width: 30
+            height: 30
+            Rectangle {
+                anchors.fill: parent
+                radius: 10
+                visible: railItem.current
+                gradient: Gradient {
+                    GradientStop { position: 0.0; color: railItem.entry.c1 || "#B98CFF" }
+                    GradientStop { position: 1.0; color: railItem.entry.c2 || "#5B18E5" }
+                }
+            }
+            ChoutesGlyph {
+                anchors.centerIn: parent
+                size: 18
+                lineWidth: 2
+                name: railItem.entry.glyph || "dot"
+                color: railItem.current ? "#FFFFFF" : theme.c.textMuted
+            }
+            Rectangle {
+                visible: railItem.badge > 0
+                x: parent.width - 8
+                y: -6
+                width: Math.max(18, railBadge.implicitWidth + 8)
+                height: 18
+                radius: 9
+                color: backend.releaseUpdate !== "" ? theme.c.warning : theme.c.danger
+                Text {
+                    id: railBadge
+                    anchors.centerIn: parent
+                    text: railItem.badge
+                    color: "#FFFFFF"
+                    font.family: "Inter"
+                    font.pixelSize: 10
+                    font.weight: Font.Bold
+                }
+            }
+        }
+        Text {
+            anchors.horizontalCenter: parent.horizontalCenter
+            anchors.top: railTile.bottom
+            anchors.topMargin: 5
+            width: parent.width - 6
+            horizontalAlignment: Text.AlignHCenter
+            text: railItem.entry.title || ""
+            color: railItem.current ? theme.c.text : theme.c.textMuted
+            font.family: "Inter"
+            font.pixelSize: 11
+            font.weight: railItem.current ? Font.DemiBold : Font.Medium
+            elide: Text.ElideRight
+        }
+        MouseArea {
+            id: railArea
+            anchors.fill: parent
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+            onClicked: root.go(railItem.entry.view, railItem.entry.category || undefined)
         }
     }
 
@@ -612,7 +710,7 @@ Window {
 
     // Sidebar --------------------------------------------------------------------------------
     readonly property var navItems: [
-        { view: "home", category: "", title: qsTr("Discover"), glyph: "sparkles", c1: "#B98CFF", c2: "#5B18E5" },
+        { view: "home", category: "", title: qsTr("Home"), glyph: "home", c1: "#B98CFF", c2: "#5B18E5" },
         { view: "category", category: "games", title: qsTr("Games"), glyph: "gamepad", c1: "#FF7A6B", c2: "#C8245E",
           line: qsTr("Game launchers, emulators, and games that run well on Choutes Project.") },
         { view: "category", category: "create", title: qsTr("Create"), glyph: "bolt", c1: "#FFB15C", c2: "#D9531E",
@@ -638,93 +736,65 @@ Window {
         return -1;
     }
 
-    // Places of Software: a row of coloured tabs under the header --------------------------------
-    Item {
+    // Places of Software: a navigation rail on the left, like the stores of other systems (pack 222):
+    // Home and the categories at the top, the installed applications and the updates at the bottom.
+    Rectangle {
         id: tabs
         anchors.left: parent.left
-        anchors.right: parent.right
         anchors.top: topBar.bottom
-        height: 60
+        anchors.bottom: taskBar.top
+        width: 92
+        color: theme.c.sidebar
+        Rectangle { anchors.right: parent.right; width: 1; height: parent.height; color: theme.c.divider }
         Flickable {
             id: tabFlick
-            anchors.fill: parent
-            anchors.leftMargin: 28
-            anchors.rightMargin: 28
-            contentWidth: tabRow.width
-            contentHeight: height
-            flickableDirection: Flickable.HorizontalFlick
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.top: parent.top
+            anchors.topMargin: 10
+            anchors.bottom: railLibrary.top
+            anchors.bottomMargin: 6
+            contentWidth: width
+            contentHeight: tabRow.height
+            flickableDirection: Flickable.VerticalFlick
             boundsBehavior: Flickable.StopAtBounds
-            interactive: contentWidth > width
+            interactive: contentHeight > height
             clip: true
-            Row {
+            Column {
                 id: tabRow
-                height: tabFlick.height
-                spacing: 8
+                x: 8
+                spacing: 4
                 Repeater {
                     model: root.navItems.slice(0, 8)
-                    Rectangle {
-                        id: tab
+                    RailItem {
                         required property var modelData
                         required property int index
-                        readonly property bool current: root.navIndex === tab.index
-                        anchors.verticalCenter: parent.verticalCenter
-                        width: tabContent.implicitWidth + 26
-                        height: 40
-                        radius: 20
-                        color: tabArea.containsMouse ? theme.c.surfaceHover : theme.c.surface
-                        border.width: tab.current ? 0 : 1
-                        border.color: theme.c.border
-                        Rectangle {
-                            anchors.fill: parent
-                            radius: parent.radius
-                            visible: tab.current
-                            gradient: Gradient {
-                                orientation: Gradient.Horizontal
-                                GradientStop { position: 0.0; color: tab.modelData.c2 }
-                                GradientStop { position: 1.0; color: tab.modelData.c1 }
-                            }
-                        }
-                        Row {
-                            id: tabContent
-                            anchors.centerIn: parent
-                            spacing: 8
-                            Rectangle {
-                                anchors.verticalCenter: parent.verticalCenter
-                                width: 24
-                                height: 24
-                                radius: 12
-                                gradient: Gradient {
-                                    GradientStop { position: 0.0; color: tab.modelData.c1 }
-                                    GradientStop { position: 1.0; color: tab.modelData.c2 }
-                                }
-                                border.width: tab.current ? 1 : 0
-                                border.color: "#80FFFFFF"
-                                ChoutesGlyph {
-                                    anchors.centerIn: parent
-                                    size: 13
-                                    lineWidth: 2.2
-                                    name: tab.modelData.glyph
-                                    color: "#FFFFFF"
-                                }
-                            }
-                            Text {
-                                anchors.verticalCenter: parent.verticalCenter
-                                text: tab.modelData.title
-                                color: tab.current ? "#FFFFFF" : theme.c.text
-                                font.family: "Inter"
-                                font.pixelSize: 13
-                                font.weight: Font.DemiBold
-                            }
-                        }
-                        MouseArea {
-                            id: tabArea
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: root.go(tab.modelData.view, tab.modelData.category || undefined)
-                        }
+                        entry: modelData
+                        slot: index
                     }
                 }
+            }
+        }
+        Column {
+            id: railLibrary
+            x: 8
+            anchors.bottom: parent.bottom
+            anchors.bottomMargin: 12
+            spacing: 4
+            Rectangle {
+                x: 14
+                width: 48
+                height: 1
+                color: theme.c.divider
+            }
+            RailItem {
+                entry: root.navItems[8]
+                slot: 8
+            }
+            RailItem {
+                entry: root.navItems[9]
+                slot: 9
+                badge: root.updates.length
             }
         }
     }
@@ -735,12 +805,12 @@ Window {
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.top: parent.top
-        height: 78
+        height: 66
         color: theme.c.sidebar
         Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 1; color: theme.c.divider }
         Row {
             id: brand
-            x: 28
+            x: 24
             anchors.verticalCenter: parent.verticalCenter
             spacing: 12
             Item {
@@ -774,6 +844,7 @@ Window {
         }
         Row {
             id: quick
+            visible: false    // pack 222: Installed and Updates are in the rail
             anchors.right: parent.right
             anchors.rightMargin: 28
             anchors.verticalCenter: parent.verticalCenter
@@ -813,13 +884,11 @@ Window {
         }
         Rectangle {
             id: searchBox
-            anchors.left: brand.right
-            anchors.leftMargin: 32
-            anchors.right: quick.left
-            anchors.rightMargin: 24
+            anchors.horizontalCenter: parent.horizontalCenter
+            width: Math.min(680, parent.width - 2 * (brand.x + brand.width + 24))
             anchors.verticalCenter: parent.verticalCenter
-            height: 46
-            radius: 22
+            height: 42
+            radius: 21
             color: theme.c.surface
             border.width: searchInput.activeFocus ? 2 : 1
             border.color: searchInput.activeFocus ? theme.c.accent : theme.c.border
@@ -1005,9 +1074,9 @@ Window {
     Flickable {
         id: flick
         objectName: "page"    // found by the package check
-        anchors.left: parent.left
+        anchors.left: tabs.right
         anchors.right: parent.right
-        anchors.top: tabs.bottom
+        anchors.top: topBar.bottom
         anchors.bottom: taskBar.top
         contentHeight: content.height + 48
         clip: true
@@ -1020,7 +1089,7 @@ Window {
             y: 4
             width: flick.width - 72
             spacing: 16
-            readonly property int columns: Math.max(2, Math.floor((width + 14) / 236))
+            readonly property int columns: Math.max(1, Math.floor((width + 14) / 330))
             readonly property real cardWidth: (width - (columns - 1) * 14) / columns
 
             // The catalogue is being read, or is not there yet.
@@ -1075,10 +1144,13 @@ Window {
                 visible: root.view === "home" && backend.storeState === "ready"
                 spacing: 16
 
+                // The pick of the moment, like the stores of other systems (pack 222): its
+                // screenshot fills the whole banner, the name and Install sit on a dark veil at
+                // the bottom left.
                 Item {
                     id: spotlight
                     width: parent.width
-                    height: root.spotlightApps.length > 0 ? 280 : 0
+                    height: root.spotlightApps.length > 0 ? Math.round(Math.max(300, Math.min(380, width * 0.34))) : 0
                     visible: height > 0
                     property int current: 0
                     readonly property var app: root.spotlightApps.length > 0
@@ -1093,151 +1165,206 @@ Window {
                         onTriggered: spotlight.current = (spotlight.current + 1) % root.spotlightApps.length
                     }
                     Rectangle {
-                        id: spotCard
                         anchors.fill: parent
-                        radius: 24
+                        radius: 22
+                        color: theme.c.heroTop
+                    }
+                    Item {
+                        id: spotShot
+                        anchors.fill: parent
                         clip: true
+                        Image {
+                            id: spotImage
+                            anchors.fill: parent
+                            source: spotlight.app.screenshot || ""
+                            fillMode: Image.PreserveAspectCrop
+                            verticalAlignment: Image.AlignTop
+                            asynchronous: true
+                            smooth: true
+                            mipmap: true
+                            sourceSize.width: 1600
+                            opacity: status === Image.Ready ? 1 : 0
+                            Behavior on opacity { NumberAnimation { duration: 400 } }
+                        }
+                    }
+                    // The veil: dark on the left and at the bottom, clear on the right.
+                    Rectangle {
+                        anchors.fill: parent
+                        radius: 22
                         gradient: Gradient {
                             orientation: Gradient.Horizontal
-                            GradientStop { position: 0.0; color: theme.c.heroTop }
-                            GradientStop { position: 1.0; color: theme.c.surface }
+                            GradientStop { position: 0.0; color: "#F20D0A16" }
+                            GradientStop { position: 0.42; color: "#C40D0A16" }
+                            GradientStop { position: 0.75; color: "#300D0A16" }
+                            GradientStop { position: 1.0; color: "#000D0A16" }
                         }
+                    }
+                    Rectangle {
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        anchors.bottom: parent.bottom
+                        height: parent.height * 0.45
+                        radius: 22
+                        gradient: Gradient {
+                            GradientStop { position: 0.0; color: "#000D0A16" }
+                            GradientStop { position: 1.0; color: "#B00D0A16" }
+                        }
+                    }
+                    // Round corners for the picture: the colour of the window outside the curve.
+                    Canvas {
+                        id: spotCorners
+                        anchors.fill: parent
+                        readonly property color outside: theme.c.bg
+                        onOutsideChanged: requestPaint()
+                        onWidthChanged: requestPaint()
+                        onHeightChanged: requestPaint()
+                        onPaint: {
+                            var c = getContext("2d");
+                            c.reset();
+                            c.fillStyle = spotCorners.outside;
+                            c.fillRule = Qt.OddEvenFill;
+                            c.beginPath();
+                            c.rect(0, 0, width, height);
+                            c.roundedRect(0, 0, width, height, 22, 22);
+                            c.fill();
+                        }
+                    }
+                    Rectangle {
+                        anchors.fill: parent
+                        radius: 22
+                        color: "transparent"
                         border.width: 1
                         border.color: theme.c.accentSoftBorder
-                        MouseArea {
-                            id: spotArea
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: root.openApp(spotlight.app.key)
-                        }
-                        // The screenshot, on the right.
+                    }
+                    MouseArea {
+                        id: spotArea
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: root.openApp(spotlight.app.key)
+                    }
+                    Column {
+                        x: 40
+                        anchors.bottom: parent.bottom
+                        anchors.bottomMargin: 34
+                        width: Math.min(parent.width * 0.52, 560)
+                        spacing: 10
                         Rectangle {
-                            id: spotShot
-                            anchors.right: parent.right
-                            anchors.rightMargin: 30
-                            anchors.verticalCenter: parent.verticalCenter
-                            width: Math.round(parent.width * 0.48)
-                            height: parent.height - 56
-                            radius: 14
-                            color: theme.c.surfaceAlt
+                            width: pickText.implicitWidth + 20
+                            height: 24
+                            radius: 12
+                            color: "#33FFFFFF"
                             border.width: 1
-                            border.color: theme.c.border
-                            visible: spotCard.width > 760
-                            Image {
-                                id: spotImage
-                                anchors.fill: parent
-                                anchors.margins: 1
-                                source: spotlight.app.screenshot || ""
-                                fillMode: Image.PreserveAspectCrop
-                                verticalAlignment: Image.AlignTop
-                                asynchronous: true
-                                smooth: true
-                                mipmap: true
-                                sourceSize.width: 1000
-                                opacity: status === Image.Ready ? 1 : 0
-                                Behavior on opacity { NumberAnimation { duration: 400 } }
-                            }
-                        }
-                        Column {
-                            x: 36
-                            anchors.verticalCenter: parent.verticalCenter
-                            width: (spotShot.visible ? spotShot.x - 36 : parent.width - 36) - 32
-                            spacing: 10
+                            border.color: "#55FFFFFF"
                             Text {
+                                id: pickText
+                                anchors.centerIn: parent
                                 text: qsTr("Editor's pick")
-                                color: theme.c.accentText
+                                color: "#FFFFFF"
                                 font.family: "Inter"
-                                font.pixelSize: 12
+                                font.pixelSize: 11
                                 font.weight: Font.Bold
-                                font.letterSpacing: 1.2
+                                font.letterSpacing: 1.0
                                 font.capitalization: Font.AllUppercase
                             }
-                            Row {
-                                width: parent.width
-                                spacing: 16
+                        }
+                        Row {
+                            width: parent.width
+                            spacing: 16
+                            Rectangle {
+                                width: 76
+                                height: 76
+                                radius: 18
+                                color: "#26FFFFFF"
+                                border.width: 1
+                                border.color: "#40FFFFFF"
                                 AppIcon {
-                                    id: spotIcon
-                                    size: 72
+                                    anchors.centerIn: parent
+                                    size: 58
                                     source: spotlight.app.icon || ""
                                 }
-                                Column {
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    width: parent.width - 88
-                                    spacing: 5
-                                    Text {
-                                        width: parent.width
-                                        text: spotlight.app.name || ""
-                                        color: theme.c.text
-                                        font.family: "Inter"
-                                        font.pixelSize: 28
-                                        font.weight: Font.Bold
-                                        elide: Text.ElideRight
-                                    }
-                                    Developer {
-                                        width: parent.width
-                                        name: spotlight.app.developer || ""
-                                        verified: !!spotlight.app.verified
-                                        size: 13
-                                    }
-                                }
                             }
-                            Text {
-                                width: parent.width
-                                text: spotlight.app.summary || ""
-                                color: theme.c.textMuted
-                                font.family: "Inter"
-                                font.pixelSize: 15
-                                maximumLineCount: 2
-                                wrapMode: Text.WordWrap
-                                elide: Text.ElideRight
-                            }
-                            Row {
-                                spacing: 10
-                                topPadding: 4
-                                ChoutesButton {
-                                    primary: true
-                                    readonly property bool queued: root.queue.indexOf(spotlight.variant.source + ":" + spotlight.variant.id) >= 0
-                                    glyph: spotlight.app.installed ? "rocket" : queued ? "clock" : "download"
-                                    label: spotlight.app.installed ? qsTr("Open") : queued ? qsTr("Queued")
-                                         : backend.task !== "" ? qsTr("Add to queue") : qsTr("Install")
-                                    active: !queued
-                                    onActivated: {
-                                        if (spotlight.app.installed)
-                                            backend.storeOpen(spotlight.variant.source, spotlight.variant.id);
-                                        else
-                                            backend.storeInstall(spotlight.variant.source, spotlight.variant.id, spotlight.app.name);
-                                    }
+                            Column {
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: parent.width - 92
+                                spacing: 4
+                                Text {
+                                    width: parent.width
+                                    text: spotlight.app.name || ""
+                                    color: "#FFFFFF"
+                                    font.family: "Inter"
+                                    font.pixelSize: 32
+                                    font.weight: Font.Bold
+                                    elide: Text.ElideRight
                                 }
-                                ChoutesButton {
-                                    label: qsTr("Details")
-                                    glyph: "arrowRight"
-                                    onActivated: root.openApp(spotlight.app.key)
+                                Text {
+                                    width: parent.width
+                                    visible: text !== ""
+                                    text: spotlight.app.developer || ""
+                                    color: "#D8D2EA"
+                                    font.family: "Inter"
+                                    font.pixelSize: 13
+                                    font.weight: Font.Medium
+                                    elide: Text.ElideRight
                                 }
                             }
                         }
-                        // Position, and the next and previous pick.
+                        Text {
+                            width: parent.width
+                            text: spotlight.app.summary || ""
+                            color: "#EDEAF6"
+                            font.family: "Inter"
+                            font.pixelSize: 15
+                            maximumLineCount: 2
+                            wrapMode: Text.WordWrap
+                            elide: Text.ElideRight
+                        }
                         Row {
-                            x: 36
-                            anchors.bottom: parent.bottom
-                            anchors.bottomMargin: 18
-                            spacing: 6
-                            Repeater {
-                                model: root.spotlightApps.length
-                                Rectangle {
-                                    required property int index
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    width: index === spotlight.current ? 22 : 7
-                                    height: 7
-                                    radius: 4
-                                    color: index === spotlight.current ? theme.c.accent : theme.c.borderStrong
-                                    Behavior on width { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
-                                    MouseArea {
-                                        anchors.fill: parent
-                                        anchors.margins: -4
-                                        cursorShape: Qt.PointingHandCursor
-                                        onClicked: spotlight.current = parent.index
-                                    }
+                            spacing: 10
+                            topPadding: 4
+                            ChoutesButton {
+                                primary: true
+                                readonly property bool queued: root.queue.indexOf(spotlight.variant.source + ":" + spotlight.variant.id) >= 0
+                                glyph: spotlight.app.installed ? "rocket" : queued ? "clock" : "download"
+                                label: spotlight.app.installed ? qsTr("Open") : queued ? qsTr("Queued")
+                                     : backend.task !== "" ? qsTr("Add to queue") : qsTr("Get")
+                                active: !queued
+                                onActivated: {
+                                    if (spotlight.app.installed)
+                                        backend.storeOpen(spotlight.variant.source, spotlight.variant.id);
+                                    else
+                                        backend.storeInstall(spotlight.variant.source, spotlight.variant.id, spotlight.app.name);
+                                }
+                            }
+                            ChoutesButton {
+                                label: qsTr("Details")
+                                glyph: "arrowRight"
+                                onActivated: root.openApp(spotlight.app.key)
+                            }
+                        }
+                    }
+                    // Position, and the next and previous pick.
+                    Row {
+                        anchors.right: parent.right
+                        anchors.rightMargin: 32
+                        anchors.bottom: parent.bottom
+                        anchors.bottomMargin: 24
+                        spacing: 6
+                        Repeater {
+                            model: root.spotlightApps.length
+                            Rectangle {
+                                required property int index
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: index === spotlight.current ? 22 : 8
+                                height: 8
+                                radius: 4
+                                color: index === spotlight.current ? "#FFFFFF" : "#66FFFFFF"
+                                Behavior on width { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
+                                MouseArea {
+                                    anchors.fill: parent
+                                    anchors.margins: -4
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: spotlight.current = parent.index
                                 }
                             }
                         }

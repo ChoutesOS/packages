@@ -379,8 +379,10 @@ Window {
                       : qsTr("Everything is running smoothly")
                 color: "#FFFFFF"
                 font.family: "Inter"
-                font.pixelSize: 24
+                font.pixelSize: 22
                 font.weight: Font.Bold
+                wrapMode: Text.WordWrap
+                maximumLineCount: 2
                 elide: Text.ElideRight
             }
             Text {

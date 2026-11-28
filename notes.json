@@ -87,7 +87,8 @@
         "0.18.0-4": "The default cursor and the cursor of the login screen are the new Choutes Project cursor.",
         "0.18.0-5": "Rounded corners for every window. Reset to Default in the Application Launcher keeps the Choutes Project menu icon.",
         "0.18.0-6": "The window decoration is Breeze, with rounded corners on all four sides.",
-        "0.18.0-7": "New accounts get random wallpapers (a new one every 30 minutes)."
+        "0.18.0-7": "New accounts get random wallpapers (a new one every 30 minutes).",
+        "0.18.0-8": "The official Choutes Project logo in the login splash and the menu."
     },
     "choutes-branding": {
         "0.4.0-1": "New boot splash: the Choutes Project mark with a soft purple light and a spinner, sized for every screen, with \"Shutting down\" and \"Restarting\" at the end and a rounded field for the passphrase of an encrypted disk.",
@@ -101,7 +102,8 @@
         "5.0.3-2": "The Choutes Project logo, icons, and boot splash.",
         "5.0.3-3": "The new Choutes Project logo everywhere in the system: the boot splash (dark and light), the icons, and the logo files used by the applications.",
         "5.0.3-4": "A calmer boot splash: the original Choutes Project logo with a thin loading bar that fills while the computer starts, in dark and light.",
-        "5.0.3-5": "The boot splash shows the original Choutes Project logo, and the Choutes Project stick figure is the loading animation for as long as the computer starts. The logo of your computer maker stays at the bottom right after every update."
+        "5.0.3-5": "The boot splash shows the original Choutes Project logo, and the Choutes Project stick figure is the loading animation for as long as the computer starts. The logo of your computer maker stays at the bottom right after every update.",
+        "5.0.3-7": "The official Choutes Project logo everywhere, also in the start screen."
     },
     "choutes-wallpapers": {
         "0.2.0-2": "New default wallpaper \"Choutes Project (light and dark)\": white contour lines with Choutes Project Light, black ones with Choutes Project Dark.",
@@ -132,7 +134,8 @@
         "0.19.0-15": "choutes-update in a terminal installs the whole update (the system, the Choutes Project kernel for your processor, and the Flatpak applications). From the menu it opens Software as before.",
         "0.19.0-16": "Windows App Support opens its new window from the application menu.",
         "0.19.0-17": "The choutes command (choutes update, upgrade, install, remove, search, clean). The parts of Choutes Project cannot be removed. Fastfetch in every terminal and text console.",
-        "0.19.0-18": "choutes desktop on or off: KDE Plasma at every start, or only the text console."
+        "0.19.0-18": "choutes desktop on or off: KDE Plasma at every start, or only the text console.",
+        "0.19.0-19": "The official Choutes Project logo in the terminal."
     },
     "plasma-setup": {
         "6.8.2-4": "The first start wizard has no Restart or Shut Down buttons on its welcome screen.",
@@ -336,7 +339,8 @@
         "5.2.0-35": "Mission Center is the Task Manager (Ctrl+Shift+Esc). The window buttons of GTK applications always show their symbols. Fastfetch when a terminal opens. The Gaming profile removes printing and scanning. Reset System is no longer an application.",
         "5.2.0-36": "The window decoration is Breeze again.",
         "5.2.0-37": "Kernel Manager adds other kernels (Arch Linux, and CachyOS and others from the AUR). Software shows ratings and reviews. Drivers has an Updates filter. The stick figure is back in its first style.",
-        "5.2.0-38": "Ratings and reviews in Software open correctly. The stick figure has a new look."
+        "5.2.0-38": "Ratings and reviews in Software open correctly. The stick figure has a new look.",
+        "5.2.0-39": "Software has a new look: places on the left, the search in the middle, a large picture of the pick of the moment, and wide tiles. The Drivers headline is no longer cut off."
     },
     "choutes-printing-off": {
         "1.0.0-1": "The Gaming profile without printing and scanning."
