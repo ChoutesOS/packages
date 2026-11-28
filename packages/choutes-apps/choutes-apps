@@ -3346,6 +3346,10 @@ class Store:
     def shop(self):
         return [e for e in self.entries.values() if e["shop"]]
 
+    def has_flathub(self):
+        """True when the Flathub list of this computer was read (the categories need it; pack 232)."""
+        return any(k.startswith("flathub:") for k in self.entries)
+
     def _sorted(self, entries):
         featured = {fid: i for i, fid in enumerate(FEATURED)}
 
@@ -5807,8 +5811,10 @@ def main():
             self._storeRevision += 1
             self.storeChanged.emit()
             # No Flathub list on this computer yet: download it once, without a question.
-            if self._storeState == "empty" and not self._autoRefreshed and self._app == "store" \
-                    and not os.environ.get("QT_QPA_PLATFORM") == "offscreen":
+            # Also when only the Choutes Project applications are there: a new installation has no
+            # Flathub list yet, and every category stayed empty (pack 232).
+            if (self._storeState == "empty" or not self._store.has_flathub()) and not self._autoRefreshed \
+                    and self._app == "store" and not os.environ.get("QT_QPA_PLATFORM") == "offscreen":
                 self._autoRefreshed = True
                 QTimer.singleShot(500, self.refreshCatalog)
 
@@ -5822,6 +5828,11 @@ def main():
         @pyqtProperty(str, notify=storeChanged)
         def storeState(self):
             return self._storeState
+
+        @pyqtProperty(bool, notify=storeChanged)
+        def storeHasFlathub(self):
+            """The Flathub list of this computer was read (pack 232)."""
+            return bool(self._store and self._store.has_flathub())
 
         @pyqtProperty(int, notify=storeChanged)
         def storeRevision(self):

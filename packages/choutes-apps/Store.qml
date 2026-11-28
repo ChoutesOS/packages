@@ -1762,11 +1762,22 @@ Window {
                           ? (list.length === 0 ? qsTr("No application is installed yet.")
                              : root.showEverything ? qsTr("%n item(s): applications, and libraries and tools from the AUR.", "", list.length)
                              : qsTr("%n application(s). Choose Everything to also see libraries and tools from the AUR.", "", list.length))
-                        : qsTr("No applications in this category.")
+                        : backend.storeHasFlathub ? qsTr("No applications in this category.")
+                        : backend.task === "store" ? qsTr("Downloading the list of Flathub applications. It takes about a minute.")
+                        : qsTr("The list of Flathub applications is not downloaded yet. Connect to the internet and download it.")
                     color: theme.c.textMuted
                     font.family: "Inter"
                     font.pixelSize: 13
                     wrapMode: Text.WordWrap
+                }
+                // A category without the Flathub list of this computer (pack 232).
+                ChoutesButton {
+                    visible: root.view === "category" && !backend.storeHasFlathub && backend.task !== "store"
+                    primary: true
+                    glyph: "download"
+                    label: qsTr("Download the list")
+                    active: backend.task === ""
+                    onActivated: backend.refreshCatalog()
                 }
                 Flow {
                     width: parent.width

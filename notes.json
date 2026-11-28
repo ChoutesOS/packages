@@ -187,7 +187,8 @@
         "5.2.0-30": "The Choutes Project stick figure in a new, modern design in every scene.",
         "5.2.0-31": "The Choutes Project stick figure in its new design, without a face, and only photos in the avatar list of System Settings.",
         "5.2.0-32": "The stick figure without a face, only photos in the avatar list, and the Choutes Project window buttons in Helium and in GTK applications (sign out and in again).",
-        "5.2.0-33": "Usage Profile is removed: nothing opens after Plasma Setup any more. The stick figure without a face, only photos in the avatar list, and the Choutes Project window buttons in Helium and GTK applications."
+        "5.2.0-33": "Usage Profile is removed: nothing opens after Plasma Setup any more. The stick figure without a face, only photos in the avatar list, and the Choutes Project window buttons in Helium and GTK applications.",
+        "5.2.0-42": "The categories of Software show their applications on a new installation: the list of Flathub applications is downloaded by itself."
     },
     "choutes-driver-manager": {
         "3.0.0-1": "Driver Manager is now a package of its own.",
