@@ -105,7 +105,8 @@
         "5.0.3-4": "A calmer boot splash: the original Choutes Project logo with a thin loading bar that fills while the computer starts, in dark and light.",
         "5.0.3-5": "The boot splash shows the original Choutes Project logo, and the Choutes Project stick figure is the loading animation for as long as the computer starts. The logo of your computer maker stays at the bottom right after every update.",
         "5.0.3-7": "The official Choutes Project logo everywhere, also in the start screen.",
-        "5.0.3-8": "A new boot menu with the Choutes Project look, Restart, Shut Down, and a memory test."
+        "5.0.3-8": "A new boot menu with the Choutes Project look, Restart, Shut Down, and a memory test.",
+        "5.0.3-9": "The start screen shows the Choutes Project logo with the dots of the C."
     },
     "choutes-wallpapers": {
         "0.2.0-2": "New default wallpaper \"Choutes Project (light and dark)\": white contour lines with Choutes Project Light, black ones with Choutes Project Dark.",

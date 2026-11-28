@@ -1,7 +1,7 @@
 # Maintainer: Choutes Project <admin@choutes.com>
 pkgname=choutes-branding
 pkgver=5.0.3
-pkgrel=8
+pkgrel=9
 pkgdesc='Choutes Project logo, icons, and boot splash'
 arch=('any')
 url='https://choutes.com'
@@ -45,7 +45,7 @@ sha256sums=('37bdf3401d9d1bcc1cbf7f4db8893bc8762fa0ccd9e680e3b89d1abecd761ac8'
             '401bfc24b5a9582e6d9a9e47a29c18c7d16bd956525f2123f572515e5cc73c05'
             '2ae2dde947c91d50fea066651e3106be55da7f2113002cc285a7307342e8489b'
             '483a8284071c557b684f43db25b9c95615ef5731432b2daa141761eec5044dec'
-            '071bfa13378385a5c59462bc0f577b008cf89eb73412e57d0a7531e6e168018a'
+            'a19168304ebe11c87f6a704ba9310e0772b5a54ca9544cf8c8c1faa942dc03f2'
             'f2e57416b33b6681f43e45b5b798e57963454507e7f921d46d87a1f25cf15fad')
 
 package() {
