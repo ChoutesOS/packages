@@ -88,7 +88,8 @@
         "0.18.0-5": "Rounded corners for every window. Reset to Default in the Application Launcher keeps the Choutes Project menu icon.",
         "0.18.0-6": "The window decoration is Breeze, with rounded corners on all four sides.",
         "0.18.0-7": "New accounts get random wallpapers (a new one every 30 minutes).",
-        "0.18.0-8": "The official Choutes Project logo in the login splash and the menu."
+        "0.18.0-8": "The official Choutes Project logo in the login splash and the menu.",
+        "0.18.0-9": "The official Choutes Project logo v8-fixed."
     },
     "choutes-branding": {
         "0.4.0-1": "New boot splash: the Choutes Project mark with a soft purple light and a spinner, sized for every screen, with \"Shutting down\" and \"Restarting\" at the end and a rounded field for the passphrase of an encrypted disk.",

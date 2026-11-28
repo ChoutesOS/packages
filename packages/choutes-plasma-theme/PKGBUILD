@@ -1,7 +1,7 @@
 # Maintainer: Choutes Project <admin@choutes.com>
 pkgname=choutes-plasma-theme
 pkgver=0.18.0
-pkgrel=8
+pkgrel=9
 _assets=0.7.0
 _extras=0.11.0
 pkgdesc='Choutes Project global themes (Dark and Light): colours, Plasma style, icons, sounds, fonts, splash, login screen, panel layout, and Konsole profile'
@@ -63,8 +63,7 @@ source=("${pkgname}-assets-${_assets}.tar.gz"
         'choutes-accent-folders'
         'choutes-scheme-refresh'
         'choutes-plasma-theme-overlay-0.18.0.tar.gz'
-        'choutes-rounded-corners.kwinrc'
-        'choutes-splash-logo-v8.tar.gz')
+        'choutes-rounded-corners.kwinrc')
 sha256sums=('2c19ecceb4aea41e04b73b09dc7ea76207ebe11cfb813d81c196757d3a4ae94e'
             '9e97e11e572ed24700ad47779405c19c89c9447e52538553a5c9fdaab5c1b27e'
             'f020dc2e9204077fbfcabdb49fa25ce48b7fbd48fbebac9447cda299addae339'
@@ -109,8 +108,7 @@ sha256sums=('2c19ecceb4aea41e04b73b09dc7ea76207ebe11cfb813d81c196757d3a4ae94e'
             'a15da41dcb24ba0919ef91c77a0d1df2543a6a2092a7fb3f1d4341eb9d725138'
             '30d7b2edf36a0f9c536f5fe428e246557d8949f51b6a3877dab99b1c768ae264'
             'bbe5925c3f1d5a7f2ae6727f20fad441757a24a8ed2ef7b0ab7bf58a2e004eb8'
-            'fd7cd3d2142dd981c9207feb0c06df198b34e5c173a1f4b9a9e229819de9ff2b'
-            '4eab834000e285908511caa1e13dab40f646447bb8e52452b84d96fbc5930774')
+            'fd7cd3d2142dd981c9207feb0c06df198b34e5c173a1f4b9a9e229819de9ff2b')
 
 package() {
   # 0.18.0: window decoration (1 pixel border), start splash, sounds, launcher icon, Projects place icon, login and lock screen backgrounds (install-overlay.sh, at the end)
@@ -209,11 +207,6 @@ PY
     "${extras}"/splash/sheen-{dark,light}-*.png -Dt "${lnf_dark}/contents/splash/images"
   [[ -f "${lnf_dark}/contents/splash/images/sheen-light-27.png" ]] || { echo "the login splash has no sheen" >&2; return 1; }
   install -m644 "${extras}/splash/splash-dark.png" "${lnf_dark}/contents/previews/splash.png"
-  # The official Choutes Project logo v8-fixed (pack 222): the logo, the sheen that follows its shape,
-  # and the pictures of the splash in System Settings (they showed an old logo).
-  install -m644 "${srcdir}"/splash-v8/{logo,logo-light}.png "${srcdir}"/splash-v8/sheen-{dark,light}-*.png \
-    "${lnf_dark}/contents/splash/images/"
-  install -m644 "${srcdir}/splash-v8/splash-dark.png" "${lnf_dark}/contents/previews/splash.png"
   install -m644 "${srcdir}/dark-preview.png" "${lnf_dark}/contents/previews/preview.png"
   install -m644 "${srcdir}/dark-fullscreenpreview.jpg" "${lnf_dark}/contents/previews/fullscreenpreview.jpg"
   install -Dm644 LICENSE-ARTWORK "${pkgdir}/usr/share/licenses/${pkgname}/LICENSE-ARTWORK"
@@ -378,7 +371,7 @@ EOF
   # Its own login splash: light background and the purple Choutes Project mark.
   sed -i 's/^    readonly property bool light: false$/    readonly property bool light: true/' "${light}/contents/splash/Splash.qml"
   grep -qx '    readonly property bool light: true' "${light}/contents/splash/Splash.qml" || { echo "the light splash is not light" >&2; return 1; }
-  install -m644 "${srcdir}/splash-v8/splash-light.png" "${light}/contents/previews/splash.png"
+  install -m644 "${extras}/splash/splash-light.png" "${light}/contents/previews/splash.png"
   install -m644 "${srcdir}/light-preview.png" "${light}/contents/previews/preview.png"
   install -m644 "${srcdir}/light-fullscreenpreview.jpg" "${light}/contents/previews/fullscreenpreview.jpg"
   install -Dm644 "${srcdir}/ChoutesLight.colors" "${pkgdir}/usr/share/color-schemes/ChoutesLight.colors"
