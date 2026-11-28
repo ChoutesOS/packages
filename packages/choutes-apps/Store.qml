@@ -1992,9 +1992,9 @@ Window {
                 Column {
                     id: reviewsBox
                     readonly property string appId: details.variant.source === "flatpak" ? (details.variant.id || "") : ""
-                    readonly property var data: JSON.parse(backend.reviewsInfo || "{}")
-                    readonly property bool mine: reviewsBox.data.id === reviewsBox.appId
-                    readonly property var ratings: reviewsBox.mine ? (reviewsBox.data.ratings || {}) : {}
+                    readonly property var info: JSON.parse(backend.reviewsInfo || "{}")
+                    readonly property bool mine: reviewsBox.info.id === reviewsBox.appId
+                    readonly property var ratings: reviewsBox.mine ? (reviewsBox.info.ratings || {}) : {}
                     readonly property int total: reviewsBox.ratings.total || 0
                     readonly property real average: {
                         var sum = 0, n = 0;
@@ -2005,7 +2005,7 @@ Window {
                         }
                         return n > 0 ? sum / n : 0;
                     }
-                    readonly property var list: reviewsBox.mine ? (reviewsBox.data.reviews || []) : []
+                    readonly property var entries: reviewsBox.mine ? (reviewsBox.info.reviews || []) : []
                     function stars(value) {
                         var full = Math.round(value), out = "";
                         for (var i = 1; i <= 5; i++) out += i <= full ? "★" : "☆";
@@ -2018,16 +2018,16 @@ Window {
                     Component.onCompleted: if (reviewsBox.appId !== "") backend.loadReviews(reviewsBox.appId)
                     SectionTitle { text: qsTr("Ratings and reviews") }
                     Text {
-                        visible: !reviewsBox.mine || reviewsBox.data.loading === true
+                        visible: !reviewsBox.mine || reviewsBox.info.loading === true
                         text: qsTr("Reading the reviews…")
                         color: theme.c.textMuted
                         font.family: "Inter"
                         font.pixelSize: 13
                     }
                     Text {
-                        visible: reviewsBox.mine && reviewsBox.data.loading !== true && reviewsBox.total === 0 && reviewsBox.list.length === 0
+                        visible: reviewsBox.mine && reviewsBox.info.loading !== true && reviewsBox.total === 0 && reviewsBox.entries.length === 0
                         width: parent.width
-                        text: (reviewsBox.data.error || "") !== "" ? reviewsBox.data.error : qsTr("No reviews yet.")
+                        text: (reviewsBox.info.error || "") !== "" ? reviewsBox.info.error : qsTr("No reviews yet.")
                         color: theme.c.textMuted
                         font.family: "Inter"
                         font.pixelSize: 13
@@ -2090,7 +2090,7 @@ Window {
                         }
                     }
                     Repeater {
-                        model: reviewsBox.list
+                        model: reviewsBox.entries
                         delegate: Rectangle {
                             id: review
                             required property var modelData
@@ -2107,13 +2107,13 @@ Window {
                                 width: parent.width - 32
                                 spacing: 4
                                 Text {
-                                    text: reviewsBox.stars(review.modelData.rating / 20)
+                                    text: reviewsBox.stars((review.modelData.rating || 0) / 20)
                                     color: theme.c.accent
                                     font.pixelSize: 13
                                 }
                                 Text {
                                     width: parent.width
-                                    text: review.modelData.summary
+                                    text: review.modelData.summary || ""
                                     textFormat: Text.PlainText
                                     color: theme.c.text
                                     font.family: "Inter"
@@ -2124,7 +2124,7 @@ Window {
                                 Text {
                                     width: parent.width
                                     visible: text !== ""
-                                    text: review.modelData.description
+                                    text: review.modelData.description || ""
                                     textFormat: Text.PlainText
                                     color: theme.c.textMuted
                                     font.family: "Inter"
