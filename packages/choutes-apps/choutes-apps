@@ -7266,6 +7266,7 @@ def main():
                     backend._result, backend._restart, backend._log = "", False, ""
                     backend.taskChanged.emit()
                     backend.useState({"updates": SAMPLE_UPDATES, "checked_at": time.time()})
+                    window.setProperty("detailKey", "flathub:org.mozilla.firefox")
                     window.setProperty("view", "details")
                     backend._task, backend._storeBusy, backend._status = "store", "flatpak:org.mozilla.firefox", "Installing Firefox…"
                     backend._progress = 0.62

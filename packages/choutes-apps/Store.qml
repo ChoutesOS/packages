@@ -1188,10 +1188,7 @@ Window {
                 slot: 9
                 badge: root.updates.length
             }
-            RailItem {
-                entry: root.navItems[10]
-                slot: 10
-            }
+
         }
     }
 
@@ -1270,12 +1267,13 @@ Window {
         }
         Row {
             id: quick
-            visible: storePrefs.railHidden    // Installed and Updates are in the rail, unless it is hidden
+            // Installed and Updates are in the rail, unless it is hidden; Settings is always here (pack 267).
             anchors.right: parent.right
             anchors.rightMargin: 28
             anchors.verticalCenter: parent.verticalCenter
             spacing: 10
             ChoutesButton {
+                visible: storePrefs.railHidden
                 glyph: "apps"
                 label: qsTr("Installed")
                 primary: root.view === "installed" || (root.view === "details" && root.backView === "installed")
@@ -1288,6 +1286,7 @@ Window {
                 onActivated: root.go("settings")
             }
             ChoutesButton {
+                visible: storePrefs.railHidden
                 glyph: "download"
                 label: qsTr("Updates")
                 primary: root.view === "updates"
@@ -1990,7 +1989,7 @@ Window {
                                                          ? featured.easySsh.variants[0].source + ":" + featured.easySsh.variants[0].id : ""
                     FeatureCard {
                         width: featured.cardWidth
-                        title: qsTr("WinBoat: Windows programs in their own window")
+                        title: qsTr("WinBoat: Windows programs")
                         text: qsTr("Runs Windows in the background and shows its programs in windows of their own, next to your other applications. For programs that do not run with Wine.")
                         note: qsTr("Needs virtualization (KVM) turned on in the firmware, 4 GB of memory, and 32 GB of free space. An early version from its developers.")
                         glyph: "monitor"
@@ -2007,7 +2006,7 @@ Window {
                     }
                     FeatureCard {
                         width: featured.cardWidth
-                        title: qsTr("EasySSH: your servers, one click away")
+                        title: qsTr("EasySSH: your servers")
                         text: featured.easySsh.summary || qsTr("A simple SSH client: keep your servers in groups, and open them in tabs.")
                         note: qsTr("From Flathub.")
                         icon: featured.easySsh.icon || ""
