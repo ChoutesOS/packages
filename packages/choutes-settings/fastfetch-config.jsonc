@@ -34,7 +34,7 @@
     { "type": "display", "key": "Display" },
     { "type": "break" },
     { "type": "custom", "key": "Website", "format": "https://choutes.com" },
-    { "type": "custom", "key": "Help", "format": "https://wiki.choutes.com" },
+    { "type": "custom", "key": "Help", "format": "https://help.choutes.com" },
     { "type": "break" },
     { "type": "colors", "symbol": "circle", "paddingLeft": 0 }
   ]

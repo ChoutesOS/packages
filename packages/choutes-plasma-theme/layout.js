@@ -31,16 +31,31 @@ try {
 }
 panel.height = screenHeight <= 800 ? 40 : screenHeight <= 1080 ? 42 : screenHeight <= 1440 ? 44 : 48;
 
+// The web browser of this computer (chosen in the installer, pack 265): Helium unless another one.
+var browser = "helium.desktop";
+var browsers = ["helium.desktop", "firefox.desktop", "app.zen_browser.zen.desktop", "one.ablaze.floorp.desktop",
+                "com.google.Chrome.desktop", "com.microsoft.Edge.desktop", "com.opera.Opera.desktop",
+                "torbrowser.desktop", "org.ladybird.Ladybird.desktop", "org.mozilla.firefox.desktop"];
+try {
+    if (typeof applicationExists === "function") {
+        for (var b = 0; b < browsers.length; b++) {
+            if (applicationExists(browsers[b])) { browser = browsers[b]; break; }
+        }
+    }
+} catch (error) {
+    print("Choutes Project: " + error);
+}
+
 // The purple Choutes Project logo on the menu button, and the favourites of the menu.
 var launcher = panel.addWidget("org.kde.plasma.kickoff");
 launcher.currentConfigGroup = ["General"];
 launcher.writeConfig("icon", "choutes-menu");
-launcher.writeConfig("favorites", "helium.desktop,org.kde.dolphin.desktop,choutes-store.desktop,steam.desktop,"
+launcher.writeConfig("favorites", browser + ",org.kde.dolphin.desktop,choutes-store.desktop,steam.desktop,"
     + "vesktop.desktop,com.spotify.Client.desktop,org.kde.kate.desktop,systemsettings.desktop");
 
 var tasks = panel.addWidget("org.kde.plasma.icontasks");
 tasks.currentConfigGroup = ["General"];
-tasks.writeConfig("launchers", "applications:org.kde.dolphin.desktop,applications:helium.desktop,applications:steam.desktop,applications:choutes-store.desktop,applications:systemsettings.desktop");
+tasks.writeConfig("launchers", "applications:org.kde.dolphin.desktop,applications:" + browser + ",applications:steam.desktop,applications:choutes-store.desktop,applications:systemsettings.desktop");
 
 panel.addWidget("org.kde.plasma.marginsseparator");
 panel.addWidget("org.kde.plasma.systemtray");

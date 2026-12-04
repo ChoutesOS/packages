@@ -1,6 +1,6 @@
 [Unit]
 Description=Choutes Project: prepare the computer for a graphics card that was changed
-Documentation=https://wiki.choutes.com/drivers.html
+Documentation=https://help.choutes.com/drivers.html
 After=local-fs.target systemd-udev-settle.service
 ConditionPathExists=/usr/bin/mkinitcpio
 

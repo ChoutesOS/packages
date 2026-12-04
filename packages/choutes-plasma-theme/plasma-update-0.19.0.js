@@ -6,8 +6,6 @@
 // an application that is no longer installed). Icons of applications that are not installed are
 // left out; the menu favourites are not changed.
 
-var wanted = ["org.kde.dolphin.desktop", "helium.desktop", "steam.desktop", "choutes-store.desktop",
-              "systemsettings.desktop"];
 function installed(name) {
     try {
         if (typeof applicationExists === "function")
@@ -17,6 +15,16 @@ function installed(name) {
     }
     return true;
 }
+// The browser: Helium, or the one chosen in the installer.
+var browsers = ["helium.desktop", "firefox.desktop", "app.zen_browser.zen.desktop", "one.ablaze.floorp.desktop",
+                "com.google.Chrome.desktop", "com.microsoft.Edge.desktop", "com.opera.Opera.desktop",
+                "torbrowser.desktop", "org.ladybird.Ladybird.desktop", "org.mozilla.firefox.desktop"];
+var browser = "helium.desktop";
+for (var b = 0; b < browsers.length; b++) {
+    if (installed(browsers[b]) && (typeof applicationExists === "function")) { browser = browsers[b]; break; }
+}
+var wanted = ["org.kde.dolphin.desktop", browser, "steam.desktop", "choutes-store.desktop",
+              "systemsettings.desktop"];
 var launchers = [];
 for (var i = 0; i < wanted.length; i++) {
     if (installed(wanted[i]))

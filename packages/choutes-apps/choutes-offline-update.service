@@ -1,6 +1,6 @@
 [Unit]
 Description=Install the Choutes Project update after a restart (new kernel)
-Documentation=https://wiki.choutes.com/updates.html
+Documentation=https://help.choutes.com/updates.html
 DefaultDependencies=no
 Requires=sysinit.target dbus.socket
 After=sysinit.target dbus.socket systemd-journald.socket local-fs.target
