@@ -482,7 +482,7 @@ Window {
         property int badge: 0
         readonly property bool current: root.navIndex === railItem.slot
         width: 76
-        height: 64
+        height: 58
         radius: 12
         color: railItem.current ? theme.c.surfaceHover : railArea.containsMouse ? theme.c.surface : "transparent"
         Rectangle {
@@ -497,7 +497,7 @@ Window {
         Item {
             id: railTile
             anchors.horizontalCenter: parent.horizontalCenter
-            y: 9
+            y: 7
             width: 30
             height: 30
             Rectangle {
@@ -538,7 +538,7 @@ Window {
         Text {
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.top: railTile.bottom
-            anchors.topMargin: 5
+            anchors.topMargin: 4
             width: parent.width - 6
             horizontalAlignment: Text.AlignHCenter
             text: railItem.entry.title || ""
@@ -1165,7 +1165,7 @@ Window {
             Column {
                 id: tabRow
                 x: 8
-                spacing: 4
+                spacing: 2
                 Repeater {
                     model: root.navItems.slice(0, 8)
                     RailItem {
@@ -1181,8 +1181,8 @@ Window {
             id: railLibrary
             x: 8
             anchors.bottom: parent.bottom
-            anchors.bottomMargin: 12
-            spacing: 4
+            anchors.bottomMargin: 10
+            spacing: 2
             Rectangle {
                 x: 14
                 width: 48
@@ -2127,7 +2127,7 @@ Window {
                         }
                         Text {
                             width: parent.width
-                            text: qsTr("One file with an application, straight from its developers. Software keeps it in %1 and puts it in your menu with its own name and icon.").arg(appImagePage.prefs.appImageFolder || "~/Applications")
+                            text: qsTr("One file with an application, straight from its developers. Software keeps it in %1 and puts it in your menu with its own name and icon.").arg(String(appImagePage.prefs.appImageFolder || "~/Applications").replace(/^\/home\/[^\/]+/, "~"))
                             color: "#F2FFFFFF"
                             font.family: "Inter"
                             font.pixelSize: 14
