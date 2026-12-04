@@ -73,7 +73,6 @@ gvfs
 gvfs-mtp
 gzip
 hdparm
-helium-browser-bin
 htop
 i3lock
 intel-media-driver
@@ -102,9 +101,6 @@ libnotify
 libva-intel-driver
 libva-utils
 linux-firmware
-linux-lts
-linux-xanmod-linux-bin-x64v2
-linux-xanmod-linux-headers-bin-x64v2
 lvm2
 lxqt-globalkeys
 lxqt-menu-data

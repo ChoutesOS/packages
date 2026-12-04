@@ -1717,12 +1717,15 @@ EXTRA_FLATPAKS = [
 ]
 EXTRA_MAX_AGE = 7 * DAY
 # Packages that Software never removes: Choutes Project itself needs them.
-PROTECTED_PACKAGES = re.compile(r"^(base|base-devel|linux.*|systemd.*|glibc|pacman.*|plasma.*|kwin.*|sddm.*|choutes-.*|"
+PROTECTED_PACKAGES = re.compile(r"^(base|base-devel|linux-firmware.*|linux-api-headers|linux-choutesproject.*|systemd.*|glibc|pacman.*|plasma.*|kwin.*|sddm.*|choutes-.*|"
                                 r"grub|mkinitcpio.*|networkmanager.*|pipewire.*|wireplumber|sudo|polkit.*|dolphin|"
                                 r"konsole|systemsettings|flatpak|xdg-desktop-portal.*|mesa|lib32-mesa|nvidia.*|"
                                 r"calamares.*|kio.*|breeze.*|qt6-.*|kf6-.*|python.*|paru.*|gwenview)$")
 PACKAGE_NAME = re.compile(r"^[a-z0-9@._+-]+$")
 FLATPAK_ID = re.compile(r"^[A-Za-z0-9_.-]+$")
+# Flatpak applications that Software never removes (pack 264): Mission Center is the Task Manager of
+# Choutes Project (Ctrl+Shift+Esc). The browsers can be removed; another one can be chosen.
+KEPT_FLATPAKS = {"io.missioncenter.MissionCenter"}
 # The packages of the image (the cursor, the browser, the kernel, the desktop, ...): shown in the
 # Software, never removed there. The list comes with the Choutes Project applications.
 SYSTEM_LIST = Path("/usr/share/choutes/system-packages")
@@ -3267,7 +3270,8 @@ class Store:
 
     def _card(self, key, meta, variants):
         variants = [dict(v, installed=self.installed(v),
-                         system=v["source"] != "flatpak" and is_system_package(v["id"])) for v in variants]
+                         system=(v["id"] in KEPT_FLATPAKS) if v["source"] == "flatpak" else is_system_package(v["id"]))
+                    for v in variants]
         variants.sort(key=lambda v: (not v["installed"], self.ORDER.get(v["source"], 9)))
         return {"key": key, "name": meta["name"], "summary": meta.get("summary", ""), "icon": meta.get("icon", ""),
                 "developer": meta.get("developer", ""), "verified": meta.get("verified", False),
@@ -6008,7 +6012,7 @@ def main():
                 return
             self._storeBusy = f"{source}:{ident}"
             label = name or ident
-            if source == "flatpak" and FLATPAK_ID.match(ident):
+            if source == "flatpak" and FLATPAK_ID.match(ident) and ident not in KEPT_FLATPAKS:
                 self._start("store", "flatpak", ["uninstall", "-y", "--noninteractive", ident], restart=False,
                             after=self._refreshInstalled, done=f"Done. {label} is removed.",
                             status=f"Removing {label}…")
@@ -6032,7 +6036,8 @@ def main():
                 parsed = parsed.get("items") or []
             items = [i for i in parsed if isinstance(i, dict)]
             flatpaks = [str(i.get("id")) for i in items
-                        if i.get("source") == "flatpak" and FLATPAK_ID.match(str(i.get("id") or ""))]
+                        if i.get("source") == "flatpak" and FLATPAK_ID.match(str(i.get("id") or ""))
+                        and str(i.get("id")) not in KEPT_FLATPAKS]
             packages = [str(i.get("id")) for i in items
                         if i.get("source") in ("arch", "choutes", "aur") and PACKAGE_NAME.match(str(i.get("id") or ""))
                         and not is_system_package(str(i.get("id")))]
@@ -6174,7 +6179,9 @@ def main():
 
         @pyqtSlot(str, str, result=bool)
         def storeCanRemove(self, source, ident):
-            return source == "flatpak" or not is_system_package(ident)
+            if source == "flatpak":
+                return ident not in KEPT_FLATPAKS
+            return not is_system_package(ident)
 
         @pyqtSlot(str, str, result=bool)
         def storeCanOpen(self, source, ident):

@@ -1,8 +1,0 @@
-#!/bin/sh
-# Puts the firmware logo of this computer into both boot splashes of Choutes Project (dark and
-# light). Without arguments it writes the logo of the dark splash and copies it to the light one.
-/usr/lib/choutes/firmware-logo-make "$@" || exit $?
-if [ $# -eq 0 ] && [ -d /usr/share/plymouth/themes/choutes-light ]; then
-  cp -f /usr/share/plymouth/themes/choutes/firmware-logo.png /usr/share/plymouth/themes/choutes-light/firmware-logo.png
-fi
-exit 0

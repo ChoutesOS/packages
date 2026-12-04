@@ -1,10 +1,10 @@
 # Maintainer: Choutes Project <admin@choutes.com>
 pkgname=choutes-plasma-theme
-pkgver=0.18.0
-pkgrel=10
+pkgver=0.19.0
+pkgrel=1
 _assets=0.7.0
 _extras=0.11.0
-pkgdesc='Choutes Project global themes (Dark and Light): colours, Plasma style, icons, sounds, fonts, splash, login screen, panel layout, and Konsole profile'
+pkgdesc='Choutes Project global themes (Dark and Light): colours, Plasma style, icons, sounds, fonts, login and lock screens, panel layout, and Konsole profile'
 arch=('any')
 url='https://choutes.com'
 license=('GPL-3.0-or-later' 'custom:Choutes-Artwork')
@@ -48,6 +48,8 @@ source=("${pkgname}-assets-${_assets}.tar.gz"
         'plasma-update-0.8.1.js'
         'plasma-update-0.9.0.js'
         'plasma-update-0.10.0.js'
+        'plasma-update-0.19.0.js'
+        'choutes-accent-sync'
         'choutes-lockscreen-build'
         'lockscreen-ChoutesLock.qml'
         'lockscreen-ChoutesCaps.qml'
@@ -74,17 +76,17 @@ sha256sums=('2c19ecceb4aea41e04b73b09dc7ea76207ebe11cfb813d81c196757d3a4ae94e'
             'f4bb18a10f10be7aae622a453b6d5faf663ff35a5cd867a6bf6810ff72958be0'
             '1b909f1f3030348f84bf67b057fb3774cfa6fa0e8303ae8b43807a33c397a077'
             '1c0e906ca29f2ed65d28326f09a409ed63de349ed901a5624a4798f62fd7ebe9'
-            '967b6908193902593752617405742b20dd463289462ed805a1a03fa56652252b'
-            'f9b54a582d0526617ff4ed7f6c4993acf022478e60a3b1e7bf2bf20e2db77cbf'
-            'c188804816eb7f8842977526920e88c62d5ebbdbcd45bab14e63135f75852e80'
+            'ae615b6d707b982b34467d5273365ae3364deb8cd0c5533a09018e318c0bfe13'
+            '9521e1baaf9fca9147e420c055a38c0e2cf7d582f81581831b1e3a55672c1a4f'
+            'f7d449900895a390fcf682400602411249abeacf38e1fc2128aad18d50df737a'
             '76c1837ad8ce49836ca53b71024866015750d9391ab1ae1975967555a7dfd446'
             'a8d049837dceb4a96cc6e3028a3235c2935307a052b133b994cc98402f5809ad'
             'f0cd4f37317a66bbfdf2c4f78f7582cc9ae9a81c9615d70ab03a8b12041271bf'
             'fae6619fadc10ae104515dd38aaea1f8815bbff8310df057df9e5374a140874f'
             '4fa92b6a6c3afc78b875f02f64537b4dd05ade57296d54bfa264fe2079fb885e'
             '2f3821f2e3d5c678dabd6fce597c1fba53efdc75f540f830217689435e1c92a8'
-            '17259ccdc5ee8fa3b71318c307885734aac38da058bbaeccc353ea6903eb8659'
-            '7283cda23f6353184a7cc2f0a303a72f317c0e0c7dbb199818faae0ad7b12b92'
+            '30f952bf1978e78d789445e3edb947731b05febd16532ba4df222770531f5547'
+            '82676a517dc7f31024b1026f30852c6f8af00a635a0b48f82d5406832c911ac5'
             '35a76f021ea306983980328e0ff4eae4a386653fb55fc2fd02ecf69dc7680f4f'
             '0227a79e2cb68a6d5f041bdc6d8c0f37e45fbf986072774a7465705421aca22b'
             '311557f07c91310d2c636d96ed057ed5f7050c6c7564d395d86d0ab40570ca58'
@@ -93,8 +95,10 @@ sha256sums=('2c19ecceb4aea41e04b73b09dc7ea76207ebe11cfb813d81c196757d3a4ae94e'
             '5d29e2c34703088fd9525d7e51122ba50a39530f7a71157c236e11578e5073c0'
             'bc851c1d5df6eddc0f6bac1a4ed4da088c21aa5d0970389badb0dc6760f59aa2'
             '03c1232d861ef6721c68c13e81d4ad4c178bb9641dcd3d646deddf9e0e945684'
+            '824106df1d1281f409b5332aefae5b2a5900d43ae84ebb5920024ae0671e6220'
+            '60cb2c7c2fedad97a895fde4d2c4208e2d8c091491bfb309f905b4cda0d22a8d'
             '0c936afd5889b44022126ef24e61390b923a8a993bd68559f472ece3cff47162'
-            'bea0909c2629e1bcc3bf40f8893ef0789aef16d87b080cbd82d1f855f1cfb85a'
+            '7ffb495e91eb7836f47e5601d194c6c89177ec20a4c98cd6cdc5b29da1ec2962'
             '75497b368b55fdd8d2adadfac1e6e54441e6be92bc21513489d07286d4351950'
             'b1770d27082e0eceb9a9d198e057077dae07e163d350beef0116417f58491c82'
             '2cfad7d61ebc026ac4a4d78cd6e958735b6de21957d4878ee03a99ddd2d94a1c'
@@ -103,7 +107,7 @@ sha256sums=('2c19ecceb4aea41e04b73b09dc7ea76207ebe11cfb813d81c196757d3a4ae94e'
             'c080d996706bd2c9f1c3cc70c8246355ffd35665308b6be1d307ab0545e0966b'
             '13b3fcfb663c5e0aaceb5d5667f703c6237a42efeab13fb9500816003b982bb0'
             'cf2fd2e8f28ed2a5e745eecaa5d21506cfc1b81a5a0a57bb328479a2be259183'
-            '48a9e7c1ca6ee802515f63f45119a1453e81811a7a95968f2b5b36c7f56ef6eb'
+            '7c708f9cf31e87f9a18b2afbbf0825e5a26de70040c83195018f213fcb5ff12e'
             'ae0fb05d70e9b21bfae0d097f1fd3eb0a48c7e49fec95b9ba3dd6cc562bc6f38'
             'a15da41dcb24ba0919ef91c77a0d1df2543a6a2092a7fb3f1d4341eb9d725138'
             '30d7b2edf36a0f9c536f5fe428e246557d8949f51b6a3877dab99b1c768ae264'
@@ -163,6 +167,10 @@ PY
   # favourites of the menu are fewer (favorites-fix, before Plasma starts).
   install -Dm644 "${srcdir}/plasma-update-0.10.0.js" \
     "${pkgdir}/usr/share/plasma/shells/org.kde.plasma.desktop/contents/updates/choutes-0.10.0.js"
+  # Version 0.19.0 (pack 264): the task manager gets the Choutes Project icons again (computers
+  # updated from 2026.11.14 and 2026.11.21 kept old ones).
+  install -Dm644 "${srcdir}/plasma-update-0.19.0.js" \
+    "${pkgdir}/usr/share/plasma/shells/org.kde.plasma.desktop/contents/updates/choutes-0.19.0.js"
   grep -q 'konsole' "${lnf_dark}/contents/layouts/org.kde.plasma.desktop-layout.js" \
     && { echo "Konsole is still pinned or a favourite" >&2; return 1; }
 
@@ -238,6 +246,8 @@ PY
   install -Dm644 "${srcdir}/choutes-greeter-notify.service" "${pkgdir}/usr/lib/systemd/user/choutes-greeter-notify.service"
   install -Dm644 "${srcdir}/choutes-greeter-notify.path" "${pkgdir}/usr/lib/systemd/user/choutes-greeter-notify.path"
   install -Dm755 "${srcdir}/choutes-accent-folders" "${pkgdir}/usr/lib/choutes/accent-folders"
+  # Pack 264: the accent colour in every part of Plasma, also after a change between light and dark.
+  install -Dm755 "${srcdir}/choutes-accent-sync" "${pkgdir}/usr/lib/choutes/accent-sync"
   install -Dm755 "${srcdir}/choutes-scheme-refresh" "${pkgdir}/usr/lib/choutes/scheme-refresh"
   install -d "${pkgdir}/usr/lib/systemd/user/default.target.wants"
   ln -s ../choutes-greeter-notify.path "${pkgdir}/usr/lib/systemd/user/default.target.wants/choutes-greeter-notify.path"
@@ -614,6 +624,27 @@ PY
   done
   rm -rf "${pkgdir}/usr/share/aurorae/themes/ChoutesDark" "${pkgdir}/usr/share/aurorae/themes/ChoutesLight"
   rmdir "${pkgdir}/usr/share/aurorae/themes" "${pkgdir}/usr/share/aurorae" 2>/dev/null || true
+
+  # Pack 264: no KDE Plasma splash screen after login (the maintainer's choice): the boot screen of
+  # Choutes Project (Plymouth) is the only one. The global themes have no splash any more, so that
+  # applying them in System Settings never turns it on again; /etc/xdg/ksplashrc turns it off for
+  # every account (choutes-user-fixes turns it off in the accounts that set it themselves).
+  local _l
+  for _l in "${pkgdir}"/usr/share/plasma/look-and-feel/org.choutes*.desktop; do
+    rm -rf "${_l}/contents/splash" "${_l}/contents/previews/splash.png"
+    python -c 'import re, sys; p = sys.argv[1]; t = open(p).read(); open(p, "w").write(re.sub(r"^\[ksplashrc\]\[KSplash\]\n(?:[^\[\n].*\n|\n)*", "", t, flags=re.M))' "${_l}/contents/defaults"
+    grep -q '^\[ksplashrc\]' "${_l}/contents/defaults" && { echo "${_l##*/} still sets a splash" >&2; return 1; }
+    [[ -e "${_l}/contents/splash" ]] && { echo "${_l##*/} still has a splash" >&2; return 1; }
+  done
+  printf '[KSplash]\nEngine=none\nTheme=None\n' > "${pkgdir}/etc/xdg/ksplashrc"
+  grep -qx 'Engine=none' "${pkgdir}/etc/xdg/ksplashrc" || { echo "the splash is not turned off" >&2; return 1; }
+  # The login and lock screens: no logo, no computer name, no version; Restart and Shut Down ask first.
+  local _sd="${pkgdir}/usr/share/sddm/themes/choutes/Main.qml"
+  grep -qE 'id: logo|sddm.hostName|osVersion' "${_sd}" && { echo "the login screen still shows the logo, name or version" >&2; return 1; }
+  grep -q 'confirm.ask(button.action)' "${_sd}" || { echo "Restart and Shut Down do not ask first" >&2; return 1; }
+  grep -qE '@LOGO@|hostName|osVersion' "${pkgdir}/usr/share/choutes/lockscreen/ChoutesLock.qml" \
+    && { echo "the lock screen still shows the logo, name or version" >&2; return 1; }
+  return 0
 }
 
 # The Choutes Project cursors (pack 206).

@@ -11,7 +11,9 @@ Type=oneshot
 # again, so an early start could miss the last ones, such as the colours).
 ExecStartPre=-/usr/bin/sleep 4
 # A note for choutes-greeter-sync.path (system), which copies the settings as root.
-# The folders follow the accent colour (when the icons are the Choutes Project icons).
+# The accent colour in every part of Plasma (also after a change between light and dark), and
+# the folders in the accent colour (when the icons are the Choutes Project icons).
+ExecStart=-/usr/lib/choutes/accent-sync
 ExecStart=-/usr/lib/choutes/accent-folders
 ExecStart=-/usr/bin/touch /run/choutes-greeter/%u
 # After a change between light and dark: the panel icons in the new colours at once.

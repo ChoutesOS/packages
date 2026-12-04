@@ -213,6 +213,15 @@ if [[ -f "${DIR}/kernel" && -x /usr/lib/choutes/kernel ]]; then
   fi
 fi
 
+# 4. Pack 264: only the chosen Choutes Project kernel stays, with the kernels the user added
+#    (the installer of 2026.11.28 left linux-lts or a second kernel). The computer restarts next,
+#    so the kernel that runs now may go too.
+if [[ "$(cat "${DIR}/kind" 2>/dev/null)" != drivers && -x /usr/lib/choutes/kernel ]]; then
+  if ! CHOUTES_KERNEL_RESTART=1 "${inhibit[@]}" /usr/lib/choutes/kernel tidy >> "${OFFLINE_LINES}" 2>&1; then
+    say "The other kernels stay for now."
+  fi
+fi
+
 # The NVIDIA driver replaces Nouveau (or the other way round): the boot images are made again,
 # so that they contain the blacklist of Nouveau of nvidia-utils.
 if [[ -f "${DIR}/boot-images" ]] && command -v mkinitcpio >/dev/null 2>&1; then

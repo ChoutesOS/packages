@@ -631,7 +631,7 @@ Window {
                         fallback: "apps"
                         name: qsTr("Windows Programs")
                         text: qsTr("Open a .exe file with a double click; Wine is ready")
-                        onActivated: backend.openUrl("https://help.choutes.com")
+                        onActivated: backend.openUrl("https://wiki.choutes.com")
                     }
                     ToolTile {
                         width: (parent.width - 32) / 3
@@ -1072,7 +1072,7 @@ Window {
                     width: parent.width
                     spacing: 10
                     LinkChip { glyph: "users"; tint: "#5865F2"; label: qsTr("Discord"); url: "https://discord.gg/nYdsKv7Fra" }
-                    LinkChip { glyph: "help"; tint: "#9660F8"; label: qsTr("Help"); url: "https://help.choutes.com" }
+                    LinkChip { glyph: "help"; tint: "#9660F8"; label: qsTr("Help"); url: "https://wiki.choutes.com" }
                     LinkChip { glyph: "globe"; tint: "#2361D6"; label: qsTr("Website"); url: "https://choutes.com" }
                     LinkChip { glyph: "info"; tint: "#16804A"; label: qsTr("Email"); url: "mailto:admin@choutes.com" }
                     LinkChip { glyph: "heart"; tint: "#D62F4B"; label: qsTr("Donate"); url: "https://sociabuzz.com/choutesproject/tribe" }

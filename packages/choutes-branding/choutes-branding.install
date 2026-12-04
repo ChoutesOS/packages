@@ -1,14 +1,30 @@
-# A computer that had the boot splash under its earlier name (choutesos) gets the current one;
-# choutes-plymouth-rename.hook then makes the boot images again at the end of the update.
-post_install() {
+# Choutes Project boot screen v10 (choutes-project, choutes-project-light): the copy for the screens of
+# this computer (choutes-splash) becomes the boot screen; the boot images are made by
+# 90-choutes-boot-setup.hook at the end of the update (or by the installer).
+_splash() {
   local conf=/etc/plymouth/plymouthd.conf
   if [ -f "${conf}" ] && grep -q '^Theme=choutesos' "${conf}"; then
     sed -i 's/^Theme=choutesos/Theme=choutes/' "${conf}"
-    mkdir -p /var/lib/choutes
-    touch /var/lib/choutes/boot-splash-renamed
   fi
+  /usr/lib/choutes/boot-splash --no-initramfs || true
+  mkdir -p /var/lib/choutes-recovery
+}
+
+post_install() {
+  _splash
 }
 
 post_upgrade() {
-  post_install
+  _splash
+  # The firmware logo of the earlier boot splash is not used any more.
+  rm -f /var/lib/choutes/boot-splash-renamed
+  local d
+  for d in /usr/share/plymouth/themes/choutes /usr/share/plymouth/themes/choutes-light; do
+    rm -f "${d}/firmware-logo.png" 2>/dev/null
+    rmdir "${d}" 2>/dev/null || true
+  done
+}
+
+post_remove() {
+  rm -rf /usr/share/plymouth/themes/choutes-splash
 }

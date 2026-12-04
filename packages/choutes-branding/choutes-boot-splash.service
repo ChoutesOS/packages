@@ -1,10 +1,10 @@
 [Unit]
-Description=Show the Choutes Project boot splash in Choutes Project Light or Dark
+Description=Show the Choutes Project boot screen in Choutes Project Light or Dark
 After=choutes-greeter-sync.service
 ConditionPathExists=/usr/bin/mkinitcpio
 
 [Service]
 Type=oneshot
-ExecStart=/usr/lib/choutes/boot-splash
+ExecStart=/usr/lib/choutes/boot-setup
 Nice=10
 IOSchedulingClass=idle

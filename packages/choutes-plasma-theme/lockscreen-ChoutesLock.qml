@@ -2,7 +2,7 @@
     Choutes Project lock screen: the same screen as the Choutes Project login screen (SDDM theme), shown over
     the lock screen of Plasma by /usr/lib/choutes/lockscreen-build.
 
-    - Background, logo, computer name, version, clock and date, the card with the user picture,
+    - Background, clock and date (no logo, computer name, or version since pack 264), the card with the user picture,
       the greeting, the name, and the password field with its arrow button, exactly as on the
       login screen; light or dark, the accent colour, and 12 or 24 hours of the user (copied
       from Plasma by choutes-greeter-sync into @INFO@).
@@ -330,44 +330,6 @@ Item {
         id: stage
         anchors.fill: parent
         opacity: 0
-
-        // --- Top: logo, computer name, version -----------------------------------------
-        Image {
-            x: root.margin
-            y: root.margin
-            height: root.px(58)
-            width: root.px(172)
-            source: root.light ? "@LOGO@choutes-horizontal.svg" : "@LOGO@choutes-horizontal-white.svg"
-            sourceSize.height: 680
-            mipmap: true
-            fillMode: Image.PreserveAspectFit
-            horizontalAlignment: Image.AlignLeft
-            smooth: true
-        }
-        Column {
-            anchors.right: parent.right
-            anchors.rightMargin: root.margin
-            y: root.margin
-            spacing: root.px(2)
-            Text {
-                anchors.right: parent.right
-                text: root.infoText("hostName")
-                visible: text !== ""
-                color: root.textMuted
-                font.family: "Inter"
-                font.pixelSize: root.px(14)
-                font.weight: Font.Medium
-            }
-            Text {
-                anchors.right: parent.right
-                readonly property string version: root.infoText("osVersion")
-                text: version !== "" ? (root.infoText("osName") || "Choutes Project") + " " + version : ""
-                visible: text !== ""
-                color: root.textFaint
-                font.family: "Inter"
-                font.pixelSize: root.px(12)
-            }
-        }
 
         // --- Clock and date --------------------------------------------------------------
         Column {

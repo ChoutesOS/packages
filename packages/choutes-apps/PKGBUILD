@@ -8,8 +8,8 @@
 pkgbase=choutes-apps
 # About is part of Settings since 5.0 (Settings > About); Welcome replaces the old package.
 pkgname=('choutes-app-base' 'choutes-store' 'choutes-driver-manager' 'choutes-cleaner' 'choutes-welcome')
-pkgver=5.2.0
-pkgrel=43
+pkgver=5.3.0
+pkgrel=1
 arch=('any')
 url='https://choutes.com'
 license=('GPL-3.0-or-later')
@@ -107,10 +107,14 @@ source=('choutes-apps'
         'mascot-guide.png'
         'choutes-plasma-setup-mascot'
         'choutes-plasma-setup-mascot.hook'
-        'choutes-avatars.hook')
-sha256sums=('76107d6c4ef30bf42a06399bde00be357febe6b071c1deeed8021ab7d0fe20be'
+        'choutes-avatars.hook'
+        'choutes-gpu-check'
+        'choutes-gpu-check.service'
+        'choutes-gpu-notice'
+        'choutes-gpu-notice.desktop')
+sha256sums=('a0c2398aaa7de53ccb21d9e243dc3fb797e4cb8f79acda77289a6f7125b6a5b3'
             '1029d676bd1af5d8f0c5878580fee01aa5a7c7da7675dbdf3e13513d2dc65a9c'
-            '960e87d318024dfef32400cc510043faa27c740be1be21e54ee037acef442d6d'
+            'fc894dc551fb4cdc8e559bbe837afeee3f52083e7b577e91176773bcc0761325'
             '4397bbce38f94082d54bf55134a91ce80d53b255ac79e6e5f8b72240213a7064'
             'ebb0d8f785b35eae77a6c5ef3750efdf89b2627fc9abc633af971c5f1861ab7e'
             'a496a1f54322eb9be18bc30d41869f12584bfad3fb373536801fd9ea9dc78386'
@@ -126,7 +130,7 @@ sha256sums=('76107d6c4ef30bf42a06399bde00be357febe6b071c1deeed8021ab7d0fe20be'
             'afe93ea8a0dfbd1905350480bb3c80b6ba6770b3d846ded0ab0b62c0c9a37be6'
             'e93ed4643cdf0c1459f7c4a9a4fb0abec7c1e3abaeb4f8c9df3d4a0a7a1b7940'
             '9d15cb3ebe94615a8751b72c1193fd86c132907dfd8c1aaa1947da9df20c0d35'
-            '4eb3108e8a555224a5cd250bd9b184f898553d6cc13a873f85c8ce755f69f0cb'
+            '70618539e6a4fd199aebd37c7bca8758853deab6d4213c4aad993a976f1778b1'
             '40319ba23dfe7fe3710734ffdd5de620ba96c92f8a049e14942aefc049c7f746'
             '22f9f8f66dda26127f18465a2eff147158464d35e7bd8e5e260d0642d3e88624'
             'cb6814051ddc670387e91cfff1d9e335478a0d88b018bfff71fa7eda9cece3ac'
@@ -144,15 +148,15 @@ sha256sums=('76107d6c4ef30bf42a06399bde00be357febe6b071c1deeed8021ab7d0fe20be'
             '32d09f048490d1fd74f34c34622199819d8d4799836a6dd6bd5e507a69d0deb0'
             '1b4c2e436c07bfc3cf3fb98b7f05117f84985c26363226aa6e5782b733ff1b2b'
             '33e3e6f7cd7ddf2b50c3e4b8351e2569d9abe834df62f6a3327c16a42967643b'
-            '784292e21c98b3292ef11983110ebb15c9a85458a226d5b339af5eb6e69f980c'
+            'eeb8b735483b7d880fc8224aeb9c788063d5211ac2c0f33fea41cd07c19ef03d'
             'c862251e06252b4484861e64ba78af92c4fcef9512e817fe55d52d12d53af220'
             '724c2e66653d69b2ae0ddbe15474b8d83bfeab46d7d29cabaa7527a47323a1b0'
-            'db2105d4adf052bb48ebc80c7a5326474dfe8a57028528d9c92b8d3af5876ebf'
-            'c28886c90584e9efb0d6d0616ac1a3cb484eccec55a98144893382cf56c8e772'
+            '4c8c7e28993533ff1e9a426a554c7faa22f56b80efd9d28435aa05c20dccf5dc'
+            'b14b370f5a80c3706a80b62a2069f5700745f87f4a460710092b18b155fd2271'
             '2a7644f9601866caa89a980424ea24159aaa2ea8dafb029376d47af89be6a834'
             '294cbad3f72c6e5a00c0080b7e1ee849d2f6b7233bf08b1f4f66e42deb454e04'
             'b04401f26b0e7307146db724b946cf9bd256c57c96d98d2412ba343cb8f9b3b1'
-            '5d924edc471c56649c527e8cf7c09f4aa79527d159a1154544246ad02c482fcf'
+            '3722e7a3f8af9ad20957930a57f17bfe3bf9fac6d09a6a0254ea068bed10263e'
             'd76593254c894a05d2328804f62bc97b400c829f0996d40777350448d2b8c07a'
             '5021b14b081e1fa34f7d91f95167a68439ebee28a6e7706cd82f410fa7f751b5'
             'f5338cd488065ce7d859f972789817ad5f53a3625e1053c522972a5b40e9e405'
@@ -169,12 +173,12 @@ sha256sums=('76107d6c4ef30bf42a06399bde00be357febe6b071c1deeed8021ab7d0fe20be'
             '70e5706ffa8a9f1491af97257a6a172763d86733e7c3d1699a8942a3c075edaa'
             '8e7c3cc69e63bb2b08c1b920a82df07f247a06bc98a61b0b82d37059f78c1839'
             'e7a35d75f57ff7dd8f4911269ca463efd39e8193eb45268d989ad0d7e7ca9c15'
-            'b7bae0af48960ea2c38ab83484cffbe3594e91bbfaece3b4dc28abebcb163d2d'
+            '3601f22c50d2d7db7f0f56ea71e02fd002e86c9c1e51d4a2063c7de865c0e6c0'
             '04ce15a3510726e3adcddcfcd06609b2c299c30fe37303a9a2befa241c9d0b1b'
             'bd814e646a843c05b7b6e19f0b66c2e78c20b7b0a92bf933568a659db897e7f3'
             'b8ec166b091616888e4b7f9e16271a5275d17a2f018b5cf7afa95dc4a169c5be'
             '8a2c9737917e98bc19ed68be60bce7050379da5cc849e0638f2cb3ec49b1081d'
-            'd1d0bfa6c8d26b8b90091110244cfc67386d4f428f4556c64f5a6b2e2bf6e7e6'
+            'f4506c74b3aa2769f09617b51b86462603b6ccddcf663528d94ab438775f1c66'
             '5dbf4f30b2ebb416ad3572fa9786f644a468a8a55c7a2a90cac8ae80681c8830'
             'afcf039ca1f4fc603587da4fc8fa9429c561be337f208b4d26233494325a0d42'
             '4f91c7d95fe4763bff8dcbcb5eadf38959a6f6641dda685f519b4bec50fbe564'
@@ -202,7 +206,11 @@ sha256sums=('76107d6c4ef30bf42a06399bde00be357febe6b071c1deeed8021ab7d0fe20be'
             '6e456fc965b3124b86b638dc977737c0d3ae1ca870b29d939a365a0ed8d0b17f'
             'b84d5093b5e0dbe2bf485df0c60d6d489163116c107c3bb7c5f4b78797f59840'
             'ce229f993b04685ee6879e8e0cce45422eb2483ac0d537347bba5818a782f37c'
-            '4c83436a848ec4b4b390116c2fce3f45925981388c712d15e3d6f8cd986b6e56')
+            '4c83436a848ec4b4b390116c2fce3f45925981388c712d15e3d6f8cd986b6e56'
+            '99a4ffc52c268f7877413ac8b7a9936c7e14ba3002a8f425420743f0b320cd1d'
+            '23796a33a3b1c096ff54a9f96efd9e8221dd965b81c8021523455b9d59c79999'
+            '9b6ee14ea0776500ac7d3de9df5a8fa6111e02aeeb9f786d4e40a24e4fe71c35'
+            'd64b08c854bc11005e7be66df4816f84eb86b692e45853ae717d3e0966bb4363')
 
 _share=usr/share/choutes/apps
 
@@ -367,6 +375,14 @@ package_choutes-driver-manager() {
   install -Dm644 choutes-drivers.svg "${pkgdir}/usr/share/icons/hicolor/scalable/apps/choutes-drivers.svg"
   # Driver Manager installs as root through pkexec with this helper only.
   install -Dm755 choutes-driver-install "${pkgdir}/usr/lib/choutes/driver-install"
+  # Pack 264: a graphics card that was changed is noticed at the start (gpu-check) and prepared for
+  # (boot images, boot menu, shader caches); a notification after login opens Drivers.
+  install -Dm755 choutes-gpu-check "${pkgdir}/usr/lib/choutes/gpu-check"
+  install -Dm644 choutes-gpu-check.service "${pkgdir}/usr/lib/systemd/system/choutes-gpu-check.service"
+  install -d "${pkgdir}/usr/lib/systemd/system/multi-user.target.wants"
+  ln -s ../choutes-gpu-check.service "${pkgdir}/usr/lib/systemd/system/multi-user.target.wants/choutes-gpu-check.service"
+  install -Dm755 choutes-gpu-notice "${pkgdir}/usr/lib/choutes/gpu-notice"
+  install -Dm644 choutes-gpu-notice.desktop "${pkgdir}/etc/xdg/autostart/choutes-gpu-notice.desktop"
 }
 
 package_choutes-cleaner() {

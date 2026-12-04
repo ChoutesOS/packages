@@ -1,0 +1,107 @@
+#!/usr/bin/bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Choutes Project: the boot images (mkinitcpio) for the boot screen and the recovery screens.
+#   boot-setup            check the settings below, make the boot screen (boot-splash), and make
+#                         the boot images again when something changed
+#   boot-setup --force    make the boot images again in any case
+# Run after an update of the boot screen, of mkinitcpio, of Plymouth, or of a kernel (pacman hook),
+# by the installer, and when the graphics card of the computer changed (gpu-check).
+#   - HOOKS: "plymouth" right after "udev" (or "systemd"), so the boot screen shows from the start;
+#     "choutes-recovery" right after "filesystems" (busybox boot images only), for the recovery screens.
+#   - /etc/mkinitcpio.conf.d/choutes-gpu.conf: the driver of every graphics card of this computer
+#     (amdgpu, radeon, i915, xe, nouveau) loaded first, so the boot screen has the full resolution.
+set -u
+CONF=/etc/mkinitcpio.conf
+GPU=/etc/mkinitcpio.conf.d/choutes-gpu.conf
+force=0; [[ "${1:-}" == --force ]] && force=1
+changed=0
+
+# An image of the installation medium being built: its own boot images are made by mkarchiso.
+if [[ -f /etc/mkinitcpio.conf.d/archiso.conf ]]; then
+  /usr/lib/choutes/boot-splash --no-initramfs
+  exit 0
+fi
+
+if [[ -f "${CONF}" ]]; then
+  line="$(grep -E '^HOOKS=' "${CONF}" | tail -n 1)"
+  if [[ -n "${line}" ]]; then
+    new="${line}"
+    if ! grep -Eq '[( ]plymouth[) ]' <<<"${new}"; then
+      if grep -Eq '[( ]systemd[) ]' <<<"${new}"; then
+        new="$(sed -E 's/([( ])systemd([) ])/\1systemd plymouth\2/' <<<"${new}")"
+      else
+        new="$(sed -E 's/([( ])udev([) ])/\1udev plymouth\2/' <<<"${new}")"
+      fi
+    fi
+    if [[ -f /usr/lib/initcpio/install/choutes-recovery ]] && ! grep -Eq '[( ]systemd[) ]' <<<"${new}" \
+       && ! grep -Eq '[( ]choutes-recovery[) ]' <<<"${new}" && grep -Eq '[( ]filesystems[) ]' <<<"${new}"; then
+      new="$(sed -E 's/([( ])filesystems([) ])/\1filesystems choutes-recovery\2/' <<<"${new}")"
+    fi
+    if [[ "${new}" != "${line}" ]]; then
+      cp -f "${CONF}" "${CONF}.choutes-backup"
+      python3 - "${CONF}" "${line}" "${new}" <<'PY' || exit 1
+import sys
+path, old, new = sys.argv[1:]
+text = open(path).read().split("\n")
+for i in range(len(text) - 1, -1, -1):
+    if text[i] == old:
+        text[i] = new
+        break
+open(path, "w").write("\n".join(text))
+PY
+      echo "boot-setup: ${new}"
+      changed=1
+    fi
+  fi
+fi
+
+# The drivers of the graphics cards, first in the boot images.
+mods=()
+for dev in /sys/bus/pci/devices/*; do
+  [[ "$(cat "${dev}/class" 2>/dev/null)" == 0x03* ]] || continue
+  drv=""; [[ -L "${dev}/driver" ]] && drv="$(basename "$(readlink "${dev}/driver")")"
+  case "${drv}" in
+    amdgpu|radeon|i915|xe|nouveau) mods+=("${drv}") ;;
+    nvidia) mods+=(nvidia nvidia_modeset nvidia_uvm nvidia_drm) ;;
+    "")
+      case "$(cat "${dev}/vendor" 2>/dev/null)" in
+        0x1002) mods+=(amdgpu) ;;
+        0x8086) mods+=(i915) ;;
+        0x10de) if pacman -Qq nvidia-utils >/dev/null 2>&1; then mods+=(nvidia nvidia_modeset nvidia_uvm nvidia_drm); else mods+=(nouveau); fi ;;
+      esac ;;
+  esac
+done
+want=""
+if (( ${#mods[@]} )); then
+  mapfile -t mods < <(printf '%s\n' "${mods[@]}" | awk '!s[$0]++')
+  want="# Choutes Project (boot-setup): the drivers of the graphics cards of this computer, loaded first.
+MODULES+=(${mods[*]})"
+fi
+if [[ -n "${want}" ]]; then
+  if [[ "$(cat "${GPU}" 2>/dev/null)" != "${want}" ]]; then
+    install -d -m 755 /etc/mkinitcpio.conf.d
+    printf '%s\n' "${want}" > "${GPU}"
+    echo "boot-setup: drivers first: ${mods[*]}"
+    changed=1
+  fi
+elif [[ -f "${GPU}" ]] && [[ -d /sys/bus/pci/devices ]] && ls /sys/bus/pci/devices/* >/dev/null 2>&1; then
+  rm -f "${GPU}"; changed=1
+fi
+
+/usr/lib/choutes/boot-splash --no-initramfs
+splash="$(plymouth-set-default-theme 2>/dev/null)"
+stampfile=/var/lib/choutes/boot-images
+mkdir -p /var/lib/choutes
+state="$(cat "${CONF}" "${GPU}" /usr/share/plymouth/themes/choutes-splash/.stamp 2>/dev/null | sha256sum | cut -c1-16) ${splash}"
+[[ "$(cat "${stampfile}" 2>/dev/null)" == "${state}" ]] || changed=1
+(( changed || force )) || exit 0
+ls /usr/lib/modules/*/vmlinuz >/dev/null 2>&1 || exit 0
+echo "boot-setup: making the boot images again"
+if command -v systemd-inhibit >/dev/null 2>&1 && [[ -d /run/systemd/system ]] && ! systemd-detect-virt --chroot --quiet 2>/dev/null; then
+  systemd-inhibit --what=shutdown:sleep --who="Choutes Project" --why="Updating the boot screen" --mode=block /usr/bin/mkinitcpio -P
+else
+  /usr/bin/mkinitcpio -P
+fi
+rc=$?
+(( rc == 0 )) && echo "${state}" > "${stampfile}"
+exit "${rc}"

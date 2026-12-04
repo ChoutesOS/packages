@@ -11,6 +11,9 @@
 #   kernel apply TARGET      install TARGET (from the download if there is one), then remove the
 #                            other kernels and make the boot menu again (also at the restart)
 #   kernel switch TARGET     Kernel Manager: the same, online
+#   kernel tidy              only the chosen Choutes Project kernel stays, with the kernels that the
+#                            user added (pack 264); the kernel that runs now stays too, unless the
+#                            computer restarts next (CHOUTES_KERNEL_RESTART=1, the offline update)
 # Runs as root: system-update kernel ..., the offline update, or choutes-update.
 set -u
 export LC_ALL=C.UTF-8
@@ -30,6 +33,25 @@ secure_boot() {
   return 1
 }
 installed() { pacman -Qq 2>/dev/null | grep -E "${OTHERS}"; }
+ADDED=/var/lib/choutes/kernels-added      # kernels added with Kernel Manager or Software (pack 264)
+# added_by_user NAME KEPT: NAME was added after the Choutes Project kernel KEPT was installed (in a
+# later run of pacman, /var/log/pacman.log), or with Kernel Manager since pack 264. A kernel that
+# came with the installation (linux-lts of the medium, the second Choutes Project kernel of the
+# installer) was not.
+added_by_user() {
+  grep -qsxF -- "$1" "${ADDED}" && return 0
+  awk -v c="$1" -v k="$2" '
+    / \[PACMAN\] Running / { run++ }
+    / \[ALPM\] installed / {
+      name = $0; sub(/^.* \[ALPM\] installed /, "", name); sub(/ \(.*$/, "", name)
+      if (name == k && !kr) kr = run
+      if (name == c) cr = run
+    }
+    END { exit !(kr && cr > kr) }' /var/log/pacman.log 2>/dev/null
+}
+complete_kernel() {   # complete_kernel PACKAGE: its startup files and modules are there
+  [[ -s "/boot/vmlinuz-$1" && -s "/boot/initramfs-$1.img" ]] && grep -qsx "$1" /usr/lib/modules/*/pkgbase
+}
 pkg_of() { [[ "$1" == choutes ]] && echo "${V3}" || echo "${LTS}"; }
 wanted() {   # the packages of a target: the kernel, its headers when DKMS modules are built
   local k; k="$(pkg_of "$1")"
@@ -69,6 +91,52 @@ case "${1:-}" in
     done
     exit 0
     ;;
+  tidy)
+    chosen="$(cat /var/lib/choutes/kernel 2>/dev/null)"
+    [[ "${chosen}" == choutes || "${chosen}" == lts ]] || { echo "tidy: no Choutes Project kernel was chosen yet"; exit 0; }
+    keep="$(pkg_of "${chosen}")"
+    if ! complete_kernel "${keep}"; then
+      echo "tidy: ${keep} is not complete; every kernel stays"
+      exit 0
+    fi
+    other="${V3}"; [[ "${keep}" == "${V3}" ]] && other="${LTS}"
+    running="$(cat "/usr/lib/modules/$(uname -r)/pkgbase" 2>/dev/null)"
+    gone=()
+    while read -r k; do
+      [[ -n "${k}" ]] || continue
+      case "${k}" in
+        linux-lts|"${other}"|linux-xanmod*) ;;
+        *) continue ;;
+      esac
+      if added_by_user "${k}" "${keep}"; then
+        echo "tidy: ${k} was added by you; it stays"
+        continue
+      fi
+      if [[ "${k}" == "${running}" && -z "${CHOUTES_KERNEL_RESTART:-}" ]]; then
+        echo "tidy: ${k} runs now; it is removed with the next update after a restart"
+        continue
+      fi
+      gone+=("${k}")
+      pacman -Qq "${k}-headers" >/dev/null 2>&1 && gone+=("${k}-headers")
+    done < <(installed | grep -v -- '-headers$')
+    (( ${#gone[@]} > 0 )) || { echo "tidy: only ${keep} (and the kernels you added) are installed"; exit 0; }
+    pgrep -x pacman >/dev/null && { echo "tidy: another installation runs; next time"; exit 0; }
+    # shellcheck source=/dev/null
+    . /usr/lib/choutes/pacman-token.sh
+    choutes_pacman_token
+    echo "Removing the kernels that came with the installation: ${gone[*]}…"
+    pacman -Rdd --noconfirm -- "${gone[@]}" || fail "The other kernels could not be removed; ${keep} stays the first in the boot menu."
+    for o in "${gone[@]}"; do
+      [[ "${o}" == *-headers ]] && continue
+      rm -f "/boot/vmlinuz-${o}" "/boot/initramfs-${o}.img" "/boot/initramfs-${o}-fallback.img" "/etc/mkinitcpio.d/${o}.preset"
+    done
+    if command -v grub-mkconfig >/dev/null 2>&1 && [[ -d /boot/grub ]]; then
+      [[ -x /usr/lib/choutes/grub-quiet ]] && /usr/lib/choutes/grub-quiet >/dev/null 2>&1
+      grub-mkconfig -o /boot/grub/grub.cfg >/dev/null 2>&1 || fail "The boot menu could not be made. Do not restart; send this log on the Choutes Project Discord server."
+    fi
+    echo "Done. Only ${keep} and the kernels you added are installed."
+    exit 0
+    ;;
   add|remove)
     # Another kernel next to the Choutes Project kernel (Kernel Manager, pack 220): only the kernels
     # of the Arch Linux repositories are added here (AUR kernels are built by Software). A kernel is
@@ -87,6 +155,8 @@ case "${1:-}" in
       echo "Installing ${name}…"
       pacman -S --needed --noconfirm -- "${pkgs[@]}" || fail "${name} could not be installed. Nothing else was changed."
       [[ -s "/boot/vmlinuz-${name}" && -s "/boot/initramfs-${name}.img" ]] || fail "${name} is not complete (no startup files); the Choutes Project kernel stays the first."
+      install -d -m 755 /var/lib/choutes
+      grep -qsxF -- "${name}" "${ADDED}" || echo "${name}" >> "${ADDED}"
     else
       running="$(cat "/usr/lib/modules/$(uname -r)/pkgbase" 2>/dev/null)"
       [[ "${running}" == "${name}" ]] && fail "${name} runs now. Start another kernel first (boot menu), then remove it."
@@ -97,6 +167,7 @@ case "${1:-}" in
       pacman -Qq "${name}-headers" >/dev/null 2>&1 && rm_pkgs+=("${name}-headers")
       echo "Removing ${name}…"
       pacman -Rns --noconfirm -- "${rm_pkgs[@]}" || fail "${name} could not be removed."
+      [[ -f "${ADDED}" ]] && sed -i "/^${name}\$/d" "${ADDED}"
     fi
     if command -v grub-mkconfig >/dev/null 2>&1 && [[ -d /boot/grub ]]; then
       echo "Making the boot menu…"

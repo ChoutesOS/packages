@@ -172,14 +172,20 @@ pacman_keyring() {
 }
 
 # System packages of newer images, for computers installed with an older one: installed right
-# after a full system update (never alone, so never as a partial upgrade). fwupd: the Firmware
-# Security page of Info Center and firmware updates.
-ADDED_PACKAGES=(fwupd)
-added_packages() {
-  local missing=() p
+# after a full system update (never alone, so never as a partial upgrade), and with the updates
+# that are installed at a restart (offline-prepare). fwupd: the Firmware Security page of Info
+# Center and firmware updates. Pack 264: Disk Usage Analyzer (baobab), and the Choutes Project
+# wallpapers and cursors, which some computers updated from 2026.11.21 did not have.
+ADDED_PACKAGES=(fwupd baobab choutes-wallpapers choutes-cursors)
+missing_added() {   # the packages of ADDED_PACKAGES that are not installed, one per line
+  local p
   for p in "${ADDED_PACKAGES[@]}"; do
-    pacman -Q -- "${p}" >/dev/null 2>&1 || missing+=("${p}")
+    pacman -Q -- "${p}" >/dev/null 2>&1 || echo "${p}"
   done
+}
+added_packages() {
+  local missing=()
+  mapfile -t missing < <(missing_added)
   (( ${#missing[@]} > 0 )) || return 0
   echo "Adding new system parts: ${missing[*]}"
   pacman -S --needed --noconfirm --asexplicit -- "${missing[@]}" || echo "Not added now: ${missing[*]} (next time)"
@@ -306,7 +312,7 @@ case "${mode}" in
       R)
         for p in "${files[@]}"; do
           name_ok "${p}" || fail "Not a package name: ${p}"
-          [[ "${p}" =~ ^(base|base-devel|linux.*|systemd.*|glibc|pacman.*|plasma.*|kwin.*|sddm.*|choutes-.*|grub|mkinitcpio.*|networkmanager.*|sudo|polkit.*|mesa|lib32-mesa|nvidia.*|paru.*|steam)$ ]] \
+          [[ "${p}" =~ ^(base|base-devel|linux-firmware.*|linux-api-headers|linux-choutesproject.*|systemd.*|glibc|pacman.*|plasma.*|kwin.*|sddm.*|choutes-.*|grub|mkinitcpio.*|networkmanager.*|sudo|polkit.*|mesa|lib32-mesa|nvidia.*|paru.*|steam)$ ]] \
             && fail "${p} is a part of Choutes Project and is not removed."
         done
         pacman -R "${args[@]}" -- "${files[@]}" ;;
@@ -409,8 +415,13 @@ case "${mode}" in
         *)
           grep -qxF -- "${p}" /usr/share/choutes/system-packages 2>/dev/null \
             && fail "${p} is a part of Choutes Project and cannot be removed here."
-          [[ "${p}" =~ ^(base|base-devel|linux.*|systemd.*|glibc|pacman.*|plasma.*|kwin.*|sddm.*|choutes-.*|grub|mkinitcpio.*|networkmanager.*|pipewire.*|wireplumber|sudo|polkit.*|dolphin|konsole|systemsettings|flatpak|xdg-desktop-portal.*|mesa|lib32-mesa|nvidia.*|calamares.*|kio.*|breeze.*|qt6-.*|kf6-.*|python.*|paru.*|cups.*|ghostscript|lib32-libcups|wine.*)$ ]] \
+          [[ "${p}" =~ ^(base|base-devel|linux-firmware.*|linux-api-headers|linux-choutesproject.*|systemd.*|glibc|pacman.*|plasma.*|kwin.*|sddm.*|choutes-.*|grub|mkinitcpio.*|networkmanager.*|pipewire.*|wireplumber|sudo|polkit.*|dolphin|konsole|systemsettings|flatpak|xdg-desktop-portal.*|mesa|lib32-mesa|nvidia.*|calamares.*|kio.*|breeze.*|qt6-.*|kf6-.*|python.*|paru.*|cups.*|ghostscript|lib32-libcups|wine.*)$ ]] \
             && fail "${p} is a part of Choutes Project and cannot be removed here."
+          # Pack 264: other kernels (linux-cachyos, linux-zen, ...) are the user's own and can be
+          # removed, but never the kernel that runs now, and never the last one (remove-guard).
+          if [[ "$(cat "/usr/lib/modules/$(uname -r)/pkgbase" 2>/dev/null)" == "${p}" ]]; then
+            fail "${p} is the kernel that runs now. Start another kernel first (boot menu), then remove it."
+          fi
           ;;
       esac
       pacman -Q -- "${p}" >/dev/null 2>&1 || fail "${p} is not installed."
@@ -484,8 +495,11 @@ case "${mode}" in
         fi
       else
         echo "Downloading the Choutes Project system update…"
-        pacman -Suw --noconfirm || { rm -rf "${OFFLINE}"; fail "The update could not be downloaded. Check the internet connection and try again."; }
+        mapfile -t added < <(missing_added)
+        pacman -Suw --noconfirm -- "${added[@]}" || { rm -rf "${OFFLINE}"; fail "The update could not be downloaded. Check the internet connection and try again."; }
         echo all > "${OFFLINE}/sync"
+        # New parts of Choutes Project come with the update (pack 264).
+        (( ${#added[@]} > 0 )) && printf '%s\n' "${added[@]}" > "${OFFLINE}/install"
       fi
       # The Choutes Project kernel for this processor, once (it replaces XanMod and the others).
       ktarget="$(/usr/lib/choutes/kernel plan 2>/dev/null)"
@@ -516,6 +530,8 @@ case "${mode}" in
       echo "Installing the Choutes Project system update…"
       pacman -Su --noconfirm || fail "The update failed. Send a screenshot on the Choutes Project Discord server, and we will help."
       added_packages
+      # Pack 264: only the chosen Choutes Project kernel stays (and the kernels the user added).
+      [[ -x /usr/lib/choutes/kernel ]] && /usr/lib/choutes/kernel tidy || true
       done_text="Done. Your system is up to date."
     fi
     ;;

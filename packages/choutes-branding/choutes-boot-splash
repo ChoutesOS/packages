@@ -1,31 +1,106 @@
 #!/usr/bin/bash
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Choutes Project: the boot splash follows Choutes Project Light or Dark, as the login screen does (the
-# colours of the first user of this computer, "scheme" in the settings of the login screen,
-# written by choutes-greeter-sync). Run by choutes-boot-splash.service when the settings of
-# the login screen change. When the splash has to change, the boot images are made again in
-# the background (mkinitcpio -P); turning the computer off waits until that is done. A boot
-# splash that is not a Choutes Project splash (chosen by the user) is left alone.
+# Choutes Project boot screen (Plymouth theme "Choutes Project" v10, dark and light).
+#   boot-splash                 follow Choutes Project Light or Dark of the login screen, then make the
+#                               boot images again when the boot screen changed (choutes-boot-splash.service)
+#   boot-splash --no-initramfs  the same, without making the boot images (the caller makes them)
+#   boot-splash --force         make the boot screen again even when nothing changed
+#
+# The themes of the package (/usr/share/plymouth/themes/choutes-project and choutes-project-light)
+# have every size of the logo (720p to 4K, about 30 MB). The boot images only get the sizes of the
+# screens of this computer: the theme "choutes-splash" is a copy with those sizes (720p and 1080p
+# when no screen can be seen, as in a chroot), so the boot images stay small (also systemd-boot,
+# whose images live on the EFI partition). A boot screen chosen by the user (another theme) is
+# left alone.
 set -u
-CONF=/usr/share/sddm/themes/choutes/theme.conf.user
-scheme="$(sed -n 's/^scheme=//p' "${CONF}" 2>/dev/null | head -n 1)"
-want=choutes
-[[ "${scheme}" == light ]] && want=choutes-light
-[[ -f "/usr/share/plymouth/themes/${want}/${want}.plymouth" ]] || exit 0
+SDDM_CONF=/usr/share/sddm/themes/choutes/theme.conf.user
+THEMES=/usr/share/plymouth/themes
+FIT="${THEMES}/choutes-splash"
+initramfs=1 force=0
+for a in "$@"; do
+  case "${a}" in
+    --no-initramfs) initramfs=0 ;;
+    --force) force=1 ;;
+    *) echo "usage: boot-splash [--no-initramfs] [--force]" >&2; exit 2 ;;
+  esac
+done
+command -v plymouth-set-default-theme >/dev/null 2>&1 || exit 0
+
+scheme="$(sed -n 's/^scheme=//p' "${SDDM_CONF}" 2>/dev/null | head -n 1)"
+src=choutes-project
+[[ "${scheme}" == light ]] && src=choutes-project-light
+[[ -f "${THEMES}/${src}/${src}.script" ]] || { echo "boot-splash: ${src} is missing"; exit 0; }
+
 now="$(plymouth-set-default-theme 2>/dev/null)"
 case "${now}" in
-  choutes|choutes-light) ;;
-  *) exit 0 ;;
+  ""|choutes|choutes-light|choutes-project|choutes-project-light|choutes-splash|text|details|bgrt|spinner) ;;
+  *) echo "boot-splash: the boot screen ${now} was chosen; it stays"; exit 0 ;;
 esac
-[[ "${now}" == "${want}" ]] && exit 0
-plymouth-set-default-theme "${want}" || exit 1
-echo "boot splash: ${want}; making the boot images again"
-if systemd-inhibit --what=shutdown:sleep --who="Choutes Project" --why="Updating the boot splash" --mode=block \
-     /usr/bin/mkinitcpio -P; then
+
+# Sizes of the logo: 0 = 720p, 1 = 1080p, 2 = 1440p, 3 = 4K (the shorter side of every connected screen).
+declare -A need=()
+for d in /sys/class/drm/card*-*; do
+  [[ -r "${d}/status" && -r "${d}/modes" ]] || continue
+  [[ "$(<"${d}/status")" == connected ]] || continue
+  read -r mode < "${d}/modes" || continue
+  w=${mode%%x*}; h=${mode#*x}; h=${h%%[!0-9]*}
+  [[ "${w}" =~ ^[0-9]+$ && "${h}" =~ ^[0-9]+$ ]] || continue
+  s=$(( w < h ? w : h )); r=$(( s * 100 / 720 ))
+  v=0; (( r >= 125 )) && v=1; (( r >= 175 )) && v=2; (( r >= 250 )) && v=3
+  need[${v}]=1
+done
+(( ${#need[@]} )) || { need[0]=1; need[1]=1; }
+sizes="$(printf '%s\n' "${!need[@]}" | sort -n | tr -d '\n')"
+stamp="${src} ${sizes} $(sha256sum "${THEMES}/${src}/${src}.script" | cut -c1-16)"
+
+if (( ! force )) && [[ "${now}" == choutes-splash && -f "${FIT}/.stamp" && "$(<"${FIT}/.stamp")" == "${stamp}" ]]; then
   exit 0
 fi
-# The boot images could not be made with the new splash: back to the previous one.
-echo "the boot images could not be made; the previous boot splash is kept"
-plymouth-set-default-theme "${now}"
-systemd-inhibit --what=shutdown:sleep --who="Choutes Project" --why="Updating the boot splash" --mode=block /usr/bin/mkinitcpio -P
-exit 1
+
+tags=(10 15 20 30)
+tmp="$(mktemp -d "${THEMES}/.choutes-splash.XXXXXX")" || exit 1
+trap 'rm -rf "${tmp}"' EXIT
+for f in "${THEMES}/${src}"/*; do
+  n="${f##*/}"
+  case "${n}" in "${src}.plymouth"|"${src}.script") continue ;; esac
+  if [[ "${n}" =~ ^(f|fg|fl|tx|rl|rt|rs|rc|rh|rg)(10|15|20|30)[_.].*\.png$ ]]; then
+    keep=0
+    for v in 0 1 2 3; do
+      [[ -n "${need[${v}]:-}" && "${BASH_REMATCH[2]}" == "${tags[${v}]}" ]] && keep=1
+    done
+    (( keep )) || continue
+  fi
+  cp -p "${f}" "${tmp}/${n}"
+done
+cp -p "${THEMES}/${src}/${src}.script" "${tmp}/choutes-splash.script"
+for v in 0 1 2 3; do
+  [[ -n "${need[${v}]:-}" ]] || sed -i "s/^have\[${v}\] = 1;/have[${v}] = 0;/" "${tmp}/choutes-splash.script"
+done
+name="Choutes Project"; [[ "${src}" == choutes-project-light ]] && name="Choutes Project (Light)"
+cat > "${tmp}/choutes-splash.plymouth" <<THEME
+[Plymouth Theme]
+Name=${name}
+Description=The boot screen of Choutes Project, with the sizes of the screens of this computer.
+ModuleName=script
+
+[script]
+ImageDir=${FIT}
+ScriptFile=${FIT}/choutes-splash.script
+THEME
+echo "${stamp}" > "${tmp}/.stamp"
+chmod 755 "${tmp}"
+rm -rf "${FIT}.old"
+[[ -d "${FIT}" ]] && mv "${FIT}" "${FIT}.old"
+mv "${tmp}" "${FIT}"
+trap - EXIT
+rm -rf "${FIT}.old"
+plymouth-set-default-theme choutes-splash || exit 1
+echo "boot-splash: ${name}, sizes ${sizes}"
+(( initramfs )) || exit 0
+# No kernel yet (an image being built): nothing to make.
+ls /usr/lib/modules/*/vmlinuz >/dev/null 2>&1 || exit 0
+if command -v systemd-inhibit >/dev/null 2>&1 && [[ -d /run/systemd/system ]]; then
+  systemd-inhibit --what=shutdown:sleep --who="Choutes Project" --why="Updating the boot screen" --mode=block /usr/bin/mkinitcpio -P
+else
+  /usr/bin/mkinitcpio -P
+fi

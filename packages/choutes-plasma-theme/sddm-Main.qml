@@ -8,8 +8,8 @@
     - Bottom left: the accounts of this computer, as on Windows, and "Other user" to type a
       user name.
     - Bottom right: session, keyboard layout (click to change), larger text, Sleep, Restart,
-      and Shut Down.
-    - Top: Choutes Project logo, computer name, and Choutes Project version.
+      and Shut Down; Restart and Shut Down ask first ("Are you sure?").
+    - No logo, no computer name, and no version (pack 264): only the clock above the card.
     - Every size follows the screen size (from 1024x600 to 4K and portrait screens).
     - The background does not move. Animations only answer what the user does: buttons,
       typing the password (each dot appears), checking the password, a wrong password.
@@ -213,45 +213,6 @@ Rectangle {
         id: stage
         anchors.fill: parent
         opacity: 0
-
-        // --- Top: logo, computer name, version -----------------------------------------
-        Image {
-            id: logo
-            x: root.margin
-            y: root.margin
-            height: root.px(58)
-            width: root.px(172)
-            source: root.light ? root.setting("logoLight", "/usr/share/choutes/logo/choutes-horizontal.svg")
-                               : root.setting("logo", "/usr/share/choutes/logo/choutes-horizontal-white.svg")
-            sourceSize.height: 680
-            mipmap: true
-            fillMode: Image.PreserveAspectFit
-            horizontalAlignment: Image.AlignLeft
-            smooth: true
-        }
-        Column {
-            anchors.right: parent.right
-            anchors.rightMargin: root.margin
-            y: root.margin
-            spacing: root.px(2)
-            Text {
-                anchors.right: parent.right
-                text: typeof sddm !== "undefined" && sddm.hostName ? sddm.hostName : ""
-                color: root.textMuted
-                font.family: "Inter"
-                font.pixelSize: root.px(14)
-                font.weight: Font.Medium
-            }
-            Text {
-                anchors.right: parent.right
-                readonly property string version: root.setting("osVersion", "")
-                text: version !== "" ? root.setting("osName", "Choutes Project") + " " + version : ""
-                visible: text !== ""
-                color: root.textFaint
-                font.family: "Inter"
-                font.pixelSize: root.px(12)
-            }
-        }
 
         // --- Clock and date --------------------------------------------------------------
         Column {
@@ -808,8 +769,7 @@ Rectangle {
                         onClicked: {
                             if (button.action === "text") root.largeText = !root.largeText;
                             else if (button.action === "suspend") sddm.suspend();
-                            else if (button.action === "reboot") sddm.reboot();
-                            else sddm.powerOff();
+                            else confirm.ask(button.action);
                         }
                     }
                 }
@@ -883,6 +843,118 @@ Rectangle {
                                     keyboard.currentLayout = choice.index;
                                 popups.close();
                                 password.forceActiveFocus();
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        // --- "Are you sure?" before Restart and Shut Down (pack 264) ------------------------
+        Item {
+            id: confirm
+            objectName: "confirmDialog"
+            property string action: ""
+            function ask(what) {
+                popups.close();
+                action = what;
+                confirmCard.forceActiveFocus();
+            }
+            function cancel() {
+                action = "";
+                if (root.otherUser && typedName.text === "") typedName.forceActiveFocus(); else password.forceActiveFocus();
+            }
+            function accept() {
+                var what = action;
+                action = "";
+                if (what === "reboot") sddm.reboot(); else if (what === "powerOff") sddm.powerOff();
+            }
+            anchors.fill: parent
+            z: 20
+            visible: opacity > 0
+            opacity: action !== "" ? 1 : 0
+            Behavior on opacity { NumberAnimation { duration: 160 } }
+            Rectangle {
+                anchors.fill: parent
+                color: root.light ? "#66F5F4F9" : "#990B0A12"
+            }
+            MouseArea {
+                anchors.fill: parent
+                hoverEnabled: true
+                onClicked: confirm.cancel()
+            }
+            Rectangle {
+                id: confirmCard
+                anchors.centerIn: parent
+                width: Math.min(root.px(420), parent.width - root.margin * 2)
+                height: confirmColumn.implicitHeight + root.px(48)
+                radius: root.px(20)
+                color: root.popup
+                border.width: 1
+                border.color: root.line
+                scale: confirm.action !== "" ? 1 : 0.96
+                Behavior on scale { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
+                focus: confirm.action !== ""
+                Keys.onEscapePressed: confirm.cancel()
+                Keys.onReturnPressed: confirm.accept()
+                Keys.onEnterPressed: confirm.accept()
+                MouseArea { anchors.fill: parent }
+                Column {
+                    id: confirmColumn
+                    x: root.px(24)
+                    y: root.px(24)
+                    width: parent.width - root.px(48)
+                    spacing: root.px(8)
+                    Text {
+                        width: parent.width
+                        text: confirm.action === "reboot" ? qsTr("Restart the computer?") : qsTr("Shut down the computer?")
+                        color: root.text
+                        font.family: "Inter"
+                        font.pixelSize: root.px(19)
+                        font.weight: Font.DemiBold
+                        wrapMode: Text.WordWrap
+                    }
+                    Text {
+                        width: parent.width
+                        text: qsTr("Are you sure? Work that is not saved in other accounts is lost.")
+                        color: root.textMuted
+                        font.family: "Inter"
+                        font.pixelSize: root.px(13)
+                        wrapMode: Text.WordWrap
+                    }
+                    Item { width: 1; height: root.px(12) }
+                    Row {
+                        anchors.right: parent.right
+                        spacing: root.px(10)
+                        Repeater {
+                            model: ["cancel", "accept"]
+                            Rectangle {
+                                id: answer
+                                required property string modelData
+                                readonly property bool main: modelData === "accept"
+                                width: Math.max(root.px(104), answerText.implicitWidth + root.px(32))
+                                height: root.px(40)
+                                radius: height / 2
+                                color: main ? (answerArea.pressed ? root.accentPressed : answerArea.containsMouse ? root.accentHover : root.accent)
+                                     : (answerArea.pressed ? root.surfacePressed : answerArea.containsMouse ? root.surfaceHover : root.surface)
+                                border.width: main ? 0 : 1
+                                border.color: root.line
+                                Text {
+                                    id: answerText
+                                    anchors.centerIn: parent
+                                    text: !answer.main ? qsTr("Cancel")
+                                        : confirm.action === "reboot" ? qsTr("Restart") : qsTr("Shut Down")
+                                    color: answer.main ? "#FFFFFF" : root.text
+                                    font.family: "Inter"
+                                    font.pixelSize: root.px(14)
+                                    font.weight: Font.Medium
+                                }
+                                MouseArea {
+                                    id: answerArea
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: answer.main ? confirm.accept() : confirm.cancel()
+                                }
                             }
                         }
                     }

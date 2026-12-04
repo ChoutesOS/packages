@@ -9,6 +9,8 @@ only once: when it is removed later, it is not installed again. Computers whose 
 it are left alone (the version of the image is the first choutes-release in the pacman log).
 
 Packages that Choutes Project no longer offers (WITHDRAWN) are removed again, with what only they needed.
+Applications that are part of Choutes Project (KEPT: Mission Center, the Task Manager) are installed
+again whenever they are missing (pack 264).
 """
 import os
 import re
@@ -32,6 +34,8 @@ WITHDRAWN = ["choutes-x11-session"]
 # Flatpak applications replaced by another default (removed once the new one is installed):
 # (replaced application, the one that replaces it).
 REPLACED_FLATPAKS = [("org.kde.haruna", "org.gnome.Showtime")]
+# Flatpak applications that are part of Choutes Project: installed again when they are missing.
+KEPT = ["io.missioncenter.MissionCenter"]
 DONE = Path("/var/lib/choutes/default-apps.done")
 ENV = {"PATH": "/usr/bin:/usr/sbin", "LC_ALL": "C", "LANG": "C"}
 FLATHUB = "https://dl.flathub.org/repo/flathub.flatpakrepo"
@@ -70,6 +74,14 @@ def main():
         if run(["pacman", "-Q", name], timeout=30).returncode == 0 and not os.path.exists("/var/lib/pacman/db.lck"):
             result = run(["pacman", "-Rns", "--noconfirm", name])
             print(f"default-apps: {name} " + ("removed" if result.returncode == 0 else "not removed yet"))
+    for app in KEPT:
+        if run(["flatpak", "info", "--system", app], timeout=60).returncode == 0:
+            continue
+        if run(["flatpak", "info", "--user", app], timeout=60).returncode == 0:
+            continue
+        run(["flatpak", "remote-add", "--system", "--if-not-exists", "flathub", FLATHUB], timeout=120)
+        result = run(["flatpak", "install", "--system", "--noninteractive", "-y", "flathub", app])
+        print(f"default-apps: {app} " + ("installed again" if result.returncode == 0 else "not installed yet (offline?)"))
     try:
         done = set(DONE.read_text().split())
     except OSError:

@@ -1,6 +1,6 @@
 [Unit]
 Description=Choutes Project default applications for computers installed with an older image
-Documentation=https://help.choutes.com/applications.html
+Documentation=https://wiki.choutes.com/applications.html
 ConditionPathExists=/usr/bin/flatpak
 
 [Service]

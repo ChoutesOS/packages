@@ -1,7 +1,0 @@
-#!/bin/sh
-# Puts the firmware logo of this computer into the boot splash. Skipped while an image is built
-# (a chroot): there /sys is the one of the building computer.
-if command -v systemd-detect-virt >/dev/null 2>&1 && systemd-detect-virt --chroot --quiet; then
-  exit 0
-fi
-exec /usr/lib/choutes/firmware-logo

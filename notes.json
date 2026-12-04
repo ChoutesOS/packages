@@ -45,7 +45,8 @@
         "5.2.0-30": "The Choutes Project stick figure in a new, modern design in every scene.",
         "5.2.0-31": "The Choutes Project stick figure in its new design, without a face, and only photos in the avatar list of System Settings.",
         "5.2.0-32": "The stick figure without a face, only photos in the avatar list, and the Choutes Project window buttons in Helium and in GTK applications (sign out and in again).",
-        "5.2.0-33": "Usage Profile is removed: nothing opens after Plasma Setup any more. The stick figure without a face, only photos in the avatar list, and the Choutes Project window buttons in Helium and GTK applications."
+        "5.2.0-33": "Usage Profile is removed: nothing opens after Plasma Setup any more. The stick figure without a face, only photos in the avatar list, and the Choutes Project window buttons in Helium and GTK applications.",
+        "5.3.0-1": "Help links open wiki.choutes.com."
     },
     "choutes-release": {
         "0.3.0-1": "Choutes Project packages are now downloaded from the new Choutes Project package repository.",
@@ -57,7 +58,8 @@
         "2026.11.21-1": "Choutes Project 2026.11.21: a window decoration of its own, the stick figure in a new design, and English names for every wallpaper file.",
         "2026.11.27-1": "Choutes Project 2026.11.27: a Kernel page in the installer, Wi-Fi in the installer fixed, Mission Center as the task manager.",
         "2026.11.28-1": "Choutes Project 2026.11.28: Mission Center as the task manager, rounded corners, the choutes command, protected system parts, and new installer choices.",
-        "2026.11.28-2": "Choutes Project 2026.11.28. Updates come from the Choutes Project mirror repo.choutes.com first; GitHub and the Arch Linux Archive stay as the fallback."
+        "2026.11.28-2": "Choutes Project 2026.11.28. Updates come from the Choutes Project mirror repo.choutes.com first; GitHub and the Arch Linux Archive stay as the fallback.",
+        "2026.11.28-3": "The help address of the system is wiki.choutes.com."
     },
     "choutes-plasma-theme": {
         "0.7.0-9": "New Choutes Project login screen: a large clock, a login card with your picture, the password field with a Caps Lock warning, user and session choice, and Sleep, Restart, and Shut Down, on the Choutes Project contour lines. It replaces the Breeze login screen.",
@@ -91,7 +93,8 @@
         "0.18.0-7": "New accounts get random wallpapers (a new one every 30 minutes).",
         "0.18.0-8": "The official Choutes Project logo in the login splash and the menu.",
         "0.18.0-9": "The official Choutes Project logo v8-fixed.",
-        "0.18.0-10": "A clear login screen on older AMD graphics cards."
+        "0.18.0-10": "A clear login screen on older AMD graphics cards.",
+        "0.19.0-1": "A new background for the login and lock screens, without the logo, the computer name, or the version. Restart and Shut Down on the login screen ask first. No KDE splash screen after login any more. The accent colour now reaches every part of Plasma, also after switching between light and dark. The task bar gets the Choutes Project icons again."
     },
     "choutes-branding": {
         "0.4.0-1": "New boot splash: the Choutes Project mark with a soft purple light and a spinner, sized for every screen, with \"Shutting down\" and \"Restarting\" at the end and a rounded field for the passphrase of an encrypted disk.",
@@ -108,7 +111,8 @@
         "5.0.3-5": "The boot splash shows the original Choutes Project logo, and the Choutes Project stick figure is the loading animation for as long as the computer starts. The logo of your computer maker stays at the bottom right after every update.",
         "5.0.3-7": "The official Choutes Project logo everywhere, also in the start screen.",
         "5.0.3-8": "A new boot menu with the Choutes Project look, Restart, Shut Down, and a memory test.",
-        "5.0.3-9": "The start screen shows the Choutes Project logo with the dots of the C."
+        "5.0.3-9": "The start screen shows the Choutes Project logo with the dots of the C.",
+        "5.1.0-1": "A new boot screen in Choutes Project Dark and Light, sized for your screen, with recovery screens: after a failed or stopped update, an unexpected stop, a missing system disk, or too little space or battery for an update. The graphics driver loads first, so the boot screen has the full resolution from the start."
     },
     "choutes-wallpapers": {
         "0.2.0-2": "New default wallpaper \"Choutes Project (light and dark)\": white contour lines with Choutes Project Light, black ones with Choutes Project Dark.",
@@ -144,7 +148,8 @@
         "0.19.0-20": "The boot menu says Choutes Project.",
         "0.19.0-21": "A clear picture on older AMD graphics cards (Radeon HD 7000, R5 340X, R7 240 and similar).",
         "0.19.0-22": "The Choutes Project kernel is the kernel that starts, also when other kernels are installed (the first entry of the boot menu).",
-        "0.19.0-23": "The Choutes Project kernel is the kernel that starts, also when other kernels are installed. The boot menu is shown for 5 seconds while several kernels are installed, so that one can be chosen."
+        "0.19.0-23": "The Choutes Project kernel is the kernel that starts, also when other kernels are installed. The boot menu is shown for 5 seconds while several kernels are installed, so that one can be chosen.",
+        "0.19.0-24": "The look chosen when the computer is set up (Choutes Project Light, the accent colour, and the light cursor) is applied for sure, also to the login screen. Help links open wiki.choutes.com."
     },
     "plasma-setup": {
         "6.8.2-4": "The first start wizard has no Restart or Shut Down buttons on its welcome screen.",
@@ -191,7 +196,8 @@
         "5.2.0-31": "The Choutes Project stick figure in its new design, without a face, and only photos in the avatar list of System Settings.",
         "5.2.0-32": "The stick figure without a face, only photos in the avatar list, and the Choutes Project window buttons in Helium and in GTK applications (sign out and in again).",
         "5.2.0-33": "Usage Profile is removed: nothing opens after Plasma Setup any more. The stick figure without a face, only photos in the avatar list, and the Choutes Project window buttons in Helium and GTK applications.",
-        "5.2.0-42": "The categories of Software show their applications on a new installation: the list of Flathub applications is downloaded by itself."
+        "5.2.0-42": "The categories of Software show their applications on a new installation: the list of Flathub applications is downloaded by itself.",
+        "5.3.0-1": "Mission Center, the Task Manager, can no longer be removed by mistake; browsers can be removed. Other kernels such as linux-cachyos can be removed."
     },
     "choutes-driver-manager": {
         "3.0.0-1": "Driver Manager is now a package of its own.",
@@ -228,7 +234,8 @@
         "5.2.0-30": "The Choutes Project stick figure in a new, modern design in every scene.",
         "5.2.0-31": "The Choutes Project stick figure in its new design, without a face, and only photos in the avatar list of System Settings.",
         "5.2.0-32": "The stick figure without a face, only photos in the avatar list, and the Choutes Project window buttons in Helium and in GTK applications (sign out and in again).",
-        "5.2.0-33": "Usage Profile is removed: nothing opens after Plasma Setup any more. The stick figure without a face, only photos in the avatar list, and the Choutes Project window buttons in Helium and GTK applications."
+        "5.2.0-33": "Usage Profile is removed: nothing opens after Plasma Setup any more. The stick figure without a face, only photos in the avatar list, and the Choutes Project window buttons in Helium and GTK applications.",
+        "5.3.0-1": "A graphics card that was changed is noticed at the start: the startup files and the boot menu are made again for it, the shader caches of the old card are deleted, and a notification opens Drivers."
     },
     "choutes-about": {
         "3.0.0-1": "About Choutes Project is now a package of its own.",
@@ -276,7 +283,8 @@
         "5.2.0-31": "The Choutes Project stick figure in its new design, without a face, and only photos in the avatar list of System Settings.",
         "5.2.0-32": "The stick figure without a face, only photos in the avatar list, and the Choutes Project window buttons in Helium and in GTK applications (sign out and in again).",
         "5.2.0-33": "Usage Profile is removed: nothing opens after Plasma Setup any more. The stick figure without a face, only photos in the avatar list, and the Choutes Project window buttons in Helium and GTK applications.",
-        "5.2.0-43": "A computer that kept the Arch Linux LTS kernel after its installation gets the Choutes Project kernel with this update."
+        "5.2.0-43": "A computer that kept the Arch Linux LTS kernel after its installation gets the Choutes Project kernel with this update.",
+        "5.3.0-1": "Only the kernel you chose stays installed (the installer of 2026.11.28 left a second kernel); kernels you added yourself stay. Other kernels such as linux-cachyos can be removed in Software. Disk Usage Analyzer and the parts that some updated computers missed are added with the next update. Help links open wiki.choutes.com."
     },
     "choutes-cleaner": {
         "3.1.0-1": "New: Choutes Project Cleaner frees space by removing old versions of packages, unused Flatpak runtimes, old logs, old thumbnails, and AUR build files. It also cleans by itself once a week and tells you how much space was freed.",
@@ -312,7 +320,8 @@
         "5.2.0-30": "The Choutes Project stick figure in a new, modern design in every scene.",
         "5.2.0-31": "The Choutes Project stick figure in its new design, without a face, and only photos in the avatar list of System Settings.",
         "5.2.0-32": "The stick figure without a face, only photos in the avatar list, and the Choutes Project window buttons in Helium and in GTK applications (sign out and in again).",
-        "5.2.0-33": "Usage Profile is removed: nothing opens after Plasma Setup any more. The stick figure without a face, only photos in the avatar list, and the Choutes Project window buttons in Helium and GTK applications."
+        "5.2.0-33": "Usage Profile is removed: nothing opens after Plasma Setup any more. The stick figure without a face, only photos in the avatar list, and the Choutes Project window buttons in Helium and GTK applications.",
+        "5.3.0-1": "Help links open wiki.choutes.com."
     },
     "choutes-backgrounds": {
         "5.0.0-1": "Fourteen wallpapers in a dark and a light version."
