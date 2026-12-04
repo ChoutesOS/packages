@@ -341,7 +341,8 @@
         "5.3.6-1": "The installer of Choutes Project 2026.11.28: the Choutes Project kernel chosen on the Kernel page is always installed when it can be downloaded, and the Arch Linux LTS kernel of the installation medium is removed."
     },
     "choutes-keyring": {
-        "20261101-2": "The key that signs the Choutes Project packages."
+        "20261101-2": "The key that signs the Choutes Project packages.",
+        "20261205-1": "The key that signs the Choutes Project packages now carries the name Choutes Project and the address admin@choutes.com. It is the same key, so every package stays trusted."
     },
     "choutes-printing": {
         "1.0.0-1": "Printing works out of the box: Print to PDF, drivers for most printers, printers that need no driver (IPP Everywhere, AirPrint, USB), network and Wi-Fi printers, and scanners. Add a printer in System Settings > Printers without a password."
