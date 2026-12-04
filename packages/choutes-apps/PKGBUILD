@@ -8,7 +8,7 @@
 pkgbase=choutes-apps
 # About is part of Settings since 5.0 (Settings > About); Welcome replaces the old package.
 pkgname=('choutes-app-base' 'choutes-store' 'choutes-driver-manager' 'choutes-cleaner' 'choutes-welcome')
-pkgver=5.3.0
+pkgver=5.4.0
 pkgrel=1
 arch=('any')
 url='https://choutes.com'
@@ -24,6 +24,8 @@ source=('choutes-apps'
         'ChoutesIconTile.qml'
         'ChoutesProgress.qml'
         'ChoutesGlyph.qml'
+        'ChoutesRing.qml'
+        'ChoutesSwitch.qml'
         'choutes-welcome.desktop'
         'choutes-drivers.desktop'
         'choutes-store.desktop'
@@ -112,25 +114,27 @@ source=('choutes-apps'
         'choutes-gpu-check.service'
         'choutes-gpu-notice'
         'choutes-gpu-notice.desktop')
-sha256sums=('a0c2398aaa7de53ccb21d9e243dc3fb797e4cb8f79acda77289a6f7125b6a5b3'
-            '1029d676bd1af5d8f0c5878580fee01aa5a7c7da7675dbdf3e13513d2dc65a9c'
+sha256sums=('a079d41cb73ee4b22afef02ffca000e542bcfc0017852da90d74720ab804f759'
+            '2b8a06c9edb59832364c30245270b2430a7d86a783039a0b7c4978ad36e7a782'
             '960e87d318024dfef32400cc510043faa27c740be1be21e54ee037acef442d6d'
             '4397bbce38f94082d54bf55134a91ce80d53b255ac79e6e5f8b72240213a7064'
-            'ebb0d8f785b35eae77a6c5ef3750efdf89b2627fc9abc633af971c5f1861ab7e'
-            'a496a1f54322eb9be18bc30d41869f12584bfad3fb373536801fd9ea9dc78386'
+            'af555461d8b03d7e60e71150f39894d8fc446924c613ed54216f4363a413dd29'
+            'fdcd7ff1b871a54f6f975fded7eeb9dcef390472ff2ae8cb701a65d41e1a9d24'
             '1473a7f46849dcb2e36db87dac43cc8cd61d97d38bf02106d2cc468d8bd2cfa5'
             'b7092c33d35b93b38ebf85a5d95a354d1caebb63794b07e52b90cefae83dc2cb'
             '15caf3db71e99f1380da11c30d73036ecdcebdbf0bbcd1e3bcbc03b501d9ce93'
             'eecad1d72dcf8ee818a594cd3e3afad5ab04d641fd105281762e8770192465e7'
             '3e7a15fc9a397e85da110d61f4facf2d4291e0ead67ea38f36e05108fc60679f'
+            'a643dbdb7a53529db5a8aea4065fe867f668f3f98e1d9a22735d2de7e05ffbe3'
+            'a1b24abfa53edf8e6371a138971ad405b28faf96ca6de7db7c93d50bd51d9f05'
             '592d35ef11298ffe615bfbae836a1410d71af4caae36f61689bc92cb11e6001e'
             '71cbd753958b6f1a31c8234bf747b8e328bc8e612e734fa6dcfea7076509d7c6'
-            '4d56c235bb521ebc33e34443a6de28d5570bfa4f9cc70c2c61a4d5936dc5b00d'
+            'bbe287fb4ee7d279eecd82a754ff46935b20ef8a14c4f324100d838cf6fbf458'
             'd5823b7ddf160db10cd7812153f013f8b6c158981d7bd15d5debac300396f576'
             'afe93ea8a0dfbd1905350480bb3c80b6ba6770b3d846ded0ab0b62c0c9a37be6'
             'e93ed4643cdf0c1459f7c4a9a4fb0abec7c1e3abaeb4f8c9df3d4a0a7a1b7940'
             '9d15cb3ebe94615a8751b72c1193fd86c132907dfd8c1aaa1947da9df20c0d35'
-            '70618539e6a4fd199aebd37c7bca8758853deab6d4213c4aad993a976f1778b1'
+            'a67411ed6234da89bf57952adf0d88b16725b5494a574ae68e688bcf97104686'
             '40319ba23dfe7fe3710734ffdd5de620ba96c92f8a049e14942aefc049c7f746'
             '22f9f8f66dda26127f18465a2eff147158464d35e7bd8e5e260d0642d3e88624'
             'cb6814051ddc670387e91cfff1d9e335478a0d88b018bfff71fa7eda9cece3ac'
@@ -296,7 +300,7 @@ package_choutes-app-base() {
   install -Dm755 choutes-launcher "${pkgdir}/usr/bin/choutes-restore-points"
   install -Dm755 choutes-launcher "${pkgdir}/usr/bin/choutes-system-health"
   local qml
-  for qml in ChoutesButton.qml ChoutesCheck.qml ChoutesBadge.qml ChoutesIconTile.qml ChoutesProgress.qml ChoutesGlyph.qml WhatsNew.qml; do
+  for qml in ChoutesButton.qml ChoutesCheck.qml ChoutesBadge.qml ChoutesIconTile.qml ChoutesProgress.qml ChoutesGlyph.qml ChoutesRing.qml ChoutesSwitch.qml WhatsNew.qml; do
     install -Dm644 "${qml}" "${pkgdir}/${_share}/${qml}"
   done
   # The one password for 20 minutes, shared by Software and Driver Manager: a root
@@ -335,7 +339,8 @@ package_choutes-store() {
   conflicts=('choutesos-store')
   replaces=('choutesos-store')
   pkgdesc='Software: applications and games from Flathub and the AUR, and the updates of Choutes Project'
-  depends=("choutes-app-base=${pkgver}-${pkgrel}" 'archlinux-appstream-data' 'flatpak')
+  # fuse2 starts AppImages, squashfs-tools reads their name and icon (pack 267).
+  depends=("choutes-app-base=${pkgver}-${pkgrel}" 'archlinux-appstream-data' 'flatpak' 'fuse2' 'squashfs-tools')
   optdepends=('paru: applications from the AUR'
               'plymouth: the progress of updates installed at a restart')
   install -Dm755 choutes-launcher "${pkgdir}/usr/bin/choutes-store"

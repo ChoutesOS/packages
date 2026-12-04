@@ -46,7 +46,8 @@
         "5.2.0-31": "The Choutes Project stick figure in its new design, without a face, and only photos in the avatar list of System Settings.",
         "5.2.0-32": "The stick figure without a face, only photos in the avatar list, and the Choutes Project window buttons in Helium and in GTK applications (sign out and in again).",
         "5.2.0-33": "Usage Profile is removed: nothing opens after Plasma Setup any more. The stick figure without a face, only photos in the avatar list, and the Choutes Project window buttons in Helium and GTK applications.",
-        "5.3.0-1": "Help links point to the Help Center."
+        "5.3.0-1": "Help links point to the Help Center.",
+        "5.4.0-1": "Updated together with Software 5.4.0."
     },
     "choutes-release": {
         "0.3.0-1": "Choutes Project packages are now downloaded from the new Choutes Project package repository.",
@@ -197,7 +198,8 @@
         "5.2.0-32": "The stick figure without a face, only photos in the avatar list, and the Choutes Project window buttons in Helium and in GTK applications (sign out and in again).",
         "5.2.0-33": "Usage Profile is removed: nothing opens after Plasma Setup any more. The stick figure without a face, only photos in the avatar list, and the Choutes Project window buttons in Helium and GTK applications.",
         "5.2.0-42": "The categories of Software show their applications on a new installation: the list of Flathub applications is downloaded by itself.",
-        "5.3.0-1": "Mission Center, the Task Manager, can no longer be removed by mistake; browsers can be removed. Other kernels such as linux-cachyos can be removed."
+        "5.3.0-1": "Mission Center, the Task Manager, can no longer be removed by mistake; browsers can be removed. Other kernels such as linux-cachyos can be removed.",
+        "5.4.0-1": "A progress ring shows how far an installation is. A new Settings page: whether and how often Software looks for updates, notifications, and the AUR in the search. AppImages can be added and get a place in the menu. A new way to pause updates. WinBoat (Windows programs in their own windows) and EasySSH on the home page."
     },
     "choutes-driver-manager": {
         "3.0.0-1": "Driver Manager is now a package of its own.",
@@ -235,7 +237,8 @@
         "5.2.0-31": "The Choutes Project stick figure in its new design, without a face, and only photos in the avatar list of System Settings.",
         "5.2.0-32": "The stick figure without a face, only photos in the avatar list, and the Choutes Project window buttons in Helium and in GTK applications (sign out and in again).",
         "5.2.0-33": "Usage Profile is removed: nothing opens after Plasma Setup any more. The stick figure without a face, only photos in the avatar list, and the Choutes Project window buttons in Helium and GTK applications.",
-        "5.3.0-1": "A graphics card that was changed is noticed at the start: the startup files and the boot menu are made again for it, the shader caches of the old card are deleted, and a notification opens Drivers."
+        "5.3.0-1": "A graphics card that was changed is noticed at the start: the startup files and the boot menu are made again for it, the shader caches of the old card are deleted, and a notification opens Drivers.",
+        "5.4.0-1": "Updated together with Software 5.4.0."
     },
     "choutes-about": {
         "3.0.0-1": "About Choutes Project is now a package of its own.",
@@ -284,7 +287,8 @@
         "5.2.0-32": "The stick figure without a face, only photos in the avatar list, and the Choutes Project window buttons in Helium and in GTK applications (sign out and in again).",
         "5.2.0-33": "Usage Profile is removed: nothing opens after Plasma Setup any more. The stick figure without a face, only photos in the avatar list, and the Choutes Project window buttons in Helium and GTK applications.",
         "5.2.0-43": "A computer that kept the Arch Linux LTS kernel after its installation gets the Choutes Project kernel with this update.",
-        "5.3.0-1": "Only the kernel you chose stays installed (the installer of 2026.11.28 left a second kernel); kernels you added yourself stay. Other kernels such as linux-cachyos can be removed in Software. Disk Usage Analyzer and the parts that some updated computers missed are added with the next update."
+        "5.3.0-1": "Only the kernel you chose stays installed (the installer of 2026.11.28 left a second kernel); kernels you added yourself stay. Other kernels such as linux-cachyos can be removed in Software. Disk Usage Analyzer and the parts that some updated computers missed are added with the next update.",
+        "5.4.0-1": "The progress ring and the switches of Software; AppImages open with Software."
     },
     "choutes-cleaner": {
         "3.1.0-1": "New: Choutes Project Cleaner frees space by removing old versions of packages, unused Flatpak runtimes, old logs, old thumbnails, and AUR build files. It also cleans by itself once a week and tells you how much space was freed.",
@@ -321,7 +325,8 @@
         "5.2.0-31": "The Choutes Project stick figure in its new design, without a face, and only photos in the avatar list of System Settings.",
         "5.2.0-32": "The stick figure without a face, only photos in the avatar list, and the Choutes Project window buttons in Helium and in GTK applications (sign out and in again).",
         "5.2.0-33": "Usage Profile is removed: nothing opens after Plasma Setup any more. The stick figure without a face, only photos in the avatar list, and the Choutes Project window buttons in Helium and GTK applications.",
-        "5.3.0-1": "Help links point to the Help Center."
+        "5.3.0-1": "Help links point to the Help Center.",
+        "5.4.0-1": "Updated together with Software 5.4.0."
     },
     "choutes-backgrounds": {
         "5.0.0-1": "Fourteen wallpapers in a dark and a light version."

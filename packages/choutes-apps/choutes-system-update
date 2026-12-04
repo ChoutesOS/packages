@@ -9,6 +9,8 @@
 #   system-update install PACKAGE      install an application from the Arch or Choutes Project
 #                                      repositories (with the updates it needs)
 #   system-update remove PACKAGE       remove an application (never a part of Choutes Project)
+#   system-update winboat              what WinBoat needs (Software, pack 267): Docker, Docker Compose,
+#                                      and FreeRDP, Docker turned on, and the account in the docker group
 #   system-update pacman ARGUMENTS...  what paru asks for while it builds AUR packages in the
 #                                      Software: install the packages it built (-U),
 #                                      their dependencies (-S without -y/-u), mark (-D), or
@@ -432,6 +434,35 @@ case "${mode}" in
       fail "These could not be removed together: other installed software needs one of them. Remove them one by one to see which."
     fi
     (( $# == 1 )) && echo "Done. ${1} is removed." || echo "Done. $# applications are removed."
+    exit 0
+    ;;
+  winboat)
+    # WinBoat runs Windows in a container (Docker) and shows its programs through FreeRDP. The user
+    # who asked (pkexec) joins the docker group; that takes effect after the next login.
+    (( $# == 0 )) || fail "Nothing else is allowed here."
+    uid="${PKEXEC_UID:-}"
+    [[ "${uid}" =~ ^[0-9]+$ ]] && (( uid >= 1000 )) || fail "Software must ask for this."
+    account="$(id -nu "${uid}" 2>/dev/null)" || fail "The account could not be found."
+    echo "Installing Docker, Docker Compose, and FreeRDP for WinBoat…"
+    wanted=(docker docker-compose freerdp)
+    if ! pacman -S --needed --noconfirm -- "${wanted[@]}"; then
+      echo "Updating the system together with them…"
+      refresh_lists
+      plasma_gate
+      if [[ "${gate_state}" == held ]]; then
+        gate_text
+        pacman -S --needed --noconfirm -- "${wanted[@]}" || fail "Docker could not be installed. Try again after the next system update."
+      else
+        pacman -Su --needed --noconfirm -- "${wanted[@]}" || fail "Docker could not be installed. Send a screenshot on the Choutes Project Discord server."
+      fi
+    fi
+    systemctl enable --now docker.socket >/dev/null 2>&1 || systemctl enable --now docker.service >/dev/null 2>&1 \
+      || echo "Note: Docker could not be started now; it starts with the next start of the computer."
+    systemctl enable docker.service >/dev/null 2>&1 || true
+    getent group docker >/dev/null || groupadd -r docker
+    usermod -aG docker "${account}" || fail "${account} could not join the docker group."
+    [[ -e /dev/kvm ]] || echo "Note: virtualization (KVM) is off. Turn on VT-x or AMD-V (SVM) in the firmware settings before you start WinBoat."
+    echo "Done. WinBoat can be installed."
     exit 0
     ;;
 esac

@@ -68,6 +68,11 @@ Window {
     }
     // Applications that wait to be installed ("source:id").
     readonly property var queue: JSON.parse(backend.storeQueue)
+    // Pack 267: the AppImages that Software added, the one that waits for Add, and WinBoat.
+    readonly property var appImages: JSON.parse(backend.appImages)
+    readonly property var appImagePending: backend.appImagePending !== "" ? JSON.parse(backend.appImagePending) : null
+    property bool winboatAsk: false
+    readonly property bool winboatBusy: backend.storeBusy === "appimage:winboat"
     // The screenshot shown large (-1: none), and the screenshots of that application.
     property int shotIndex: -1
     property var shotList: []
@@ -438,7 +443,10 @@ Window {
             glyph: card.app.installed ? "rocket" : card.queued ? "clock" : "download"
             primary: !card.app.installed && !card.busy && !card.queued
             active: !card.busy
-            label: card.busy ? qsTr("Working…") : card.app.installed ? qsTr("Open")
+            ring: card.busy
+            ringValue: backend.taskProgress
+            label: card.busy ? (backend.taskProgress >= 0 ? Math.round(backend.taskProgress * 100) + "%" : qsTr("Working…"))
+                 : card.app.installed ? qsTr("Open")
                  : card.queued ? qsTr("Queued") : backend.task !== "" ? qsTr("Add to queue") : qsTr("Get")
             onActivated: {
                 if (card.app.installed)
@@ -733,6 +741,361 @@ Window {
         }
     }
 
+    // Settings page (pack 267): a card with a title and its rows.
+    component SettingSection: Rectangle {
+        id: settingSection
+        property string title
+        property string glyph: "settings"
+        default property alias rows: sectionRows.data
+        width: parent ? parent.width : 400
+        height: sectionRows.implicitHeight + 72
+        radius: 16
+        color: theme.c.surface
+        border.width: 1
+        border.color: theme.c.border
+        Row {
+            x: 20
+            y: 20
+            spacing: 10
+            ChoutesGlyph {
+                anchors.verticalCenter: parent.verticalCenter
+                name: settingSection.glyph
+                size: 18
+                color: theme.c.accentText
+            }
+            Text {
+                anchors.verticalCenter: parent.verticalCenter
+                text: settingSection.title
+                color: theme.c.text
+                font.family: "Inter"
+                font.pixelSize: 16
+                font.weight: Font.Bold
+            }
+        }
+        Column {
+            id: sectionRows
+            x: 20
+            y: 56
+            width: parent.width - 40
+        }
+    }
+    // One setting with an on/off switch.
+    component SettingRow: Item {
+        id: settingRow
+        property string title
+        property string text
+        property bool checked: false
+        property bool active: true
+        property bool divider: true
+        signal toggled(bool value)
+        width: parent ? parent.width : 400
+        height: Math.max(58, settingText.implicitHeight + 26)
+        Rectangle {
+            visible: settingRow.divider
+            width: parent.width
+            height: 1
+            color: theme.c.divider
+        }
+        Column {
+            id: settingText
+            anchors.left: parent.left
+            anchors.right: settingSwitch.left
+            anchors.rightMargin: 18
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: 3
+            Text {
+                width: parent.width
+                text: settingRow.title
+                color: theme.c.text
+                font.family: "Inter"
+                font.pixelSize: 14
+                font.weight: Font.DemiBold
+                wrapMode: Text.WordWrap
+            }
+            Text {
+                width: parent.width
+                visible: settingRow.text !== ""
+                text: settingRow.text
+                color: theme.c.textMuted
+                font.family: "Inter"
+                font.pixelSize: 12
+                wrapMode: Text.WordWrap
+            }
+        }
+        ChoutesSwitch {
+            id: settingSwitch
+            anchors.right: parent.right
+            anchors.verticalCenter: parent.verticalCenter
+            checked: settingRow.checked
+            active: settingRow.active
+            onToggled: (value) => settingRow.toggled(value)
+        }
+    }
+    // Choices side by side; the chosen one in the accent colour.
+    component Segments: Flow {
+        id: segments
+        property var options: []
+        property var current
+        property bool active: true
+        signal picked(var value)
+        spacing: 8
+        Repeater {
+            model: segments.options
+            Rectangle {
+                id: segment
+                required property var modelData
+                readonly property bool on: segments.current === segment.modelData.value
+                width: segmentText.implicitWidth + 30
+                height: 34
+                radius: 10
+                opacity: segments.active ? 1 : 0.5
+                color: segment.on ? theme.c.accent : segmentPick.containsMouse ? theme.c.surfaceHover : theme.c.surfaceAlt
+                border.width: 1
+                border.color: segment.on ? theme.c.accent : theme.c.border
+                Behavior on color { ColorAnimation { duration: 120 } }
+                Text {
+                    id: segmentText
+                    anchors.centerIn: parent
+                    text: segment.modelData.label
+                    color: segment.on ? theme.c.onAccent : theme.c.text
+                    font.family: "Inter"
+                    font.pixelSize: 12
+                    font.weight: Font.DemiBold
+                }
+                MouseArea {
+                    id: segmentPick
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    enabled: segments.active
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: segments.picked(segment.modelData.value)
+                }
+            }
+        }
+    }
+    // Pause updates (pack 267): choose how long and see the day they come back, then Pause; while
+    // paused, how much of the pause is over and Resume.
+    component PauseCard: Rectangle {
+        id: pauseBox
+        readonly property var info: JSON.parse(backend.pauseInfo)
+        readonly property bool paused: !!pauseBox.info.paused
+        property int choice: 7
+        width: parent ? parent.width : 400
+        height: pauseColumn.implicitHeight + 40
+        radius: 16
+        color: pauseBox.paused ? theme.c.warningSoft : theme.c.surface
+        border.width: 1
+        border.color: pauseBox.paused ? theme.c.warningBorder : theme.c.border
+        Column {
+            id: pauseColumn
+            x: 20
+            y: 20
+            width: parent.width - 40
+            spacing: 14
+            Row {
+                width: parent.width
+                spacing: 14
+                ChoutesIconTile {
+                    id: pauseIcon
+                    anchors.verticalCenter: parent.verticalCenter
+                    size: 44
+                    glyph: "clock"
+                    tone: pauseBox.paused ? "warning" : "neutral"
+                }
+                Column {
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: parent.width - pauseIcon.width - 14
+                    spacing: 3
+                    Text {
+                        width: parent.width
+                        text: pauseBox.paused ? qsTr("Updates are paused") : qsTr("Pause updates")
+                        color: pauseBox.paused ? theme.c.warningText : theme.c.text
+                        font.family: "Inter"
+                        font.pixelSize: 16
+                        font.weight: Font.Bold
+                    }
+                    Text {
+                        width: parent.width
+                        text: pauseBox.paused ? qsTr("They come back by themselves on %1.").arg(pauseBox.info.until)
+                                              : qsTr("No checks, no notifications, and no updates for a while, for example during a trip or before an exam. At most one month.")
+                        color: pauseBox.paused ? theme.c.warningText : theme.c.textMuted
+                        font.family: "Inter"
+                        font.pixelSize: 12
+                        wrapMode: Text.WordWrap
+                    }
+                }
+            }
+            Column {
+                visible: pauseBox.paused
+                width: parent.width
+                spacing: 10
+                ChoutesProgress {
+                    width: parent.width
+                    height: 8
+                    value: pauseBox.info.fraction !== undefined ? pauseBox.info.fraction : 0
+                }
+                Item {
+                    width: parent.width
+                    height: 34
+                    Text {
+                        anchors.left: parent.left
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: qsTr("%n day(s) left", "", pauseBox.info.daysLeft || 0)
+                        color: theme.c.warningText
+                        font.family: "Inter"
+                        font.pixelSize: 13
+                        font.weight: Font.DemiBold
+                    }
+                    ChoutesButton {
+                        anchors.right: parent.right
+                        anchors.verticalCenter: parent.verticalCenter
+                        primary: true
+                        compact: true
+                        glyph: "refresh"
+                        label: qsTr("Resume updates now")
+                        active: backend.task === ""
+                        onActivated: backend.resumeUpdates()
+                    }
+                }
+                Text {
+                    width: parent.width
+                    text: qsTr("Fixes for security problems wait too, so do not pause for longer than you need.")
+                    color: theme.c.warningText
+                    font.family: "Inter"
+                    font.pixelSize: 12
+                    wrapMode: Text.WordWrap
+                }
+            }
+            Column {
+                visible: !pauseBox.paused
+                width: parent.width
+                spacing: 12
+                Segments {
+                    width: parent.width
+                    options: [{ value: 7, label: qsTr("1 week") }, { value: 14, label: qsTr("2 weeks") },
+                              { value: 21, label: qsTr("3 weeks") }, { value: 30, label: qsTr("1 month") }]
+                    current: pauseBox.choice
+                    active: backend.task === "" && !backend.checking
+                    onPicked: (value) => pauseBox.choice = value
+                }
+                Item {
+                    width: parent.width
+                    height: 34
+                    Text {
+                        anchors.left: parent.left
+                        anchors.right: pauseNow.left
+                        anchors.rightMargin: 12
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: qsTr("Updates come back on %1").arg(backend.pausePreview(pauseBox.choice))
+                        color: theme.c.textMuted
+                        font.family: "Inter"
+                        font.pixelSize: 13
+                        elide: Text.ElideRight
+                    }
+                    ChoutesButton {
+                        id: pauseNow
+                        anchors.right: parent.right
+                        anchors.verticalCenter: parent.verticalCenter
+                        compact: true
+                        glyph: "clock"
+                        label: qsTr("Pause")
+                        active: backend.task === "" && !backend.checking
+                        onActivated: backend.pauseUpdates(pauseBox.choice)
+                    }
+                }
+            }
+        }
+    }
+    // Featured on the home page (pack 267): a large card with an icon, a text, and its button.
+    component FeatureCard: Rectangle {
+        id: feature
+        property string title
+        property string text
+        property string note
+        property string icon
+        property string glyph: "apps"
+        property string tone: "accent"
+        property string button
+        property string buttonGlyph: "download"
+        property bool buttonActive: true
+        property bool busy: false
+        signal activated()
+        height: Math.max(150, featureText.implicitHeight + 40)
+        radius: 18
+        color: theme.c.surface
+        border.width: 1
+        border.color: theme.c.border
+        Rectangle {
+            id: featurePlate
+            x: 20
+            y: 20
+            width: 76
+            height: 76
+            radius: 18
+            color: theme.c.surfaceAlt
+            border.width: 1
+            border.color: theme.c.divider
+            AppIcon {
+                anchors.centerIn: parent
+                size: 56
+                source: feature.icon
+                visible: feature.icon !== ""
+            }
+            ChoutesIconTile {
+                anchors.centerIn: parent
+                visible: feature.icon === ""
+                size: 56
+                glyph: feature.glyph
+                tone: feature.tone
+            }
+        }
+        Column {
+            id: featureText
+            anchors.left: featurePlate.right
+            anchors.leftMargin: 18
+            anchors.right: parent.right
+            anchors.rightMargin: 20
+            y: 20
+            spacing: 6
+            Text {
+                width: parent.width
+                text: feature.title
+                color: theme.c.text
+                font.family: "Inter"
+                font.pixelSize: 17
+                font.weight: Font.Bold
+                elide: Text.ElideRight
+            }
+            Text {
+                width: parent.width
+                text: feature.text
+                color: theme.c.textMuted
+                font.family: "Inter"
+                font.pixelSize: 13
+                wrapMode: Text.WordWrap
+            }
+            Text {
+                width: parent.width
+                visible: feature.note !== ""
+                text: feature.note
+                color: theme.c.textFaint
+                font.family: "Inter"
+                font.pixelSize: 11
+                wrapMode: Text.WordWrap
+            }
+            ChoutesButton {
+                compact: true
+                primary: !feature.busy
+                glyph: feature.buttonGlyph
+                label: feature.button
+                ring: feature.busy
+                ringValue: backend.taskProgress
+                active: feature.buttonActive && !feature.busy
+                onActivated: feature.activated()
+            }
+        }
+    }
+
     // Sidebar --------------------------------------------------------------------------------
     readonly property var navItems: [
         { view: "home", category: "", title: qsTr("Home"), glyph: "home", c1: "#B98CFF", c2: "#5B18E5" },
@@ -751,7 +1114,8 @@ Window {
         { view: "category", category: "utilities", title: qsTr("Utilities"), glyph: "settings", c1: "#A9B4D0", c2: "#4E5878",
           line: qsTr("Small tools that help every day.") },
         { view: "installed", category: "", title: qsTr("Installed"), glyph: "apps", c1: "#6EE7A1", c2: "#16804A" },
-        { view: "updates", category: "", title: qsTr("Updates"), glyph: "download", c1: "#FF9AA8", c2: "#D62F4B" }
+        { view: "updates", category: "", title: qsTr("Updates"), glyph: "download", c1: "#FF9AA8", c2: "#D62F4B" },
+        { view: "settings", category: "", title: qsTr("Settings"), glyph: "settings", c1: "#C3C9DA", c2: "#5B6480" }
     ]
     readonly property int navIndex: {
         var v = root.view === "details" ? root.backView : root.view;
@@ -823,6 +1187,10 @@ Window {
                 entry: root.navItems[9]
                 slot: 9
                 badge: root.updates.length
+            }
+            RailItem {
+                entry: root.navItems[10]
+                slot: 10
             }
         }
     }
@@ -912,6 +1280,12 @@ Window {
                 label: qsTr("Installed")
                 primary: root.view === "installed" || (root.view === "details" && root.backView === "installed")
                 onActivated: root.go("installed")
+            }
+            ChoutesButton {
+                glyph: "settings"
+                label: qsTr("Settings")
+                primary: root.view === "settings"
+                onActivated: root.go("settings")
             }
             ChoutesButton {
                 glyph: "download"
@@ -1149,6 +1523,181 @@ Window {
             spacing: 16
             readonly property int columns: Math.max(1, Math.floor((width + 14) / 330))
             readonly property real cardWidth: (width - (columns - 1) * 14) / columns
+
+            // Settings of Software (pack 267).
+            Column {
+                id: settingsPage
+                width: parent.width
+                visible: root.view === "settings"
+                spacing: 16
+                readonly property var prefs: JSON.parse(backend.storeSettings)
+                Column {
+                    width: parent.width
+                    spacing: 4
+                    topPadding: 8
+                    Text {
+                        text: qsTr("Settings")
+                        color: theme.c.text
+                        font.family: "Inter"
+                        font.pixelSize: 26
+                        font.weight: Font.Bold
+                    }
+                    Text {
+                        width: parent.width
+                        text: qsTr("How Software looks for updates, where it finds applications, and your AppImages.")
+                        color: theme.c.textMuted
+                        font.family: "Inter"
+                        font.pixelSize: 13
+                        wrapMode: Text.WordWrap
+                    }
+                }
+                SettingSection {
+                    title: qsTr("Updates")
+                    glyph: "download"
+                    SettingRow {
+                        divider: false
+                        title: qsTr("Look for updates by itself")
+                        text: qsTr("Software checks in the background after you log in, and tells you about new updates. Nothing is installed without you.")
+                        checked: !!settingsPage.prefs.auto_check
+                        onToggled: (value) => backend.setStoreSetting("auto_check", value ? "true" : "false")
+                    }
+                    Item {
+                        width: parent.width
+                        height: oftenColumn.implicitHeight + 26
+                        Rectangle {
+                            width: parent.width
+                            height: 1
+                            color: theme.c.divider
+                        }
+                        Column {
+                            id: oftenColumn
+                            y: 13
+                            width: parent.width
+                            spacing: 8
+                            opacity: settingsPage.prefs.auto_check ? 1 : 0.5
+                            Text {
+                                width: parent.width
+                                text: qsTr("How often")
+                                color: theme.c.text
+                                font.family: "Inter"
+                                font.pixelSize: 14
+                                font.weight: Font.DemiBold
+                            }
+                            Text {
+                                width: parent.width
+                                text: qsTr("For Choutes Project and your applications. The other system packages and the AUR are checked once a week.")
+                                color: theme.c.textMuted
+                                font.family: "Inter"
+                                font.pixelSize: 12
+                                wrapMode: Text.WordWrap
+                            }
+                            Segments {
+                                width: parent.width
+                                options: [{ value: 6, label: qsTr("Every 6 hours") }, { value: 24, label: qsTr("Every day") },
+                                          { value: 168, label: qsTr("Every week") }]
+                                current: settingsPage.prefs.check_hours
+                                active: !!settingsPage.prefs.auto_check
+                                onPicked: (value) => backend.setStoreSetting("check_hours", String(value))
+                            }
+                        }
+                    }
+                    SettingRow {
+                        title: qsTr("Tell me about updates")
+                        text: qsTr("A notification when updates are ready, and when a new version of Choutes Project is out.")
+                        checked: !!settingsPage.prefs.notify
+                        onToggled: (value) => backend.setStoreSetting("notify", value ? "true" : "false")
+                    }
+                }
+                PauseCard { }
+                SettingSection {
+                    title: qsTr("Where applications come from")
+                    glyph: "globe"
+                    SettingRow {
+                        divider: false
+                        title: qsTr("Flathub")
+                        text: qsTr("Most applications and games, kept apart from the system. Always on.")
+                        checked: true
+                        active: false
+                    }
+                    SettingRow {
+                        title: qsTr("AUR packages in the search")
+                        text: qsTr("Packages of the Arch Linux community, built on your computer. Anyone can publish there: Software warns you about new and little-used ones.")
+                        checked: !!settingsPage.prefs.show_aur
+                        onToggled: (value) => backend.setStoreSetting("show_aur", value ? "true" : "false")
+                    }
+                }
+                SettingSection {
+                    title: qsTr("AppImages")
+                    glyph: "package"
+                    Item {
+                        width: parent.width
+                        height: appImageColumn.implicitHeight + 6
+                        Column {
+                            id: appImageColumn
+                            width: parent.width
+                            spacing: 12
+                            Text {
+                                width: parent.width
+                                text: qsTr("An AppImage is one file with an application, from its developers. Software keeps it in %1 and puts it in your menu. Choutes Project does not check AppImages: add only the ones you trust.").arg(settingsPage.prefs.appImageFolder || "~/Applications")
+                                color: theme.c.textMuted
+                                font.family: "Inter"
+                                font.pixelSize: 12
+                                wrapMode: Text.WordWrap
+                            }
+                            Flow {
+                                width: parent.width
+                                spacing: 10
+                                ChoutesButton {
+                                    primary: true
+                                    glyph: "download"
+                                    label: qsTr("Add an AppImage…")
+                                    active: backend.nativeFilePicker && backend.appImageState === ""
+                                    onActivated: backend.chooseAppImage()
+                                }
+                                ChoutesButton {
+                                    glyph: "apps"
+                                    label: qsTr("Open the folder")
+                                    onActivated: backend.openAppImageFolder()
+                                }
+                            }
+                            Text {
+                                text: qsTr("%n AppImage(s) added", "", root.appImages.length)
+                                color: theme.c.textFaint
+                                font.family: "Inter"
+                                font.pixelSize: 12
+                            }
+                        }
+                    }
+                }
+                SettingSection {
+                    title: qsTr("About Software")
+                    glyph: "info"
+                    Item {
+                        width: parent.width
+                        height: aboutColumn.implicitHeight + 6
+                        Column {
+                            id: aboutColumn
+                            width: parent.width
+                            spacing: 6
+                            Text {
+                                text: qsTr("Choutes Project %1").arg(backend.currentVersion)
+                                color: theme.c.text
+                                font.family: "Inter"
+                                font.pixelSize: 13
+                                font.weight: Font.DemiBold
+                            }
+                            Text {
+                                width: parent.width
+                                text: qsTr("Software installs applications from Flathub, the AUR, and AppImages, and keeps Choutes Project up to date. It sends nothing about your computer anywhere.")
+                                color: theme.c.textMuted
+                                font.family: "Inter"
+                                font.pixelSize: 12
+                                wrapMode: Text.WordWrap
+                            }
+                        }
+                    }
+                }
+            }
 
             // The catalogue is being read, or is not there yet.
             Column {
@@ -1425,6 +1974,54 @@ Window {
                                     onClicked: spotlight.current = parent.index
                                 }
                             }
+                        }
+                    }
+                }
+
+                // Featured (pack 267): Windows programs with WinBoat, and EasySSH.
+                SectionTitle { text: qsTr("Featured") }
+                Flow {
+                    id: featured
+                    width: parent.width
+                    spacing: 14
+                    readonly property real cardWidth: width >= 820 ? (width - 14) / 2 : width
+                    readonly property var easySsh: root.rev >= 0 ? JSON.parse(backend.easySshCard()) : ({})
+                    readonly property string easySshKey: (featured.easySsh.variants && featured.easySsh.variants.length > 0)
+                                                         ? featured.easySsh.variants[0].source + ":" + featured.easySsh.variants[0].id : ""
+                    FeatureCard {
+                        width: featured.cardWidth
+                        title: qsTr("WinBoat: Windows programs in their own window")
+                        text: qsTr("Runs Windows in the background and shows its programs in windows of their own, next to your other applications. For programs that do not run with Wine.")
+                        note: qsTr("Needs virtualization (KVM) turned on in the firmware, 4 GB of memory, and 32 GB of free space. An early version from its developers.")
+                        glyph: "monitor"
+                        button: backend.winboatInstalled !== "" ? qsTr("Open") : root.winboatBusy ? qsTr("Installing…") : qsTr("Get")
+                        buttonGlyph: backend.winboatInstalled !== "" ? "rocket" : "download"
+                        busy: root.winboatBusy
+                        buttonActive: backend.winboatInstalled !== "" || backend.task === ""
+                        onActivated: {
+                            if (backend.winboatInstalled !== "")
+                                backend.openAppImage(backend.winboatInstalled);
+                            else
+                                root.winboatAsk = true;
+                        }
+                    }
+                    FeatureCard {
+                        width: featured.cardWidth
+                        title: qsTr("EasySSH: your servers, one click away")
+                        text: featured.easySsh.summary || qsTr("A simple SSH client: keep your servers in groups, and open them in tabs.")
+                        note: qsTr("From Flathub.")
+                        icon: featured.easySsh.icon || ""
+                        glyph: "terminal"
+                        tone: "neutral"
+                        button: featured.easySsh.installed ? qsTr("Open") : qsTr("Get")
+                        buttonGlyph: featured.easySsh.installed ? "rocket" : "download"
+                        busy: backend.storeBusy !== "" && backend.storeBusy === featured.easySshKey
+                        buttonActive: !!featured.easySsh.installed || featured.easySshKey !== ""
+                        onActivated: {
+                            if (featured.easySsh.installed)
+                                backend.storeOpen("flatpak", "com.github.muriloventuroso.easyssh");
+                            else
+                                backend.storeInstall("flatpak", "com.github.muriloventuroso.easyssh", "EasySSH");
                         }
                     }
                 }
@@ -1711,6 +2308,119 @@ Window {
                             }
                         }
                     }
+                }
+                // AppImages that Software added (pack 267).
+                Column {
+                    width: parent.width
+                    visible: root.view === "installed" && !root.selecting
+                    spacing: 10
+                    Item {
+                        width: parent.width
+                        height: 36
+                        SectionTitle {
+                            anchors.left: parent.left
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: implicitWidth
+                            topPadding: 0
+                            text: qsTr("AppImages")
+                        }
+                        ChoutesButton {
+                            anchors.right: parent.right
+                            anchors.verticalCenter: parent.verticalCenter
+                            compact: true
+                            glyph: "download"
+                            label: qsTr("Add an AppImage…")
+                            active: backend.nativeFilePicker && backend.appImageState === ""
+                            onActivated: backend.chooseAppImage()
+                        }
+                    }
+                    Text {
+                        width: parent.width
+                        visible: root.appImages.length === 0
+                        text: qsTr("No AppImages yet. Open an AppImage file with Software, or add one here: it gets a place in your menu.")
+                        color: theme.c.textMuted
+                        font.family: "Inter"
+                        font.pixelSize: 13
+                        wrapMode: Text.WordWrap
+                    }
+                    Flow {
+                        width: parent.width
+                        spacing: 14
+                        Repeater {
+                            model: root.appImages
+                            Rectangle {
+                                id: appImageCard
+                                required property var modelData
+                                width: content.cardWidth
+                                height: 96
+                                radius: 14
+                                color: theme.c.surface
+                                border.width: 1
+                                border.color: theme.c.border
+                                Rectangle {
+                                    id: appImagePlate
+                                    x: 14
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    width: 64
+                                    height: 64
+                                    radius: 14
+                                    color: theme.c.surfaceAlt
+                                    border.width: 1
+                                    border.color: theme.c.divider
+                                    AppIcon {
+                                        anchors.centerIn: parent
+                                        size: 46
+                                        source: appImageCard.modelData.icon || ""
+                                    }
+                                }
+                                Column {
+                                    anchors.left: appImagePlate.right
+                                    anchors.leftMargin: 14
+                                    anchors.right: appImageButtons.left
+                                    anchors.rightMargin: 10
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    spacing: 4
+                                    Text {
+                                        width: parent.width
+                                        text: appImageCard.modelData.name
+                                        color: theme.c.text
+                                        font.family: "Inter"
+                                        font.pixelSize: 15
+                                        font.weight: Font.Bold
+                                        elide: Text.ElideRight
+                                    }
+                                    Text {
+                                        width: parent.width
+                                        text: qsTr("AppImage") + "  ·  " + backend.sizeText(appImageCard.modelData.size)
+                                        color: theme.c.textMuted
+                                        font.family: "Inter"
+                                        font.pixelSize: 12
+                                        elide: Text.ElideRight
+                                    }
+                                }
+                                Column {
+                                    id: appImageButtons
+                                    anchors.right: parent.right
+                                    anchors.rightMargin: 14
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    spacing: 6
+                                    ChoutesButton {
+                                        compact: true
+                                        glyph: "rocket"
+                                        label: qsTr("Open")
+                                        onActivated: backend.openAppImage(appImageCard.modelData.id)
+                                    }
+                                    ChoutesButton {
+                                        compact: true
+                                        glyph: "trash"
+                                        label: qsTr("Remove")
+                                        onActivated: backend.removeAppImage(appImageCard.modelData.id)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    Item { width: 1; height: 6 }
                 }
                 // A search on the internet: the results before are gone, a turning icon until the new ones come.
                 Column {
@@ -2000,8 +2710,11 @@ Window {
                             visible: !details.variant.installed || details.openable
                             readonly property bool stoppable: details.busy && backend.canCancel
                             glyph: detailMain.stoppable ? "close" : details.variant.installed ? "rocket" : details.queued ? "close" : "download"
-                            label: detailMain.stoppable ? qsTr("Cancel")
-                                 : details.busy ? qsTr("Working…") : details.variant.installed ? qsTr("Open")
+                            ring: details.busy && !detailMain.stoppable
+                            ringValue: backend.taskProgress
+                            label: detailMain.stoppable ? (backend.taskProgress >= 0 ? qsTr("Cancel (%1%)").arg(Math.round(backend.taskProgress * 100)) : qsTr("Cancel"))
+                                 : details.busy ? (backend.taskProgress >= 0 ? Math.round(backend.taskProgress * 100) + "%" : qsTr("Working…"))
+                                 : details.variant.installed ? qsTr("Open")
                                  : details.queued ? qsTr("Remove from queue") : backend.task !== "" ? qsTr("Add to queue") : qsTr("Install")
                             active: detailMain.stoppable || !details.busy
                             onActivated: {
@@ -2607,87 +3320,10 @@ Window {
                     }
                 }
 
-                // Pause updates: 1, 2, or 3 weeks, or 1 month, never longer.
-                Rectangle {
-                    id: pauseCard
-                    readonly property bool paused: backend.pausedUntil !== ""
+                // Pause updates: 1, 2, or 3 weeks, or 1 month, never longer (new card, pack 267).
+                PauseCard {
                     width: parent.width
-                    visible: !root.updating && (paused || !backend.updateWaiting)
-                    height: visible ? pauseCol.implicitHeight + 32 : 0
-                    radius: 16
-                    color: paused ? theme.c.warningSoft : theme.c.surface
-                    border.width: 1
-                    border.color: paused ? theme.c.warningBorder : theme.c.border
-                    Column {
-                        id: pauseCol
-                        x: 18
-                        y: 16
-                        width: parent.width - 36
-                        spacing: 12
-                        Row {
-                            width: parent.width
-                            spacing: 14
-                            ChoutesIconTile {
-                                id: pauseTile
-                                anchors.verticalCenter: parent.verticalCenter
-                                size: 40
-                                glyph: "clock"
-                                tone: pauseCard.paused ? "warning" : "neutral"
-                            }
-                            Column {
-                                anchors.verticalCenter: parent.verticalCenter
-                                width: parent.width - pauseTile.width - 14 - (pauseCard.paused ? resumeButton.width + 14 : 0)
-                                spacing: 3
-                                Text {
-                                    width: parent.width
-                                    text: pauseCard.paused ? qsTr("Updates are paused until %1").arg(backend.pausedUntil)
-                                                           : qsTr("Pause updates")
-                                    color: pauseCard.paused ? theme.c.warningText : theme.c.text
-                                    font.family: "Inter"
-                                    font.pixelSize: 15
-                                    font.weight: Font.DemiBold
-                                    wrapMode: Text.WordWrap
-                                }
-                                Text {
-                                    width: parent.width
-                                    text: pauseCard.paused
-                                          ? qsTr("Software does not look for updates, tell you about them, or install them until then. Then updates come back by themselves. Fixes for security problems wait too, so do not pause for longer than you need.")
-                                          : qsTr("No updates and no update notifications for a while, for example during a trip or before an exam. At most one month; then updates come back by themselves.")
-                                    color: pauseCard.paused ? theme.c.warningText : theme.c.textMuted
-                                    font.family: "Inter"
-                                    font.pixelSize: 12
-                                    wrapMode: Text.WordWrap
-                                }
-                            }
-                            ChoutesButton {
-                                id: resumeButton
-                                visible: pauseCard.paused
-                                anchors.verticalCenter: parent.verticalCenter
-                                primary: true
-                                glyph: "refresh"
-                                label: qsTr("Resume updates")
-                                active: backend.task === ""
-                                onActivated: backend.resumeUpdates()
-                            }
-                        }
-                        Flow {
-                            visible: !pauseCard.paused
-                            width: parent.width
-                            spacing: 8
-                            leftPadding: pauseTile.width + 14
-                            Repeater {
-                                model: backend.pauseChoices
-                                ChoutesButton {
-                                    required property int modelData
-                                    compact: true
-                                    label: modelData === 7 ? qsTr("1 week") : modelData === 14 ? qsTr("2 weeks")
-                                         : modelData === 21 ? qsTr("3 weeks") : qsTr("1 month")
-                                    active: backend.task === "" && !backend.checking
-                                    onActivated: backend.pauseUpdates(modelData)
-                                }
-                            }
-                        }
-                    }
+                    visible: !root.updating && (backend.pausedUntil !== "" || !backend.updateWaiting)
                 }
 
                 // An update that waits for the next start (Restart Later).
@@ -3107,6 +3743,7 @@ Window {
             ChoutesProgress {
                 width: parent.width
                 height: 6
+                value: backend.taskProgress
             }
             Rectangle {
                 width: parent.width
@@ -3386,6 +4023,230 @@ Window {
                             storePrefs.aurWarnings = storePrefs.aurWarnings + 1;
                             root.aurAsk = false;
                             backend.storeInstall("aur", root.aurAskId, root.aurAskName);
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // An AppImage to add (opened in the file manager, or chosen with Add an AppImage), pack 267.
+    Rectangle {
+        anchors.fill: parent
+        visible: root.appImagePending !== null || backend.appImageState === "reading" || backend.appImageState === "adding"
+        color: "#A0000000"
+        MouseArea {
+            anchors.fill: parent
+            onClicked: backend.cancelAppImage()
+        }
+        Rectangle {
+            anchors.centerIn: parent
+            width: Math.min(parent.width - 80, 540)
+            height: appImageAsk.implicitHeight + 56
+            radius: 22
+            color: theme.c.surface
+            border.width: 1
+            border.color: theme.c.border
+            MouseArea { anchors.fill: parent }
+            Column {
+                id: appImageAsk
+                x: 28
+                y: 28
+                width: parent.width - 56
+                spacing: 14
+                Row {
+                    width: parent.width
+                    spacing: 16
+                    Rectangle {
+                        id: askPlate
+                        width: 76
+                        height: 76
+                        radius: 18
+                        color: theme.c.surfaceAlt
+                        border.width: 1
+                        border.color: theme.c.divider
+                        AppIcon {
+                            anchors.centerIn: parent
+                            size: 56
+                            visible: backend.appImageState !== "reading"
+                            source: root.appImagePending ? (root.appImagePending.iconUrl || "") : ""
+                        }
+                        ChoutesRing {
+                            anchors.centerIn: parent
+                            visible: backend.appImageState === "reading"
+                            width: 34
+                            height: 34
+                            lineWidth: 3.5
+                        }
+                    }
+                    Column {
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: parent.width - askPlate.width - 16
+                        spacing: 4
+                        Text {
+                            width: parent.width
+                            text: backend.appImageState === "reading" ? qsTr("Reading the AppImage…")
+                                : root.appImagePending ? qsTr("Add %1?").arg(root.appImagePending.name) : ""
+                            color: theme.c.text
+                            font.family: "Inter"
+                            font.pixelSize: 21
+                            font.weight: Font.Bold
+                            wrapMode: Text.WordWrap
+                        }
+                        Text {
+                            width: parent.width
+                            visible: !!root.appImagePending
+                            text: root.appImagePending ? ((root.appImagePending.summary || qsTr("AppImage")) + "  ·  " + backend.sizeText(root.appImagePending.size || 0)) : ""
+                            color: theme.c.textMuted
+                            font.family: "Inter"
+                            font.pixelSize: 13
+                            wrapMode: Text.WordWrap
+                        }
+                    }
+                }
+                Text {
+                    width: parent.width
+                    visible: !!root.appImagePending
+                    text: qsTr("Software copies it to your Applications folder and puts it in your menu. An AppImage comes straight from its developers: Choutes Project does not check it, so add it only when you trust where it comes from. It is updated by its developers, not by Software.")
+                    color: theme.c.textMuted
+                    font.family: "Inter"
+                    font.pixelSize: 13
+                    wrapMode: Text.WordWrap
+                }
+                Text {
+                    width: parent.width
+                    visible: !!root.appImagePending && root.appImagePending.type === 1
+                    text: qsTr("This is an older kind of AppImage: its name and icon cannot be read, and it may not start.")
+                    color: theme.c.warningText
+                    font.family: "Inter"
+                    font.pixelSize: 12
+                    wrapMode: Text.WordWrap
+                }
+                Item { width: 1; height: 4 }
+                Row {
+                    anchors.right: parent.right
+                    spacing: 10
+                    ChoutesButton {
+                        label: qsTr("Cancel")
+                        active: backend.appImageState !== "adding"
+                        onActivated: backend.cancelAppImage()
+                    }
+                    ChoutesButton {
+                        primary: true
+                        glyph: "download"
+                        label: backend.appImageState === "adding" ? qsTr("Adding…") : qsTr("Add to my applications")
+                        ring: backend.appImageState === "adding"
+                        active: !!root.appImagePending && backend.appImageState === ""
+                        onActivated: backend.addPendingAppImage()
+                    }
+                }
+            }
+        }
+    }
+    Connections {
+        target: backend
+        function onAppImageChanged() {
+            var state = backend.appImageState;
+            if (state.indexOf("ok: ") === 0 || state.indexOf("error: ") === 0) {
+                root.toastText = state;
+                root.toastOpen = true;
+                toastTimer.restart();
+                backend.clearAppImageState();
+            }
+        }
+    }
+
+    // WinBoat: what it needs and what happens, before it is installed (pack 267).
+    Rectangle {
+        anchors.fill: parent
+        visible: root.winboatAsk
+        color: "#A0000000"
+        MouseArea {
+            anchors.fill: parent
+            onClicked: root.winboatAsk = false
+        }
+        Rectangle {
+            anchors.centerIn: parent
+            width: Math.min(parent.width - 80, 580)
+            height: winboatColumn.implicitHeight + 56
+            radius: 22
+            color: theme.c.surface
+            border.width: 1
+            border.color: theme.c.border
+            MouseArea { anchors.fill: parent }
+            Column {
+                id: winboatColumn
+                x: 28
+                y: 28
+                width: parent.width - 56
+                spacing: 12
+                ChoutesIconTile {
+                    size: 54
+                    glyph: "monitor"
+                    tone: "accent"
+                }
+                Text {
+                    width: parent.width
+                    text: qsTr("Install WinBoat?")
+                    color: theme.c.text
+                    font.family: "Inter"
+                    font.pixelSize: 22
+                    font.weight: Font.Bold
+                }
+                Text {
+                    width: parent.width
+                    text: qsTr("WinBoat runs Windows in a container and shows its programs in their own windows. Software installs what it needs (Docker, Docker Compose, and FreeRDP), lets your account use Docker, then downloads WinBoat from its developers. When you start WinBoat the first time, it downloads and installs Windows itself; that takes a while.")
+                    color: theme.c.textMuted
+                    font.family: "Inter"
+                    font.pixelSize: 13
+                    wrapMode: Text.WordWrap
+                }
+                Repeater {
+                    model: [qsTr("Virtualization (KVM, also called VT-x or AMD-V) must be turned on in the firmware of the computer."),
+                            qsTr("At least 4 GB of memory, 2 processor threads, and 32 GB of free space."),
+                            qsTr("Your account joins the docker group, which can act as the administrator. Sign out and in again once before the first start."),
+                            qsTr("WinBoat is an early version. Windows needs a licence of its own.")]
+                    Row {
+                        required property string modelData
+                        width: winboatColumn.width
+                        spacing: 10
+                        ChoutesGlyph {
+                            y: 1
+                            name: "check"
+                            size: 15
+                            color: theme.c.accentText
+                        }
+                        Text {
+                            width: parent.width - 25
+                            text: parent.modelData
+                            color: theme.c.text
+                            font.family: "Inter"
+                            font.pixelSize: 12
+                            wrapMode: Text.WordWrap
+                        }
+                    }
+                }
+                Item { width: 1; height: 4 }
+                Row {
+                    anchors.right: parent.right
+                    spacing: 10
+                    ChoutesButton {
+                        label: qsTr("Cancel")
+                        onActivated: root.winboatAsk = false
+                    }
+                    ChoutesButton {
+                        label: qsTr("Its website")
+                        glyph: "globe"
+                        onActivated: Qt.openUrlExternally("https://github.com/TibixDev/winboat")
+                    }
+                    ChoutesButton {
+                        primary: true
+                        glyph: "download"
+                        label: qsTr("Install WinBoat")
+                        active: backend.task === ""
+                        onActivated: {
+                            root.winboatAsk = false;
+                            backend.installWinBoat();
                         }
                     }
                 }

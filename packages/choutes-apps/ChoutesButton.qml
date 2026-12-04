@@ -13,6 +13,9 @@ Rectangle {
     property bool primary: false
     property bool active: true
     property bool compact: false
+    // Pack 267: a progress ring instead of the line icon while its work runs (Software).
+    property bool ring: false
+    property real ringValue: -1
     signal activated()
 
     implicitWidth: Math.max(compact ? 64 : 88, row.implicitWidth + (compact ? 24 : 32))
@@ -20,7 +23,7 @@ Rectangle {
     width: implicitWidth
     height: implicitHeight
     radius: compact ? 10 : 12
-    opacity: active ? 1 : 0.45
+    opacity: active || ring ? 1 : 0.45
     scale: area.pressed ? 0.97 : 1
     color: btn.primary
            ? (area.pressed ? theme.c.accentPressed : area.containsMouse ? theme.c.accentHover : theme.c.accent)
@@ -48,9 +51,19 @@ Rectangle {
         id: row
         anchors.centerIn: parent
         spacing: 8
+        ChoutesRing {
+            anchors.verticalCenter: parent.verticalCenter
+            visible: btn.ring
+            width: btn.compact ? 16 : 18
+            height: width
+            lineWidth: 2.4
+            value: btn.ringValue
+            color: btn.primary ? theme.c.onAccent : theme.c.accent
+            trackColor: btn.primary ? Qt.rgba(1, 1, 1, 0.3) : theme.c.track
+        }
         ChoutesGlyph {
             anchors.verticalCenter: parent.verticalCenter
-            visible: btn.glyph !== ""
+            visible: btn.glyph !== "" && !btn.ring
             name: btn.glyph
             size: btn.compact ? 14 : 16
             lineWidth: 2.2
