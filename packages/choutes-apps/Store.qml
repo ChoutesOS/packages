@@ -72,7 +72,7 @@ Window {
     readonly property var appImages: JSON.parse(backend.appImages)
     readonly property var appImagePending: backend.appImagePending !== "" ? JSON.parse(backend.appImagePending) : null
     property bool winboatAsk: false
-    readonly property bool winboatBusy: backend.storeBusy === "appimage:winboat"
+    readonly property bool winboatBusy: backend.storeBusy === "winboat:winboat"
     // The screenshot shown large (-1: none), and the screenshots of that application.
     property int shotIndex: -1
     property var shotList: []
@@ -212,7 +212,7 @@ Window {
     }
     function sourceName(source) {
         return source === "flatpak" ? qsTr("Flathub") : source === "flatpakref" ? qsTr("Flatpak") : source === "choutes" ? qsTr("Choutes Project")
-             : source === "aur" ? qsTr("AUR") : qsTr("System");
+             : source === "aur" ? qsTr("AUR") : source === "winboat" ? qsTr("AppImage") : qsTr("System");
     }
     function totalBytes(list) {
         var n = 0;
@@ -263,7 +263,7 @@ Window {
             anchors.centerIn: parent
             text: sourceLabel.source === "flatpak" ? qsTr("Flathub") : sourceLabel.source === "flatpakref" ? qsTr("Flatpak")
                 : sourceLabel.source === "choutes" ? qsTr("Choutes Project")
-                : sourceLabel.source === "aur" ? qsTr("AUR") : qsTr("System")
+                : sourceLabel.source === "aur" ? qsTr("AUR") : sourceLabel.source === "winboat" ? qsTr("AppImage") : qsTr("System")
             color: sourceLabel.source === "aur" ? theme.c.warningText : sourceLabel.source.indexOf("flatpak") === 0 ? theme.c.accentText : theme.c.textMuted
             font.family: "Inter"
             font.pixelSize: 10
@@ -1020,11 +1020,20 @@ Window {
         property bool buttonActive: true
         property bool busy: false
         signal activated()
+        signal opened()
         height: Math.max(150, featureText.implicitHeight + 40)
         radius: 18
-        color: theme.c.surface
+        color: featureArea.containsMouse ? theme.c.surfaceHover : theme.c.surface
         border.width: 1
-        border.color: theme.c.border
+        border.color: featureArea.containsMouse ? theme.c.accentSoftBorder : theme.c.border
+        Behavior on color { ColorAnimation { duration: 120 } }
+        MouseArea {
+            id: featureArea
+            anchors.fill: parent
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+            onClicked: feature.opened()
+        }
         Rectangle {
             id: featurePlate
             x: 20
@@ -1115,7 +1124,8 @@ Window {
           line: qsTr("Small tools that help every day.") },
         { view: "installed", category: "", title: qsTr("Installed"), glyph: "apps", c1: "#6EE7A1", c2: "#16804A" },
         { view: "updates", category: "", title: qsTr("Updates"), glyph: "download", c1: "#FF9AA8", c2: "#D62F4B" },
-        { view: "settings", category: "", title: qsTr("Settings"), glyph: "settings", c1: "#C3C9DA", c2: "#5B6480" }
+        { view: "settings", category: "", title: qsTr("Settings"), glyph: "settings", c1: "#C3C9DA", c2: "#5B6480" },
+        { view: "appimages", category: "", title: qsTr("AppImages"), glyph: "package", c1: "#FFC86B", c2: "#C26A12" }
     ]
     readonly property int navIndex: {
         var v = root.view === "details" ? root.backView : root.view;
@@ -1178,6 +1188,10 @@ Window {
                 width: 48
                 height: 1
                 color: theme.c.divider
+            }
+            RailItem {
+                entry: root.navItems[11]
+                slot: 11
             }
             RailItem {
                 entry: root.navItems[8]
@@ -1272,6 +1286,13 @@ Window {
             anchors.rightMargin: 28
             anchors.verticalCenter: parent.verticalCenter
             spacing: 10
+            ChoutesButton {
+                visible: storePrefs.railHidden
+                glyph: "package"
+                label: qsTr("AppImages")
+                primary: root.view === "appimages"
+                onActivated: root.go("appimages")
+            }
             ChoutesButton {
                 visible: storePrefs.railHidden
                 glyph: "apps"
@@ -1543,7 +1564,7 @@ Window {
                     }
                     Text {
                         width: parent.width
-                        text: qsTr("How Software looks for updates, where it finds applications, and your AppImages.")
+                        text: qsTr("How Software looks for updates, and where it finds applications.")
                         color: theme.c.textMuted
                         font.family: "Inter"
                         font.pixelSize: 13
@@ -1623,49 +1644,6 @@ Window {
                         text: qsTr("Packages of the Arch Linux community, built on your computer. Anyone can publish there: Software warns you about new and little-used ones.")
                         checked: !!settingsPage.prefs.show_aur
                         onToggled: (value) => backend.setStoreSetting("show_aur", value ? "true" : "false")
-                    }
-                }
-                SettingSection {
-                    title: qsTr("AppImages")
-                    glyph: "package"
-                    Item {
-                        width: parent.width
-                        height: appImageColumn.implicitHeight + 6
-                        Column {
-                            id: appImageColumn
-                            width: parent.width
-                            spacing: 12
-                            Text {
-                                width: parent.width
-                                text: qsTr("An AppImage is one file with an application, from its developers. Software keeps it in %1 and puts it in your menu. Choutes Project does not check AppImages: add only the ones you trust.").arg(settingsPage.prefs.appImageFolder || "~/Applications")
-                                color: theme.c.textMuted
-                                font.family: "Inter"
-                                font.pixelSize: 12
-                                wrapMode: Text.WordWrap
-                            }
-                            Flow {
-                                width: parent.width
-                                spacing: 10
-                                ChoutesButton {
-                                    primary: true
-                                    glyph: "download"
-                                    label: qsTr("Add an AppImage…")
-                                    active: backend.nativeFilePicker && backend.appImageState === ""
-                                    onActivated: backend.chooseAppImage()
-                                }
-                                ChoutesButton {
-                                    glyph: "apps"
-                                    label: qsTr("Open the folder")
-                                    onActivated: backend.openAppImageFolder()
-                                }
-                            }
-                            Text {
-                                text: qsTr("%n AppImage(s) added", "", root.appImages.length)
-                                color: theme.c.textFaint
-                                font.family: "Inter"
-                                font.pixelSize: 12
-                            }
-                        }
                     }
                 }
                 SettingSection {
@@ -1977,50 +1955,47 @@ Window {
                     }
                 }
 
-                // Featured (pack 267): Windows programs with WinBoat, and EasySSH.
-                SectionTitle { text: qsTr("Featured") }
+                // Featured (pack 267): Windows programs with WinBoat, and EasySSH; each card opens the page
+                // of the application (pack 270).
+                SectionTitle {
+                    visible: featured.visible
+                    text: qsTr("Featured")
+                }
                 Flow {
                     id: featured
                     width: parent.width
+                    visible: backend.storeState === "ready"
                     spacing: 14
                     readonly property real cardWidth: width >= 820 ? (width - 14) / 2 : width
-                    readonly property var easySsh: root.rev >= 0 ? JSON.parse(backend.easySshCard()) : ({})
-                    readonly property string easySshKey: (featured.easySsh.variants && featured.easySsh.variants.length > 0)
-                                                         ? featured.easySsh.variants[0].source + ":" + featured.easySsh.variants[0].id : ""
-                    FeatureCard {
-                        width: featured.cardWidth
-                        title: qsTr("WinBoat: Windows programs")
-                        text: qsTr("Runs Windows in the background and shows its programs in windows of their own, next to your other applications. For programs that do not run with Wine.")
-                        note: qsTr("Needs virtualization (KVM) turned on in the firmware, 4 GB of memory, and 32 GB of free space. An early version from its developers.")
-                        glyph: "monitor"
-                        button: backend.winboatInstalled !== "" ? qsTr("Open") : root.winboatBusy ? qsTr("Installing…") : qsTr("Get")
-                        buttonGlyph: backend.winboatInstalled !== "" ? "rocket" : "download"
-                        busy: root.winboatBusy
-                        buttonActive: backend.winboatInstalled !== "" || backend.task === ""
-                        onActivated: {
-                            if (backend.winboatInstalled !== "")
-                                backend.openAppImage(backend.winboatInstalled);
-                            else
-                                root.winboatAsk = true;
-                        }
-                    }
-                    FeatureCard {
-                        width: featured.cardWidth
-                        title: qsTr("EasySSH: your servers")
-                        text: featured.easySsh.summary || qsTr("A simple SSH client: keep your servers in groups, and open them in tabs.")
-                        note: qsTr("From Flathub.")
-                        icon: featured.easySsh.icon || ""
-                        glyph: "terminal"
-                        tone: "neutral"
-                        button: featured.easySsh.installed ? qsTr("Open") : qsTr("Get")
-                        buttonGlyph: featured.easySsh.installed ? "rocket" : "download"
-                        busy: backend.storeBusy !== "" && backend.storeBusy === featured.easySshKey
-                        buttonActive: !!featured.easySsh.installed || featured.easySshKey !== ""
-                        onActivated: {
-                            if (featured.easySsh.installed)
-                                backend.storeOpen("flatpak", "com.github.muriloventuroso.easyssh");
-                            else
-                                backend.storeInstall("flatpak", "com.github.muriloventuroso.easyssh", "EasySSH");
+                    Repeater {
+                        model: root.rev >= 0 && backend.storeState === "ready" ? JSON.parse(backend.storeFeatured()) : []
+                        FeatureCard {
+                            id: featureCard
+                            required property var modelData
+                            readonly property var variant: (modelData.variants || [])[0] || ({})
+                            readonly property string variantKey: (variant.source || "") + ":" + (variant.id || "")
+                            readonly property bool queued: root.queue.indexOf(featureCard.variantKey) >= 0
+                            width: featured.cardWidth
+                            title: modelData.headline || modelData.name || ""
+                            text: modelData.feature || modelData.summary || ""
+                            note: modelData.note || ""
+                            icon: modelData.icon || ""
+                            glyph: featureCard.variant.source === "winboat" ? "monitor" : "terminal"
+                            busy: backend.storeBusy !== "" && backend.storeBusy === featureCard.variantKey
+                            button: featureCard.busy ? (backend.taskProgress >= 0 ? Math.round(backend.taskProgress * 100) + "%" : qsTr("Working…"))
+                                  : modelData.installed ? qsTr("Open") : featureCard.queued ? qsTr("Queued")
+                                  : backend.task !== "" ? qsTr("Add to queue") : qsTr("Get")
+                            buttonGlyph: modelData.installed ? "rocket" : featureCard.queued ? "clock" : "download"
+                            buttonActive: !!featureCard.variant.id
+                            onOpened: root.openApp(modelData.key)
+                            onActivated: {
+                                if (modelData.installed)
+                                    backend.storeOpen(featureCard.variant.source, featureCard.variant.id);
+                                else if (featureCard.queued)
+                                    backend.storeUnqueue(featureCard.variantKey);
+                                else
+                                    backend.storeInstall(featureCard.variant.source, featureCard.variant.id, modelData.name || "");
+                            }
                         }
                     }
                 }
@@ -2071,6 +2046,223 @@ Window {
                                     width: content.cardWidth
                                     app: modelData
                                     onOpened: (key) => root.openApp(key)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // AppImages (pack 270): a place of its own in the menu. The AppImages that Software added,
+            // Add an AppImage, and the folder they are kept in.
+            Column {
+                id: appImagePage
+                width: parent.width
+                visible: root.view === "appimages"
+                spacing: 16
+                readonly property var prefs: JSON.parse(backend.storeSettings)
+                // A banner in its colour, like the categories.
+                Rectangle {
+                    width: parent.width
+                    height: Math.max(136, appImageHead.implicitHeight + 44)
+                    radius: 22
+                    clip: true
+                    gradient: Gradient {
+                        orientation: Gradient.Horizontal
+                        GradientStop { position: 0.0; color: "#C26A12" }
+                        GradientStop { position: 1.0; color: "#FFC86B" }
+                    }
+                    ChoutesGlyph {
+                        anchors.right: parent.right
+                        anchors.rightMargin: 34
+                        anchors.verticalCenter: parent.verticalCenter
+                        size: 112
+                        lineWidth: 1.6
+                        name: "package"
+                        color: "#FFFFFF"
+                        opacity: 0.28
+                        rotation: -8
+                    }
+                    Rectangle {
+                        x: parent.width - 260
+                        y: -60
+                        width: 180
+                        height: 180
+                        radius: 90
+                        color: "#FFFFFF"
+                        opacity: 0.08
+                    }
+                    Rectangle {
+                        id: appImageTile
+                        x: 28
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: 68
+                        height: 68
+                        radius: 20
+                        color: "#30FFFFFF"
+                        border.width: 1
+                        border.color: "#50FFFFFF"
+                        ChoutesGlyph {
+                            anchors.centerIn: parent
+                            size: 34
+                            lineWidth: 2.2
+                            name: "package"
+                            color: "#FFFFFF"
+                        }
+                    }
+                    Column {
+                        id: appImageHead
+                        anchors.left: appImageTile.right
+                        anchors.leftMargin: 20
+                        anchors.right: parent.right
+                        anchors.rightMargin: 170
+                        anchors.verticalCenter: parent.verticalCenter
+                        spacing: 4
+                        Text {
+                            text: qsTr("AppImages")
+                            color: "#FFFFFF"
+                            font.family: "Inter"
+                            font.pixelSize: 28
+                            font.weight: Font.Bold
+                        }
+                        Text {
+                            width: parent.width
+                            text: qsTr("One file with an application, straight from its developers. Software keeps it in %1 and puts it in your menu with its own name and icon.").arg(appImagePage.prefs.appImageFolder || "~/Applications")
+                            color: "#F2FFFFFF"
+                            font.family: "Inter"
+                            font.pixelSize: 14
+                            wrapMode: Text.WordWrap
+                        }
+                    }
+                }
+                Flow {
+                    width: parent.width
+                    spacing: 10
+                    ChoutesButton {
+                        primary: true
+                        glyph: "download"
+                        label: qsTr("Add an AppImage…")
+                        active: backend.nativeFilePicker && backend.appImageState === ""
+                        onActivated: backend.chooseAppImage()
+                    }
+                    ChoutesButton {
+                        glyph: "apps"
+                        label: qsTr("Open the folder")
+                        onActivated: backend.openAppImageFolder()
+                    }
+                }
+                Text {
+                    width: parent.width
+                    text: qsTr("Choutes Project does not check AppImages: add only the ones you trust. They are updated by their developers, not by Software. You can also open an AppImage file with Software.")
+                    color: theme.c.textFaint
+                    font.family: "Inter"
+                    font.pixelSize: 12
+                    wrapMode: Text.WordWrap
+                }
+                SectionTitle {
+                    text: root.appImages.length > 0 ? qsTr("Your AppImages (%1)").arg(root.appImages.length) : qsTr("Your AppImages")
+                }
+                Rectangle {
+                    width: parent.width
+                    visible: root.appImages.length === 0
+                    height: 120
+                    radius: 18
+                    color: theme.c.surface
+                    border.width: 1
+                    border.color: theme.c.border
+                    ChoutesIconTile {
+                        id: appImageEmptyIcon
+                        x: 24
+                        anchors.verticalCenter: parent.verticalCenter
+                        size: 56
+                        glyph: "package"
+                        tone: "neutral"
+                    }
+                    Text {
+                        anchors.left: appImageEmptyIcon.right
+                        anchors.leftMargin: 18
+                        anchors.right: parent.right
+                        anchors.rightMargin: 24
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: qsTr("No AppImages yet. Add one here, or open an AppImage file with Software: it gets a place in your menu.")
+                        color: theme.c.textMuted
+                        font.family: "Inter"
+                        font.pixelSize: 13
+                        wrapMode: Text.WordWrap
+                    }
+                }
+                Flow {
+                    width: parent.width
+                    spacing: 14
+                    Repeater {
+                        model: root.appImages
+                        Rectangle {
+                            id: appImageCard
+                            required property var modelData
+                            width: content.cardWidth
+                            height: 96
+                            radius: 14
+                            color: theme.c.surface
+                            border.width: 1
+                            border.color: theme.c.border
+                            Rectangle {
+                                id: appImagePlate
+                                x: 14
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: 64
+                                height: 64
+                                radius: 14
+                                color: theme.c.surfaceAlt
+                                border.width: 1
+                                border.color: theme.c.divider
+                                AppIcon {
+                                    anchors.centerIn: parent
+                                    size: 46
+                                    source: appImageCard.modelData.icon || ""
+                                }
+                            }
+                            Column {
+                                anchors.left: appImagePlate.right
+                                anchors.leftMargin: 14
+                                anchors.right: appImageButtons.left
+                                anchors.rightMargin: 10
+                                anchors.verticalCenter: parent.verticalCenter
+                                spacing: 4
+                                Text {
+                                    width: parent.width
+                                    text: appImageCard.modelData.name
+                                    color: theme.c.text
+                                    font.family: "Inter"
+                                    font.pixelSize: 15
+                                    font.weight: Font.Bold
+                                    elide: Text.ElideRight
+                                }
+                                Text {
+                                    width: parent.width
+                                    text: qsTr("AppImage") + "  ·  " + backend.sizeText(appImageCard.modelData.size)
+                                    color: theme.c.textMuted
+                                    font.family: "Inter"
+                                    font.pixelSize: 12
+                                    elide: Text.ElideRight
+                                }
+                            }
+                            Column {
+                                id: appImageButtons
+                                anchors.right: parent.right
+                                anchors.rightMargin: 14
+                                anchors.verticalCenter: parent.verticalCenter
+                                spacing: 6
+                                ChoutesButton {
+                                    compact: true
+                                    glyph: "rocket"
+                                    label: qsTr("Open")
+                                    onActivated: backend.openAppImage(appImageCard.modelData.id)
+                                }
+                                ChoutesButton {
+                                    compact: true
+                                    glyph: "trash"
+                                    label: qsTr("Remove")
+                                    onActivated: backend.removeAppImage(appImageCard.modelData.id)
                                 }
                             }
                         }
@@ -2307,119 +2499,6 @@ Window {
                             }
                         }
                     }
-                }
-                // AppImages that Software added (pack 267).
-                Column {
-                    width: parent.width
-                    visible: root.view === "installed" && !root.selecting
-                    spacing: 10
-                    Item {
-                        width: parent.width
-                        height: 36
-                        SectionTitle {
-                            anchors.left: parent.left
-                            anchors.verticalCenter: parent.verticalCenter
-                            width: implicitWidth
-                            topPadding: 0
-                            text: qsTr("AppImages")
-                        }
-                        ChoutesButton {
-                            anchors.right: parent.right
-                            anchors.verticalCenter: parent.verticalCenter
-                            compact: true
-                            glyph: "download"
-                            label: qsTr("Add an AppImage…")
-                            active: backend.nativeFilePicker && backend.appImageState === ""
-                            onActivated: backend.chooseAppImage()
-                        }
-                    }
-                    Text {
-                        width: parent.width
-                        visible: root.appImages.length === 0
-                        text: qsTr("No AppImages yet. Open an AppImage file with Software, or add one here: it gets a place in your menu.")
-                        color: theme.c.textMuted
-                        font.family: "Inter"
-                        font.pixelSize: 13
-                        wrapMode: Text.WordWrap
-                    }
-                    Flow {
-                        width: parent.width
-                        spacing: 14
-                        Repeater {
-                            model: root.appImages
-                            Rectangle {
-                                id: appImageCard
-                                required property var modelData
-                                width: content.cardWidth
-                                height: 96
-                                radius: 14
-                                color: theme.c.surface
-                                border.width: 1
-                                border.color: theme.c.border
-                                Rectangle {
-                                    id: appImagePlate
-                                    x: 14
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    width: 64
-                                    height: 64
-                                    radius: 14
-                                    color: theme.c.surfaceAlt
-                                    border.width: 1
-                                    border.color: theme.c.divider
-                                    AppIcon {
-                                        anchors.centerIn: parent
-                                        size: 46
-                                        source: appImageCard.modelData.icon || ""
-                                    }
-                                }
-                                Column {
-                                    anchors.left: appImagePlate.right
-                                    anchors.leftMargin: 14
-                                    anchors.right: appImageButtons.left
-                                    anchors.rightMargin: 10
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    spacing: 4
-                                    Text {
-                                        width: parent.width
-                                        text: appImageCard.modelData.name
-                                        color: theme.c.text
-                                        font.family: "Inter"
-                                        font.pixelSize: 15
-                                        font.weight: Font.Bold
-                                        elide: Text.ElideRight
-                                    }
-                                    Text {
-                                        width: parent.width
-                                        text: qsTr("AppImage") + "  ·  " + backend.sizeText(appImageCard.modelData.size)
-                                        color: theme.c.textMuted
-                                        font.family: "Inter"
-                                        font.pixelSize: 12
-                                        elide: Text.ElideRight
-                                    }
-                                }
-                                Column {
-                                    id: appImageButtons
-                                    anchors.right: parent.right
-                                    anchors.rightMargin: 14
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    spacing: 6
-                                    ChoutesButton {
-                                        compact: true
-                                        glyph: "rocket"
-                                        label: qsTr("Open")
-                                        onActivated: backend.openAppImage(appImageCard.modelData.id)
-                                    }
-                                    ChoutesButton {
-                                        compact: true
-                                        glyph: "trash"
-                                        label: qsTr("Remove")
-                                        onActivated: backend.removeAppImage(appImageCard.modelData.id)
-                                    }
-                                }
-                            }
-                        }
-                    }
-                    Item { width: 1; height: 6 }
                 }
                 // A search on the internet: the results before are gone, a turning icon until the new ones come.
                 Column {
@@ -3109,7 +3188,9 @@ Window {
                     Fact { maxWidth: content.width; label: qsTr("Developer"); value: details.variant.source === "aur" ? "" : (root.detail.developer || "") }
                     Fact { maxWidth: content.width; label: qsTr("Maintainer"); value: details.variant.source === "aur" ? (root.detail.developer || "") : "" }
                     Fact { maxWidth: content.width; label: qsTr("Version"); value: details.variant.version || root.detail.version || "" }
-                    Fact { maxWidth: content.width; label: qsTr("Source"); value: details.variant.source ? (details.variant.ref ? qsTr("Flatpak repository of the developer") : root.sourceName(details.variant.source)) : "" }
+                    Fact { maxWidth: content.width; label: qsTr("Source"); value: details.variant.source ? (details.variant.ref ? qsTr("Flatpak repository of the developer")
+                                                                                                         : details.variant.source === "winboat" ? qsTr("AppImage of its developers (GitHub)")
+                                                                                                         : root.sourceName(details.variant.source)) : "" }
                     Fact { maxWidth: content.width; label: qsTr("Package"); value: details.variant.id || "" }
                     Fact { maxWidth: content.width; label: qsTr("License"); value: (root.detail.license || "").replace("LicenseRef-proprietary", qsTr("Proprietary")) }
                     Fact { maxWidth: content.width; label: qsTr("Votes"); value: details.variant.source === "aur" && root.detail.votes ? String(root.detail.votes) : "" }
@@ -4141,6 +4222,10 @@ Window {
                 }
             }
         }
+    }
+    Connections {
+        target: backend
+        function onWinboatAsked() { root.winboatAsk = true; }
     }
     Connections {
         target: backend

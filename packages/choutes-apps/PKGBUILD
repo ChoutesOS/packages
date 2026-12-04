@@ -8,7 +8,7 @@
 pkgbase=choutes-apps
 # About is part of Settings since 5.0 (Settings > About); Welcome replaces the old package.
 pkgname=('choutes-app-base' 'choutes-store' 'choutes-driver-manager' 'choutes-cleaner' 'choutes-welcome')
-pkgver=5.4.0
+pkgver=5.4.1
 pkgrel=1
 arch=('any')
 url='https://choutes.com'
@@ -26,6 +26,8 @@ source=('choutes-apps'
         'ChoutesGlyph.qml'
         'ChoutesRing.qml'
         'ChoutesSwitch.qml'
+        'store-winboat.svg'
+        'store-easyssh.svg'
         'choutes-welcome.desktop'
         'choutes-drivers.desktop'
         'choutes-store.desktop'
@@ -114,11 +116,11 @@ source=('choutes-apps'
         'choutes-gpu-check.service'
         'choutes-gpu-notice'
         'choutes-gpu-notice.desktop')
-sha256sums=('d46efc9b0bd5a76ad7480d578fd43f1f6ffc8728fe8fe1019a4a1d7467ba0bbe'
+sha256sums=('eeb72c96ba42e95f4a4f59b37df3b4ce2512b5f777484e096ed6bec8e47692e0'
             '2b8a06c9edb59832364c30245270b2430a7d86a783039a0b7c4978ad36e7a782'
             '960e87d318024dfef32400cc510043faa27c740be1be21e54ee037acef442d6d'
             '4397bbce38f94082d54bf55134a91ce80d53b255ac79e6e5f8b72240213a7064'
-            '55732c862bbdc9229576b7ab15d0eef52190fe943047b740aa6ec58673861b48'
+            '7f20a7f090efa0d6ef919e261c3b62426521d2ca57b1d9a011eadc9995dc2dfa'
             'fdcd7ff1b871a54f6f975fded7eeb9dcef390472ff2ae8cb701a65d41e1a9d24'
             '1473a7f46849dcb2e36db87dac43cc8cd61d97d38bf02106d2cc468d8bd2cfa5'
             'b7092c33d35b93b38ebf85a5d95a354d1caebb63794b07e52b90cefae83dc2cb'
@@ -127,6 +129,8 @@ sha256sums=('d46efc9b0bd5a76ad7480d578fd43f1f6ffc8728fe8fe1019a4a1d7467ba0bbe'
             '3e7a15fc9a397e85da110d61f4facf2d4291e0ead67ea38f36e05108fc60679f'
             'a643dbdb7a53529db5a8aea4065fe867f668f3f98e1d9a22735d2de7e05ffbe3'
             'a1b24abfa53edf8e6371a138971ad405b28faf96ca6de7db7c93d50bd51d9f05'
+            '439466697a4bf7aeec6fd64e6f85f3afa1f83ce488cbec2d7fe7cf7100269435'
+            '128d4288072a86f003679224ed5c863a5d85280960b1dd6c2335a981d14e6a35'
             '592d35ef11298ffe615bfbae836a1410d71af4caae36f61689bc92cb11e6001e'
             '71cbd753958b6f1a31c8234bf747b8e328bc8e612e734fa6dcfea7076509d7c6'
             'bbe287fb4ee7d279eecd82a754ff46935b20ef8a14c4f324100d838cf6fbf458'
@@ -345,6 +349,9 @@ package_choutes-store() {
               'plymouth: the progress of updates installed at a restart')
   install -Dm755 choutes-launcher "${pkgdir}/usr/bin/choutes-store"
   install -Dm644 Store.qml "${pkgdir}/${_share}/Store.qml"
+  # The icons of WinBoat and EasySSH, from the projects themselves (pack 270).
+  install -Dm644 store-winboat.svg "${pkgdir}/${_share}/store/winboat.svg"
+  install -Dm644 store-easyssh.svg "${pkgdir}/${_share}/store/easyssh.svg"
   install -Dm644 choutes-store.desktop "${pkgdir}/usr/share/applications/choutes-store.desktop"
   install -Dm644 choutes-store.svg "${pkgdir}/usr/share/icons/hicolor/scalable/apps/choutes-store.svg"
   # The Software installs as root through pkexec with these helpers only.

@@ -105,8 +105,8 @@ APPIMAGE_ICONS = DATA_HOME / "icons" / "choutes-appimage"
 APPIMAGE_PREFIX = "choutes-appimage-"
 APPIMAGE_ID = re.compile(r"^[a-z0-9][a-z0-9._-]{0,80}$")
 # Featured in Software (pack 267): WinBoat (Windows programs in a container, as an AppImage from its
-# developers) and EasySSH (Flathub).
-WINBOAT_REPOS = ("TibixDev/winboat", "winboat-org/winboat")
+# developers) and EasySSH (Flathub). WinBoat moved to winboat-org (pack 270).
+WINBOAT_REPOS = ("winboat-org/winboat", "TibixDev/winboat")
 WINBOAT_ID = "winboat"
 EASYSSH_ID = "com.github.muriloventuroso.easyssh"
 
@@ -1948,6 +1948,62 @@ EXTRA_FLATPAKS = [
                     "It is installed from the Flatpak repository of its developers, not from Flathub."},
 ]
 EXTRA_MAX_AGE = 7 * DAY
+# Applications with a page of their own in Software that are not in the Flathub list of this
+# computer (pack 270), shown like every other application (search, category, page, Installed):
+# WinBoat, an AppImage from its developers that needs Docker, and EasySSH from Flathub (its
+# developers stopped its Flathub updates in 2026, so the Flathub list leaves it out). The icons are
+# the ones of the projects and come with Software; the screenshots are the ones of the projects.
+STORE_ICONS = SHARE / "store"
+_WINBOAT_SHOTS = "https://raw.githubusercontent.com/winboat-org/winboat/main/gh_assets/features/"
+_EASYSSH_SHOTS = "https://raw.githubusercontent.com/muriloventuroso/easyssh/master/data/"
+STORE_EXTRAS = [
+    {"key": "winboat:" + WINBOAT_ID, "id": WINBOAT_ID, "origin": "winboat", "name": "WinBoat",
+     "summary": "Windows programs in windows of their own", "developer": "WinBoat", "verified": False,
+     "license": "MIT", "homepage": "https://github.com/winboat-org/winboat", "version": "", "package": "",
+     "categories": ["Utility", "System"], "keywords": "windows exe office adobe wine virtual machine",
+     "icon": "winboat.svg",
+     "screenshots": [_WINBOAT_SHOTS + f for f in ("feat_dash.png", "feat_apps.png", "feat_native.png",
+                                                    "feat_install.png", "feat_fs.png")],
+     "headline": "WinBoat: Windows programs",
+     "feature": "Runs Windows in the background and shows its programs in windows of their own, next to your "
+                "other applications. For programs that do not run with Wine.",
+     "note": "Needs virtualization (KVM) turned on in the firmware, 4 GB of memory, and 32 GB of free space. "
+             "An early version from its developers.",
+     "description": "WinBoat runs Windows in the background and shows its programs in windows of their own, next "
+                    "to your other applications: for the Windows programs that do not run with Wine.\n\n"
+                    "\u2022 Windows programs in windows of their own, or the whole Windows desktop\n"
+                    "\u2022 Windows is installed for you: choose the language, the memory, and the space\n"
+                    "\u2022 Your home folder is shared with Windows\n"
+                    "\u2022 Smart cards pass through, and the use of the processor and memory is shown\n\n"
+                    "Software installs what WinBoat needs (Docker, Docker Compose, and FreeRDP; it asks for the "
+                    "administrator password), then the AppImage of WinBoat from its developers on GitHub. "
+                    "WinBoat needs virtualization (KVM) turned on in the firmware, 4 GB of memory, and 32 GB of "
+                    "free space. It is an early version, and Windows needs a licence of its own."},
+    {"key": "flathub:" + EASYSSH_ID, "id": EASYSSH_ID, "origin": "flathub", "name": "EasySSH",
+     "summary": "SSH connection manager", "developer": "Murilo Venturoso", "verified": False,
+     "license": "GPL-3.0-or-later", "homepage": "https://github.com/muriloventuroso/easyssh", "version": "1.7.9",
+     "package": "", "categories": ["Network", "Development"], "keywords": "ssh terminal server remote sftp",
+     "icon": "easyssh.svg", "screenshots": [_EASYSSH_SHOTS + "screenshot.png", _EASYSSH_SHOTS + "screenshot2.png"],
+     "headline": "EasySSH: your servers",
+     "feature": "Keeps your SSH connections in groups and opens them in tabs, with a terminal of its own.",
+     "note": "From Flathub. Its developer no longer updates it there.",
+     "description": "A complete, efficient, and easy-to-use manager of SSH connections.\n\n"
+                    "\u2022 Create and edit connections, and keep them in groups\n"
+                    "\u2022 Several tabs of the same connection\n"
+                    "\u2022 A terminal with its own colours and font\n\n"
+                    "EasySSH comes from Flathub. Its developer marked it as no longer maintained there in 2026: "
+                    "it still works, but new versions do not come."},
+]
+STORE_FEATURED = ["winboat:" + WINBOAT_ID, "flathub:" + EASYSSH_ID]
+
+
+def store_extras():
+    """STORE_EXTRAS with the icons that come with Software as file addresses."""
+    out = []
+    for extra in STORE_EXTRAS:
+        icon = STORE_ICONS / extra["icon"]
+        out.append(dict(extra, icon=("file://" + str(icon)) if icon.is_file() else ""))
+    return out
 # Packages that Software never removes: Choutes Project itself needs them.
 PROTECTED_PACKAGES = re.compile(r"^(base|base-devel|linux-firmware.*|linux-api-headers|linux-choutesproject.*|systemd.*|glibc|pacman.*|plasma.*|kwin.*|sddm.*|choutes-.*|"
                                 r"grub|mkinitcpio.*|networkmanager.*|pipewire.*|wireplumber|sudo|polkit.*|dolphin|"
@@ -3157,7 +3213,17 @@ def installed_state():
                     if info and info["name"]:
                         launchers[parts[0]] = dict(info, desktop=os.path.basename(parts[1]))
     return {"flatpak": flatpaks, "packages": packages, "foreign": foreign, "choutes": ours, "aur_apps": aur_apps,
-            "launchers": launchers}
+            "launchers": launchers, "appimages": appimage_ids()}
+
+
+def appimage_ids():
+    """The AppImages that Software added, by id; WinBoat also when it was added under another name."""
+    found = set()
+    for a in appimage_list():
+        found.add(a["id"])
+        if a["name"].lower() == "winboat":
+            found.add(WINBOAT_ID)
+    return found
 
 
 def _get_json(url, body=None, timeout=12):
@@ -3422,6 +3488,14 @@ def package_sizes(source, ident):
                 sizes["download"] = line.split(":", 1)[1].strip().replace("MiB", "MB").replace("KiB", "KB").replace("GiB", "GB")
             elif line.startswith("Installed Size"):
                 sizes["installed"] = line.split(":", 1)[1].strip().replace("MiB", "MB").replace("KiB", "KB").replace("GiB", "GB")
+    elif source == "winboat":
+        found = [a for a in appimage_list() if a["id"] == WINBOAT_ID or a["name"].lower() == "winboat"]
+        if found:
+            sizes["installed"] = size_text(found[0]["size"])
+        else:
+            _url, _version, size, _error = winboat_release()
+            if size:
+                sizes["download"] = size_text(size)
     elif source == "aur" and PACKAGE_NAME.match(ident):
         info = run(["pacman", "-Qi", ident], timeout=20, env=dict(os.environ, LC_ALL="C"))
         for line in info.splitlines():
@@ -3436,7 +3510,7 @@ class Store:
     drawn from the AppStream list of the system, so that they can be opened and removed; they
     are not offered for installation."""
 
-    ORDER = {"flatpak": 1, "aur": 2, "choutes": 3, "arch": 4}
+    ORDER = {"flatpak": 1, "winboat": 1, "aur": 2, "choutes": 3, "arch": 4}
 
     def __init__(self, apps_list, state):
         self.state = state
@@ -3461,6 +3535,21 @@ class Store:
                                      "variants": [{"source": "flatpak", "id": app["id"], "version": "",
                                                    "ref": app["ref"]}]}
                 by_name.setdefault(self.norm(app["name"]), key)
+        # WinBoat and EasySSH (pack 270): their own page, icon, and screenshots. EasySSH keeps the
+        # entry of the Flathub list when it is there, with the icon and pictures added when missing.
+        for extra in store_extras():
+            key = extra["key"]
+            meta = {k: v for k, v in extra.items() if k != "key"}
+            if key in self.entries:
+                old = self.entries[key]["meta"]
+                self.entries[key]["meta"] = dict(meta, **{k: v for k, v in old.items() if v})
+                continue
+            if extra["origin"] == "winboat":
+                variants = [{"source": "winboat", "id": extra["id"], "version": ""}]
+            else:
+                variants = [{"source": "flatpak", "id": extra["id"], "version": extra.get("version", "")}]
+            self.entries[key] = {"key": key, "meta": meta, "shop": True, "variants": variants}
+            by_name.setdefault(self.norm(extra["name"]), key)
         self.by_name = by_name
         # The Choutes Project applications: found by their name, opened, never removed.
         for package, info in sorted(state.get("launchers", {}).items()):
@@ -3498,6 +3587,8 @@ class Store:
             return variant["id"] in s["flatpak"]
         if variant["source"] == "aur":
             return variant["id"] in s["foreign"]
+        if variant["source"] == "winboat":
+            return variant["id"] in s.get("appimages", set())
         return variant["id"] in s["packages"]
 
     def _card(self, key, meta, variants):
@@ -3565,7 +3656,7 @@ class Store:
         meta = entry["meta"]
         out.update({k: meta.get(k, "") for k in ("description", "screenshots", "license",
                                                  "homepage", "version", "categories")})
-        out["complete"] = bool(meta.get("description") or meta.get("screenshots")) or key.startswith(("ref:", "pkg:"))
+        out["complete"] = bool(meta.get("description") or meta.get("screenshots")) or key.startswith(("ref:", "pkg:", "winboat:"))
         out["system"] = any(v.get("system") for v in out["variants"])
         return out
 
@@ -3581,6 +3672,17 @@ class Store:
 
     def shop(self):
         return [e for e in self.entries.values() if e["shop"]]
+
+    def featured_cards(self):
+        """WinBoat and EasySSH on the home page (pack 270): their cards with the words of the home page."""
+        out = []
+        for key in STORE_FEATURED:
+            entry = self.entries.get(key)
+            if entry:
+                meta = entry["meta"]
+                out.append(dict(self.card(entry), headline=meta.get("headline", meta["name"]),
+                                feature=meta.get("feature", meta.get("summary", "")), note=meta.get("note", "")))
+        return out
 
     def has_flathub(self):
         """True when the Flathub list of this computer was read (the categories need it; pack 232)."""
@@ -4481,6 +4583,7 @@ def main():
         _appImageRead = pyqtSignal(str)
         _appImageDone = pyqtSignal(str, str, str)
         _winboatFound = pyqtSignal(str, str, str)
+        winboatAsked = pyqtSignal()
 
         def __init__(self, app_name):
             super().__init__()
@@ -5923,6 +6026,7 @@ def main():
             self._appImagePending = ""
             self._appImageState = f"error: {error}" if error else f"ok: {name} is added to your applications."
             self.appImageChanged.emit()
+            self._refreshInstalled()
 
         @pyqtSlot()
         def cancelAppImage(self):
@@ -5936,6 +6040,7 @@ def main():
             ok = appimage_remove(ident)
             self._appImageState = "ok: The AppImage is removed." if ok else "error: The AppImage could not be removed."
             self.appImageChanged.emit()
+            self._refreshInstalled()
 
         @pyqtSlot(str)
         def openAppImage(self, ident):
@@ -5970,21 +6075,16 @@ def main():
             return ""
 
         @pyqtSlot(result=str)
-        def easySshCard(self):
-            """The card of EasySSH (Flathub), from the list of Flathub applications on this computer."""
-            if self._store:
-                for card in self._store.search("EasySSH", 10):
-                    if card.get("key", "").endswith(EASYSSH_ID):
-                        return json.dumps(card)
-            return json.dumps({"key": "flathub:" + EASYSSH_ID, "name": "EasySSH", "summary": "A complete, efficient SSH client",
-                               "icon": "", "installed": False, "variants": [{"source": "flatpak", "id": EASYSSH_ID}]})
+        def storeFeatured(self):
+            """WinBoat and EasySSH on the home page, as cards of the catalogue (pack 270)."""
+            return json.dumps(self._store.featured_cards() if self._store else [])
 
         @pyqtSlot()
         def installWinBoat(self):
             """WinBoat: Docker, Docker Compose, and FreeRDP (administrator), then its AppImage from GitHub."""
             if self._task:
                 return
-            self._task, self._storeBusy, self._status = "store", "appimage:" + WINBOAT_ID, "Looking for the newest WinBoat…"
+            self._task, self._storeBusy, self._status = "store", "winboat:" + WINBOAT_ID, "Looking for the newest WinBoat…"
             self._result, self._log, self._progress = "", "", -1.0
             self.taskChanged.emit()
 
@@ -6022,13 +6122,14 @@ def main():
                     "ok: Done. WinBoat is installed. Sign out and in again once before you start it, so that it can use Docker."
                 self.taskChanged.emit()
                 self.appImageChanged.emit()
+                self._refreshInstalled()
 
             def prepared():
                 if self._result.startswith("ok"):
-                    self._storeBusy = "appimage:" + WINBOAT_ID
+                    self._storeBusy = "winboat:" + WINBOAT_ID
                     self._start("store", "curl", ["-fL", "--retry", "3", "-o", str(part), url], restart=False,
                                 after=downloaded, done="Done.", status=f"Downloading WinBoat {version}…")
-            self._storeBusy = "appimage:" + WINBOAT_ID
+            self._storeBusy = "winboat:" + WINBOAT_ID
             self._start("store", "pkexec", [UPDATE_HELPER, "winboat"], restart=False, after=prepared,
                         done="Done.", status="Installing Docker, Docker Compose, and FreeRDP for WinBoat…")
 
@@ -6421,8 +6522,9 @@ def main():
             if self._store:
                 # applications from their developers (not on Flathub) that match the search
                 ids = {c["key"] for c in cards}
+                extra = {e["key"] for e in STORE_EXTRAS}
                 cards = [c for c in self._store.search(term, 20)
-                         if c["key"].startswith("ref:") and c["key"] not in ids] + cards
+                         if (c["key"].startswith("ref:") or c["key"] in extra) and c["key"] not in ids] + cards
             packages = [self._store.aur_card(p) for p in json.loads(data)] if self._store else []
             self._flathub, self._flathubError = json.dumps(cards), flathub_error
             self._aur, self._aurError, self._aurSearching = json.dumps(packages), error, False
@@ -6476,6 +6578,10 @@ def main():
                     self._queue.append((source, ident, name))
                     self.taskChanged.emit()
                 return
+            if source == "winboat":
+                # What WinBoat needs is shown first; Install there calls installWinBoat (pack 270).
+                self.winboatAsked.emit()
+                return
             self._storeBusy = f"{source}:{ident}"
             label = name or ident
             ref = self._store.refs.get(ident) if self._store else None
@@ -6500,6 +6606,16 @@ def main():
         @pyqtSlot(str, str, str)
         def storeRemove(self, source, ident, name):
             if self._task:
+                return
+            if source == "winboat":
+                # Only the AppImage of WinBoat; Docker and FreeRDP stay (other programs may use them).
+                for a in appimage_list():
+                    if a["id"] == WINBOAT_ID or a["name"].lower() == "winboat":
+                        appimage_remove(a["id"])
+                self._result = "ok: Done. WinBoat is removed. Docker and FreeRDP stay on the computer."
+                self.taskChanged.emit()
+                self.appImageChanged.emit()
+                self._refreshInstalled()
                 return
             self._storeBusy = f"{source}:{ident}"
             label = name or ident
@@ -6532,9 +6648,21 @@ def main():
             packages = [str(i.get("id")) for i in items
                         if i.get("source") in ("arch", "choutes", "aur") and PACKAGE_NAME.match(str(i.get("id") or ""))
                         and not is_system_package(str(i.get("id")))]
+            # WinBoat (pack 270): its AppImage, at once (no password).
+            winboat = any(i.get("source") == "winboat" for i in items)
+            if winboat:
+                for a in appimage_list():
+                    if a["id"] == WINBOAT_ID or a["name"].lower() == "winboat":
+                        appimage_remove(a["id"])
+                self.appImageChanged.emit()
             total = len(flatpaks) + len(packages)
             if total == 0:
+                if winboat:
+                    self._result = "ok: Done. The application is removed."
+                    self.taskChanged.emit()
+                    self._refreshInstalled()
                 return
+            total += int(winboat)
             done = f"Done. {total} applications are removed." if total > 1 else "Done. The application is removed."
 
             def packages_step():
@@ -6670,6 +6798,8 @@ def main():
 
         @pyqtSlot(str, str, result=bool)
         def storeCanRemove(self, source, ident):
+            if source == "winboat":
+                return True
             if source == "flatpak":
                 return ident not in KEPT_FLATPAKS
             return not is_system_package(ident)
@@ -6677,7 +6807,7 @@ def main():
         @pyqtSlot(str, str, result=bool)
         def storeCanOpen(self, source, ident):
             """Only applications open: a cursor theme or a kernel has nothing to open."""
-            if source == "flatpak":
+            if source in ("flatpak", "winboat"):
                 return True
             if ident not in self._openable:
                 self._openable[ident] = any(re.match(r"^/usr/share/applications/[^/]+\.desktop$", line)
@@ -6717,6 +6847,10 @@ def main():
         def storeOpen(self, source, ident):
             if source == "flatpak":
                 QProcess.startDetached("flatpak", ["run", ident])
+                return
+            if source == "winboat":
+                if self.winboatInstalled:
+                    self.openAppImage(self.winboatInstalled)
                 return
             for line in run(["pacman", "-Qlq", ident], timeout=10).splitlines():
                 if re.match(r"^/usr/share/applications/[^/]+\.desktop$", line):
@@ -7240,12 +7374,17 @@ def main():
                     # Every page of Software; then installing, an update, and its result.
                     for view, prop, value in (("category", "categoryId", "games"), ("search", "query", "sober"),
                                               ("details", "detailKey", "flathub:org.mozilla.firefox"),
-                                              ("aur", "detailKey", "aur:sober-bin"), ("installed", "", ""),
-                                              ("everything", "showEverything", True), ("updates", "", ""),
-                                              ("settings", "", "")):
+                                              ("aur", "detailKey", "aur:sober-bin"),
+                                              ("winboat", "detailKey", "winboat:" + WINBOAT_ID),
+                                              ("easyssh", "detailKey", "flathub:" + EASYSSH_ID),
+                                              ("utilities", "categoryId", "utilities"),
+                                              ("installed", "", ""),
+                                              ("everything", "showEverything", True), ("appimages", "", ""),
+                                              ("updates", "", ""), ("settings", "", "")):
                         if prop:
                             window.setProperty(prop, value)
-                        window.setProperty("view", {"aur": "details", "everything": "installed"}.get(view, view))
+                        window.setProperty("view", {"aur": "details", "everything": "installed", "winboat": "details",
+                                                    "easyssh": "details", "utilities": "category"}.get(view, view))
                         draw(window, f"{mode}/store-{view}.png")
                         check_scroll(window, f"{mode}/store-{view}.png")
                     window.setProperty("showEverything", False)
@@ -7272,6 +7411,15 @@ def main():
                     backend._progress = 0.62
                     backend.taskChanged.emit()
                     draw(window, f"{mode}/store-installing.png")
+                    # WinBoat: what it needs, before it is installed (pack 270).
+                    backend._task, backend._storeBusy, backend._status = "", "", ""
+                    backend.taskChanged.emit()
+                    window.setProperty("detailKey", "winboat:" + WINBOAT_ID)
+                    window.setProperty("winboatAsk", True)
+                    draw(window, f"{mode}/store-winboat-ask.png")
+                    window.setProperty("winboatAsk", False)
+                    backend._task, backend._storeBusy, backend._status = "store", "flatpak:org.mozilla.firefox", "Installing Firefox…"
+                    backend.taskChanged.emit()
                     # An AppImage that waits for Add, and a pause of updates (pack 267).
                     backend._appImagePending = json.dumps({"path": "/home/user/Downloads/krita-5.2.AppImage", "name": "Krita",
                                                            "summary": "Digital painting, creative freedom", "iconUrl": "",
