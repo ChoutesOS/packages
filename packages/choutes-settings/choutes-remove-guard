@@ -19,7 +19,7 @@ CORE=(base filesystem glibc bash coreutils systemd systemd-libs systemd-sysvcomp
       btrfs-progs snapper snap-pac networkmanager plasma-workspace plasma-desktop plasma-nm
       plasma-pa powerdevil kwin sddm sddm-kcm kscreen systemsettings xdg-desktop-portal
       xdg-desktop-portal-kde pipewire pipewire-pulse wireplumber mesa flatpak konsole dolphin
-      python python-pyqt6 qt6-base qt6-declarative kirigami fastfetch)
+      python python-pyqt6 qt6-base qt6-declarative kirigami fastfetch plymouth)
 
 allowed() {
   local key="${CHOUTES_PACMAN_TOKEN:-}" dir=/run/choutes/pacman-tokens

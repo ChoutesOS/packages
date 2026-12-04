@@ -26,6 +26,8 @@ if [[ -f "${CONF}" ]]; then
   line="$(grep -E '^HOOKS=' "${CONF}" | tail -n 1)"
   if [[ -n "${line}" ]]; then
     new="${line}"
+    # The boot sound of ChoutesOS (v1 to v6 of the boot screen) is gone: its hook leaves HOOKS.
+    new="$(sed -E 's/[[:space:]]+choutesos-sound([[:space:]]|\))/\1/g' <<<"${new}")"
     if ! grep -Eq '[( ]plymouth[) ]' <<<"${new}"; then
       if grep -Eq '[( ]systemd[) ]' <<<"${new}"; then
         new="$(sed -E 's/([( ])systemd([) ])/\1systemd plymouth\2/' <<<"${new}")"
@@ -86,6 +88,43 @@ if [[ -n "${want}" ]]; then
   fi
 elif [[ -f "${GPU}" ]] && [[ -d /sys/bus/pci/devices ]] && ls /sys/bus/pci/devices/* >/dev/null 2>&1; then
   rm -f "${GPU}"; changed=1
+fi
+
+# The boot screen needs "splash" (and "quiet") on the kernel command line: GRUB and, with systemd-boot,
+# /etc/kernel/cmdline (its images are made again below).
+grubdef=/etc/default/grub
+if [[ -f "${grubdef}" ]] && ! grep -qE '^GRUB_CMDLINE_LINUX_DEFAULT=.*[" ]splash[" ]' "${grubdef}"; then
+  cp -f "${grubdef}" "${grubdef}.choutes-backup"
+  # The first line of its own (not the lines that add to it, as grub-quiet does) gets "quiet splash".
+  if python3 - "${grubdef}" <<'PY'
+import re, sys
+path = sys.argv[1]
+lines = open(path).read().split("\n")
+for i, line in enumerate(lines):
+    m = re.match(r"""^GRUB_CMDLINE_LINUX_DEFAULT=(['"]?)(.*?)\1\s*$""", line)
+    if m and "${" not in line:
+        words = m.group(2).split()
+        if "quiet" not in words:
+            words.insert(0, "quiet")
+        if "splash" not in words:
+            words.append("splash")
+        lines[i] = "GRUB_CMDLINE_LINUX_DEFAULT='" + " ".join(words) + "'"
+        open(path, "w").write("\n".join(lines))
+        sys.exit(0)
+sys.exit(1)
+PY
+  then
+    echo "boot-setup: quiet splash on the kernel command line"
+    if command -v grub-mkconfig >/dev/null 2>&1 && [[ -f /boot/grub/grub.cfg ]] && ! systemd-detect-virt --chroot --quiet 2>/dev/null; then
+      grub-mkconfig -o /boot/grub/grub.cfg >/dev/null 2>&1 || echo "boot-setup: the boot menu could not be made"
+    fi
+  fi
+fi
+if [[ -f /etc/kernel/cmdline ]] && ! grep -qw splash /etc/kernel/cmdline; then
+  sed -i '1 s/$/ splash/' /etc/kernel/cmdline
+  grep -qw quiet /etc/kernel/cmdline || sed -i '1 s/$/ quiet/' /etc/kernel/cmdline
+  echo "boot-setup: splash on the kernel command line of systemd-boot"
+  changed=1
 fi
 
 /usr/lib/choutes/boot-splash --no-initramfs

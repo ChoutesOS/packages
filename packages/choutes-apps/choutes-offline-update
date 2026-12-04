@@ -77,6 +77,13 @@ PY
   chmod 644 "${RESULT}"
   rm -rf "${DIR}/aur" "${DIR}/sync" "${DIR}/plan" "${DIR}/install" "${DIR}/remove" "${DIR}/kind" "${DIR}/boot-images" "${DIR}/before.list" "${DIR}/kernel"
   if [[ "${state}" == failed ]]; then
+    # The screen of the boot screen for a failed update (v10 recovery screens): not enough space,
+    # or another reason.
+    if [[ -x /usr/lib/choutes/recovery/choutes-recovery-ctl ]] && have_plymouth; then
+      reason=other
+      grep -qiE 'not enough free disk space|No space left' "${OFFLINE_LINES}" 2>/dev/null && reason=space
+      /usr/lib/choutes/recovery/choutes-recovery-ctl update-failed "${reason}" >/dev/null 2>&1 || true
+    fi
     [[ -n "${detail}" ]] && say "$(tail -n 1 <<<"${detail}")"
     say "${text}"
     say "Nothing was changed. Restarting in 20 seconds."

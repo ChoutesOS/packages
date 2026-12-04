@@ -638,6 +638,13 @@ PY
   done
   printf '[KSplash]\nEngine=none\nTheme=None\n' > "${pkgdir}/etc/xdg/ksplashrc"
   grep -qx 'Engine=none' "${pkgdir}/etc/xdg/ksplashrc" || { echo "the splash is not turned off" >&2; return 1; }
+  # The new backgrounds of the login and lock screens (pack 264); install-overlay.sh above put the
+  # backgrounds of 0.18.0 there, so they are installed again after it.
+  local _bg
+  for _bg in background background-blur background-light background-light-blur; do
+    install -m644 "${srcdir}/sddm-${_bg}.jpg" "${pkgdir}/usr/share/sddm/themes/choutes/${_bg}.jpg"
+    cmp -s "${srcdir}/sddm-${_bg}.jpg" "${pkgdir}/usr/share/sddm/themes/choutes/${_bg}.jpg" || { echo "${_bg}.jpg is not the new one" >&2; return 1; }
+  done
   # The login and lock screens: no logo, no computer name, no version; Restart and Shut Down ask first.
   local _sd="${pkgdir}/usr/share/sddm/themes/choutes/Main.qml"
   grep -qE 'id: logo|sddm.hostName|osVersion' "${_sd}" && { echo "the login screen still shows the logo, name or version" >&2; return 1; }
