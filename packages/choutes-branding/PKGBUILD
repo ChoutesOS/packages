@@ -1,7 +1,7 @@
 # Maintainer: Choutes Project <admin@choutes.com>
 pkgname=choutes-branding
 pkgver=5.1.0
-pkgrel=1
+pkgrel=2
 _assetver=5.0.3
 pkgdesc='Choutes Project logo, icons, boot screen, and recovery screens'
 arch=('any')
@@ -29,7 +29,8 @@ source=("${pkgname}-assets-${_assetver}.tar.gz"
         'mascot-celebrate-frames.png'
         'mascot-walk-frames.png'
         'choutes-logo-v8.tar.gz'
-        'choutes-grub-theme.tar.gz')
+        'choutes-grub-theme.tar.gz'
+        'recovery-keys.patch')
 sha256sums=('37bdf3401d9d1bcc1cbf7f4db8893bc8762fa0ccd9e680e3b89d1abecd761ac8'
             '1d1e75ebbe517831971c6af09d0634f318a74f46d2bcf1f015534a7546c3567e'
             'a3febb344a8245f81ef862c5621f1cb3182f40d1bf504af6bfbe711f4a7837c5'
@@ -46,7 +47,8 @@ sha256sums=('37bdf3401d9d1bcc1cbf7f4db8893bc8762fa0ccd9e680e3b89d1abecd761ac8'
             '401bfc24b5a9582e6d9a9e47a29c18c7d16bd956525f2123f572515e5cc73c05'
             '2ae2dde947c91d50fea066651e3106be55da7f2113002cc285a7307342e8489b'
             'a19168304ebe11c87f6a704ba9310e0772b5a54ca9544cf8c8c1faa942dc03f2'
-            'f2e57416b33b6681f43e45b5b798e57963454507e7f921d46d87a1f25cf15fad')
+            'f2e57416b33b6681f43e45b5b798e57963454507e7f921d46d87a1f25cf15fad'
+            '8effdc10cbf54dae359df6042daf7db0425ed8c4456c4bc730d71e354f5ecd45')
 
 # The boot screen of 4 December 2026 (v10, by the maintainer, dark and light) with its recovery
 # screens, as it is; two changes for Choutes Project, checked here:
@@ -71,6 +73,10 @@ prepare() {
   grep -qxF "${old}" "${r}/lib/lib.sh" || { echo "lib.sh changed" >&2; return 1; }
   sed -i "s#^    if grep -qE '^\[^\#\]\*\[\[:space:\]\]/boot\[\[:space:\]\]' \"\$CR_ROOT/etc/fstab\" 2>/dev/null; then#    if grep -qE '^[^\#]*[[:space:]]/boot[[:space:]]' \"\$CR_ROOT/etc/fstab\" 2>/dev/null || grep -qsx systemd-boot \"\$CR_ROOT/etc/choutes/bootloader\"; then#" "${r}/lib/lib.sh"
   grep -q 'grep -qsx systemd-boot "$CR_ROOT/etc/choutes/bootloader"; then' "${r}/lib/lib.sh" || { echo "lib.sh change failed" >&2; return 1; }
+  # Pack 281: the recovery screens hear every key (plymouth watch-keystroke gives one key and stops).
+  patch -d "${r}" -p1 --forward --no-backup-if-mismatch < "${srcdir}/recovery-keys.patch" \
+    || { echo "recovery-keys.patch does not apply" >&2; return 1; }
+  grep -q 'cr_watch_loop' "${r}/lib/lib.sh" || { echo "the change of the recovery keys failed" >&2; return 1; }
   sh -n "${r}/lib/lib.sh" && sh -n "${r}/bin/choutes-recovery-ctl"
 }
 
