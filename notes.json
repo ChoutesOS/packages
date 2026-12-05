@@ -383,10 +383,12 @@
         "1.0.0-1": "Printing works out of the box: Print to PDF, drivers for most printers, printers that need no driver (IPP Everywhere, AirPrint, USB), network and Wi-Fi printers, and scanners. Add a printer in System Settings > Printers without a password."
     },
     "linux-choutesproject": {
-        "7.3.5-1": "The Choutes Project kernel, built for newer processors (x86-64-v3)."
+        "7.3.5-1": "The Choutes Project kernel, built for newer processors (x86-64-v3).",
+        "7.3.7-2": "Ready for Secure Boot. The NVIDIA drivers are now built for this kernel (GeForce GTX 750 and newer); Drivers offers them in its next update."
     },
     "linux-choutesproject-lts": {
-        "6.18.64-1": "The Choutes Project LTS kernel, for every 64-bit processor."
+        "6.18.64-1": "The Choutes Project LTS kernel, for every 64-bit processor.",
+        "6.18.66-2": "Ready for Secure Boot. The NVIDIA drivers are now built for this kernel (GeForce GTX 750 and newer); Drivers offers them in its next update."
     },
     "choutes-cursors": {
         "1.0.0-1": "The Choutes Project cursors, an original design: Choutes (dark) and Choutes Light. They replace the old default cursor.",
@@ -406,5 +408,11 @@
     },
     "choutes-rounded-corners": {
         "0.11.0-1": "Rounded corners for every window of Choutes Project."
+    },
+    "linux-choutesproject-headers": {
+        "7.3.7-2": "Ready for Secure Boot. The NVIDIA drivers are now built for this kernel (GeForce GTX 750 and newer); Drivers offers them in its next update."
+    },
+    "linux-choutesproject-lts-headers": {
+        "6.18.66-2": "Ready for Secure Boot. The NVIDIA drivers are now built for this kernel (GeForce GTX 750 and newer); Drivers offers them in its next update."
     }
 }
