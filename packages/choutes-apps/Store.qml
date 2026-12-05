@@ -68,6 +68,11 @@ Window {
     }
     // Applications that wait to be installed ("source:id").
     readonly property var queue: JSON.parse(backend.storeQueue)
+    // What an application that is being installed or removed shows under its name (pack 276).
+    function workText(progress) {
+        var verb = backend.storeVerb === "remove" ? qsTr("Removing…") : qsTr("Installing…");
+        return progress >= 0 ? verb + "  " + Math.round(progress * 100) + "%" : verb;
+    }
     // Pack 267: the AppImages that Software added, the one that waits for Add, and WinBoat.
     readonly property var appImages: JSON.parse(backend.appImages)
     readonly property var appImagePending: backend.appImagePending !== "" ? JSON.parse(backend.appImagePending) : null
@@ -264,6 +269,42 @@ Window {
         }
     }
 
+    // Pack 276: an installation is shown on the icon of the application, as in the stores of phones:
+    // the icon becomes smaller and a ring around it fills with the progress (it turns while the
+    // progress is not known yet). An application in the queue has the empty ring.
+    component StoreIcon: Item {
+        id: storeIcon
+        property string source
+        property int size: 56
+        property int ringSize: size + 14
+        property real lineWidth: 3.5
+        property bool busy: false
+        property bool queued: false
+        property real value: -1
+        property color ringColor: theme.c.accent
+        property color trackColor: theme.c.track
+        readonly property bool working: storeIcon.busy || storeIcon.queued
+        width: ringSize
+        height: ringSize
+        AppIcon {
+            anchors.centerIn: parent
+            size: storeIcon.size
+            source: storeIcon.source
+            scale: storeIcon.working ? 0.62 : 1
+            Behavior on scale { NumberAnimation { duration: 240; easing.type: Easing.OutCubic } }
+        }
+        ChoutesRing {
+            anchors.fill: parent
+            visible: storeIcon.working
+            opacity: storeIcon.working ? 1 : 0
+            Behavior on opacity { NumberAnimation { duration: 200 } }
+            lineWidth: storeIcon.lineWidth
+            color: storeIcon.ringColor
+            trackColor: storeIcon.trackColor
+            value: storeIcon.busy ? storeIcon.value : 0
+        }
+    }
+
     // A small label with the source of an application.
     component SourceLabel: Rectangle {
         id: sourceLabel
@@ -338,6 +379,7 @@ Window {
         readonly property var variant: card.app.variants && card.app.variants.length > 0 ? card.app.variants[0] : ({})
         readonly property bool busy: backend.storeBusy !== "" && backend.storeBusy === (card.variant.source + ":" + card.variant.id)
         readonly property bool queued: root.queue.indexOf(card.variant.source + ":" + card.variant.id) >= 0
+        readonly property bool stoppable: card.busy && backend.canCancel
         readonly property bool removable: card.selectable && !!card.variant.id
                                           && backend.storeCanRemove(card.variant.source || "", card.variant.id || "")
         height: 142
@@ -373,10 +415,14 @@ Window {
             color: theme.c.surfaceAlt
             border.width: 1
             border.color: theme.c.divider
-            AppIcon {
+            StoreIcon {
                 anchors.centerIn: parent
                 size: 56
+                ringSize: 68
                 source: card.app.icon || ""
+                busy: card.busy
+                queued: card.queued
+                value: backend.taskProgress
             }
         }
         // Installed > Select: chosen or not.
@@ -426,10 +472,12 @@ Window {
             Text {
                 width: parent.width
                 height: 32
-                text: card.app.summary || ""
-                color: theme.c.textMuted
+                text: card.busy ? root.workText(backend.taskProgress)
+                    : card.queued ? qsTr("Waiting to install") : (card.app.summary || "")
+                color: card.busy || card.queued ? theme.c.accentText : theme.c.textMuted
                 font.family: "Inter"
                 font.pixelSize: 12
+                font.weight: card.busy || card.queued ? Font.DemiBold : Font.Normal
                 wrapMode: Text.WordWrap
                 maximumLineCount: 2
                 elide: Text.ElideRight
@@ -456,16 +504,19 @@ Window {
             anchors.bottomMargin: 12
             visible: !card.selectable
             compact: true
-            glyph: card.app.installed ? "rocket" : card.queued ? "clock" : "download"
+            glyph: card.busy ? "close" : card.app.installed ? "rocket" : card.queued ? "close" : "download"
             primary: !card.app.installed && !card.busy && !card.queued
-            active: !card.busy
-            ring: card.busy
-            ringValue: backend.taskProgress
-            label: card.busy ? (backend.taskProgress >= 0 ? Math.round(backend.taskProgress * 100) + "%" : qsTr("Working…"))
+            active: !card.busy || card.stoppable
+            label: card.stoppable ? qsTr("Cancel")
+                 : card.busy ? (backend.storeVerb === "remove" ? qsTr("Removing…") : qsTr("Installing…"))
                  : card.app.installed ? qsTr("Open")
-                 : card.queued ? qsTr("Queued") : backend.task !== "" ? qsTr("Add to queue") : qsTr("Get")
+                 : card.queued ? qsTr("Cancel") : backend.task !== "" ? qsTr("Add to queue") : qsTr("Get")
             onActivated: {
-                if (card.app.installed)
+                if (card.stoppable)
+                    backend.cancelTask();
+                else if (card.busy)
+                    return;
+                else if (card.app.installed)
                     backend.storeOpen(card.variant.source, card.variant.id);
                 else if (card.queued)
                     backend.storeUnqueue(card.variant.source + ":" + card.variant.id);
@@ -1878,10 +1929,16 @@ Window {
                                 color: "#26FFFFFF"
                                 border.width: 1
                                 border.color: "#40FFFFFF"
-                                AppIcon {
+                                StoreIcon {
                                     anchors.centerIn: parent
                                     size: 58
+                                    ringSize: 68
                                     source: spotlight.app.icon || ""
+                                    busy: backend.storeBusy !== "" && backend.storeBusy === (spotlight.variant.source + ":" + spotlight.variant.id)
+                                    queued: root.queue.indexOf(spotlight.variant.source + ":" + spotlight.variant.id) >= 0
+                                    value: backend.taskProgress
+                                    ringColor: "#FFFFFF"
+                                    trackColor: "#40FFFFFF"
                                 }
                             }
                             Column {
@@ -1925,12 +1982,21 @@ Window {
                             ChoutesButton {
                                 primary: true
                                 readonly property bool queued: root.queue.indexOf(spotlight.variant.source + ":" + spotlight.variant.id) >= 0
-                                glyph: spotlight.app.installed ? "rocket" : queued ? "clock" : "download"
-                                label: spotlight.app.installed ? qsTr("Open") : queued ? qsTr("Queued")
+                                readonly property bool busy: backend.storeBusy !== "" && backend.storeBusy === (spotlight.variant.source + ":" + spotlight.variant.id)
+                                readonly property bool stoppable: busy && backend.canCancel
+                                glyph: busy || queued ? "close" : spotlight.app.installed ? "rocket" : "download"
+                                label: stoppable ? qsTr("Cancel") : busy ? root.workText(backend.taskProgress)
+                                     : spotlight.app.installed ? qsTr("Open") : queued ? qsTr("Cancel")
                                      : backend.task !== "" ? qsTr("Add to queue") : qsTr("Get")
-                                active: !queued
+                                active: !busy || stoppable
                                 onActivated: {
-                                    if (spotlight.app.installed)
+                                    if (stoppable)
+                                        backend.cancelTask();
+                                    else if (busy)
+                                        return;
+                                    else if (queued)
+                                        backend.storeUnqueue(spotlight.variant.source + ":" + spotlight.variant.id);
+                                    else if (spotlight.app.installed)
                                         backend.storeOpen(spotlight.variant.source, spotlight.variant.id);
                                     else
                                         backend.storeInstall(spotlight.variant.source, spotlight.variant.id, spotlight.app.name);
@@ -1966,51 +2032,6 @@ Window {
                                     cursorShape: Qt.PointingHandCursor
                                     onClicked: spotlight.current = parent.index
                                 }
-                            }
-                        }
-                    }
-                }
-
-                // Featured (pack 267): Windows programs with WinBoat, and EasySSH; each card opens the page
-                // of the application (pack 270).
-                SectionTitle {
-                    visible: featured.visible
-                    text: qsTr("Featured")
-                }
-                Flow {
-                    id: featured
-                    width: parent.width
-                    visible: backend.storeState === "ready"
-                    spacing: 14
-                    readonly property real cardWidth: width >= 820 ? (width - 14) / 2 : width
-                    Repeater {
-                        model: root.rev >= 0 && backend.storeState === "ready" ? JSON.parse(backend.storeFeatured()) : []
-                        FeatureCard {
-                            id: featureCard
-                            required property var modelData
-                            readonly property var variant: (modelData.variants || [])[0] || ({})
-                            readonly property string variantKey: (variant.source || "") + ":" + (variant.id || "")
-                            readonly property bool queued: root.queue.indexOf(featureCard.variantKey) >= 0
-                            width: featured.cardWidth
-                            title: modelData.headline || modelData.name || ""
-                            text: modelData.feature || modelData.summary || ""
-                            note: modelData.note || ""
-                            icon: modelData.icon || ""
-                            glyph: featureCard.variant.source === "winboat" ? "monitor" : "terminal"
-                            busy: backend.storeBusy !== "" && backend.storeBusy === featureCard.variantKey
-                            button: featureCard.busy ? (backend.taskProgress >= 0 ? Math.round(backend.taskProgress * 100) + "%" : qsTr("Working…"))
-                                  : modelData.installed ? qsTr("Open") : featureCard.queued ? qsTr("Queued")
-                                  : backend.task !== "" ? qsTr("Add to queue") : qsTr("Get")
-                            buttonGlyph: modelData.installed ? "rocket" : featureCard.queued ? "clock" : "download"
-                            buttonActive: !!featureCard.variant.id
-                            onOpened: root.openApp(modelData.key)
-                            onActivated: {
-                                if (modelData.installed)
-                                    backend.storeOpen(featureCard.variant.source, featureCard.variant.id);
-                                else if (featureCard.queued)
-                                    backend.storeUnqueue(featureCard.variantKey);
-                                else
-                                    backend.storeInstall(featureCard.variant.source, featureCard.variant.id, modelData.name || "");
                             }
                         }
                     }
@@ -2689,11 +2710,16 @@ Window {
                         color: theme.c.surfaceAlt
                         border.width: 1
                         border.color: theme.c.divider
-                        AppIcon {
+                        StoreIcon {
                             id: detailIcon
                             anchors.centerIn: parent
                             size: 108
+                            ringSize: 126
+                            lineWidth: 6
                             source: root.detail.icon || ""
+                            busy: details.busy
+                            queued: details.queued
+                            value: backend.taskProgress
                         }
                     }
                     Column {
@@ -2813,10 +2839,8 @@ Window {
                             visible: !details.variant.installed || details.openable
                             readonly property bool stoppable: details.busy && backend.canCancel
                             glyph: detailMain.stoppable ? "close" : details.variant.installed ? "rocket" : details.queued ? "close" : "download"
-                            ring: details.busy && !detailMain.stoppable
-                            ringValue: backend.taskProgress
-                            label: detailMain.stoppable ? (backend.taskProgress >= 0 ? qsTr("Cancel (%1%)").arg(Math.round(backend.taskProgress * 100)) : qsTr("Cancel"))
-                                 : details.busy ? (backend.taskProgress >= 0 ? Math.round(backend.taskProgress * 100) + "%" : qsTr("Working…"))
+                            label: detailMain.stoppable ? qsTr("Cancel")
+                                 : details.busy ? root.workText(backend.taskProgress)
                                  : details.variant.installed ? qsTr("Open")
                                  : details.queued ? qsTr("Remove from queue") : backend.task !== "" ? qsTr("Add to queue") : qsTr("Install")
                             active: detailMain.stoppable || !details.busy
@@ -2839,6 +2863,54 @@ Window {
                             active: backend.task === ""
                             onActivated: backend.storeRemove(details.variant.source, details.variant.id, root.detail.name || "")
                         }
+                        // While it is installed: the state, and what the installation does (pack 276).
+                        Text {
+                            width: Math.max(detailMain.width, 200)
+                            visible: details.busy
+                            horizontalAlignment: Text.AlignHCenter
+                            text: root.workText(backend.taskProgress)
+                            color: theme.c.accentText
+                            font.family: "Inter"
+                            font.pixelSize: 12
+                            font.weight: Font.DemiBold
+                        }
+                        Text {
+                            width: Math.max(detailMain.width, 200)
+                            visible: details.busy
+                            horizontalAlignment: Text.AlignHCenter
+                            text: root.showLog ? qsTr("Hide details") : qsTr("Show details")
+                            color: detailLogArea.containsMouse ? theme.c.text : theme.c.textMuted
+                            font.family: "Inter"
+                            font.pixelSize: 12
+                            font.underline: detailLogArea.containsMouse
+                            MouseArea {
+                                id: detailLogArea
+                                anchors.fill: parent
+                                anchors.margins: -4
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: root.showLog = !root.showLog
+                            }
+                        }
+                    }
+                }
+                Rectangle {
+                    width: parent.width
+                    visible: details.busy && root.showLog
+                    height: Math.min(180, detailLogText.implicitHeight + 24)
+                    radius: 12
+                    color: theme.c.codeBg
+                    clip: true
+                    Text {
+                        id: detailLogText
+                        x: 12
+                        y: 12
+                        width: parent.width - 24
+                        text: backend.taskStatus + (backend.taskLog !== "" ? "\n" + backend.taskLog : "")
+                        color: theme.c.codeText
+                        font.family: "JetBrains Mono"
+                        font.pixelSize: 11
+                        wrapMode: Text.WrapAnywhere
                     }
                 }
                 // Sources: the same application from Flathub and the system.
@@ -3778,7 +3850,8 @@ Window {
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.bottom: parent.bottom
-        height: backend.task !== "" ? taskColumn.implicitHeight + 28 : 0
+        readonly property bool oneApp: backend.task === "store" && backend.storeBusy !== "" && backend.storeBusy !== "many"
+        height: backend.task !== "" && !oneApp ? taskColumn.implicitHeight + 28 : 0
         visible: height > 0
         color: theme.c.surface
         clip: true

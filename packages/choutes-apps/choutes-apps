@@ -3798,11 +3798,13 @@ class Store:
 
     def _sorted(self, entries):
         featured = {fid: i for i, fid in enumerate(FEATURED)}
+        extras = {e["key"] for e in STORE_EXTRAS}
 
         def rank(entry):
             meta = entry["meta"]
-            return (featured.get(meta["id"], 999), not meta.get("verified"), not meta.get("screenshots"),
-                    meta["name"].lower())
+            # WinBoat and EasySSH (pack 276): in their categories, right after the picks.
+            first = featured.get(meta["id"], 50 if entry["key"] in extras else 999)
+            return (first, not meta.get("verified"), not meta.get("screenshots"), meta["name"].lower())
         return sorted(entries, key=rank)
 
     def category(self, name, limit=120):
@@ -6541,6 +6543,8 @@ def main():
         def _discoverLoaded(self, data):
             if self._store is None:
                 return
+            # Kept: drawn again when an application is installed or removed (pack 276).
+            self._discoverData = data
             sections = []
             for sid, title, hits in json.loads(data):
                 cards = [self._store.online_card(h) for h in hits]
@@ -6551,6 +6555,13 @@ def main():
             self.storeChanged.emit()
 
         def _storeLoaded(self):
+            # Pack 276: the cards of the Flathub website and of the last search were made before an
+            # installation; made again, they show Open instead of Get.
+            if self._store is not None and getattr(self, "_discoverData", None):
+                self._discoverLoaded(self._discoverData)
+            search = getattr(self, "_searchData", None)
+            if self._store is not None and search and search[0] == self._aurTerm:
+                self._aurLoaded(*search)
             self._loadDiscover()
             self._prepareShow()
             self._storeState = "ready" if self._store and self._store.shop() else "empty"
@@ -6587,6 +6598,13 @@ def main():
         @pyqtProperty(str, notify=taskChanged)
         def storeBusy(self):
             return self._storeBusy if self._task == "store" else ""
+
+        @pyqtProperty(str, notify=taskChanged)
+        def storeVerb(self):
+            """What Software does to the application of storeBusy: "install" or "remove" (pack 276)."""
+            if self._task != "store":
+                return ""
+            return "remove" if (self._taskArgv[:1] == ["uninstall"] or "remove" in self._taskArgv[:2]) else "install"
 
         @pyqtProperty(str, notify=taskChanged)
         def storeQueue(self):
@@ -6670,6 +6688,7 @@ def main():
         def _aurLoaded(self, term, hits, flathub_error, data, error):
             if term != self._aurTerm:
                 return      # an older search
+            self._searchData = (term, hits, flathub_error, data, error)
             cards = [self._store.online_card(h) for h in json.loads(hits)] if self._store else []
             if self._store:
                 # applications from their developers (not on Flathub) that match the search
@@ -7563,6 +7582,10 @@ def main():
                     backend._progress = 0.62
                     backend.taskChanged.emit()
                     draw(window, f"{mode}/store-installing.png")
+                    # Pack 276: the installation on the icons of the home page, with no bar below.
+                    window.setProperty("view", "home")
+                    draw(window, f"{mode}/store-home-installing.png")
+                    window.setProperty("view", "details")
                     # WinBoat: what it needs, before it is installed (pack 270).
                     backend._task, backend._storeBusy, backend._status = "", "", ""
                     backend.taskChanged.emit()

@@ -49,7 +49,8 @@
         "5.3.0-1": "Help links point to the Help Center.",
         "5.4.0-1": "Updated together with Software 5.4.0.",
         "5.4.1-1": "Updated together with Software 5.4.1.",
-        "5.4.2-1": "Updated together with Software 5.4.2."
+        "5.4.2-1": "Updated together with Software 5.4.2.",
+        "5.4.3-1": "Updated together with Software 5.4.3."
     },
     "choutes-release": {
         "0.3.0-1": "Choutes Project packages are now downloaded from the new Choutes Project package repository.",
@@ -203,7 +204,8 @@
         "5.3.0-1": "Mission Center, the Task Manager, can no longer be removed by mistake; browsers can be removed. Other kernels such as linux-cachyos can be removed.",
         "5.4.0-1": "A progress ring shows how far an installation is. A new Settings page: whether and how often Software looks for updates, notifications, and the AUR in the search. AppImages can be added and get a place in the menu. A new way to pause updates. WinBoat (Windows programs in their own windows) and EasySSH on the home page.",
         "5.4.1-1": "WinBoat and EasySSH have their own page with their icon and pictures, like every other application: from the home page, the search, Utilities, Develop, or Internet. AppImages have their own place in the menu on the left.",
-        "5.4.2-1": "AppImages get a name and an icon of your own: Edit on the AppImages page. The icon it came with can come back."
+        "5.4.2-1": "AppImages get a name and an icon of your own: Edit on the AppImages page. The icon it came with can come back.",
+        "5.4.3-1": "Installing shows on the icon of the application, as in the store of a phone, without the bar at the bottom. After an installation the lists of Flathub and the search show Open at once. WinBoat and EasySSH are in their categories."
     },
     "choutes-driver-manager": {
         "3.0.0-1": "Driver Manager is now a package of its own.",
@@ -244,7 +246,8 @@
         "5.3.0-1": "A graphics card that was changed is noticed at the start: the startup files and the boot menu are made again for it, the shader caches of the old card are deleted, and a notification opens Drivers.",
         "5.4.0-1": "Updated together with Software 5.4.0.",
         "5.4.1-1": "Updated together with Software 5.4.1.",
-        "5.4.2-1": "Updated together with Software 5.4.2."
+        "5.4.2-1": "Updated together with Software 5.4.2.",
+        "5.4.3-1": "Updated together with Software 5.4.3."
     },
     "choutes-about": {
         "3.0.0-1": "About Choutes Project is now a package of its own.",
@@ -296,7 +299,8 @@
         "5.3.0-1": "Only the kernel you chose stays installed (the installer of 2026.11.28 left a second kernel); kernels you added yourself stay. Other kernels such as linux-cachyos can be removed in Software. Disk Usage Analyzer and the parts that some updated computers missed are added with the next update.",
         "5.4.0-1": "The progress ring and the switches of Software; AppImages open with Software.",
         "5.4.1-1": "Updated together with Software 5.4.1.",
-        "5.4.2-1": "Updated together with Software 5.4.2."
+        "5.4.2-1": "Updated together with Software 5.4.2.",
+        "5.4.3-1": "Updated together with Software 5.4.3."
     },
     "choutes-cleaner": {
         "3.1.0-1": "New: Choutes Project Cleaner frees space by removing old versions of packages, unused Flatpak runtimes, old logs, old thumbnails, and AUR build files. It also cleans by itself once a week and tells you how much space was freed.",
@@ -336,7 +340,8 @@
         "5.3.0-1": "Help links point to the Help Center.",
         "5.4.0-1": "Updated together with Software 5.4.0.",
         "5.4.1-1": "Updated together with Software 5.4.1.",
-        "5.4.2-1": "Updated together with Software 5.4.2."
+        "5.4.2-1": "Updated together with Software 5.4.2.",
+        "5.4.3-1": "Updated together with Software 5.4.3."
     },
     "choutes-backgrounds": {
         "5.0.0-1": "Fourteen wallpapers in a dark and a light version."
