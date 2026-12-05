@@ -8,7 +8,7 @@
 pkgbase=choutes-apps
 # About is part of Settings since 5.0 (Settings > About); Welcome replaces the old package.
 pkgname=('choutes-app-base' 'choutes-store' 'choutes-driver-manager' 'choutes-cleaner' 'choutes-welcome')
-pkgver=5.4.5
+pkgver=5.4.6
 pkgrel=1
 arch=('any')
 url='https://choutes.com'
@@ -116,11 +116,11 @@ source=('choutes-apps'
         'choutes-gpu-check.service'
         'choutes-gpu-notice'
         'choutes-gpu-notice.desktop')
-sha256sums=('64c1f48152a6c67b2d0cfdcc873c3782557c3c9cdcc6af706da70b26c1391891'
+sha256sums=('87d1760422020490ced18f2ddb90914c1ca20c2ecd764b52f6cab3d5669f535b'
             '2b8a06c9edb59832364c30245270b2430a7d86a783039a0b7c4978ad36e7a782'
             '960e87d318024dfef32400cc510043faa27c740be1be21e54ee037acef442d6d'
             '4397bbce38f94082d54bf55134a91ce80d53b255ac79e6e5f8b72240213a7064'
-            'c87ec26b2825f75b9fdb92b00cc78382d0642a3981a196b47726df8df29a2798'
+            'd43f7330df423ee5c19186a81e6fda407c015daf2c5469cffe65eee9781d902a'
             'fdcd7ff1b871a54f6f975fded7eeb9dcef390472ff2ae8cb701a65d41e1a9d24'
             '1473a7f46849dcb2e36db87dac43cc8cd61d97d38bf02106d2cc468d8bd2cfa5'
             'b7092c33d35b93b38ebf85a5d95a354d1caebb63794b07e52b90cefae83dc2cb'
@@ -138,7 +138,7 @@ sha256sums=('64c1f48152a6c67b2d0cfdcc873c3782557c3c9cdcc6af706da70b26c1391891'
             'afe93ea8a0dfbd1905350480bb3c80b6ba6770b3d846ded0ab0b62c0c9a37be6'
             'e93ed4643cdf0c1459f7c4a9a4fb0abec7c1e3abaeb4f8c9df3d4a0a7a1b7940'
             '9d15cb3ebe94615a8751b72c1193fd86c132907dfd8c1aaa1947da9df20c0d35'
-            'a67411ed6234da89bf57952adf0d88b16725b5494a574ae68e688bcf97104686'
+            '411ee6a6c0efd7a020b220e3aca4b3f6c7273805c3af27f3ff34e58c9b117e5d'
             '40319ba23dfe7fe3710734ffdd5de620ba96c92f8a049e14942aefc049c7f746'
             '22f9f8f66dda26127f18465a2eff147158464d35e7bd8e5e260d0642d3e88624'
             'cb6814051ddc670387e91cfff1d9e335478a0d88b018bfff71fa7eda9cece3ac'

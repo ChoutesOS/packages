@@ -167,6 +167,7 @@ APPS = [
     ("helium", "Helium", "Web browser"),
     ("discord", "Discord", "Chat, voice, and your friends"),
     ("com.spotify.Client", "Spotify", "Music"),
+    ("rocks.zapfast.ZapFast", "ZapFast", "WhatsApp"),
     ("com.rtosta.zapzap", "ZapZap", "WhatsApp"),
     ("org.kde.dolphin", "Files", "Files and folders"),
     ("systemsettings", "Settings", "Display, sound, network, appearance, and more"),
@@ -1481,6 +1482,15 @@ def refresh_flathub_catalog():
     run(["flatpak", "update", "--appstream", "--noninteractive", "flathub"], timeout=300)
 
 
+def refresh_catalogs():
+    """The Flathub list, then FlatPark (pack 278)."""
+    refresh_flathub_catalog()
+    try:
+        ensure_flatpark()
+    except Exception as error:      # never a reason to stop the checks
+        log_problem("FlatPark", error)
+
+
 def paused_until(state=None):
     """The end of a pause of updates (seconds since 1970), or 0. A pause is never longer than a
     month: a later end (a wrong clock, an edited file) ends the pause."""
@@ -1852,7 +1862,7 @@ def scheduled_check(first):
     new = [u for u in updates if update_key(u) not in notified]
     state.update({"updates": updates, "last_check": now, "checked_at": now})
     write_state(state)
-    refresh_flathub_catalog()
+    refresh_catalogs()
     return True, state, updates, new
 
 
@@ -2103,6 +2113,50 @@ def ensure_background_autostart():
 # popular applications, details); AUR packages are searched on the AUR website. The AppStream
 # list of the system packages (archlinux-appstream-data) only names and draws the applications
 # that are already installed, so that they can be opened and removed in Software.
+
+# FlatPark (flatpark.org, pack 278): a signed Flatpak repository of community packages of desktop
+# applications (for example ZapFast), next to Flathub, whose runtimes they use. Software adds it to the
+# system once (the root helper accepts only this file, no password), reads its list like the Flathub
+# one, and installs its applications from it; Flathub keeps an application that is in both.
+FLATPARK_REPO = "https://dl.flatpark.org/flatpark.flatpakrepo"
+FLATPARK_CATALOGS = [
+    Path("/var/lib/flatpak/appstream/flatpark/x86_64/active"),
+    Path.home() / ".local/share/flatpak/appstream/flatpark/x86_64/active",
+]
+
+
+def flatpark_ready():
+    return shutil.which("flatpak") is not None and "flatpark" in run(
+        ["flatpak", "remotes", "--system", "--columns=name"], timeout=20).split()
+
+
+def ensure_flatpark(force=False):
+    """Adds FlatPark to the system when it is not there (people of the group wheel only: the root
+    helper needs no password for them), and downloads its list when it is missing, older than two
+    days, or force. Returns True when its list is on this computer."""
+    import grp
+    if not shutil.which("flatpak"):
+        return False
+    if not flatpark_ready():
+        try:
+            wheel = "wheel" in {grp.getgrgid(g).gr_name for g in os.getgroups()}
+        except (KeyError, OSError):
+            wheel = False
+        if not wheel:
+            return False
+        try:
+            subprocess.run(["pkexec", UPDATE_HELPER, "flatpakref", FLATPARK_REPO], stdin=subprocess.DEVNULL,
+                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=300)
+        except (OSError, subprocess.TimeoutExpired):
+            return False
+        if not flatpark_ready():
+            return False
+    files = [p / n for p in FLATPARK_CATALOGS for n in ("appstream.xml.gz", "appstream.xml") if (p / n).is_file()]
+    if force or not files or time.time() - max(f.stat().st_mtime for f in files) >= 2 * DAY:
+        run(["flatpak", "update", "--appstream", "--noninteractive", "flatpark"], timeout=300)
+        files = [p / n for p in FLATPARK_CATALOGS for n in ("appstream.xml.gz", "appstream.xml") if (p / n).is_file()]
+    return bool(files)
+
 
 FLATHUB_CATALOGS = [
     Path("/var/lib/flatpak/appstream/flathub/x86_64/active"),
@@ -3291,6 +3345,14 @@ def catalog_files():
         else:
             continue
         break
+    for base in FLATPARK_CATALOGS:
+        for name in ("appstream.xml.gz", "appstream.xml"):
+            if (base / name).is_file():
+                found.append((base / name, "flatpark", base / "icons"))
+                break
+        else:
+            continue
+        break
     for base in ARCH_CATALOG_DIRS:
         xml_dir = base / "xml" if (base / "xml").is_dir() else base / "xmls"
         for path in sorted(xml_dir.glob("*.xml.gz")) if xml_dir.is_dir() else []:
@@ -3724,6 +3786,17 @@ class Store:
                     self.entries[key] = {"key": key, "meta": app, "shop": True,
                                          "variants": [{"source": "flatpak", "id": app["id"], "version": app["version"]}]}
                     by_name.setdefault(self.norm(app["name"]), key)
+        # FlatPark (pack 278): the applications that Flathub does not have.
+        self.flatpark = set()
+        for app in apps_list:
+            if app["origin"] == "flatpark" and FLATPAK_ID.match(app["id"]) and "flathub:" + app["id"] not in self.entries:
+                key = "flatpark:" + app["id"]
+                if key not in self.entries:
+                    self.flatpark.add(app["id"])
+                    self.entries[key] = {"key": key, "meta": app, "shop": True,
+                                         "variants": [{"source": "flatpak", "id": app["id"], "version": app["version"],
+                                                       "remote": "flatpark"}]}
+                    by_name.setdefault(self.norm(app["name"]), key)
         # Applications from the Flatpak repository of their developer (EXTRA_FLATPAKS).
         self.refs = {}
         for app in apps_list:
@@ -3994,6 +4067,8 @@ def sample_catalog():
         app("org.kde.kate", "Kate", "Advanced text editor", ["Development", "Utility"], verified=False),
         dict(app("io.github.example.PineconeMC", "PineconeMC", "Minecraft launcher with Ely.by accounts", ["Game"],
                  origin="flatpakref", verified=False), ref="https://example.invalid/app.flatpakref", screenshots=[]),
+        app("rocks.zapfast.ZapFast", "ZapFast", "Fast native WhatsApp client", ["Network", "Chat"], origin="flatpark",
+            verified=False),
     ]
 
 
@@ -4456,7 +4531,7 @@ def main():
     # Software: an AppImage opened in the file manager (pack 267).
     parser.add_argument("--appimage", default="", help=argparse.SUPPRESS)
     args = parser.parse_args()
-    if args.show and not re.fullmatch(r"(flathub|ref|pkg|pacman|aur):[A-Za-z0-9._+-]{1,200}", args.show):
+    if args.show and not re.fullmatch(r"(flathub|flatpark|ref|pkg|pacman|aur):[A-Za-z0-9._+-]{1,200}", args.show):
         args.show = ""
 
     # Software Update is part of Software: its Updates page.
@@ -6016,7 +6091,8 @@ def main():
             try:
                 store = self._store
                 if repo == "flatpak":
-                    entry = store and (store.entries.get("flathub:" + ident) or store.online.get("flathub:" + ident))
+                    entry = store and (store.entries.get("flathub:" + ident) or store.entries.get("flatpark:" + ident)
+                                       or store.online.get("flathub:" + ident))
                     return (entry["meta"].get("icon", "") if entry else "") or icon_file(ident)
                 launchers = (store.state if store else {}).get("launchers", {})
                 return (launchers.get(name) or {}).get("icon", "") or ""
@@ -6729,7 +6805,23 @@ def main():
             self._storeRevision += 1
             self.storeChanged.emit()
 
+        _flatparkAsked = False
+
+        def _flatparkThenLoad(self, force=False):
+            def work():
+                try:
+                    ensure_flatpark(force)
+                except Exception as error:
+                    log_problem("FlatPark", error)
+                self.loadStore()
+            threading.Thread(target=work, daemon=True).start()
+
         def _storeLoaded(self):
+            # FlatPark (pack 278): added and read once in the background when its list is missing.
+            if (not self._flatparkAsked and self._app == "store" and os.environ.get("QT_QPA_PLATFORM") != "offscreen"
+                    and not any(p.is_file() for b in FLATPARK_CATALOGS for p in (b / "appstream.xml.gz", b / "appstream.xml"))):
+                self._flatparkAsked = True
+                self._flatparkThenLoad()
             # Pack 276: the cards of the Flathub website and of the last search were made before an
             # installation; made again, they show Open instead of Get.
             if self._store is not None and getattr(self, "_discoverData", None):
@@ -6790,7 +6882,7 @@ def main():
             store = self._store
             if store is not None:
                 for key in (("flathub:" if source == "flatpak" else source + ":") + ident, "ref:" + ident,
-                            "flathub:" + ident, "pkg:" + ident):
+                            "flathub:" + ident, "flatpark:" + ident, "pkg:" + ident):
                     entry = store.entries.get(key) or store.online.get(key)
                     if entry:
                         icon = entry["meta"].get("icon", "") or ""
@@ -6894,7 +6986,7 @@ def main():
                 ids = {c["key"] for c in cards}
                 extra = {e["key"] for e in STORE_EXTRAS}
                 cards = [c for c in self._store.search(term, 20)
-                         if (c["key"].startswith("ref:") or c["key"] in extra) and c["key"] not in ids] + cards
+                         if (c["key"].startswith(("ref:", "flatpark:")) or c["key"] in extra) and c["key"] not in ids] + cards
             packages = [self._store.aur_card(p) for p in json.loads(data)] if self._store else []
             self._flathub, self._flathubError = json.dumps(cards), flathub_error
             self._aur, self._aurError, self._aurSearching = json.dumps(packages), error, False
@@ -6963,7 +7055,8 @@ def main():
                             after=self._refreshInstalled, done=f"Done. {label} is installed.",
                             status=f"Installing {label} from its developers…")
             elif source == "flatpak" and FLATPAK_ID.match(ident):
-                self._start("store", "flatpak", ["install", "-y", "--noninteractive", "flathub", ident], restart=False,
+                remote = "flatpark" if self._store is not None and ident in getattr(self._store, "flatpark", ()) else "flathub"
+                self._start("store", "flatpak", ["install", "-y", "--noninteractive", remote, ident], restart=False,
                             after=self._refreshInstalled, done=f"Done. {label} is installed.",
                             status=f"Installing {label}…")
             elif source in ("arch", "choutes") and PACKAGE_NAME.match(ident):
@@ -7165,7 +7258,7 @@ def main():
             self._storeState = "loading"
             self.storeChanged.emit()
             self._start("store", "flatpak", ["update", "--appstream", "--noninteractive", "flathub"], restart=False,
-                        after=self.loadStore, done="Done. The list of applications is up to date.",
+                        after=lambda: self._flatparkThenLoad(True), done="Done. The list of applications is up to date.",
                         status="Downloading the list of applications…")
 
         @pyqtSlot(str, str, result=bool)
@@ -7776,6 +7869,7 @@ def main():
                         backend._updTrack(sample_line)
                     backend._taskArgv = []
                     backend.taskChanged.emit()
+                    window.setProperty("view", "updates")
                     window.setProperty("showLog", True)
                     draw(window, f"{mode}/store-updating.png")
                     backend._task, backend._status = "", ""

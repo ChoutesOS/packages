@@ -237,7 +237,8 @@ Window {
         flick.contentY = 0;
     }
     function sourceName(source) {
-        return source === "flatpak" ? qsTr("Flathub") : source === "flatpakref" ? qsTr("Flatpak") : source === "choutes" ? qsTr("Choutes Project")
+        return source === "flatpak" ? qsTr("Flathub") : source === "flatpakref" ? qsTr("Flatpak") : source === "flatpark" ? qsTr("FlatPark")
+             : source === "choutes" ? qsTr("Choutes Project")
              : source === "aur" ? qsTr("AUR") : source === "winboat" ? qsTr("AppImage") : qsTr("System");
     }
     function totalBytes(list) {
@@ -317,16 +318,18 @@ Window {
         width: sourceText.implicitWidth + 14
         height: 20
         radius: 10
-        color: sourceLabel.source === "aur" ? theme.c.warningSoft : sourceLabel.source.indexOf("flatpak") === 0 ? theme.c.accentSoft : theme.c.surfaceAlt
+        readonly property bool flat: sourceLabel.source.indexOf("flatpak") === 0 || sourceLabel.source === "flatpark"
+        color: sourceLabel.source === "aur" ? theme.c.warningSoft : sourceLabel.flat ? theme.c.accentSoft : theme.c.surfaceAlt
         border.width: 1
-        border.color: sourceLabel.source === "aur" ? theme.c.warningBorder : sourceLabel.source.indexOf("flatpak") === 0 ? theme.c.accentSoftBorder : theme.c.border
+        border.color: sourceLabel.source === "aur" ? theme.c.warningBorder : sourceLabel.flat ? theme.c.accentSoftBorder : theme.c.border
         Text {
             id: sourceText
             anchors.centerIn: parent
             text: sourceLabel.source === "flatpak" ? qsTr("Flathub") : sourceLabel.source === "flatpakref" ? qsTr("Flatpak")
+                : sourceLabel.source === "flatpark" ? qsTr("FlatPark")
                 : sourceLabel.source === "choutes" ? qsTr("Choutes Project")
                 : sourceLabel.source === "aur" ? qsTr("AUR") : sourceLabel.source === "winboat" ? qsTr("AppImage") : qsTr("System")
-            color: sourceLabel.source === "aur" ? theme.c.warningText : sourceLabel.source.indexOf("flatpak") === 0 ? theme.c.accentText : theme.c.textMuted
+            color: sourceLabel.source === "aur" ? theme.c.warningText : sourceLabel.flat ? theme.c.accentText : theme.c.textMuted
             font.family: "Inter"
             font.pixelSize: 10
             font.weight: Font.DemiBold
@@ -492,7 +495,7 @@ Window {
             anchors.left: cardPlate.left
             anchors.verticalCenter: cardButton.verticalCenter
             visible: !card.selectable && !(card.app.installed && !card.removeButton)
-            source: card.variant.ref ? "flatpakref" : (card.variant.source || "flatpak")
+            source: card.variant.ref ? "flatpakref" : card.variant.remote === "flatpark" ? "flatpark" : (card.variant.source || "flatpak")
         }
         ChoutesBadge {
             anchors.left: cardPlate.left
@@ -1566,7 +1569,7 @@ Window {
                 Text {
                     anchors.verticalCenter: parent.verticalCenter
                     visible: searchInput.text === ""
-                    text: qsTr("Search applications and games on Flathub and the AUR")
+                    text: qsTr("Search applications and games on Flathub, FlatPark, and the AUR")
                     color: theme.c.textFaint
                     font: searchInput.font
                 }
@@ -1929,22 +1932,49 @@ Window {
                         radius: 22
                         color: theme.c.heroTop
                     }
-                    Item {
+                    // The screenshot, cut to the round corners of the banner (pack 278), filling it like
+                    // PreserveAspectCrop, from its top.
+                    Canvas {
                         id: spotShot
                         anchors.fill: parent
-                        clip: true
-                        Image {
-                            id: spotImage
-                            anchors.fill: parent
-                            source: spotlight.app.screenshot || ""
-                            fillMode: Image.PreserveAspectCrop
-                            verticalAlignment: Image.AlignTop
-                            asynchronous: true
-                            smooth: true
-                            mipmap: true
-                            sourceSize.width: 1600
-                            opacity: status === Image.Ready ? 1 : 0
-                            Behavior on opacity { NumberAnimation { duration: 400 } }
+                        readonly property string src: spotlight.app.screenshot || ""
+                        property string drawn: ""
+                        opacity: spotShot.drawn !== "" && spotShot.drawn === spotShot.src ? 1 : 0
+                        Behavior on opacity { NumberAnimation { duration: 400 } }
+                        onSrcChanged: {
+                            if (spotShot.src !== "" && !spotShot.isImageLoaded(spotShot.src))
+                                spotShot.loadImage(spotShot.src);
+                            spotShot.requestPaint();
+                        }
+                        onImageLoaded: spotShot.requestPaint()
+                        onWidthChanged: spotShot.requestPaint()
+                        onHeightChanged: spotShot.requestPaint()
+                        Component.onCompleted: {
+                            if (spotShot.src !== "" && !spotShot.isImageLoaded(spotShot.src))
+                                spotShot.loadImage(spotShot.src);
+                        }
+                        onPaint: {
+                            var c = getContext("2d");
+                            c.reset();
+                            if (spotShot.src === "" || !spotShot.isImageLoaded(spotShot.src) || width <= 0 || height <= 0) {
+                                spotShot.drawn = "";
+                                return;
+                            }
+                            var picture = c.createImageData(spotShot.src);
+                            var iw = picture ? picture.width : 0, ih = picture ? picture.height : 0;
+                            if (iw <= 0 || ih <= 0) {
+                                spotShot.drawn = "";
+                                return;
+                            }
+                            var scale = Math.max(width / iw, height / ih);
+                            var sw = width / scale, sh = height / scale;
+                            c.save();
+                            c.beginPath();
+                            c.roundedRect(0, 0, width, height, 22, 22);
+                            c.clip();
+                            c.drawImage(spotShot.src, (iw - sw) / 2, 0, sw, sh, 0, 0, width, height);
+                            c.restore();
+                            spotShot.drawn = spotShot.src;
                         }
                     }
                     // The veil: dark on the left and at the bottom, clear on the right.
@@ -1968,25 +1998,6 @@ Window {
                         gradient: Gradient {
                             GradientStop { position: 0.0; color: "#000D0A16" }
                             GradientStop { position: 1.0; color: "#B00D0A16" }
-                        }
-                    }
-                    // Round corners for the picture: the colour of the window outside the curve.
-                    Canvas {
-                        id: spotCorners
-                        anchors.fill: parent
-                        readonly property color outside: theme.c.bg
-                        onOutsideChanged: requestPaint()
-                        onWidthChanged: requestPaint()
-                        onHeightChanged: requestPaint()
-                        onPaint: {
-                            var c = getContext("2d");
-                            c.reset();
-                            c.fillStyle = spotCorners.outside;
-                            c.fillRule = Qt.OddEvenFill;
-                            c.beginPath();
-                            c.rect(0, 0, width, height);
-                            c.roundedRect(0, 0, width, height, 22, 22);
-                            c.fill();
                         }
                     }
                     Rectangle {
@@ -3050,7 +3061,7 @@ Window {
                             Text {
                                 id: chipText
                                 anchors.centerIn: parent
-                                text: root.sourceName(chip.modelData.ref ? "flatpakref" : chip.modelData.source) + (chip.modelData.installed ? " ✓" : "")
+                                text: root.sourceName(chip.modelData.ref ? "flatpakref" : chip.modelData.remote === "flatpark" ? "flatpark" : chip.modelData.source) + (chip.modelData.installed ? " ✓" : "")
                                 color: chip.current ? theme.c.accentText : theme.c.textMuted
                                 font.family: "Inter"
                                 font.pixelSize: 12

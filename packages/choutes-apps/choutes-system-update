@@ -339,6 +339,13 @@ case "${mode}" in
     # adding that repository needs the administrator. Only the files listed here are accepted.
     ref="${1:-}"
     case "${ref}" in
+      https://dl.flatpark.org/flatpark.flatpakrepo)
+        # FlatPark (pack 278): a signed Flatpak repository of community packages, next to Flathub
+        # (its applications use the runtimes of Flathub).
+        flatpak remote-add --system --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+        flatpak remote-add --system --if-not-exists flatpark "${ref}" || fail "FlatPark could not be added."
+        echo "Done. FlatPark is added."
+        exit 0 ;;
       https://elyprismlauncher.github.io/flatpak/elyprismlauncher.flatpakref) ;;
       *) fail "Not an application that Software offers: ${ref}" ;;
     esac
