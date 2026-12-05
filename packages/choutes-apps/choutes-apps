@@ -95,7 +95,7 @@ SNOOZE = 7 * DAY                   # "Remind me in 7 days"
 PAUSE_CHOICES = (7, 14, 21, 30)    # Pause updates: 1, 2, 3 weeks, or 1 month (never longer)
 PAUSE_MAX = 31 * DAY
 # Settings of Software (pack 267), in ~/.local/state/choutes/updates.json ("settings").
-STORE_SETTINGS = {"auto_check": True, "check_hours": 6, "notify": True, "show_aur": True}
+STORE_SETTINGS = {"auto_check": True, "check_hours": 6, "notify": True, "show_aur": True, "show_flatpark": True}
 CHECK_CHOICES = (6, 24, 168)      # how often Choutes Project and the applications are checked
 # AppImages (pack 267): kept in ~/Applications, with a launcher in the menu of the user.
 DATA_HOME = Path(os.environ.get("XDG_DATA_HOME", str(Path.home() / ".local/share")))
@@ -124,6 +124,22 @@ DRIVER_PACKAGE = re.compile(r"^(mesa|lib32-mesa|vulkan-.*|lib32-vulkan-.*|linux-
                             r"linux-xanmod.*|broadcom-wl.*|hplip|xf86-video-.*|nvidia.*|lib32-nvidia.*)$")
 # Kernels: their updates are installed after a restart (offline update), never while the old
 # kernel runs.
+# Updates that nobody can leave out or pause (pack 280): the kernels of Choutes Project (with their
+# NVIDIA drivers, which need exactly their kernel), the signing keys, and the version of Choutes Project.
+REQUIRED_UPDATE = re.compile(r"^(linux-choutesproject(-lts)?(-headers)?|linux-choutesproject(-lts)?-nvidia-.*|choutes-keyring|choutes-release)$")
+
+
+def own_stamp():
+    """When the files of Software were last changed (a new version arrived)."""
+    out = []
+    for path in (Path(__file__).resolve(), SHARE / "Store.qml"):
+        try:
+            out.append(path.stat().st_mtime_ns)
+        except OSError:
+            out.append(0)
+    return tuple(out)
+
+
 KERNEL_PACKAGE = re.compile(r"^(linux|linux-lts|linux-zen|linux-hardened|linux-xanmod.*)(-headers)?$")
 # Updates after which a restart is recommended.
 RESTART_PACKAGE = re.compile(r"^(linux.*|systemd.*|glibc|mesa|lib32-mesa|.*-ucode|plasma-workspace|kwin|"
@@ -168,7 +184,7 @@ APPS = [
     ("discord", "Discord", "Chat, voice, and your friends"),
     ("com.spotify.Client", "Spotify", "Music"),
     ("rocks.zapfast.ZapFast", "ZapFast", "WhatsApp"),
-    ("com.rtosta.zapzap", "ZapZap", "WhatsApp"),
+    ("dev.luminusos.ZapTide", "ZapTide", "WhatsApp"),
     ("org.kde.dolphin", "Files", "Files and folders"),
     ("systemsettings", "Settings", "Display, sound, network, appearance, and more"),
 ]
@@ -2064,7 +2080,13 @@ def background_service():
         return 0        # already running
     time.sleep(START_DELAY)
     first = True
+    stamp = own_stamp()
     while True:
+        if own_stamp() != stamp:
+            # A new version of Software arrived (pack 280): the background service starts again
+            # with it, so that its new parts (FlatPark, the new parts of Choutes Project) work at once.
+            lock.close()
+            os.execv(sys.executable, [sys.executable] + sys.argv)
         if paused_until() or not store_settings()["auto_check"]:
             # Updates are paused, or the background checks are off (Settings of Software): no
             # checks and no notifications.
@@ -2135,7 +2157,7 @@ def ensure_flatpark(force=False):
     helper needs no password for them), and downloads its list when it is missing, older than two
     days, or force. Returns True when its list is on this computer."""
     import grp
-    if not shutil.which("flatpak"):
+    if not shutil.which("flatpak") or not store_settings()["show_flatpark"]:
         return False
     if not flatpark_ready():
         try:
@@ -2198,6 +2220,18 @@ EXTRA_FLATPAKS = [
                     "\u2022 Many Minecraft instances side by side, each with its own version and mods\n"
                     "\u2022 Mods and modpacks from Modrinth and CurseForge\n"
                     "\u2022 Microsoft and Ely.by accounts\n\n"
+                    "It is installed from the Flatpak repository of its developers, not from Flathub."},
+    # ZapTide (pack 280): WhatsApp, a native client in Rust (no browser inside), from LuminusOS.
+    {"ref": "https://flatpak.luminusos.org/stable/dev.luminusos.ZapTide.flatpakref",
+     "name": "ZapTide", "summary": "A native WhatsApp companion for Linux",
+     "developer": "LuminusOS", "homepage": "https://github.com/luminusOS/zaptide",
+     "license": "GPL-3.0-or-later", "categories": ["Network", "Chat"],
+     "screenshots": [],
+     "description": "ZapTide is a WhatsApp client for Linux written in Rust, without a browser engine inside: "
+                    "it starts fast and uses little memory.\n\n"
+                    "\u2022 Chats, groups, pictures, voice messages\n"
+                    "\u2022 Voice and video calls\n"
+                    "\u2022 Linked to the WhatsApp of your phone\n\n"
                     "It is installed from the Flatpak repository of its developers, not from Flathub."},
 ]
 EXTRA_MAX_AGE = 7 * DAY
@@ -3345,7 +3379,7 @@ def catalog_files():
         else:
             continue
         break
-    for base in FLATPARK_CATALOGS:
+    for base in FLATPARK_CATALOGS if store_settings()["show_flatpark"] else []:
         for name in ("appstream.xml.gz", "appstream.xml"):
             if (base / name).is_file():
                 found.append((base / name, "flatpark", base / "icons"))
@@ -3452,8 +3486,13 @@ def extra_flatpaks(offline=False):
 
 def installed_state():
     """Installed Flatpak applications, installed packages, and packages from the AUR."""
-    flatpaks = {line.strip() for line in run(["flatpak", "list", "--app", "--columns=application"], timeout=30).splitlines()
-                if line.strip()} if shutil.which("flatpak") else set()
+    origins = {}
+    if shutil.which("flatpak"):
+        for line in run(["flatpak", "list", "--app", "--columns=application,origin"], timeout=30).splitlines():
+            bits = line.split()
+            if bits:
+                origins[bits[0]] = bits[1] if len(bits) > 1 else ""
+    flatpaks = set(origins)
     packages = set(run(["pacman", "-Qq"], timeout=20).split())
     foreign = set(run(["pacman", "-Qqm"], timeout=20).split())
     ours = set(run(["pacman", "-Slq", "choutes"], timeout=20).split())
@@ -3473,8 +3512,8 @@ def installed_state():
                     info = launcher_info(parts[1])
                     if info and info["name"]:
                         launchers[parts[0]] = dict(info, desktop=os.path.basename(parts[1]))
-    return {"flatpak": flatpaks, "packages": packages, "foreign": foreign, "choutes": ours, "aur_apps": aur_apps,
-            "launchers": launchers, "appimages": appimage_ids()}
+    return {"flatpak": flatpaks, "flatpak_origin": origins, "packages": packages, "foreign": foreign, "choutes": ours,
+            "aur_apps": aur_apps, "launchers": launchers, "appimages": appimage_ids()}
 
 
 def appimage_ids():
@@ -3717,9 +3756,11 @@ def _flathub_sizes(app_id, arch):
 
 
 def package_sizes(source, ident):
-    """How big an application is: {"download": "85.3 MB", "installed": "250 MB", "extra": ...}."""
+    """How big an application is: {"download": "85.3 MB", "installed": "250 MB", "extra": ...}.
+    source "flatpark": the application of FlatPark (pack 280)."""
     sizes = {}
-    if source == "flatpak" and FLATPAK_ID.match(ident):
+    remote = "flatpark" if source == "flatpark" else "flathub"
+    if source in ("flatpak", "flatpark") and FLATPAK_ID.match(ident):
         local = run(["flatpak", "info", "--system", ident], timeout=20, env=dict(os.environ, LC_ALL="C"))
         for line in local.splitlines():
             if line.strip().startswith("Installed:"):
@@ -3728,8 +3769,8 @@ def package_sizes(source, ident):
             return sizes
         import platform
         arch = {"x86_64": "x86_64", "aarch64": "aarch64"}.get(platform.machine(), "x86_64")
-        fields = _flatpak_sizes(f"app/{ident}/{arch}/stable") or _flatpak_sizes(ident)
-        if not fields.get("Download"):
+        fields = _flatpak_sizes(f"app/{ident}/{arch}/stable", remote) or _flatpak_sizes(ident, remote)
+        if not fields.get("Download") and remote == "flathub":
             fields.update(_flathub_sizes(ident, arch))
         if fields.get("Download"):
             sizes["download"] = fields["Download"]
@@ -3737,7 +3778,7 @@ def package_sizes(source, ident):
             sizes["installed"] = fields["Installed"]
         runtime = fields.get("Runtime", "")
         if runtime and run(["flatpak", "info", "--system", runtime], timeout=20) == "":
-            extra = _flatpak_sizes("runtime/" + runtime)
+            extra = _flatpak_sizes("runtime/" + runtime, "flathub")
             if extra.get("Download"):
                 sizes["extra"] = extra["Download"]
     elif source in ("arch", "choutes") and PACKAGE_NAME.match(ident):
@@ -3789,7 +3830,14 @@ class Store:
         # FlatPark (pack 278): the applications that Flathub does not have.
         self.flatpark = set()
         for app in apps_list:
-            if app["origin"] == "flatpark" and FLATPAK_ID.match(app["id"]) and "flathub:" + app["id"] not in self.entries:
+            if app["origin"] == "flatpark" and FLATPAK_ID.match(app["id"]) and "flathub:" + app["id"] in self.entries:
+                # On Flathub too (pack 280): FlatPark is the second source of its page.
+                hub = self.entries["flathub:" + app["id"]]
+                if not any(v.get("remote") == "flatpark" for v in hub["variants"]):
+                    hub["variants"].append({"source": "flatpak", "id": app["id"], "version": app["version"],
+                                            "remote": "flatpark"})
+                continue
+            if app["origin"] == "flatpark" and FLATPAK_ID.match(app["id"]):
                 key = "flatpark:" + app["id"]
                 if key not in self.entries:
                     self.flatpark.add(app["id"])
@@ -3865,6 +3913,7 @@ class Store:
 
     def _card(self, key, meta, variants):
         variants = [dict(v, installed=self.installed(v),
+                         origin=self.state.get("flatpak_origin", {}).get(v["id"], "") if v["source"] == "flatpak" else "",
                          system=(v["id"] in KEPT_FLATPAKS) if v["source"] == "flatpak" else is_system_package(v["id"]))
                     for v in variants]
         variants.sort(key=lambda v: (not v["installed"], self.ORDER.get(v["source"], 9)))
@@ -4069,6 +4118,8 @@ def sample_catalog():
                  origin="flatpakref", verified=False), ref="https://example.invalid/app.flatpakref", screenshots=[]),
         app("rocks.zapfast.ZapFast", "ZapFast", "Fast native WhatsApp client", ["Network", "Chat"], origin="flatpark",
             verified=False),
+        app("org.mozilla.firefox", "Firefox", "Fast, private, and safe web browser", ["Network", "WebBrowser"],
+            origin="flatpark", verified=False),
     ]
 
 
@@ -4844,6 +4895,8 @@ def main():
         _driverSearchReady = pyqtSignal(str, str, str)
         _updatesReady = pyqtSignal(str, str)
         storeChanged = pyqtSignal()
+        showRequested = pyqtSignal(str)
+        checkedRecently = pyqtSignal()
         aurChanged = pyqtSignal()
         _storeReady = pyqtSignal()
         _aurReady = pyqtSignal(str, str, str, str, str)
@@ -6175,13 +6228,19 @@ def main():
 
         @pyqtSlot()
         def checkNow(self):
-            """Check Now in the window: not again within CHECK_COOLDOWN."""
+            """Check Now in the window (pack 280): always there, no waiting time. A check runs once at
+            a time; within a minute of the last check, or after ten checks in an hour, the servers are
+            not asked again: the list of that check is the newest anyway, and the window says so."""
             if self._checking or self._task:
                 return
+            now = time.time()
             state = read_state()
-            if time.time() - state.get("manual_check", 0) < CHECK_COOLDOWN:
+            recent = [t for t in state.get("manual_checks", []) if isinstance(t, (int, float)) and 0 <= now - t < 3600]
+            if now - state.get("checked_at", 0) < 60 or len(recent) >= 10:
+                self.checkedRecently.emit()
                 return
-            state["manual_check"] = time.time()
+            state["manual_checks"] = recent + [now]
+            state["manual_check"] = now
             write_state(state)
             self._check()
 
@@ -6302,6 +6361,12 @@ def main():
             if key == "show_aur":
                 self._aur, self._aurError = "[]", ""
                 self.aurChanged.emit()
+            if key == "show_flatpark":
+                # FlatPark on: added and read now; off: its applications leave the lists.
+                if parsed:
+                    self._flatparkThenLoad()
+                else:
+                    self.loadStore()
 
         # The progress of the task (pack 267) ------------------------------------
         @pyqtProperty(float, notify=taskChanged)
@@ -6537,8 +6602,9 @@ def main():
 
         @pyqtSlot(int)
         def pauseUpdates(self, days):
-            """No checks, notifications, or updates for 1, 2, 3 weeks or 1 month."""
-            if days not in PAUSE_CHOICES or self._task:
+            """No checks, notifications, or updates for 1, 2, 3 weeks or 1 month. Not while a required
+            update waits (pack 280)."""
+            if days not in PAUSE_CHOICES or self._task or self.requiredPending:
                 return
             state = read_state()
             state["paused_until"] = time.time() + days * DAY
@@ -6866,6 +6932,72 @@ def main():
         def storeBusy(self):
             return self._storeBusy if self._task == "store" else ""
 
+        # Pack 280 ----------------------------------------------------------------------
+        _remoteFor = {}
+        _selfStamp = None
+        _hiddenWait = False
+        _hiddenTimer = None
+
+        @pyqtSlot(str, str)
+        def storeChooseRemote(self, ident, remote):
+            """The repository of the next installation of ident, as chosen on its page."""
+            if FLATPAK_ID.match(ident) and remote in ("flathub", "flatpark"):
+                self._remoteFor = dict(self._remoteFor, **{ident: remote})
+
+        @pyqtProperty(bool, notify=taskChanged)
+        def selfUpdated(self):
+            """Software itself was updated while this window was open: it asks for a restart."""
+            return self._selfStamp is not None and own_stamp() != self._selfStamp
+
+        @pyqtSlot()
+        def restartSelf(self):
+            if self._task or self._queue:
+                return
+            os.execv(sys.executable, [sys.executable] + sys.argv)
+
+        @pyqtSlot()
+        def continueHidden(self):
+            """The window was closed while Software works: it goes on without a window, says so,
+            and quits when everything is done (with a notification of the result)."""
+            self._hiddenWait = True
+            threading.Thread(target=lambda: notify(
+                "Software continues in the background",
+                "It finishes the installation or the update, then it closes by itself. Open Software to see it.", []),
+                daemon=True).start()
+            if self._hiddenTimer is None:
+                self._hiddenTimer = QTimer(self)
+                self._hiddenTimer.setInterval(3000)
+                self._hiddenTimer.timeout.connect(self._hiddenCheck)
+            self._hiddenTimer.start()
+
+        def _hiddenCheck(self):
+            if not self._hiddenWait:
+                self._hiddenTimer.stop()
+                return
+            if self._task or self._queue or self._checking:
+                return
+            self._hiddenTimer.stop()
+            text = re.sub(r"^(ok|error): ", "", self._result or "") or "Done."
+            threading.Thread(target=lambda: notify("Software", text, []), daemon=True).start()
+            from PyQt6.QtCore import QCoreApplication
+            QTimer.singleShot(2500, QCoreApplication.quit)
+
+        @pyqtSlot(str)
+        def wake(self, page):
+            """Software was opened again: the window comes back."""
+            self._hiddenWait = False
+            self.showRequested.emit(page)
+
+        @pyqtProperty(bool, notify=updatesChanged)
+        def requiredPending(self):
+            """An update that cannot wait (the kernel, the signing keys, the version of Choutes Project)."""
+            return any(REQUIRED_UPDATE.match(u.get("name", "")) for u in json.loads(self._updates)
+                       if u.get("repo") in ("choutes", "arch"))
+
+        @pyqtProperty(str, notify=storeChanged)
+        def flatparkState(self):
+            return "ready" if any((b / n).is_file() for b in FLATPARK_CATALOGS for n in ("appstream.xml.gz", "appstream.xml")) else ""
+
         @pyqtProperty(str, notify=taskChanged)
         def storeJobs(self):
             """What Software installs now and what waits after it (pack 276b), with names and icons."""
@@ -7055,7 +7187,8 @@ def main():
                             after=self._refreshInstalled, done=f"Done. {label} is installed.",
                             status=f"Installing {label} from its developers…")
             elif source == "flatpak" and FLATPAK_ID.match(ident):
-                remote = "flatpark" if self._store is not None and ident in getattr(self._store, "flatpark", ()) else "flathub"
+                remote = self._remoteFor.pop(ident, "") or (
+                    "flatpark" if self._store is not None and ident in getattr(self._store, "flatpark", ()) else "flathub")
                 self._start("store", "flatpak", ["install", "-y", "--noninteractive", remote, ident], restart=False,
                             after=self._refreshInstalled, done=f"Done. {label} is installed.",
                             status=f"Installing {label}…")
@@ -7970,6 +8103,25 @@ def main():
         return 0
     backend = Backend(app_name)
     backend._setupOnce = app_name == "setup" and args.once
+    server = None
+    if app_name == "store":
+        # One Software (pack 280): opened again, the window that works comes back (also when it was
+        # closed during an installation and works without a window).
+        from PyQt6.QtNetwork import QLocalServer, QLocalSocket
+        server_name = f"choutes-store-{os.getuid()}"
+        probe = QLocalSocket()
+        probe.connectToServer(server_name)
+        if probe.waitForConnected(400):
+            probe.write((args.page if args.page in ("updates", "installed", "appimages") else "").encode())
+            probe.flush()
+            probe.waitForBytesWritten(500)
+            probe.disconnectFromServer()
+            return 0
+        QLocalServer.removeServer(server_name)
+        server = QLocalServer()
+        server.listen(server_name)
+        backend._selfStamp = own_stamp()
+        app.setQuitOnLastWindowClosed(False)
     if app_name == "store":
         backend._showKey, backend._showName = args.show, re.sub(r"[^\w .+-]", "", args.name)[:80]
         if args.appimage:
@@ -7993,6 +8145,16 @@ def main():
     if not engine.rootObjects():
         print(f"error: {APPS_QML[app_name]} could not be loaded", file=sys.stderr)
         return 1
+    if server is not None:
+        def woken():
+            sock = server.nextPendingConnection()
+            page = ""
+            if sock is not None:
+                sock.waitForReadyRead(300)
+                page = bytes(sock.readAll()).decode("utf-8", "ignore")[:20]
+                sock.disconnectFromServer()
+            backend.wake(page if page in ("updates", "installed", "appimages") else "")
+        server.newConnection.connect(woken)
     return close(app.exec(), [engine])
 
 

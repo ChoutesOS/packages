@@ -20,6 +20,32 @@ Window {
     visible: true
     color: theme.c.bg
     title: qsTr("Software")
+    // Pack 280: closed while it installs or updates, Software goes on without a window and closes
+    // by itself when it is done; otherwise it closes now.
+    onClosing: (close) => {
+        if (backend.task !== "" || root.queue.length > 0) {
+            close.accepted = false;
+            backend.continueHidden();
+            root.hide();
+        } else {
+            Qt.quit();
+        }
+    }
+    Connections {
+        target: backend
+        function onShowRequested(page) {
+            root.show();
+            root.raise();
+            root.requestActivate();
+            if (page === "updates" || page === "installed" || page === "appimages")
+                root.go(page);
+        }
+        function onCheckedRecently() {
+            root.toastText = "ok: " + qsTr("Checked a moment ago: this is the newest list of updates.");
+            root.toastOpen = true;
+            toastTimer.restart();
+        }
+    }
 
     ChoutesBackdrop { }
 
@@ -1111,7 +1137,9 @@ Window {
                         anchors.right: pauseNow.left
                         anchors.rightMargin: 12
                         anchors.verticalCenter: parent.verticalCenter
-                        text: qsTr("Updates come back on %1").arg(backend.pausePreview(pauseBox.choice))
+                        text: backend.requiredPending
+                              ? qsTr("Not now: the new kernel (or the keys of Choutes Project) must be installed first.")
+                              : qsTr("Updates come back on %1").arg(backend.pausePreview(pauseBox.choice))
                         color: theme.c.textMuted
                         font.family: "Inter"
                         font.pixelSize: 13
@@ -1124,7 +1152,7 @@ Window {
                         compact: true
                         glyph: "clock"
                         label: qsTr("Pause")
-                        active: backend.task === "" && !backend.checking
+                        active: backend.task === "" && !backend.checking && !backend.requiredPending
                         onActivated: backend.pauseUpdates(pauseBox.choice)
                     }
                 }
@@ -1723,6 +1751,60 @@ Window {
             readonly property int columns: Math.max(1, Math.floor((width + 14) / 330))
             readonly property real cardWidth: (width - (columns - 1) * 14) / columns
 
+            // Pack 280: Software was updated while it was open.
+            Rectangle {
+                width: parent.width
+                visible: backend.selfUpdated
+                height: visible ? restartRow.implicitHeight + 28 : 0
+                radius: 16
+                color: theme.c.accentSoft
+                border.width: 1
+                border.color: theme.c.accentSoftBorder
+                Row {
+                    id: restartRow
+                    x: 18
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: parent.width - 36
+                    spacing: 14
+                    ChoutesIconTile {
+                        anchors.verticalCenter: parent.verticalCenter
+                        size: 40
+                        glyph: "refresh"
+                        tone: "accent"
+                    }
+                    Column {
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: parent.width - 40 - restartButton.width - 28
+                        spacing: 2
+                        Text {
+                            width: parent.width
+                            text: qsTr("Software was updated")
+                            color: theme.c.text
+                            font.family: "Inter"
+                            font.pixelSize: 15
+                            font.weight: Font.Bold
+                        }
+                        Text {
+                            width: parent.width
+                            text: qsTr("Restart Software to use the new version (for example the applications of FlatPark).")
+                            color: theme.c.textMuted
+                            font.family: "Inter"
+                            font.pixelSize: 12
+                            wrapMode: Text.WordWrap
+                        }
+                    }
+                    ChoutesButton {
+                        id: restartButton
+                        anchors.verticalCenter: parent.verticalCenter
+                        primary: true
+                        glyph: "refresh"
+                        label: qsTr("Restart Software")
+                        active: backend.task === "" && root.queue.length === 0
+                        onActivated: backend.restartSelf()
+                    }
+                }
+            }
+
             // Settings of Software (pack 267).
             Column {
                 id: settingsPage
@@ -1819,6 +1901,15 @@ Window {
                         active: false
                     }
                     SettingRow {
+                        title: qsTr("FlatPark")
+                        text: (backend.flatparkState === "ready"
+                               ? qsTr("Community packages of desktop applications, signed, next to Flathub (for example ZapFast). Added on this computer.")
+                               : qsTr("Community packages of desktop applications, signed, next to Flathub (for example ZapFast). Software adds it when it opens."))
+                              + " " + qsTr("An application on both shows both on its page: you choose.")
+                        checked: !!settingsPage.prefs.show_flatpark
+                        onToggled: (value) => backend.setStoreSetting("show_flatpark", value ? "true" : "false")
+                    }
+                    SettingRow {
                         title: qsTr("AUR packages in the search")
                         text: qsTr("Packages of the Arch Linux community, built on your computer. Anyone can publish there: Software warns you about new and little-used ones.")
                         checked: !!settingsPage.prefs.show_aur
@@ -1858,15 +1949,25 @@ Window {
             // The catalogue is being read, or is not there yet.
             Column {
                 width: parent.width
-                visible: backend.storeState !== "ready" && (root.view === "home" || root.view === "category")
+                visible: backend.storeState !== "ready" && (root.view === "home" || root.view === "category" || root.view === "installed")
                 spacing: 16
                 topPadding: 80
-                ChoutesIconTile {
+                Item {
                     anchors.horizontalCenter: parent.horizontalCenter
-                    size: 76
-                    glyph: backend.storeState === "loading" ? "refresh" : "store"
-                    tone: "accent"
-                    spinning: backend.storeState === "loading"
+                    width: 100
+                    height: 100
+                    ChoutesRing {
+                        anchors.fill: parent
+                        visible: backend.storeState === "loading"
+                        lineWidth: 4
+                        value: -1
+                    }
+                    ChoutesIconTile {
+                        anchors.centerIn: parent
+                        size: backend.storeState === "loading" ? 64 : 76
+                        glyph: "store"
+                        tone: "accent"
+                    }
                 }
                 Text {
                     width: parent.width
@@ -2679,12 +2780,21 @@ Window {
                         scene: "explorer"
                         size: 150
                     }
-                    ChoutesIconTile {
+                    Item {
                         anchors.horizontalCenter: parent.horizontalCenter
-                        size: 40
-                        glyph: "refresh"
-                        tone: "accent"
-                        spinning: true
+                        width: 56
+                        height: 56
+                        ChoutesRing {
+                            anchors.fill: parent
+                            lineWidth: 3.5
+                            value: -1
+                        }
+                        ChoutesGlyph {
+                            anchors.centerIn: parent
+                            name: "search"
+                            size: 20
+                            color: theme.c.accentText
+                        }
                     }
                     Text {
                         width: parent.width
@@ -2710,6 +2820,7 @@ Window {
                     readonly property var list: root.view === "installed" ? root.installedApps
                                               : root.view === "search" ? root.searchApps : root.categoryApps
                     visible: (root.view === "installed" || list.length === 0) && !(root.view === "search" && backend.aurSearching)
+                             && !(root.view === "installed" && backend.storeState !== "ready")
                     text: root.view === "search" ? (backend.aurSearching ? qsTr("Searching Flathub and the AUR…")
                                                                          : qsTr("No application of Flathub matches. See the AUR below."))
                         : root.view === "installed"
@@ -2798,7 +2909,7 @@ Window {
                 readonly property bool openable: !!variant.id && root.rev >= 0 && backend.storeCanOpen(variant.source || "", variant.id || "")
                 // Sizes, read in the background (redrawn with storeRevision).
                 readonly property var sizes: root.rev >= 0 && !!variant.id && !variant.ref
-                                             ? JSON.parse(backend.storeSizes(variant.source || "", variant.id || "")) : ({})
+                                             ? JSON.parse(backend.storeSizes(variant.remote === "flatpark" ? "flatpark" : (variant.source || ""), variant.id || "")) : ({})
 
                 ChoutesButton {
                     compact: true
@@ -2901,7 +3012,7 @@ Window {
                         }
                         Row {
                             spacing: 8
-                            SourceLabel { source: details.variant.ref ? "flatpakref" : (details.variant.source || "flatpak") }
+                            SourceLabel { source: details.variant.ref ? "flatpakref" : details.variant.remote === "flatpark" ? "flatpark" : (details.variant.source || "flatpak") }
                             ChoutesBadge {
                                 visible: !!root.detail.verified
                                 text: qsTr("Verified")
@@ -2971,9 +3082,12 @@ Window {
                                     backend.storeOpen(details.variant.source, details.variant.id);
                                 else if (details.queued)
                                     backend.storeUnqueue(details.variant.source + ":" + details.variant.id);
-                                else
+                                else {
+                                    if (details.variant.source === "flatpak")
+                                        backend.storeChooseRemote(details.variant.id, details.variant.remote || "flathub");
                                     root.install(details.variant.source, details.variant.id, root.detail.name || "",
                                                  !!(root.detail.trusted || details.variant.system));
+                                }
                             }
                         }
                         ChoutesButton {
@@ -3061,7 +3175,8 @@ Window {
                             Text {
                                 id: chipText
                                 anchors.centerIn: parent
-                                text: root.sourceName(chip.modelData.ref ? "flatpakref" : chip.modelData.remote === "flatpark" ? "flatpark" : chip.modelData.source) + (chip.modelData.installed ? " ✓" : "")
+                                text: root.sourceName(chip.modelData.ref ? "flatpakref" : chip.modelData.remote === "flatpark" ? "flatpark" : chip.modelData.source) + (chip.modelData.installed && (!chip.modelData.origin || chip.modelData.source !== "flatpak"
+                                       || (chip.modelData.remote || "flathub") === chip.modelData.origin) ? " ✓" : "")
                                 color: chip.current ? theme.c.accentText : theme.c.textMuted
                                 font.family: "Inter"
                                 font.pixelSize: 12
@@ -3592,28 +3707,11 @@ Window {
                         anchors.right: parent.right
                         anchors.rightMargin: 24
                         anchors.verticalCenter: parent.verticalCenter
-                        property real now: Date.now()
-                        // Never more than the pause between two checks: when the clock of the computer is
-                        // set back after Check Now (for example by the time from the internet after the
-                        // first start), the time saved for the next check would otherwise lie hours ahead.
-                        readonly property int wait: Math.min(backend.checkCooldown,
-                                                             Math.max(0, Math.ceil((backend.checkAgainAt - now) / 1000)))
-                        label: backend.checking ? qsTr("Checking…")
-                             : wait > 0 ? qsTr("Check again in %1").arg(Math.floor(wait / 60) + ":" + ("0" + (wait % 60)).slice(-2))
-                             : qsTr("Check Now")
+                        // Pack 280: no waiting time; Software itself keeps the servers from being asked too often.
+                        label: backend.checking ? qsTr("Checking…") : qsTr("Check Now")
                         glyph: "refresh"
-                        active: backend.task === "" && !backend.checking && wait === 0 && backend.pausedUntil === ""
+                        active: backend.task === "" && !backend.checking && backend.pausedUntil === ""
                         onActivated: backend.checkNow()
-                        Timer {
-                            interval: 1000
-                            repeat: true
-                            running: checkButton.visible && (checkButton.wait > 0 || backend.checking)
-                            onTriggered: checkButton.now = Date.now()
-                        }
-                        Connections {
-                            target: backend
-                            function onUpdatesChanged() { checkButton.now = Date.now(); }
-                        }
                     }
                 }
 

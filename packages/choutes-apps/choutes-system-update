@@ -347,6 +347,7 @@ case "${mode}" in
         echo "Done. FlatPark is added."
         exit 0 ;;
       https://elyprismlauncher.github.io/flatpak/elyprismlauncher.flatpakref) ;;
+      https://flatpak.luminusos.org/stable/dev.luminusos.ZapTide.flatpakref) ;;
       *) fail "Not an application that Software offers: ${ref}" ;;
     esac
     flatpak remote-add --system --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
