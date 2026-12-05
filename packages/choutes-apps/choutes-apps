@@ -1955,6 +1955,93 @@ def tell(updates):
     return True
 
 
+# Parts of newer Choutes Project versions (pack 277). A computer installed with an older image got
+# them only with a system update made by the Software of the new version: a computer of 2026.11.28
+# updated by its own older Software to 2026.12.05 had no Disk Usage Analyzer. Software in the
+# background adds them after a check, when no system update waits (so never as a partial upgrade),
+# each one once: a part that the user removes later stays removed. The names are the ones of the
+# menu; the packages are the ADDED_PACKAGES of system-update.
+ADDED_PARTS = [("pacman", "baobab", "Disk Usage Analyzer"), ("pacman", "fwupd", ""),
+               ("pacman", "choutes-wallpapers", "Choutes Project wallpapers"),
+               ("pacman", "choutes-cursors", "Choutes Project cursors"),
+               ("flatpak", "io.missioncenter.MissionCenter", "Mission Center (Task Manager)")]
+ADDED_RETRY = 6 * 3600
+
+
+def add_missing_parts(updates):
+    """Adds the ADDED_PARTS that this computer does not have yet. Returns the names added."""
+    import grp
+    state = read_state()
+    done = state.get("added_parts", {})
+    tried = state.get("added_parts_tried", 0)
+    if time.time() - tried < ADDED_RETRY:
+        return []
+    waiting = Path("/var/lib/choutes/offline-update")
+    if any((waiting / f).exists() for f in ("sync", "kind", "install", "kernel")) or Path("/run/choutes/offline-staging").exists():
+        return []           # an update waits for the restart
+    if any(u.get("repo") in ("choutes", "arch") for u in updates):
+        return []           # the system update first
+    try:
+        wheel = "wheel" in {grp.getgrgid(g).gr_name for g in os.getgroups()}
+    except (KeyError, OSError):
+        wheel = False
+    if not wheel:
+        return []           # only the people who may install without a password
+    missing = []
+    flatpaks = set()
+    if shutil.which("flatpak"):
+        flatpaks = set(run(["flatpak", "list", "--app", "--columns=application"], timeout=30).split())
+    for kind, ident, name in ADDED_PARTS:
+        if ident in done:
+            continue
+        have = (subprocess.run(["pacman", "-Q", ident], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode == 0
+                if kind == "pacman" else ident in flatpaks)
+        if have:
+            done[ident] = "present"
+        elif kind == "pacman" or shutil.which("flatpak"):
+            missing.append((kind, ident, name))
+    state = read_state()
+    state["added_parts"] = done
+    if missing:
+        state["added_parts_tried"] = time.time()
+    write_state(state)
+    if not missing:
+        return []
+    # Packages: only when the installed system is the one of its package lists (pacman -Qu is empty).
+    pending = subprocess.run(["pacman", "-Qu"], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True).stdout.strip()
+    added = []
+    for kind, ident, name in missing:
+        try:
+            if kind == "pacman":
+                if pending:
+                    continue
+                ok = subprocess.run(["pkexec", UPDATE_HELPER, "install", ident], stdin=subprocess.DEVNULL,
+                                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=1800).returncode == 0
+                ok = ok and subprocess.run(["pacman", "-Q", ident], stdout=subprocess.DEVNULL,
+                                           stderr=subprocess.DEVNULL).returncode == 0
+            else:
+                ok = subprocess.run(["flatpak", "install", "-y", "--noninteractive", "--system", "flathub", ident],
+                                    stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                                    timeout=1800).returncode == 0
+        except (OSError, subprocess.TimeoutExpired):
+            ok = False
+        if ok:
+            state = read_state()
+            state.setdefault("added_parts", {})[ident] = "added"
+            write_state(state)
+            if name:
+                added.append(name)
+    return added
+
+
+def tell_added(names):
+    """One notification: what Software added (pack 277)."""
+    if not names or not store_settings()["notify"]:
+        return
+    body = ("Added to this computer, as in the new version of Choutes Project: " + ", ".join(names) + ".")
+    threading.Thread(target=lambda: notify("New in Choutes Project", body, []), daemon=True).start()
+
+
 def background_service():
     """Software in the background, started at login: checks at once (after a minute),
     then every 15 minutes it looks what is due. Only one runs per user."""
@@ -1979,6 +2066,10 @@ def background_service():
             # new updates (or a new version of Choutes Project).
             tell(updates if first else new)
             first = False
+            try:
+                tell_added(add_missing_parts(updates))
+            except Exception as error:      # never a reason to stop the checks
+                log_problem("adding the new parts of Choutes Project", error)
             time.sleep(WAKE_INTERVAL)
         else:
             time.sleep(RETRY_DELAY if first else WAKE_INTERVAL)
