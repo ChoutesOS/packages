@@ -68,6 +68,11 @@ Window {
     }
     // Applications that wait to be installed ("source:id").
     readonly property var queue: JSON.parse(backend.storeQueue)
+    // Pack 276b: the installs that run and wait (one list), and the progress of every update.
+    property bool jobsOpen: false
+    readonly property var jobs: JSON.parse(backend.storeJobs)
+    readonly property var updProg: JSON.parse(backend.updateProgress)
+    onJobsChanged: if (root.jobs.length === 0) root.jobsOpen = false
     // What an application that is being installed or removed shows under its name (pack 276).
     function workText(progress) {
         var verb = backend.storeVerb === "remove" ? qsTr("Removing…") : qsTr("Installing…");
@@ -639,16 +644,62 @@ Window {
         id: line
         property var item: ({})
         property bool odd: false
+        // Pack 276b: its own icon (the application's, or the kind of package), with a ring while it
+        // waits and while it is updated, and a check mark when it is done.
+        readonly property string progKey: (line.item.repo || "") + ":" + (line.item.id || line.item.name || "")
+        readonly property var prog: root.updProg[line.progKey] || null
+        readonly property string iconSource: root.rev >= 0 ? backend.updateIcon(line.item.repo || "", line.item.name || "", line.item.id || "") : ""
         width: parent ? parent.width : 0
-        height: 56
+        height: 58
         color: line.odd ? theme.c.surfaceAlt : "transparent"
-        ChoutesIconTile {
+        Item {
             id: lineIcon
-            x: 18
+            x: 14
             anchors.verticalCenter: parent.verticalCenter
-            size: 32
-            glyph: line.item.glyph || "package"
-            tone: line.item.repo === "choutes" ? "accent" : "neutral"
+            width: 44
+            height: 44
+            readonly property bool working: !!line.prog && line.prog.s !== "done"
+            AppIcon {
+                anchors.centerIn: parent
+                visible: line.iconSource !== ""
+                size: 32
+                source: line.iconSource
+                scale: lineIcon.working ? 0.64 : 1
+                Behavior on scale { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
+            }
+            ChoutesIconTile {
+                anchors.centerIn: parent
+                visible: line.iconSource === ""
+                size: 32
+                glyph: line.item.glyph || "package"
+                tone: line.item.repo === "choutes" ? "accent" : "neutral"
+                scale: lineIcon.working ? 0.64 : 1
+                Behavior on scale { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
+            }
+            ChoutesRing {
+                anchors.fill: parent
+                visible: lineIcon.working
+                lineWidth: 3
+                value: line.prog && line.prog.s === "run" ? line.prog.v : 0
+            }
+            Rectangle {
+                visible: !!line.prog && line.prog.s === "done"
+                anchors.right: parent.right
+                anchors.bottom: parent.bottom
+                width: 18
+                height: 18
+                radius: 9
+                color: theme.c.success
+                border.width: 2
+                border.color: theme.c.surface
+                ChoutesGlyph {
+                    anchors.centerIn: parent
+                    name: "check"
+                    size: 10
+                    lineWidth: 2.6
+                    color: "#FFFFFF"
+                }
+            }
         }
         Column {
             anchors.left: lineIcon.right
@@ -668,14 +719,18 @@ Window {
             }
             Text {
                 width: parent.width
-                // What changed, when the update says so; otherwise nothing.
+                // While it is updated: how far it is; otherwise what changed, when the update says so.
                 visible: text !== ""
-                text: line.item.notes || ""
+                text: !line.prog ? (line.item.notes || "")
+                    : line.prog.s === "wait" ? qsTr("Waiting")
+                    : line.prog.s === "run" ? (line.prog.v >= 0 ? qsTr("Updating…  %1%").arg(Math.round(line.prog.v * 100)) : qsTr("Updating…"))
+                    : line.prog.d ? qsTr("Downloaded: installed when the computer restarts") : qsTr("Updated")
                 maximumLineCount: 2
                 wrapMode: Text.WordWrap
-                color: theme.c.textMuted
+                color: line.prog ? (line.prog.s === "done" ? theme.c.successText : theme.c.accentText) : theme.c.textMuted
                 font.family: "Inter"
                 font.pixelSize: 11
+                font.weight: line.prog ? Font.DemiBold : Font.Normal
                 elide: Text.ElideRight
             }
         }
@@ -1366,6 +1421,60 @@ Window {
                 label: qsTr("Installed")
                 primary: root.view === "installed" || (root.view === "details" && root.backView === "installed")
                 onActivated: root.go("installed")
+            }
+            Item {
+                id: jobsButton
+                visible: root.jobs.length > 0
+                anchors.verticalCenter: parent.verticalCenter
+                width: 40
+                height: 40
+                Rectangle {
+                    anchors.fill: parent
+                    radius: 20
+                    color: jobsArea.containsMouse || root.jobsOpen ? theme.c.surfaceHover : theme.c.surface
+                    border.width: 1
+                    border.color: theme.c.border
+                }
+                ChoutesRing {
+                    anchors.fill: parent
+                    anchors.margins: 3
+                    lineWidth: 3
+                    value: backend.task === "store" && backend.storeBusy !== "" ? backend.taskProgress : 0
+                }
+                ChoutesGlyph {
+                    anchors.centerIn: parent
+                    name: "download"
+                    size: 15
+                    color: theme.c.accentText
+                }
+                Rectangle {
+                    anchors.right: parent.right
+                    anchors.top: parent.top
+                    anchors.rightMargin: -5
+                    anchors.topMargin: -5
+                    width: Math.max(18, jobsCount.implicitWidth + 8)
+                    height: 18
+                    radius: 9
+                    color: theme.c.accent
+                    border.width: 2
+                    border.color: theme.c.bg
+                    Text {
+                        id: jobsCount
+                        anchors.centerIn: parent
+                        text: root.jobs.length
+                        color: "#FFFFFF"
+                        font.family: "Inter"
+                        font.pixelSize: 10
+                        font.weight: Font.Bold
+                    }
+                }
+                MouseArea {
+                    id: jobsArea
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: root.jobsOpen = !root.jobsOpen
+                }
             }
             ChoutesButton {
                 glyph: "settings"
@@ -4574,6 +4683,136 @@ Window {
                         onActivated: {
                             root.winboatAsk = false;
                             backend.installWinBoat();
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // Pack 276b: the installs, as in the store of a phone: the application that is installed now, with
+    // the ring on its icon and how far it is, and the ones that wait after it; each with Cancel.
+    Rectangle {
+        id: jobsSheet
+        anchors.fill: parent
+        visible: root.jobsOpen && root.jobs.length > 0
+        color: "#80000000"
+        MouseArea {
+            anchors.fill: parent
+            onClicked: root.jobsOpen = false
+        }
+        Rectangle {
+            anchors.horizontalCenter: parent.horizontalCenter
+            anchors.bottom: parent.bottom
+            anchors.bottomMargin: 18
+            width: Math.min(parent.width - 40, 640)
+            height: Math.min(parent.height - 120, jobsColumn.implicitHeight + 44)
+            radius: 26
+            color: theme.c.surface
+            border.width: 1
+            border.color: theme.c.border
+            MouseArea { anchors.fill: parent }
+            Flickable {
+                anchors.fill: parent
+                anchors.margins: 22
+                contentHeight: jobsColumn.implicitHeight
+                clip: true
+                interactive: contentHeight > height
+                Column {
+                    id: jobsColumn
+                    width: parent.width
+                    spacing: 4
+                    Rectangle {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        width: 46
+                        height: 5
+                        radius: 3
+                        color: theme.c.borderStrong
+                    }
+                    Item { width: 1; height: 10 }
+                    Text {
+                        text: qsTr("Installing")
+                        color: theme.c.text
+                        font.family: "Inter"
+                        font.pixelSize: 22
+                        font.weight: Font.Bold
+                    }
+                    Text {
+                        width: parent.width
+                        text: qsTr("One application at a time; the others wait in this order.")
+                        color: theme.c.textMuted
+                        font.family: "Inter"
+                        font.pixelSize: 12
+                        wrapMode: Text.WordWrap
+                    }
+                    Item { width: 1; height: 8 }
+                    Repeater {
+                        model: root.jobs
+                        Item {
+                            id: job
+                            required property var modelData
+                            readonly property bool running: job.modelData.state === "run"
+                            readonly property bool stoppable: job.running && backend.canCancel
+                            width: jobsColumn.width
+                            height: 80
+                            StoreIcon {
+                                id: jobIcon
+                                anchors.verticalCenter: parent.verticalCenter
+                                size: 48
+                                ringSize: 66
+                                lineWidth: 3.5
+                                source: job.modelData.icon || ""
+                                busy: job.running
+                                queued: !job.running
+                                value: backend.taskProgress
+                            }
+                            Column {
+                                anchors.left: jobIcon.right
+                                anchors.leftMargin: 16
+                                anchors.right: jobButton.left
+                                anchors.rightMargin: 14
+                                anchors.verticalCenter: parent.verticalCenter
+                                spacing: 6
+                                Text {
+                                    width: parent.width
+                                    text: job.modelData.name || ""
+                                    color: theme.c.text
+                                    font.family: "Inter"
+                                    font.pixelSize: 15
+                                    font.weight: Font.DemiBold
+                                    elide: Text.ElideRight
+                                }
+                                Rectangle {
+                                    width: jobState.implicitWidth + 18
+                                    height: 24
+                                    radius: 12
+                                    color: theme.c.surfaceAlt
+                                    border.width: 1
+                                    border.color: theme.c.divider
+                                    Text {
+                                        id: jobState
+                                        anchors.centerIn: parent
+                                        text: job.running ? root.workText(backend.taskProgress) : qsTr("Waiting to install")
+                                        color: job.running ? theme.c.accentText : theme.c.textMuted
+                                        font.family: "Inter"
+                                        font.pixelSize: 12
+                                        font.weight: Font.DemiBold
+                                    }
+                                }
+                            }
+                            ChoutesButton {
+                                id: jobButton
+                                anchors.right: parent.right
+                                anchors.verticalCenter: parent.verticalCenter
+                                label: job.running && !job.stoppable ? (backend.storeVerb === "remove" ? qsTr("Removing…") : qsTr("Installing…")) : qsTr("Cancel")
+                                active: !job.running || job.stoppable
+                                onActivated: {
+                                    if (job.stoppable)
+                                        backend.cancelTask();
+                                    else if (!job.running)
+                                        backend.storeUnqueue(job.modelData.key);
+                                }
+                            }
                         }
                     }
                 }

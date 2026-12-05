@@ -5909,7 +5909,88 @@ def main():
                 return ""
             return format_time(self._checkedAt)
 
+        # The progress of every update of the list (pack 276b), for the ring on its icon:
+        # {"repo:name": {"s": "wait" | "run" | "done", "v": 0..1 or -1, "d": downloaded for the restart}}.
+        _updProg = {}
+        _updCurrent = ""
+        _updNeedles = None
+
+        @pyqtProperty(str, notify=taskChanged)
+        def updateProgress(self):
+            return json.dumps(self._updProg)
+
+        @pyqtSlot(str, str, str, result=str)
+        def updateIcon(self, repo, name, ident):
+            """The icon of an update: the application's (Flatpak, or a package with a launcher), or ""."""
+            try:
+                store = self._store
+                if repo == "flatpak":
+                    entry = store and (store.entries.get("flathub:" + ident) or store.online.get("flathub:" + ident))
+                    return (entry["meta"].get("icon", "") if entry else "") or icon_file(ident)
+                launchers = (store.state if store else {}).get("launchers", {})
+                return (launchers.get(name) or {}).get("icon", "") or ""
+            except Exception:       # never a reason for an update page without its list
+                return ""
+
+        def _updMark(self, system, apps, aur):
+            """The updates that this run installs wait; a line of the output moves the ring."""
+            items = json.loads(self._updates)
+            prog, needles = {}, []
+            for u in items:
+                repo = u.get("repo")
+                if not ((repo in ("choutes", "arch") and system) or (repo == "flatpak" and apps) or (repo == "aur" and aur)):
+                    continue
+                key = f"{repo}:{u.get('id') or u.get('name')}"
+                prog[key] = {"s": "wait", "v": -1}
+                if repo == "flatpak" and u.get("id"):
+                    needles.append((key, None, u["id"]))
+                elif u.get("name") and PACKAGE_NAME.match(u["name"]):
+                    needles.append((key, re.compile(r"(?<![\w.+@-])" + re.escape(u["name"]) + r"(?=-\d|\s|$)"), None))
+            self._updProg, self._updCurrent, self._updNeedles = prog, "", needles
+            self.taskChanged.emit()
+
+        def _updTrack(self, line):
+            if not self._updNeedles:
+                return
+            offline = "offline-prepare" in self._taskArgv
+            for key, rx, ident in self._updNeedles:
+                if (ident and ident in line) or (rx is not None and rx.search(line)):
+                    if key != self._updCurrent:
+                        if self._updCurrent in self._updProg:
+                            self._updProg[self._updCurrent] = {"s": "done", "v": 1, "d": offline}
+                        self._updCurrent = key
+                        self._updProg[key] = {"s": "run", "v": -1}
+                    break
+            current = self._updProg.get(self._updCurrent)
+            if current is not None and current.get("s") == "run":
+                percent = re.findall(r"(?<![\d.])(\d{1,3})%", line)
+                if percent:
+                    current["v"] = min(1.0, int(percent[-1]) / 100)
+
+        def _updFinish(self, program, argv, ok):
+            if not self._updProg:
+                return
+            if not ok:
+                self._updProg, self._updCurrent = {}, ""
+                return
+            args = [str(a) for a in argv]
+            if program == "flatpak":
+                repos = ("flatpak",)
+            elif program == "paru":
+                repos = ("aur",)
+            elif "offline-prepare" in args or "all" in args or "choutes" in args:
+                repos = ("choutes", "arch")
+            else:
+                return
+            offline = "offline-prepare" in args
+            for key in list(self._updProg):
+                if key.split(":", 1)[0] in repos:
+                    self._updProg[key] = {"s": "done", "v": 1, "d": offline}
+            if self._updCurrent.split(":", 1)[0] in repos:
+                self._updCurrent = ""
+
         def useState(self, state):
+            self._updProg, self._updCurrent, self._updNeedles = {}, "", None
             self._updates = json.dumps(state.get("updates", []))
             self._checkedAt = state.get("checked_at", 0)
             self.updatesChanged.emit()
@@ -6322,6 +6403,8 @@ def main():
             if paused_until():
                 return
             items = json.loads(self._updates)
+            if not self._updProg:
+                self._updMark(system, apps, False)
             packages = [u for u in items if u.get("repo") != "flatpak"]
             flatpaks = [u for u in items if u.get("repo") == "flatpak"]
             system, apps = system and bool(packages), apps and bool(flatpaks)
@@ -6363,6 +6446,7 @@ def main():
             Restart Later, with the progress on the boot splash (offline update)."""
             items = json.loads(self._updates)
             aur_items = [u["name"] for u in items if u.get("repo") == "aur"]
+            self._updMark(system, apps, aur)
             kernels = [u for u in items if KERNEL_PACKAGE.match(u.get("name", "")) and u.get("repo") != "flatpak"
                        and (system or (aur and u.get("repo") == "aur"))]
             packages = [u for u in items if u.get("repo") in ("choutes", "arch")]
@@ -6600,6 +6684,30 @@ def main():
             return self._storeBusy if self._task == "store" else ""
 
         @pyqtProperty(str, notify=taskChanged)
+        def storeJobs(self):
+            """What Software installs now and what waits after it (pack 276b), with names and icons."""
+            jobs = []
+            if self._task == "store" and self._storeBusy and self._storeBusy != "many":
+                source, _sep, ident = self._storeBusy.partition(":")
+                jobs.append(self._jobCard(source, ident, getattr(self, "_storeBusyName", ""), "run"))
+            for source, ident, name in self._queue:
+                jobs.append(self._jobCard(source, ident, name, "wait"))
+            return json.dumps(jobs)
+
+        def _jobCard(self, source, ident, name, state):
+            icon = ""
+            store = self._store
+            if store is not None:
+                for key in (("flathub:" if source == "flatpak" else source + ":") + ident, "ref:" + ident,
+                            "flathub:" + ident, "pkg:" + ident):
+                    entry = store.entries.get(key) or store.online.get(key)
+                    if entry:
+                        icon = entry["meta"].get("icon", "") or ""
+                        name = name or entry["meta"].get("name", "")
+                        break
+            return {"key": f"{source}:{ident}", "name": name or ident, "icon": icon, "state": state}
+
+        @pyqtProperty(str, notify=taskChanged)
         def storeVerb(self):
             """What Software does to the application of storeBusy: "install" or "remove" (pack 276)."""
             if self._task != "store":
@@ -6754,6 +6862,7 @@ def main():
                 self.winboatAsked.emit()
                 return
             self._storeBusy = f"{source}:{ident}"
+            self._storeBusyName = name
             label = name or ident
             ref = self._store.refs.get(ident) if self._store else None
             if source == "flatpak" and ref:
@@ -6789,6 +6898,7 @@ def main():
                 self._refreshInstalled()
                 return
             self._storeBusy = f"{source}:{ident}"
+            self._storeBusyName = name
             label = name or ident
             if source == "flatpak" and FLATPAK_ID.match(ident) and ident not in KEPT_FLATPAKS:
                 self._start("store", "flatpak", ["uninstall", "-y", "--noninteractive", ident], restart=False,
@@ -7233,6 +7343,8 @@ def main():
                             self._progress = min(1.0, int(step.group(1)) / int(step.group(2)))
                         elif percent and program == "flatpak":
                             self._progress = min(1.0, int(percent[-1]) / 100)
+                        if name == "update":
+                            self._updTrack(line)
                         if not self._cancelling:
                             if PROGRESS_NUMBERS.match(line):
                                 # The progress meter of a download (curl, of an AUR build):
@@ -7255,7 +7367,8 @@ def main():
                     self._relay = None
                 last = lines[-1] if lines else ""
                 if self._cancelling and code != 0:
-                    self._queue = []      # Cancel stops the applications that wait too
+                    if name != "store":
+                        self._queue = []      # Cancel of an update stops the applications that wait too
                     self._cancelling, self._cancellable = False, False
                     self._task, self._status = "", ""
                     self._result = "error: Cancelled. Nothing was installed."
@@ -7273,9 +7386,12 @@ def main():
                                     status="Cancelling the update…")
                     elif name == "store":
                         self._refreshInstalled()
+                        QTimer.singleShot(600, self._drainQueue)
                     elif name == "update":
                         self._check()
                     return
+                if name == "update":
+                    self._updFinish(program, argv, code == 0)
                 self._cancelling = False
                 if code == 0:
                     self._result = "ok: " + (last if last.startswith("Done") else done)
@@ -7562,6 +7678,12 @@ def main():
                     backend._task, backend._status = "update", "Installing mesa (3/5)…"
                     backend._log = "\n".join(["Installing the Choutes Project system update…",
                                               ":: Synchronizing package databases...", "(3/5) upgrading mesa"])
+                    # Pack 276b: the rings on the icons of the updates.
+                    backend._updMark(True, True, True)
+                    backend._taskArgv = ["offline-prepare", "system"]
+                    for sample_line in ("choutes-release-2026.11.20-1-any downloading...", "mesa-1:26.2.2-1-x86_64  12.4 MiB  45%"):
+                        backend._updTrack(sample_line)
+                    backend._taskArgv = []
                     backend.taskChanged.emit()
                     window.setProperty("showLog", True)
                     draw(window, f"{mode}/store-updating.png")
@@ -7585,6 +7707,15 @@ def main():
                     # Pack 276: the installation on the icons of the home page, with no bar below.
                     window.setProperty("view", "home")
                     draw(window, f"{mode}/store-home-installing.png")
+                    # Pack 276b: the sheet of the installs (one installed, two waiting).
+                    backend._storeBusyName = "Firefox"
+                    backend._queue = [("flatpak", "org.vinegarhq.Sober", "Sober"), ("aur", "sober-bin", "sober-bin")]
+                    backend.taskChanged.emit()
+                    window.setProperty("jobsOpen", True)
+                    draw(window, f"{mode}/store-jobs.png")
+                    window.setProperty("jobsOpen", False)
+                    backend._queue = []
+                    backend.taskChanged.emit()
                     window.setProperty("view", "details")
                     # WinBoat: what it needs, before it is installed (pack 270).
                     backend._task, backend._storeBusy, backend._status = "", "", ""
