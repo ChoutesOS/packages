@@ -1618,7 +1618,7 @@ def appimage_list():
         icon = entry.get("Icon", "")
         found.append({"id": ident, "name": entry.get("Name", ident), "summary": entry.get("Comment", ""),
                       "icon": ("file://" + icon) if icon.startswith("/") and os.path.isfile(icon) else "",
-                      "path": path, "size": os.path.getsize(path)})
+                      "path": path, "size": os.path.getsize(path), "customIcon": bool(entry.get("X-Choutes-Icon"))})
     return found
 
 
@@ -1681,12 +1681,120 @@ def appimage_remove(ident):
         icon = entry.get("Icon", "")
         if icon.startswith(str(APPIMAGE_ICONS) + "/"):
             Path(icon).unlink(missing_ok=True)
+        original = entry.get("X-Choutes-Icon", "")
+        if original.startswith(str(APPIMAGE_ICONS) + "/"):
+            Path(original).unlink(missing_ok=True)
+        for old in APPIMAGE_ICONS.glob(f"{ident}.custom-*"):
+            old.unlink(missing_ok=True)
         launcher.unlink()
     except OSError:
         return False
     if shutil.which("update-desktop-database"):
         run(["update-desktop-database", str(APPIMAGE_LAUNCHERS)], timeout=20)
     return True
+
+
+# A name and an icon of the user's choice for an AppImage (pack 273). The launcher keeps the icon that
+# came with the AppImage in X-Choutes-Icon, so that it can come back.
+APPIMAGE_ICON_TYPES = (".png", ".svg", ".jpg", ".jpeg", ".webp")
+
+
+def _appimage_launcher(ident):
+    return APPIMAGE_LAUNCHERS / f"{APPIMAGE_PREFIX}{ident}.desktop"
+
+
+def _appimage_set(ident, values, drop=()):
+    """Sets keys of the [Desktop Entry] group of the launcher of an AppImage; the other lines stay.
+    The keys in drop, and the translated names when the name changes, are removed."""
+    launcher = _appimage_launcher(ident)
+    lines = launcher.read_text(errors="replace").splitlines()
+    out, group, done = [], "", set()
+
+    def rest():
+        blank = 0
+        while out and not out[-1].strip():
+            out.pop()
+            blank += 1
+        out.extend(f"{k}={v}" for k, v in values.items() if k not in done)
+        out.extend([""] * blank)
+        done.update(values)
+    for line in lines:
+        s = line.strip()
+        if s.startswith("[") and s.endswith("]"):
+            if group == "Desktop Entry":
+                rest()
+            group = s[1:-1]
+        elif group == "Desktop Entry" and "=" in s and not s.startswith("#"):
+            key = s.split("=", 1)[0].strip()
+            if key in drop or ("Name" in values and key.startswith("Name[")):
+                continue
+            if key in values:
+                line = f"{key}={values[key]}"
+                done.add(key)
+        out.append(line)
+    if group == "Desktop Entry":
+        rest()
+    tmp = launcher.with_name(launcher.name + ".new")
+    tmp.write_text("\n".join(out) + "\n")
+    tmp.replace(launcher)
+    if shutil.which("update-desktop-database"):
+        run(["update-desktop-database", str(APPIMAGE_LAUNCHERS)], timeout=20)
+
+
+def appimage_rename(ident, name):
+    """A new name for an AppImage, in Software and in the menu (its file keeps its name). Returns an error or ""."""
+    name = re.sub(r"[\x00-\x1f\x7f]+", " ", name or "").strip()[:80]
+    if not APPIMAGE_ID.match(ident or "") or not _appimage_launcher(ident).is_file():
+        return "The AppImage was not found."
+    if not name:
+        return "Give the application a name."
+    try:
+        _appimage_set(ident, {"Name": name})
+    except OSError as error:
+        return f"The name could not be changed: {error.strerror or error}"
+    return ""
+
+
+def appimage_set_icon(ident, picture):
+    """A picture as the icon of an AppImage: PNG, SVG, JPEG, or WebP of at most 5 MB, copied next to
+    the other AppImage icons. Returns an error or ""."""
+    src = Path(picture[7:] if picture.startswith("file://") else picture)
+    if not APPIMAGE_ID.match(ident or "") or not _appimage_launcher(ident).is_file():
+        return "The AppImage was not found."
+    if src.suffix.lower() not in APPIMAGE_ICON_TYPES or not src.is_file():
+        return "Choose a PNG, SVG, JPEG, or WebP picture."
+    if src.stat().st_size > 5 * 1024 * 1024:
+        return "The picture is larger than 5 MB."
+    try:
+        entry = _desktop_entry(_appimage_launcher(ident).read_text(errors="replace"))
+        APPIMAGE_ICONS.mkdir(parents=True, exist_ok=True)
+        for old in APPIMAGE_ICONS.glob(f"{ident}.custom-*"):
+            old.unlink(missing_ok=True)
+        target = APPIMAGE_ICONS / f"{ident}.custom-{int(time.time())}{src.suffix.lower()}"
+        shutil.copyfile(src, target)
+        values = {"Icon": str(target)}
+        if "X-Choutes-Icon" not in entry:
+            values["X-Choutes-Icon"] = entry.get("Icon", "") or "application-x-executable"
+        _appimage_set(ident, values)
+    except OSError as error:
+        return f"The icon could not be changed: {error.strerror or error}"
+    return ""
+
+
+def appimage_reset_icon(ident):
+    """The icon that came with the AppImage again. Returns an error or ""."""
+    if not APPIMAGE_ID.match(ident or "") or not _appimage_launcher(ident).is_file():
+        return "The AppImage was not found."
+    try:
+        entry = _desktop_entry(_appimage_launcher(ident).read_text(errors="replace"))
+        original = entry.get("X-Choutes-Icon", "")
+        if original:
+            _appimage_set(ident, {"Icon": original}, drop=("X-Choutes-Icon",))
+        for old in APPIMAGE_ICONS.glob(f"{ident}.custom-*"):
+            old.unlink(missing_ok=True)
+    except OSError as error:
+        return f"The icon could not be changed: {error.strerror or error}"
+    return ""
 
 
 def winboat_release():
@@ -4583,6 +4691,7 @@ def main():
         _appImageRead = pyqtSignal(str)
         _appImageDone = pyqtSignal(str, str, str)
         _winboatFound = pyqtSignal(str, str, str)
+        _appImageIconPicked = pyqtSignal(str, str)
         winboatAsked = pyqtSignal()
 
         def __init__(self, app_name):
@@ -4635,6 +4744,7 @@ def main():
             self._appImageRead.connect(self._appImageLoaded)
             self._appImageDone.connect(self._appImageFinished)
             self._winboatFound.connect(self._winboatStart)
+            self._appImageIconPicked.connect(self._appImageIconChosen)
 
         # Cleaner -----------------------------------------------------------------
         @pyqtProperty(str, notify=cleanerChanged)
@@ -6059,6 +6169,48 @@ def main():
             APPIMAGE_DIR.mkdir(parents=True, exist_ok=True)
             QDesktopServices.openUrl(QUrl.fromLocalFile(str(APPIMAGE_DIR)))
 
+        # A name and an icon of the user's choice (pack 273) ---------------------------
+        @pyqtSlot(str, str)
+        def renameAppImage(self, ident, name):
+            error = appimage_rename(ident, name)
+            self._appImageState = f"error: {error}" if error else "ok: The name is changed."
+            self.appImageChanged.emit()
+            self._refreshInstalled()
+
+        @pyqtSlot(str)
+        def chooseAppImageIcon(self, ident):
+            """A picture for the icon: the file dialog of KDE."""
+            if not shutil.which("kdialog") or getattr(self, "_pickingIcon", False):
+                return
+            self._pickingIcon = True
+            start = Path.home() / "Pictures"
+            start = start if start.is_dir() else Path.home()
+
+            def work():
+                try:
+                    out = subprocess.run(["kdialog", "--title", "Choose an icon", "--getopenfilename", str(start),
+                                          "*.png *.svg *.jpg *.jpeg *.webp|Pictures (*.png *.svg *.jpg *.webp)"],
+                                         capture_output=True, text=True, errors="replace", timeout=6 * 3600)
+                    path = out.stdout.strip()
+                    if out.returncode == 0 and path:
+                        self._appImageIconPicked.emit(ident, path)
+                except (OSError, subprocess.SubprocessError):
+                    pass
+                finally:
+                    self._pickingIcon = False
+            threading.Thread(target=work, daemon=True).start()
+
+        def _appImageIconChosen(self, ident, path):
+            error = appimage_set_icon(ident, path)
+            self._appImageState = f"error: {error}" if error else "ok: The icon is changed."
+            self.appImageChanged.emit()
+
+        @pyqtSlot(str)
+        def resetAppImageIcon(self, ident):
+            error = appimage_reset_icon(ident)
+            self._appImageState = f"error: {error}" if error else "ok: The icon that came with it is back."
+            self.appImageChanged.emit()
+
         @pyqtSlot()
         def clearAppImageState(self):
             if self._appImageState.startswith(("ok:", "error:")):
@@ -7429,6 +7581,12 @@ def main():
                     draw(window, f"{mode}/store-appimage.png")
                     backend._appImagePending = ""
                     backend.appImageChanged.emit()
+                    # The name and the icon of an AppImage (pack 273).
+                    window.setProperty("view", "appimages")
+                    window.setProperty("appImageEditId", "krita")
+                    draw(window, f"{mode}/store-appimage-edit.png")
+                    window.setProperty("appImageEditId", "")
+                    window.setProperty("view", "home")
                     state = read_state()
                     backend.useState({"updates": [], "checked_at": time.time()})
                     window.setProperty("view", "settings")

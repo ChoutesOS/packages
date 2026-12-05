@@ -71,6 +71,22 @@ Window {
     // Pack 267: the AppImages that Software added, the one that waits for Add, and WinBoat.
     readonly property var appImages: JSON.parse(backend.appImages)
     readonly property var appImagePending: backend.appImagePending !== "" ? JSON.parse(backend.appImagePending) : null
+    // The AppImage whose name and icon are being changed (pack 273), by its id.
+    property string appImageEditId: ""
+    readonly property var appImageEdit: {
+        for (var i = 0; i < root.appImages.length; i++)
+            if (root.appImages[i].id === root.appImageEditId)
+                return root.appImages[i];
+        return null;
+    }
+    function saveAppImageEdit() {
+        var name = editName.text.trim();
+        if (name === "")
+            return;
+        if (root.appImageEdit && name !== root.appImageEdit.name)
+            backend.renameAppImage(root.appImageEditId, name);
+        root.appImageEditId = "";
+    }
     property bool winboatAsk: false
     readonly property bool winboatBusy: backend.storeBusy === "winboat:winboat"
     // The screenshot shown large (-1: none), and the screenshots of that application.
@@ -2200,7 +2216,7 @@ Window {
                             id: appImageCard
                             required property var modelData
                             width: content.cardWidth
-                            height: 96
+                            height: 132
                             radius: 14
                             color: theme.c.surface
                             border.width: 1
@@ -2254,12 +2270,21 @@ Window {
                                 spacing: 6
                                 ChoutesButton {
                                     compact: true
+                                    width: 112
                                     glyph: "rocket"
                                     label: qsTr("Open")
                                     onActivated: backend.openAppImage(appImageCard.modelData.id)
                                 }
                                 ChoutesButton {
                                     compact: true
+                                    width: 112
+                                    glyph: "pencil"
+                                    label: qsTr("Edit")
+                                    onActivated: root.appImageEditId = appImageCard.modelData.id
+                                }
+                                ChoutesButton {
+                                    compact: true
+                                    width: 112
                                     glyph: "trash"
                                     label: qsTr("Remove")
                                     onActivated: backend.removeAppImage(appImageCard.modelData.id)
@@ -4218,6 +4243,151 @@ Window {
                         ring: backend.appImageState === "adding"
                         active: !!root.appImagePending && backend.appImageState === ""
                         onActivated: backend.addPendingAppImage()
+                    }
+                }
+            }
+        }
+    }
+    // The name and the icon of an AppImage, chosen by the user (pack 273).
+    Rectangle {
+        anchors.fill: parent
+        visible: root.appImageEdit !== null
+        color: "#A0000000"
+        onVisibleChanged: {
+            if (visible && root.appImageEdit) {
+                editName.text = root.appImageEdit.name;
+                editName.forceActiveFocus();
+                editName.selectAll();
+            }
+        }
+        MouseArea {
+            anchors.fill: parent
+            onClicked: root.appImageEditId = ""
+        }
+        Rectangle {
+            anchors.centerIn: parent
+            width: Math.min(parent.width - 80, 500)
+            height: editColumn.implicitHeight + 56
+            radius: 22
+            color: theme.c.surface
+            border.width: 1
+            border.color: theme.c.border
+            MouseArea { anchors.fill: parent }
+            Column {
+                id: editColumn
+                x: 28
+                y: 28
+                width: parent.width - 56
+                spacing: 18
+                Text {
+                    width: parent.width
+                    text: qsTr("Name and icon")
+                    color: theme.c.text
+                    font.family: "Inter"
+                    font.pixelSize: 21
+                    font.weight: Font.Bold
+                }
+                Row {
+                    width: parent.width
+                    spacing: 18
+                    Rectangle {
+                        id: editPlate
+                        width: 96
+                        height: 96
+                        radius: 22
+                        color: theme.c.surfaceAlt
+                        border.width: 1
+                        border.color: theme.c.divider
+                        AppIcon {
+                            anchors.centerIn: parent
+                            size: 68
+                            source: root.appImageEdit ? (root.appImageEdit.icon || "") : ""
+                        }
+                    }
+                    Column {
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: parent.width - editPlate.width - 18
+                        spacing: 8
+                        ChoutesButton {
+                            glyph: "image"
+                            label: qsTr("Change the icon…")
+                            active: backend.nativeFilePicker
+                            onActivated: backend.chooseAppImageIcon(root.appImageEditId)
+                        }
+                        ChoutesButton {
+                            visible: !!(root.appImageEdit && root.appImageEdit.customIcon)
+                            glyph: "refresh"
+                            label: qsTr("The icon it came with")
+                            onActivated: backend.resetAppImageIcon(root.appImageEditId)
+                        }
+                        Text {
+                            width: parent.width
+                            text: qsTr("A PNG, SVG, JPEG, or WebP picture of at most 5 MB.")
+                            color: theme.c.textFaint
+                            font.family: "Inter"
+                            font.pixelSize: 12
+                            wrapMode: Text.WordWrap
+                        }
+                    }
+                }
+                Column {
+                    width: parent.width
+                    spacing: 6
+                    Text {
+                        text: qsTr("Name")
+                        color: theme.c.textMuted
+                        font.family: "Inter"
+                        font.pixelSize: 12
+                        font.weight: Font.DemiBold
+                    }
+                    Rectangle {
+                        width: parent.width
+                        height: 44
+                        radius: 12
+                        color: theme.c.surfaceAlt
+                        border.width: editName.activeFocus ? 2 : 1
+                        border.color: editName.activeFocus ? theme.c.accent : theme.c.border
+                        TextInput {
+                            id: editName
+                            anchors.fill: parent
+                            anchors.leftMargin: 14
+                            anchors.rightMargin: 14
+                            verticalAlignment: TextInput.AlignVCenter
+                            color: theme.c.text
+                            selectionColor: theme.c.accent
+                            selectedTextColor: theme.c.onAccent
+                            font.family: "Inter"
+                            font.pixelSize: 14
+                            maximumLength: 80
+                            selectByMouse: true
+                            clip: true
+                            Keys.onReturnPressed: root.saveAppImageEdit()
+                            Keys.onEnterPressed: root.saveAppImageEdit()
+                            Keys.onEscapePressed: root.appImageEditId = ""
+                        }
+                    }
+                    Text {
+                        width: parent.width
+                        text: qsTr("The name in Software and in your menu. The file of the AppImage keeps its own name.")
+                        color: theme.c.textFaint
+                        font.family: "Inter"
+                        font.pixelSize: 12
+                        wrapMode: Text.WordWrap
+                    }
+                }
+                Row {
+                    anchors.right: parent.right
+                    spacing: 10
+                    ChoutesButton {
+                        label: qsTr("Cancel")
+                        onActivated: root.appImageEditId = ""
+                    }
+                    ChoutesButton {
+                        primary: true
+                        glyph: "check"
+                        label: qsTr("Save")
+                        active: editName.text.trim() !== ""
+                        onActivated: root.saveAppImageEdit()
                     }
                 }
             }
