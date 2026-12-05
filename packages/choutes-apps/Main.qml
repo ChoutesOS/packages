@@ -295,6 +295,16 @@ Window {
             width: Math.min(1120, flick.width - 64)
             spacing: 28
 
+            // Pack 283: the settings of this application, at the top right as in Software.
+            Item {
+                width: parent.width
+                height: 40
+                ChoutesSettingsButton {
+                    anchors.right: parent.right
+                    appTitle: qsTr("Welcome")
+                }
+            }
+
             // Hello: the logo, the greeting, the version, and the first actions.
             Rectangle {
                 id: hero

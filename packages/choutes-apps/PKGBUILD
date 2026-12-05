@@ -8,7 +8,7 @@
 pkgbase=choutes-apps
 # About is part of Settings since 5.0 (Settings > About); Welcome replaces the old package.
 pkgname=('choutes-app-base' 'choutes-store' 'choutes-driver-manager' 'choutes-cleaner' 'choutes-welcome')
-pkgver=5.4.7
+pkgver=5.4.8
 pkgrel=1
 arch=('any')
 url='https://choutes.com'
@@ -115,11 +115,12 @@ source=('choutes-apps'
         'choutes-gpu-check'
         'choutes-gpu-check.service'
         'choutes-gpu-notice'
-        'choutes-gpu-notice.desktop')
-sha256sums=('6da81a543d2fa77efeace8028fe99d915cf77cdf7a1ddbb1699d055c20f6b42e'
+        'choutes-gpu-notice.desktop'
+        'ChoutesSettingsButton.qml')
+sha256sums=('aa8ebaa3baf869c260e45f7914dc314d32b5467cbf693eab5b729a15290771ef'
             '2b8a06c9edb59832364c30245270b2430a7d86a783039a0b7c4978ad36e7a782'
-            '960e87d318024dfef32400cc510043faa27c740be1be21e54ee037acef442d6d'
-            '4397bbce38f94082d54bf55134a91ce80d53b255ac79e6e5f8b72240213a7064'
+            'f6b607c83069f84f4f455cd6f4acfe2d8d935be656c9cff52eaa50764f8fe1da'
+            '9c1418a0a27952d68a3a44ab55152731842fbe0f7ce412967cb2a7a16ebc2cd8'
             '1bb4e53fdf7ea80fc99777097d39346b6164ad8ca225516d9d85a00c67697000'
             'fdcd7ff1b871a54f6f975fded7eeb9dcef390472ff2ae8cb701a65d41e1a9d24'
             '1473a7f46849dcb2e36db87dac43cc8cd61d97d38bf02106d2cc468d8bd2cfa5'
@@ -144,7 +145,7 @@ sha256sums=('6da81a543d2fa77efeace8028fe99d915cf77cdf7a1ddbb1699d055c20f6b42e'
             'cb6814051ddc670387e91cfff1d9e335478a0d88b018bfff71fa7eda9cece3ac'
             '0aaac52f6c59b2bc0aa9e98f932b16bebc094e43f7621cc6d450faa9a853f034'
             '995e083d7fe8112cfdec07c17375d6f82a4b8d1f2d76556fa3093e439be6dcd4'
-            'fd8c063f385ac2802719b9afd5fcf23f4661029b33575d536db2b753bd6b9fb7'
+            '379ef85328962d955a53e461d9bf30b6e7cc0de19155654d34868a6cffc4abc0'
             '510a67ce09a7bb943f3998e209b269b19af7ed9bbf901710e98ab5d523a66b7a'
             '19492e2b3354dc9957df6c663abbd778c3f6e16dd1c99f4438fd056be9c95866'
             'd2069ab4a24c6dcefb9d863cec6b267213db51be521868cd7e8b244072842b34'
@@ -177,10 +178,10 @@ sha256sums=('6da81a543d2fa77efeace8028fe99d915cf77cdf7a1ddbb1699d055c20f6b42e'
             'e08abdf31523f4e20fb0802a68435bfa3f2434c23e8fa3d35b99a507c232baef'
             'fa420647cc224568299cb5bd22e286d2754a7a33604cf945f500855c1fde3ddd'
             'bb07ec33bb3ce0f93467efb8bb2cd517e89139c193dbf642f04bdd2826810bcd'
-            '8173fac7a94a4dbf59f4f99a900e242e6488c8faed009a9e8d6370d9751ea49e'
-            '70e5706ffa8a9f1491af97257a6a172763d86733e7c3d1699a8942a3c075edaa'
-            '8e7c3cc69e63bb2b08c1b920a82df07f247a06bc98a61b0b82d37059f78c1839'
-            'e7a35d75f57ff7dd8f4911269ca463efd39e8193eb45268d989ad0d7e7ca9c15'
+            'b328bc951c4216afd146d249b5350eb647713d96d5da99c08fab005bbf3aaa91'
+            '061012186ac1f0d91619ea0e8228e0294cd0b0c6be20417786bd47b00ad8d57d'
+            '949b5bc9177a3c1329faf26f1b88a71a58b9c82445fefd19e1f7de33b0a9eb10'
+            'b9dd2eadec1c732872a83358e313142eee3de5a498afde6a51e4dc3906c25f89'
             '3601f22c50d2d7db7f0f56ea71e02fd002e86c9c1e51d4a2063c7de865c0e6c0'
             '04ce15a3510726e3adcddcfcd06609b2c299c30fe37303a9a2befa241c9d0b1b'
             'bd814e646a843c05b7b6e19f0b66c2e78c20b7b0a92bf933568a659db897e7f3'
@@ -196,7 +197,7 @@ sha256sums=('6da81a543d2fa77efeace8028fe99d915cf77cdf7a1ddbb1699d055c20f6b42e'
             '24560414badcfd2acf7fc2da9b06422aed61e4eb86f9e9a15b0dd1f8e8e83405'
             '94433996818a1aa4352609d8a4ff9a7932cb8564576df362e1cb88c319f8c443'
             '281c5651cbc005ef5dee55adf5336524d861f6fd3d10704ac189bc20a734fd58'
-            'e2d670c550db7c4d9824dc2f653d99486d8a5fb0533031e2392e8fe32c605119'
+            '692051a1405331fad5c23b1d995eb28a86c579d88bb0c30347519a5d410cfafa'
             'fbedfaca6c3db517a198fc0b1d6108baf0774f5c211d45d314fd1fc552e1f388'
             'ba61e8e7928db7dd46ba514bd1205ed29c8f383576d8a77261f38b62807b0ad7'
             '17ccc36fbb5c9db83f24aee42fd0b94bb6a218ae5c12cf351bc50f3ac393e4cd'
@@ -218,7 +219,8 @@ sha256sums=('6da81a543d2fa77efeace8028fe99d915cf77cdf7a1ddbb1699d055c20f6b42e'
             '99a4ffc52c268f7877413ac8b7a9936c7e14ba3002a8f425420743f0b320cd1d'
             'e8de093f3e3cad7c05f503e6e9691e5ff85311a85c0e39c1b0416de15ca9680c'
             '9b6ee14ea0776500ac7d3de9df5a8fa6111e02aeeb9f786d4e40a24e4fe71c35'
-            'd64b08c854bc11005e7be66df4816f84eb86b692e45853ae717d3e0966bb4363')
+            'd64b08c854bc11005e7be66df4816f84eb86b692e45853ae717d3e0966bb4363'
+            '80a511a2117fdfaaa9babc673550782b2673712023bcd9d300f18542eba38c2b')
 
 _share=usr/share/choutes/apps
 
@@ -304,7 +306,7 @@ package_choutes-app-base() {
   install -Dm755 choutes-launcher "${pkgdir}/usr/bin/choutes-restore-points"
   install -Dm755 choutes-launcher "${pkgdir}/usr/bin/choutes-system-health"
   local qml
-  for qml in ChoutesButton.qml ChoutesCheck.qml ChoutesBadge.qml ChoutesIconTile.qml ChoutesProgress.qml ChoutesGlyph.qml ChoutesRing.qml ChoutesSwitch.qml WhatsNew.qml; do
+  for qml in ChoutesButton.qml ChoutesCheck.qml ChoutesBadge.qml ChoutesIconTile.qml ChoutesProgress.qml ChoutesGlyph.qml ChoutesRing.qml ChoutesSwitch.qml ChoutesSettingsButton.qml WhatsNew.qml; do
     install -Dm644 "${qml}" "${pkgdir}/${_share}/${qml}"
   done
   # The one password for 20 minutes, shared by Software and Driver Manager: a root

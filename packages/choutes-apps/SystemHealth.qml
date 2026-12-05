@@ -234,6 +234,16 @@ Window {
             width: flick.width - 72
             spacing: 16
 
+            // Pack 283: the settings of this application, at the top right as in Software.
+            Item {
+                width: parent.width
+                height: 40
+                ChoutesSettingsButton {
+                    anchors.right: parent.right
+                    appTitle: qsTr("System Health")
+                }
+            }
+
             // The result of the check-up: a score and what it means.
             Rectangle {
                 width: parent.width

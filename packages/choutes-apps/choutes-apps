@@ -322,6 +322,99 @@ def show_at_login():
     return config.getboolean("General", "ShowAtLogin", fallback=True)
 
 
+# Pack 283: the look of every Choutes Project application (Settings of each application):
+# "system" (the colours of the system), "light", or "dark"; [Apps] Theme of choutes-welcomerc.
+def app_theme_pref():
+    config = configparser.ConfigParser()
+    try:
+        config.read(CONFIG)
+    except configparser.Error:
+        return "system"
+    value = config.get("Apps", "Theme", fallback="system")
+    return value if value in ("system", "light", "dark") else "system"
+
+
+def set_app_theme_pref(value):
+    if value not in ("system", "light", "dark"):
+        return
+    config = configparser.ConfigParser()
+    try:
+        config.read(CONFIG)
+    except configparser.Error:
+        config = configparser.ConfigParser()
+    if not config.has_section("Apps"):
+        config.add_section("Apps")
+    config.set("Apps", "Theme", value)
+    CONFIG.parent.mkdir(parents=True, exist_ok=True)
+    with open(CONFIG, "w", encoding="utf-8") as f:
+        config.write(f)
+
+
+# Pack 283: the notice after a new graphics card (Settings of Drivers): the autostart entry
+# choutes-gpu-notice.desktop, turned off for this user by a copy with Hidden=true.
+GPU_NOTICE = "choutes-gpu-notice.desktop"
+
+
+def gpu_notice_on():
+    local = Path(os.environ.get("XDG_CONFIG_HOME", str(Path.home() / ".config"))) / "autostart" / GPU_NOTICE
+    try:
+        return not re.search(r"(?m)^Hidden=true\s*$", local.read_text(errors="replace"))
+    except OSError:
+        return True
+
+
+def set_gpu_notice(on):
+    local = Path(os.environ.get("XDG_CONFIG_HOME", str(Path.home() / ".config"))) / "autostart" / GPU_NOTICE
+    system = Path("/etc/xdg/autostart") / GPU_NOTICE
+    try:
+        if on:
+            local.unlink(missing_ok=True)       # the entry of the system again
+            return
+        text = (system.read_text(errors="replace") if system.exists() else
+                "[Desktop Entry]\nType=Application\nName=Choutes Project graphics card notice\n"
+                "Exec=/usr/lib/choutes/gpu-notice\nNoDisplay=true\n")
+        text = re.sub(r"(?m)^Hidden=.*\n?", "", text)
+        text = text.replace("[Desktop Entry]\n", "[Desktop Entry]\nHidden=true\n", 1)
+        local.parent.mkdir(parents=True, exist_ok=True)
+        local.write_text(text)
+    except OSError as error:
+        log_problem("the notice of a new graphics card", error)
+
+
+_APP_VERSION = []
+
+
+def app_version():
+    """The version of the Choutes Project applications (the package choutes-app-base)."""
+    if not _APP_VERSION:
+        out = run(["pacman", "-Q", "choutes-app-base"], timeout=10).split()
+        _APP_VERSION.append(re.sub(r"-\d+$", "", out[1]) if len(out) == 2 else "")
+    return _APP_VERSION[0]
+
+
+def app_settings(app):
+    """The options of one application for its Settings (pack 283)."""
+    if app == "welcome":
+        return [{"key": "show_at_login", "title": "Show Welcome when I log in",
+                 "text": "Welcome opens after every login until you turn this off. It is always in the menu.",
+                 "value": show_at_login()}]
+    if app == "cleaner":
+        state = cleaner_state()
+        auto = state.get("auto", True) is not False
+        return [{"key": "auto", "title": "Clean by itself once a week",
+                 "text": "Old versions of packages, unused runtimes, old logs, old thumbnails, and AUR build files, "
+                         "in the background. Turning it on or off asks for the password once.",
+                 "value": auto},
+                {"key": "notify", "title": "Tell me how much space was freed",
+                 "text": "One notification after the weekly cleaning.",
+                 "value": auto and state.get("notify", True) is not False, "enabled": auto}]
+    if app == "drivers":
+        return [{"key": "gpu_notice", "title": "Tell me about a new graphics card",
+                 "text": "After the graphics card was changed, a notification after login opens Drivers.",
+                 "value": gpu_notice_on()}]
+    return []
+
+
 # ---------------------------------------------------------------------------------------------
 # Hardware and drivers
 
@@ -4524,7 +4617,7 @@ def weekly_cleaning():
     state["last_weekly"] = now
     state["total_freed"] = int(state.get("total_freed", 0)) + total
     write_cleaner_state(state)
-    if total >= 1024 ** 2:
+    if total >= 1024 ** 2 and state.get("notify", True) is not False:
         # Clicking the notification or its button opens Cleaner.
         answer = notify("Cleaner", f"{size_text(total)} of space was freed this week. "
                         "Old versions of packages, unused runtimes, and old caches were removed.",
@@ -4649,17 +4742,36 @@ def main():
             super().__init__()
             self._app = app
             self._forced = None
-            self._dark = self._detect()
+            self._pref = app_theme_pref()
+            self._dark = self._wanted()
             self._accent = system_accent()
             app.installEventFilter(self)
 
         def _detect(self):
             return self._app.palette().color(QPalette.ColorRole.Window).lightness() < 128
 
+        def _wanted(self):
+            return self._detect() if self._pref == "system" else self._pref == "dark"
+
+        @pyqtProperty(str, notify=changed)
+        def preference(self):
+            return self._pref
+
+        @pyqtSlot(str)
+        def setPreference(self, value):
+            """Settings of every application (pack 283): system, light, or dark, for all of them."""
+            if value not in ("system", "light", "dark"):
+                return
+            set_app_theme_pref(value)
+            self._pref = value
+            if self._forced is None:
+                self._dark = self._wanted()
+            self.changed.emit()
+
         def eventFilter(self, obj, event):
             # A new colour scheme or accent colour in Settings changes the palette.
             if event.type() == QEvent.Type.ApplicationPaletteChange:
-                dark = self._detect() if self._forced is None else self._dark
+                dark = self._wanted() if self._forced is None else self._dark
                 accent = system_accent() if self._forced is None else self._accent
                 if dark != self._dark or accent != self._accent:
                     self._dark, self._accent = dark, accent
@@ -4897,6 +5009,7 @@ def main():
         storeChanged = pyqtSignal()
         showRequested = pyqtSignal(str)
         checkedRecently = pyqtSignal()
+        appSettingsChanged = pyqtSignal()
         aurChanged = pyqtSignal()
         _storeReady = pyqtSignal()
         _aurReady = pyqtSignal(str, str, str, str, str)
@@ -5087,6 +5200,32 @@ def main():
         @pyqtProperty(str, constant=True)
         def appName(self):
             return self._app
+
+        # Settings of every application (pack 283) ---------------------------------------------
+        @pyqtProperty(str, notify=appSettingsChanged)
+        def appSettings(self):
+            return json.dumps(app_settings(self._app))
+
+        @pyqtProperty(str, constant=True)
+        def appVersion(self):
+            return app_version()
+
+        @pyqtSlot(str, bool)
+        def setAppSetting(self, key, on):
+            on = bool(on)
+            if self._app == "welcome" and key == "show_at_login":
+                self.showAtLogin = on
+            elif self._app == "cleaner" and key == "auto":
+                self.setCleanerAuto(on)
+            elif self._app == "cleaner" and key == "notify":
+                state = cleaner_state()
+                state["notify"] = on
+                write_cleaner_state(state)
+            elif self._app == "drivers" and key == "gpu_notice":
+                set_gpu_notice(on)
+            else:
+                return
+            self.appSettingsChanged.emit()
 
         @pyqtProperty(str, constant=True)
         def applications(self):
@@ -7931,6 +8070,23 @@ def main():
                     window.setProperty("page", 0)
                     continue
                 draw(window, f"{mode}/{name}.png")
+                if name not in ("store", "reset", "whatsnew", "setup"):
+                    def find_named(item, wanted):
+                        for child in item.childItems():
+                            if child.objectName() == wanted:
+                                return child
+                            found = find_named(child, wanted)
+                            if found is not None:
+                                return found
+                        return None
+                    qwin = window if isinstance(window, QQuickWindow) else sip.cast(window, QQuickWindow)
+                    button = find_named(qwin.contentItem(), "settingsButton")
+                    if button is None:
+                        problems.append(f"{APPS_QML[name]} has no Settings")
+                    else:
+                        button.setProperty("sheetOpen", True)
+                        draw(window, f"{mode}/{name}-settings.png")
+                        button.setProperty("sheetOpen", False)
                 if name != "setup":     # one screen, no scrolling page
                     check_scroll(window, f"{mode}/{name}.png")
                 if name == "cleaner":

@@ -69,6 +69,16 @@ Window {
             width: flick.width - 72
             spacing: 18
 
+            // Pack 283: the settings of this application, at the top right as in Software.
+            Item {
+                width: parent.width
+                height: 40
+                ChoutesSettingsButton {
+                    anchors.right: parent.right
+                    appTitle: qsTr("Restore Points")
+                }
+            }
+
             Rectangle {
                 width: parent.width
                 height: 170

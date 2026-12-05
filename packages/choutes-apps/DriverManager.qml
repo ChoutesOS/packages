@@ -182,15 +182,25 @@ Window {
         pending = plan();
     }
 
+    // Pack 283: the settings of Drivers, at the top right as in Software.
+    ChoutesSettingsButton {
+        id: settingsButton
+        anchors.top: parent.top
+        anchors.right: parent.right
+        anchors.topMargin: 16
+        anchors.rightMargin: 24
+        appTitle: qsTr("Drivers")
+    }
+
     // Header: scan gauge, state, and the main actions -------------------------------------
     Rectangle {
         id: header
         anchors.left: parent.left
         anchors.right: parent.right
-        anchors.top: parent.top
+        anchors.top: settingsButton.bottom
         anchors.leftMargin: 24
         anchors.rightMargin: 24
-        anchors.topMargin: 20
+        anchors.topMargin: 12
         height: 184
         radius: 24
         clip: true
