@@ -123,7 +123,7 @@
         "5.0.3-9": "The start screen shows the Choutes Project logo with the dots of the C.",
         "5.1.0-1": "A new boot screen in Choutes Project Dark and Light, sized for your screen, with recovery screens: after a failed or stopped update, an unexpected stop, a missing system disk, or too little space or battery for an update. The graphics driver loads first, so the boot screen has the full resolution from the start.",
         "5.1.0-2": "The recovery screens of the boot screen (for example after a computer stopped unexpectedly) take every key again: the arrow keys and Enter.",
-        "5.1.0-3": "A new boot screen with the name ChoutesOS: the start, update, shut down and restart screens, dark and light. The recovery screens read the keyboard directly, so the arrow keys and Enter work."
+        "5.1.0-4": "The boot screen and the recovery screens are back to how they were before pack 284, because some computers got stuck at the boot screen."
     },
     "choutes-wallpapers": {
         "0.2.0-2": "New default wallpaper \"Choutes Project (light and dark)\": white contour lines with Choutes Project Light, black ones with Choutes Project Dark.",
