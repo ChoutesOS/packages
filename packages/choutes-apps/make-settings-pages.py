@@ -56,12 +56,13 @@ def blocks(lines, first, last):
             continue
         start, depth = i, 0
         while True:
-            depth += lines[i].count("{") - lines[i].count("}")
+            depth += sum(lines[i].count(c) for c in "{[(") - sum(lines[i].count(c) for c in "}])")
             i += 1
             if i >= last:
                 break
             nxt = lines[i]
-            if depth <= 0 and nxt.strip() and (not nxt.startswith("     ")):
+            # A closing bracket at the same indentation still belongs to this part (the "]" of a list).
+            if depth <= 0 and nxt.strip() and not nxt.startswith("     ") and not nxt.strip()[0] in "}])":
                 break
         out.append((start, i))
     return out
@@ -149,8 +150,40 @@ def updates_page():
             "}\n")
 
 
+def balanced(text):
+    """Brackets of the QML outside strings and comments match (a page cut in the wrong place fails here)."""
+    stack, i, n = [], 0, len(text)
+    pairs = {"}": "{", "]": "[", ")": "("}
+    while i < n:
+        c = text[i]
+        if c in "\"'":
+            j = i + 1
+            while j < n and text[j] != c:
+                j += 2 if text[j] == "\\" else 1
+            i = j + 1
+            continue
+        if text.startswith("//", i):
+            i = text.find("\n", i)
+            i = n if i < 0 else i
+            continue
+        if text.startswith("/*", i):
+            i = text.find("*/", i + 2)
+            i = n if i < 0 else i + 2
+            continue
+        if c in "{[(":
+            stack.append(c)
+        elif c in "}])":
+            if not stack or stack.pop() != pairs[c]:
+                return False
+        i += 1
+    return not stack
+
+
 DEST.mkdir(parents=True, exist_ok=True)
 for source, target in TOOLS.items():
     (DEST / target).write_text(tool_page(source), encoding="utf-8")
 (DEST / "UpdatesPage.qml").write_text(updates_page(), encoding="utf-8")
+for page in list(TOOLS.values()) + ["UpdatesPage.qml"]:
+    if not balanced((DEST / page).read_text(encoding="utf-8")):
+        fail(f"{page}: the brackets do not match")
 print("Settings pages: " + ", ".join(list(TOOLS.values()) + ["UpdatesPage.qml"]))
