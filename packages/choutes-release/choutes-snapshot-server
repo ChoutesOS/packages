@@ -19,7 +19,7 @@ from pathlib import Path
 LIST = Path(os.environ.get("CHOUTES_SNAPSHOT_LIST", "/etc/pacman.d/choutes-snapshot"))
 CHOICE = Path(os.environ.get("CHOUTES_SERVER_CHOICE", "/etc/choutes/download-server"))
 SERVERS = {
-    "choutes": "https://repo.choutes.com/archive",
+    "choutes": "https://packages.choutes.com/archive",
     "archive": "https://archive.archlinux.org",
     "asia": "https://asia.archive.pkgbuild.com",
     "europe": "https://europe.archive.pkgbuild.com",
