@@ -1,0 +1,6 @@
+[Unit]
+Description=ChoutesOS launcher names of the everyday applications
+
+[Service]
+Type=oneshot
+ExecStart=/usr/lib/choutes/app-names

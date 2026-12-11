@@ -1,0 +1,11 @@
+# ChoutesOS Secure Boot: a new GRUB is installed and signed again for Secure Boot (only when prepared).
+[Trigger]
+Operation = Upgrade
+Type = Package
+Target = grub
+Target = shim-signed
+
+[Action]
+Description = Installing the signed GRUB for Secure Boot...
+When = PostTransaction
+Exec = /usr/lib/choutes/secureboot sign grub

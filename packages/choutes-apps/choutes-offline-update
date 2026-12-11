@@ -99,7 +99,7 @@ PY
   exit 0
 }
 kernel_versions() {   # the installed kernel packages and their versions
-  pacman -Q 2>/dev/null | awk '$1 ~ /^(linux|linux-lts|linux-zen|linux-hardened|linux-xanmod.*|linux-choutesproject.*)$/ {print $1" "$2}' \
+  pacman -Q 2>/dev/null | awk '$1 ~ /^(linux|linux-lts|linux-zen|linux-hardened|linux-xanmod.*|linux-choutesproject.*|choutesos-modern|choutesos-lts)$/ {print $1" "$2}' \
     | tr '\n' ',' | sed 's/,$//'
 }
 

@@ -126,7 +126,7 @@ DRIVER_PACKAGE = re.compile(r"^(mesa|lib32-mesa|vulkan-.*|lib32-vulkan-.*|linux-
 # kernel runs.
 # Updates that nobody can leave out or pause (pack 280): the kernels of Choutes Project (with their
 # NVIDIA drivers, which need exactly their kernel), the signing keys, and the version of Choutes Project.
-REQUIRED_UPDATE = re.compile(r"^(linux-choutesproject(-lts)?(-headers)?|linux-choutesproject(-lts)?-nvidia-.*|choutes-keyring|choutes-release)$")
+REQUIRED_UPDATE = re.compile(r"^(choutesos-(modern|lts)(-headers)?|choutesos-(modern|lts)-nvidia-.*|choutes-keyring|choutes-release)$")
 
 
 def own_stamp():
@@ -603,13 +603,8 @@ def driver_devices():
                               pkgs, have=not missing, recommended=True)]
             watch, version = pkgs, package_version("mesa")
         elif v == "10de":
-            # NVIDIA graphics cards are not supported by Choutes Project: no driver is offered.
-            # A driver that is already installed stays; nothing is removed here.
-            options = [option("none", "No driver offered",
-                              "NVIDIA graphics cards are not supported by Choutes Project.", have=True,
-                              recommended=True)]
-            note = "NVIDIA graphics cards are not supported by Choutes Project."
-            watch, version = [], ""
+            # The NVIDIA driver of ChoutesOS (pack 311): built and signed with each ChoutesOS kernel.
+            options, note, watch, version = nvidia_options(dev["device"], have)
         else:
             pkgs = ["mesa", "lib32-mesa"]
             options = [option("mesa", "Open-source driver (Mesa)", "For virtual machines and other graphics.",
@@ -2385,7 +2380,7 @@ def store_extras():
         out.append(dict(extra, icon=("file://" + str(icon)) if icon.is_file() else ""))
     return out
 # Packages that Software never removes: Choutes Project itself needs them.
-PROTECTED_PACKAGES = re.compile(r"^(base|base-devel|linux-firmware.*|linux-api-headers|linux-choutesproject.*|systemd.*|glibc|pacman.*|plasma.*|kwin.*|sddm.*|choutes-.*|"
+PROTECTED_PACKAGES = re.compile(r"^(base|base-devel|linux-firmware.*|linux-api-headers|choutesos-(modern|lts).*|linux-choutesproject.*|systemd.*|glibc|pacman.*|plasma.*|kwin.*|sddm.*|choutes-.*|"
                                 r"grub|mkinitcpio.*|networkmanager.*|pipewire.*|wireplumber|sudo|polkit.*|dolphin|"
                                 r"konsole|systemsettings|flatpak|xdg-desktop-portal.*|mesa|lib32-mesa|nvidia.*|"
                                 r"calamares.*|kio.*|breeze.*|qt6-.*|kf6-.*|python.*|paru.*|gwenview)$")
@@ -2505,10 +2500,10 @@ def kernel_status():
     installed = {}
     for line in run(["pacman", "-Q"], timeout=20).splitlines():
         bits = line.split()
-        if len(bits) == 2 and re.fullmatch(r"linux(-lts|-zen|-hardened|-rt|-rt-lts|-xanmod.*|-cachyos.*|-choutesproject|-choutesproject-lts)?", bits[0]):
+        if len(bits) == 2 and re.fullmatch(r"linux(-lts|-zen|-hardened|-rt|-rt-lts|-xanmod.*|-cachyos.*|-choutesproject|-choutesproject-lts)?|choutesos-(modern|lts)", bits[0]):
             installed[bits[0]] = bits[1]
     available = {}
-    for name in ("linux-choutesproject", "linux-choutesproject-lts"):
+    for name in ("choutesos-modern", "choutesos-lts"):
         for line in run(["pacman", "-Si", name], timeout=20).splitlines():
             if line.startswith("Version"):
                 available[name] = line.split(":", 1)[1].strip()
@@ -2519,10 +2514,10 @@ def kernel_status():
         pkgbase = Path(f"/usr/lib/modules/{running}/pkgbase").read_text().strip()
     except OSError:
         pass
-    current = "choutes" if pkgbase == "linux-choutesproject" else "lts" if pkgbase == "linux-choutesproject-lts" else "other"
+    current = "choutes" if pkgbase == "choutesos-modern" else "lts" if pkgbase == "choutesos-lts" else "other"
     if os.environ.get("QT_QPA_PLATFORM") == "offscreen":
         installed = installed or {"linux-xanmod-lts": "6.12.40-1"}
-        available = available or {"linux-choutesproject": "7.3.5-1", "linux-choutesproject-lts": "6.18.64-1"}
+        available = available or {"choutesos-modern": "7.3.7-1", "choutesos-lts": "6.18.66-1"}
     return {"running": running, "pkgbase": pkgbase, "current": current, "v3": v3, "secureBoot": secure,
             "installed": [{"name": k, "version": v} for k, v in sorted(installed.items())],
             "available": available, "catalog": kernel_catalog(installed, pkgbase)}
@@ -4658,10 +4653,378 @@ SAMPLE_CLEANER = [
 ]
 
 
+# ===== ChoutesOS Settings (pack 310, directive v12 §30.8 and §35.4) =====================================
+# One control centre. "page" categories are the ChoutesOS tools themselves (their windows, made into pages
+# when the package is built: make-settings-pages); "modules" categories list the KDE Plasma settings
+# modules that do the work (only the installed ones are shown: kcmshell6 --list).
+APPS_QML["settings"] = "Settings.qml"
+SETTINGS_PAGES = {   # key: (QML file, backend of the page)
+    "overview": ("OverviewPage.qml", "settings"), "updates": ("UpdatesPage.qml", "store"),
+    "drivers": ("DriverManagerPage.qml", "drivers"), "kernel": ("KernelManagerPage.qml", "kernel"),
+    "restore": ("RestorePointsPage.qml", "restore"), "maintenance": ("CleanerPage.qml", "cleaner"),
+    "health": ("SystemHealthPage.qml", "health"), "windows": ("WindowsAppsPage.qml", "windows"),
+}
+
+
+def _mods(*items):
+    return [{"id": i, "title": t, "text": x, "icon": c} for i, t, x, c in items]
+
+
+SETTINGS_GROUPS = [
+    {"key": "overview", "section": "ChoutesOS", "title": "Overview", "glyph": "home",
+     "keywords": "about version computer summary"},
+    {"key": "updates", "section": "ChoutesOS", "title": "System Updates", "glyph": "download",
+     "keywords": "update upgrade kernel restart history pause"},
+    {"key": "appearance", "section": "Personalization", "title": "Appearance", "glyph": "sparkles",
+     "text": "Light or dark ChoutesOS, colours, wallpaper, icons, cursors, fonts and window frames.",
+     "keywords": "theme dark light accent wallpaper background icons cursor font style",
+     "modules": _mods(("kcm_lookandfeel", "Global theme", "ChoutesOS or ChoutesOS Light for the whole desktop.", "preferences-desktop-theme-global"),
+                      ("kcm_colors", "Colours and accent", "The colour scheme and the accent colour.", "preferences-desktop-color"),
+                      ("kcm_wallpaper", "Wallpaper", "The picture of the desktop.", "preferences-desktop-wallpaper"),
+                      ("kcm_icons", "Icons", "The icon theme and icon sizes.", "preferences-desktop-icons"),
+                      ("kcm_cursortheme", "Cursors", "The ChoutesOS cursors and their size.", "preferences-cursors"),
+                      ("kcm_fonts", "Fonts", "The fonts of the desktop and of applications.", "preferences-desktop-font"),
+                      ("kcm_kwindecoration", "Window frames", "The frame and the buttons of windows.", "preferences-system-windows-actions"),
+                      ("kcm_style", "Application style", "Controls and toolbars of applications.", "preferences-desktop-theme-applications"),
+                      ("kcm_splashscreen", "Start screen", "What is shown while the desktop starts.", "preferences-system-splash"))},
+    {"key": "desktop", "section": "Personalization", "title": "Desktop and Panel", "glyph": "layers",
+     "text": "How windows, the panel and the desktop behave: effects, virtual desktops, the task switcher.",
+     "keywords": "panel taskbar effects animations virtual desktops screen edges alt tab windows",
+     "modules": _mods(("kcm_workspace", "General behaviour", "Clicks, animation speed and tooltips.", "preferences-desktop"),
+                      ("kcm_kwin_effects", "Desktop effects", "Blur, animations and other effects of windows.", "preferences-desktop-effects"),
+                      ("kcm_kwin_virtualdesktops", "Virtual desktops", "More than one desktop to work on.", "preferences-virtual-desktops"),
+                      ("kcm_kwintabbox", "Task switcher", "Alt+Tab between windows.", "preferences-system-tabbox"),
+                      ("kcm_kwinscreenedges", "Screen edges", "What happens at the corners and edges of the screen.", "preferences-desktop-screen-edges"),
+                      ("kcm_kwinoptions", "Window behaviour", "Focus, moving and placing windows.", "preferences-system-windows-move"))},
+    {"key": "display", "section": "Devices", "title": "Display", "glyph": "monitor",
+     "text": "Screens, resolution, refresh rate, scale, orientation and night light.",
+     "keywords": "monitor screen resolution refresh rate hz scale scaling night light brightness",
+     "modules": _mods(("kcm_kscreen", "Displays", "Resolution, refresh rate, scale and the layout of screens.", "preferences-desktop-display"),
+                      ("kcm_nightlight", "Night light", "Warmer colours in the evening.", "preferences-desktop-display-nightcolor"))},
+    {"key": "sound", "section": "Devices", "title": "Sound", "glyph": "audio",
+     "text": "Speakers, headphones and microphones, their volume and profiles.",
+     "keywords": "audio volume speaker headphones microphone output input",
+     "modules": _mods(("kcm_pulseaudio", "Sound devices", "Output, input, volume and profiles.", "audio-speakers-symbolic"),)},
+    {"key": "network", "section": "Devices", "title": "Network and Internet", "glyph": "wifi",
+     "text": "Wi-Fi, wired connections, VPN and proxy.",
+     "keywords": "wifi wi-fi ethernet vpn proxy internet connection hotspot",
+     "modules": _mods(("kcm_networkmanagement", "Connections", "Wi-Fi, wired, VPN and mobile connections.", "preferences-system-network"),
+                      ("kcm_proxy", "Proxy", "A proxy server for the internet.", "preferences-system-network-proxy"))},
+    {"key": "bluetooth", "section": "Devices", "title": "Bluetooth and Devices", "glyph": "bluetooth",
+     "text": "Bluetooth, printers, game controllers, drawing tablets and removable storage.",
+     "keywords": "bluetooth printer scanner gamepad controller tablet usb removable automount",
+     "modules": _mods(("kcm_bluetooth", "Bluetooth", "Pair and connect Bluetooth devices.", "preferences-system-bluetooth"),
+                      ("kcm_printer_manager", "Printers", "Add and manage printers.", "printer"),
+                      ("kcm_gamecontroller", "Game controllers", "Test and set up gamepads.", "input-gamepad"),
+                      ("kcm_tablet", "Drawing tablets", "Pens and tablets.", "input-tablet"),
+                      ("kcm_device_automounter", "Removable storage", "What happens when a drive is connected.", "drive-removable-media"))},
+    {"key": "input", "section": "Devices", "title": "Keyboard and Mouse", "glyph": "keyboard",
+     "text": "Keyboard layouts, shortcuts, mouse and touchpad.",
+     "keywords": "keyboard layout language shortcuts keys mouse touchpad pointer speed",
+     "modules": _mods(("kcm_keyboard", "Keyboard", "Layouts, repeat and the Num Lock state.", "input-keyboard"),
+                      ("kcm_keys", "Shortcuts", "Keyboard shortcuts of the desktop and applications.", "preferences-desktop-keyboard-shortcut"),
+                      ("kcm_mouse", "Mouse", "Pointer speed, buttons and scrolling.", "input-mouse"),
+                      ("kcm_touchpad", "Touchpad", "Tapping, scrolling and gestures.", "input-touchpad"))},
+    {"key": "power", "section": "Devices", "title": "Power", "glyph": "power",
+     "text": "Sleep, screen timeout, power profiles and the battery.",
+     "keywords": "power battery sleep suspend screen off energy lid laptop",
+     "modules": _mods(("kcm_powerdevilprofilesconfig", "Power saving", "Sleep, screen timeout and lid behaviour.", "preferences-system-power-management"),
+                      ("kcm_energyinfo", "Battery and energy", "Battery health and the use of energy.", "battery"))},
+    {"key": "notifications", "section": "System", "title": "Notifications", "glyph": "alert",
+     "text": "Notifications, Do Not Disturb, and what each application may show.",
+     "keywords": "notifications do not disturb popups sounds",
+     "modules": _mods(("kcm_notifications", "Notifications", "Popups, Do Not Disturb and the settings of each application.", "preferences-desktop-notification-bell"),)},
+    {"key": "apps", "section": "System", "title": "Apps", "glyph": "apps",
+     "text": "Default applications, file types, applications that start with the desktop, and Flatpak permissions.",
+     "keywords": "default browser applications file types autostart startup flatpak permissions",
+     "modules": _mods(("kcm_componentchooser", "Default applications", "The browser, e-mail, file manager and terminal.", "preferences-desktop-default-applications"),
+                      ("kcm_filetypes", "File types", "Which application opens which file.", "preferences-desktop-filetype-association"),
+                      ("kcm_autostart", "Autostart", "Applications that start with the desktop.", "preferences-system-login"),
+                      ("kcm_flatpak", "Flatpak permissions", "What each Flatpak application may use.", "flatpak-discover"))},
+    {"key": "windows", "section": "System", "title": "Windows Apps", "glyph": "package",
+     "keywords": "windows wine exe msi programs games"},
+    {"key": "users", "section": "System", "title": "Users and Login", "glyph": "users",
+     "text": "The local users of this computer, the login screen and the screen lock.",
+     "keywords": "users accounts password login screen lock autologin sddm",
+     "modules": _mods(("kcm_users", "Users", "Add users, change passwords and pictures.", "system-users"),
+                      ("kcm_sddm", "Login screen", "The look and the behaviour of the login screen.", "preferences-system-login"),
+                      ("kcm_screenlocker", "Screen lock", "When the screen locks and how it looks.", "system-lock-screen"))},
+    {"key": "security", "section": "System", "title": "Privacy and Security", "glyph": "shield",
+     "text": "The firewall, passwords stored by applications, recent files and file search.",
+     "keywords": "privacy security firewall wallet passwords recent files history search index",
+     "modules": _mods(("kcm_firewall", "Firewall", "Which connections are allowed.", "security-high"),
+                      ("kcm_kwallet5", "Password storage", "The wallet of passwords of applications.", "kwalletmanager"),
+                      ("kcm_recentFiles", "Recent files", "Whether the desktop remembers opened files.", "document-open-recent"),
+                      ("kcm_baloofile", "File search", "The index of file search.", "preferences-system-baloo"))},
+    {"key": "time", "section": "System", "title": "Time and Language", "glyph": "globe",
+     "text": "Date and time, time zone, language, formats and spell checking.",
+     "keywords": "date time clock timezone language region formats spelling",
+     "modules": _mods(("kcm_clock", "Date and time", "The clock and the time zone.", "preferences-system-time"),
+                      ("kcm_regionandlang", "Region and language", "Language, number, date and currency formats.", "preferences-desktop-locale"),
+                      ("kcmspellchecking", "Spell checking", "The dictionaries of spell checking.", "tools-check-spelling"))},
+    {"key": "accessibility", "section": "System", "title": "Accessibility", "glyph": "heart",
+     "text": "Help for seeing, hearing and using the keyboard and mouse.",
+     "keywords": "accessibility screen reader sticky keys bell zoom",
+     "modules": _mods(("kcm_access", "Accessibility", "Bell, modifier keys, keyboard filters and the screen reader.", "preferences-desktop-accessibility"),)},
+    {"key": "drivers", "section": "Hardware and maintenance", "title": "Drivers", "glyph": "gpu",
+     "keywords": "drivers graphics nvidia amd intel wifi printer firmware hardware"},
+    {"key": "kernel", "section": "Hardware and maintenance", "title": "Kernel", "glyph": "kernel",
+     "keywords": "kernel modern lts boot linux"},
+    {"key": "restore", "section": "Hardware and maintenance", "title": "Restore Points", "glyph": "history",
+     "keywords": "restore points snapshots rollback undo backup btrfs snapper"},
+    {"key": "maintenance", "section": "Hardware and maintenance", "title": "Cleaner", "glyph": "broom",
+     "keywords": "clean cleaner cache space storage disk free maintenance trash"},
+    {"key": "health", "section": "Hardware and maintenance", "title": "System Health", "glyph": "bolt",
+     "keywords": "health diagnostics problems logs startup errors disk smart report"},
+    {"key": "about", "section": "Hardware and maintenance", "title": "About this computer", "glyph": "info",
+     "text": "The details of the hardware and of ChoutesOS, as KDE Info Center shows them.",
+     "keywords": "about system information hardware details",
+     "modules": _mods(("kcm_about-distro", "About this system", "ChoutesOS, KDE Plasma, the processor, memory and graphics.", "choutesos"),
+                      ("kcm_energyinfo", "Energy", "The battery and the use of energy.", "battery"))},
+]
+SETTINGS_KEYS = [g["key"] for g in SETTINGS_GROUPS]
+# Older ChoutesOS tools open the matching Settings page (choutes-driver-manager and the others).
+SETTINGS_TOOL_PAGES = {"drivers": "drivers", "kernel": "kernel", "restore": "restore",
+                       "cleaner": "maintenance", "health": "health", "windows": "windows"}
+_KCM_CACHE = None
+
+
+def installed_modules():
+    """The KDE settings modules of this computer (kcmshell6 --list), read once."""
+    global _KCM_CACHE
+    if _KCM_CACHE is None:
+        text = run(["kcmshell6", "--list"], timeout=20) if shutil.which("kcmshell6") else ""
+        _KCM_CACHE = {line.split()[0] for line in text.splitlines()[1:] if line.strip()}
+    return _KCM_CACHE
+
+
+def settings_groups():
+    mods = installed_modules()
+    groups = []
+    for group in SETTINGS_GROUPS:
+        entry = dict(group)
+        if "modules" in group:
+            entry["modules"] = [m for m in group["modules"] if m["id"] in mods]
+            entry["page"] = "modules"
+        groups.append(entry)
+    return groups
+
+
+def _size(n):
+    return f"{n / 1e12:.1f} TB" if n >= 1e12 else f"{n / 1e9:.0f} GB"
+
+
+def overview_info():
+    """Settings > Overview: what this computer is and runs, read from the system now."""
+    rel = os_release()
+    release = os.uname().release
+    pkgbase = ""
+    try:
+        pkgbase = Path(f"/usr/lib/modules/{release}/pkgbase").read_text().strip()
+    except OSError:
+        pass
+    names = {"choutesos-modern": "ChoutesOS Modern", "choutesos-lts": "ChoutesOS LTS"}
+    cpu, threads = "", 0
+    try:
+        for line in Path("/proc/cpuinfo").read_text().splitlines():
+            if line.startswith("model name") and not cpu:
+                cpu = re.sub(r"\s+", " ", line.split(":", 1)[1]).strip()
+            if line.startswith("processor"):
+                threads += 1
+    except OSError:
+        pass
+    level = "x86-64-v3" if run(["/usr/lib/ld-linux-x86-64.so.2", "--help"], timeout=5).count("x86-64-v3 (supported, searched)") else ""
+    memory = ""
+    try:
+        kb = int(re.search(r"MemTotal:\s+(\d+)", Path("/proc/meminfo").read_text()).group(1))
+        memory = f"{kb / 1024 / 1024:.1f} GB"
+    except (OSError, AttributeError, ValueError):
+        pass
+    gpus = []
+    for line in run(["lspci", "-mm"], timeout=10).splitlines():
+        fields = re.findall(r'"([^"]*)"', line)
+        if len(fields) >= 3 and re.search(r"VGA|3D|Display", fields[0]):
+            vendor = re.sub(r"\s*\[.*?\]|,? Inc\.?|Corporation| Technologies| Advanced Micro Devices", "", fields[1]).strip()
+            model = re.search(r"\[([^\]]+)\]", fields[2])
+            gpus.append(f"{vendor} {model.group(1) if model else fields[2]}".strip())
+    try:
+        disk = shutil.disk_usage("/")
+        storage = f"{_size(disk.total - disk.free)} used of {_size(disk.total)}"
+        storage_detail = f"{_size(disk.free)} free"
+    except OSError:
+        storage, storage_detail = "", ""
+    uefi = Path("/sys/firmware/efi").is_dir()
+    secure = ""
+    if uefi:
+        var = Path("/sys/firmware/efi/efivars/SecureBoot-8be4df61-93ca-11d2-aa0d-00e098032b8c")
+        try:
+            secure = "Secure Boot on" if var.read_bytes()[-1:] == b"\x01" else "Secure Boot off"
+        except OSError:
+            secure = "Secure Boot state unknown"
+    model = " ".join(filter(None, (Path(p).read_text(errors="replace").strip() if Path(p).exists() else ""
+                                   for p in ("/sys/class/dmi/id/sys_vendor", "/sys/class/dmi/id/product_name"))))
+    if re.search(r"To Be Filled|System Product Name|Default string", model):
+        model = ""
+    state = read_state()
+    checked = state.get("checked_at", 0)
+    plasma = run(["plasmashell", "--version"], timeout=5).replace("plasmashell", "").strip()
+    return {"version": rel.get("VERSION_ID") or rel.get("VERSION") or current_version() or "",
+            "name": rel.get("NAME", "ChoutesOS"),
+            "kernelName": names.get(pkgbase, pkgbase or "Linux"), "kernel": f"Linux {release}",
+            "cpu": cpu, "cpuDetail": ", ".join(filter(None, (f"{threads} threads" if threads else "", level))),
+            "gpus": gpus, "memory": memory, "storage": storage, "storageDetail": storage_detail,
+            "firmware": "UEFI" if uefi else "BIOS (legacy)", "secureBoot": secure,
+            "desktop": f"KDE Plasma {plasma}".strip(), "session": os.environ.get("XDG_SESSION_TYPE", "").capitalize(),
+            "hostname": os.uname().nodename, "model": model,
+            "updates": len(state.get("updates", [])),
+            "checked": time.strftime("%d %B %Y, %H:%M", time.localtime(checked)) if checked else ""}
+
+
+# ===== Pack 311: NVIDIA drivers of ChoutesOS, Android apps (Waydroid), Secure Boot ==========================
+ANDROID_HELPER = "/usr/lib/choutes/android"
+SECUREBOOT_HELPER = "/usr/lib/choutes/secureboot"
+APPS_QML["android"] = "AndroidApps.qml"
+SETTINGS_PAGES["android"] = ("AndroidAppsPage.qml", "android")
+SETTINGS_PAGES["secureboot"] = ("SecureBootPage.qml", "settings")
+_at = next(i for i, g in enumerate(SETTINGS_GROUPS) if g["key"] == "windows") + 1
+SETTINGS_GROUPS.insert(_at, {"key": "android", "section": "System", "title": "Android Apps", "glyph": "apps",
+                             "keywords": "android apk waydroid apps phone play store f-droid"})
+_at = next(i for i, g in enumerate(SETTINGS_GROUPS) if g["key"] == "restore") + 1
+SETTINGS_GROUPS.insert(_at, {"key": "secureboot", "section": "Hardware and maintenance", "title": "Secure Boot",
+                             "glyph": "shield", "keywords": "secure boot uefi mok shim signed keys firmware"})
+SETTINGS_KEYS[:] = [g["key"] for g in SETTINGS_GROUPS]
+SETTINGS_TOOL_PAGES["android"] = "android"
+
+
+def choutes_kernel():
+    """choutesos-modern or choutesos-lts when one of them runs now, else an empty string."""
+    try:
+        base = Path(f"/usr/lib/modules/{os.uname().release}/pkgbase").read_text().strip()
+    except OSError:
+        return ""
+    return base if base in ("choutesos-modern", "choutesos-lts") else ""
+
+
+def nvidia_packages(series, kernel):
+    """The NVIDIA driver of ChoutesOS for one kernel: the kernel modules built and signed with that
+    kernel (nvidia-all by Frogging-Family), and the programs of the driver (also 32-bit, for games)."""
+    module = f"{kernel}-nvidia-{series}xx-open-tkg" if series == "620" else f"{kernel}-nvidia-{series}xx-tkg"
+    return [module, f"nvidia-{series}xx-utils-tkg", f"lib32-nvidia-{series}xx-utils-tkg", f"nvidia-{series}xx-settings-tkg"]
+
+
+NVIDIA_TKG = re.compile(r"(lib32-)?(opencl-|flatpak-)?nvidia-\d+xx-[a-z0-9-]*tkg|choutesos-(modern|lts)-nvidia-\d+xx(-open)?-tkg")
+
+
+def nvidia_options(device_id, have):
+    """Driver choices of an NVIDIA graphics card (pack 311, directive v12 §43.7 and §43.8): 620 with the open
+    kernel modules for Turing and newer, 580 for Maxwell, Pascal and Volta, Nouveau for the others."""
+    family = nvidia_family(device_id)
+    series = {"open": "620", "legacy": "580"}.get(family, "")
+    kernel = choutes_kernel()
+    ours = sorted(p for p in have if NVIDIA_TKG.fullmatch(p))
+    nouveau = option("nouveau", "Open-source driver (Nouveau, NVK Vulkan)",
+                     "Included in ChoutesOS. Works without the NVIDIA driver; slower in games.", have=not ours)
+    if series and kernel:
+        pkgs = nvidia_packages(series, kernel)
+        on = all(p in have for p in pkgs)
+        detail = ("For GeForce RTX and GTX 16 cards and newer: the best performance in games, with Vulkan, CUDA "
+                  "and video encoding. Signed for Secure Boot." if series == "620" else
+                  "The last NVIDIA driver for GeForce GTX 750 to GTX 10 cards (Maxwell, Pascal, Volta). Signed for Secure Boot.")
+        return ([option(f"nvidia{series}", f"NVIDIA driver {series}" + (" (open kernel modules)" if series == "620" else ""),
+                        detail, pkgs, have=on, recommended=True, removable=True, remove=ours or pkgs),
+                 nouveau], "", pkgs, package_version(f"nvidia-{series}xx-utils-tkg"))
+    if series:
+        return ([option("later", "NVIDIA driver with a ChoutesOS kernel",
+                        "The NVIDIA driver of ChoutesOS is built for ChoutesOS Modern and ChoutesOS LTS. Start one of "
+                        "them first (Settings > Kernel); the driver is offered then.", have=not ours, recommended=True)],
+                "The NVIDIA driver is offered with the ChoutesOS kernels.", [], "")
+    return ([option("nouveau", "Open-source driver (Nouveau)",
+                    "This card is older than the NVIDIA drivers that are still maintained (Kepler and older); "
+                    "the open-source driver is the one that works.", have=True, recommended=True)],
+            "NVIDIA no longer makes drivers for this card.", [], "")
+
+
+def android_info():
+    """Android apps (Waydroid): what this computer has, what is installed, and the apps."""
+    try:
+        fs = Path("/proc/filesystems").read_text()
+    except OSError:
+        fs = ""
+    binder = bool(re.search(r"\bbinder\b", fs)) or Path("/dev/binderfs").exists() or Path("/dev/binder").exists()
+    wayland = os.environ.get("XDG_SESSION_TYPE") == "wayland" or bool(os.environ.get("WAYLAND_DISPLAY"))
+    gpus = [d for d in pci_devices() if d["class"] in ("0300", "0302", "0380")]
+    nvidia_only = bool(gpus) and all(d["vendor"] == "10de" for d in gpus)
+    installed = shutil.which("waydroid") is not None
+    initialized = any(Path(p).is_file() for p in ("/var/lib/waydroid/images/system.img",
+                                                  "/usr/share/waydroid-extra/images/system.img"))
+    running, apps = False, []
+    if installed and initialized:
+        status = run(["waydroid", "status"], timeout=15)
+        running = bool(re.search(r"^Session:\s*RUNNING", status, re.M))
+        if running:
+            name = None
+            for line in run(["waydroid", "app", "list"], timeout=30).splitlines():
+                if line.startswith("Name:"):
+                    name = line.split(":", 1)[1].strip()
+                elif line.startswith("packageName:") and name is not None:
+                    apps.append({"name": name, "id": line.split(":", 1)[1].strip()})
+                    name = None
+    return {"binder": binder, "wayland": wayland, "nvidiaOnly": nvidia_only, "installed": installed,
+            "version": package_version("waydroid") if installed else "", "initialized": initialized,
+            "running": running, "apps": sorted(apps, key=lambda a: a["name"].lower())}
+
+
+def android_session():
+    """The Android session runs (started when it does not); True when it runs."""
+    if re.search(r"^Session:\s*RUNNING", run(["waydroid", "status"], timeout=15), re.M):
+        return True
+    subprocess.Popen(["waydroid", "session", "start"], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                     stderr=subprocess.DEVNULL, start_new_session=True)
+    for _ in range(60):
+        time.sleep(2)
+        if re.search(r"^Session:\s*RUNNING", run(["waydroid", "status"], timeout=15), re.M):
+            return True
+    return False
+
+
+def android_install_apk(path):
+    info = {}
+    path = path[7:] if path.startswith("file://") else path
+    if not path.lower().endswith(".apk") or not Path(path).is_file():
+        info["message"] = "error: Choose an APK file."
+    elif not android_session():
+        info["message"] = "error: Android did not start. Press Start Android, then try again."
+    else:
+        out = subprocess.run(["waydroid", "app", "install", path], capture_output=True, text=True, errors="replace", timeout=600)
+        info["message"] = ("ok: " + f"{Path(path).name} is installed; it is in the menu.") if out.returncode == 0 \
+            else ("error: " + (out.stderr.strip().splitlines() or ["The app could not be installed."])[-1])
+    return dict(android_info(), **info)
+
+
+def android_remove_app(package):
+    if re.fullmatch(r"[A-Za-z0-9._]{3,200}", package or "") and android_session():
+        subprocess.run(["waydroid", "app", "remove", package], capture_output=True, timeout=300)
+    return android_info()
+
+
+def secureboot_info():
+    """Secure Boot of this computer and of ChoutesOS (the helper's status, read as the user)."""
+    info = {"uefi": Path("/sys/firmware/efi").is_dir()}
+    for line in run([SECUREBOOT_HELPER, "status"], timeout=30).splitlines():
+        if "=" in line:
+            key, value = line.split("=", 1)
+            info[key.strip()] = value.strip()
+    try:
+        info["password"] = (Path(f"/run/choutes-secureboot/{os.getuid()}")).read_text().strip()
+    except OSError:
+        info["password"] = ""
+    return info
+
+
 def main():
     parser = argparse.ArgumentParser(description="Choutes Project desktop tools")
     parser.add_argument("--app", choices=list(APPS_QML) + ["update"], default="welcome")
-    parser.add_argument("--page", choices=PAGES + list(PAGE_ALIASES), default="welcome")
+    parser.add_argument("--page", choices=PAGES + list(PAGE_ALIASES) + SETTINGS_KEYS + list(SETTINGS_TOOL_PAGES), default="welcome")
     parser.add_argument("--autostart", action="store_true")
     parser.add_argument("--background", action="store_true")
     parser.add_argument("--weekly", action="store_true")
@@ -4677,6 +5040,11 @@ def main():
     args = parser.parse_args()
     if args.show and not re.fullmatch(r"(flathub|flatpark|ref|pkg|pacman|aur):[A-Za-z0-9._+-]{1,200}", args.show):
         args.show = ""
+    # ChoutesOS Settings: the page to open (the tools of earlier versions open their page).
+    if args.app == "settings":
+        args.page = SETTINGS_TOOL_PAGES.get(args.page, args.page)
+        if args.page not in SETTINGS_KEYS:
+            args.page = "overview"
 
     # Software Update is part of Software: its Updates page.
     if args.app == "update":
@@ -5259,6 +5627,120 @@ def main():
         def startPage(self):
             return PAGE_ALIASES.get(args.page, args.page) if self._app == "welcome" else args.page
 
+
+
+        # ===== Pack 311: Android apps and Secure Boot =====
+        _apkPicked = pyqtSignal(str)
+
+        @pyqtProperty(str, notify=extraChanged)
+        def androidInfo(self):
+            return getattr(self, "_androidInfo", "")
+
+        @pyqtSlot()
+        def refreshAndroid(self):
+            self._background("android", android_info)
+
+        @pyqtSlot()
+        def setupAndroid(self):
+            self._start("android", "pkexec", [ANDROID_HELPER, "setup"], restart=False, after=self.refreshAndroid,
+                        done="Done. Android is ready: press Start Android.")
+
+        @pyqtSlot()
+        def startAndroid(self):
+            QProcess.startDetached("waydroid", ["show-full-ui"])
+            QTimer.singleShot(20000, self.refreshAndroid)
+
+        @pyqtSlot()
+        def chooseApk(self):
+            if not shutil.which("kdialog") or getattr(self, "_picking", False):
+                return
+            self._picking = True
+            if not getattr(self, "_apkConnected", False):
+                self._apkPicked.connect(self.installApk)
+                self._apkConnected = True
+            start = Path.home() / "Downloads"
+            start = start if start.is_dir() else Path.home()
+
+            def work():
+                try:
+                    out = subprocess.run(["kdialog", "--title", "Choose an Android app (APK)", "--getopenfilename",
+                                          str(start), "*.apk *.APK|Android apps (*.apk)"],
+                                         capture_output=True, text=True, errors="replace", timeout=6 * 3600)
+                    if out.returncode == 0 and out.stdout.strip():
+                        self._apkPicked.emit(out.stdout.strip())
+                except (OSError, subprocess.SubprocessError):
+                    pass
+                finally:
+                    self._picking = False
+            threading.Thread(target=work, daemon=True).start()
+
+        @pyqtSlot(str)
+        def installApk(self, path):
+            self._background("android", lambda: android_install_apk(path))
+
+        @pyqtSlot(str)
+        def openAndroidApp(self, package):
+            if re.fullmatch(r"[A-Za-z0-9._]{3,200}", package or ""):
+                QProcess.startDetached("waydroid", ["app", "launch", package])
+
+        @pyqtSlot(str)
+        def removeAndroidApp(self, package):
+            self._background("android", lambda: android_remove_app(package))
+
+        @pyqtProperty(str, notify=extraChanged)
+        def secureBootInfo(self):
+            return getattr(self, "_secureBootInfo", "")
+
+        @pyqtSlot()
+        def refreshSecureBoot(self):
+            self._background("secureBoot", secureboot_info)
+
+        @pyqtSlot()
+        def prepareSecureBoot(self):
+            self._start("secureboot", "pkexec", [SECUREBOOT_HELPER, "prepare"], restart=True, after=self.refreshSecureBoot,
+                        done="Done. Restart, then follow the steps on the blue screen.")
+
+        # ===== ChoutesOS Settings (pack 310) =====
+        overviewChanged = pyqtSignal()
+        _overviewLoaded = pyqtSignal(str)
+
+        @pyqtProperty(str, constant=True)
+        def settingsGroups(self):
+            if getattr(self, "_settingsGroups", None) is None:
+                self._settingsGroups = json.dumps(settings_groups())
+            return self._settingsGroups
+
+        @pyqtProperty(str, notify=overviewChanged)
+        def overviewInfo(self):
+            return getattr(self, "_overview", "")
+
+        def _overviewReady(self, text):
+            self._overview = text
+            self.overviewChanged.emit()
+
+        @pyqtSlot()
+        def refreshOverview(self):
+            if not getattr(self, "_overviewConnected", False):
+                self._overviewLoaded.connect(self._overviewReady)
+                self._overviewConnected = True
+
+            def work():
+                try:
+                    text = json.dumps(overview_info())
+                except Exception as error:      # the page shows what it has, never stops
+                    log_problem("overview", error)
+                    text = json.dumps({"version": current_version() or ""})
+                self._overviewLoaded.emit(text)
+            threading.Thread(target=work, daemon=True).start()
+
+        @pyqtSlot(str, result=bool)
+        def openModule(self, module):
+            """A KDE settings module of a Settings category, in its own window."""
+            if module not in installed_modules():
+                return False
+            ok = QProcess.startDetached("kcmshell6", [module])
+            return bool(ok[0] if isinstance(ok, tuple) else ok)
+
         @pyqtProperty(str, constant=True)
         def dataDir(self):
             return str(SHARE)
@@ -5464,7 +5946,7 @@ def main():
 
         @pyqtSlot(str)
         def removeKernel(self, name):
-            if not re.fullmatch(r"linux(-[a-z0-9]+)*", name or "") or name.startswith("linux-choutesproject"):
+            if not re.fullmatch(r"linux(-[a-z0-9]+)*", name or "") or name.startswith(("linux-choutesproject", "choutesos-")):
                 return
             self._start("kernel", "pkexec", [UPDATE_HELPER, "kernel", "remove", name], restart=False,
                         after=self.refreshKernel, done=f"Done. {name} is removed.")
@@ -7905,11 +8387,115 @@ def main():
                            "--why=Installing updates", "--mode=block", *command]
             process.start(command[0], command[1:])
 
+
+    class SettingsHost(QObject):
+        """The pages of ChoutesOS Settings (pack 310): each page is made once, when it is first
+        opened, into the area on the right of the Settings window, with the backend of its tool in
+        its own QML context (so Drivers, Kernel, Cleaner and the others keep their own settings and
+        tasks, exactly as in their windows)."""
+        currentChanged = pyqtSignal()
+
+        def __init__(self, root_backend, sample=False):
+            super().__init__()
+            self.engine = None
+            self._root = root_backend
+            self._sample = sample
+            self._current = ""
+            self._pages, self._keep, self._backends = {}, [], {"settings": root_backend}
+
+        @pyqtProperty(str, notify=currentChanged)
+        def current(self):
+            return self._current
+
+        def _host(self):
+            from PyQt6.QtQuick import QQuickWindow
+
+            def find(item):
+                for child in item.childItems():
+                    if child.objectName() == "pageHost":
+                        return child
+                    found = find(child)
+                    if found is not None:
+                        return found
+                return None
+            for obj in self.engine.rootObjects():
+                win = obj if isinstance(obj, QQuickWindow) else sip.cast(obj, QQuickWindow)
+                host = find(win.contentItem())
+                if host is not None:
+                    return host
+            return None
+
+        def _backend(self, name):
+            if name not in self._backends:
+                b = Backend(name)
+                if name == "store":
+                    if self._sample:
+                        b.loadStore(sample=True)
+                        b.useState({"updates": SAMPLE_UPDATES, "checked_at": time.time()})
+                    else:
+                        b.loadStore()
+                        b.useState(read_state())
+                        if not paused_until() and time.time() - read_state().get("checked_at", 0) > STORE_OPEN_RECHECK:
+                            QTimer.singleShot(800, b._check)
+                elif name == "drivers" and not self._sample:
+                    QTimer.singleShot(200, b.scanDrivers)
+                elif name == "cleaner":
+                    if self._sample:
+                        b._cleanerLoaded("ready", json.dumps(SAMPLE_CLEANER), "")
+                    else:
+                        QTimer.singleShot(200, b.scanCleaner)
+                self._backends[name] = b
+            return self._backends[name]
+
+        def problems(self):
+            return list(getattr(self, "_problems", []))
+
+        @pyqtSlot(str)
+        def show(self, key):
+            from PyQt6.QtQml import QQmlComponent, QQmlContext
+            from PyQt6.QtQuick import QQuickItem
+            key = SETTINGS_TOOL_PAGES.get(key, key)
+            group = next((g for g in SETTINGS_GROUPS if g["key"] == key), None)
+            if group is None or self.engine is None:
+                key = "overview"
+                group = SETTINGS_GROUPS[0]
+            host = self._host()
+            if host is None:
+                return
+            if key not in self._pages:
+                if "modules" in group:
+                    qml, name = "ModulesPage.qml", "settings"
+                else:
+                    qml, name = SETTINGS_PAGES[key]
+                context = QQmlContext(self.engine.rootContext())
+                context.setContextProperty("backend", self._backend(name))
+                component = QQmlComponent(self.engine, QUrl.fromLocalFile(str(SHARE / qml)))
+                if component.isError():
+                    self._problems = getattr(self, "_problems", []) + [f"{qml}: " + "; ".join(e.toString() for e in component.errors())]
+                    print(f"error: {qml}: " + "; ".join(e.toString() for e in component.errors()), file=sys.stderr)
+                    return
+                obj = component.beginCreate(context)
+                if obj is None:
+                    self._problems = getattr(self, "_problems", []) + [f"{qml} could not be made"]
+                    return
+                item = obj if isinstance(obj, QQuickItem) else sip.cast(obj, QQuickItem)
+                if "modules" in group:
+                    item.setProperty("groupKey", key)
+                item.setParentItem(host)
+                component.completeCreate()
+                self._keep.append((context, component, item))
+                self._pages[key] = item
+            for name, item in self._pages.items():
+                item.setVisible(name == key)
+            if key != self._current:
+                self._current = key
+                self.currentChanged.emit()
+
     app_name = "welcome" if args.autostart else args.app
     titles = {"welcome": "Welcome to Choutes Project", "drivers": "Drivers", "store": "Software",
               "cleaner": "Cleaner", "reset": "Reset System", "whatsnew": "What's New",
               "setup": "Choutes Project Setup", "kernel": "Kernel Manager", "games": "Game Center",
-              "restore": "Restore Points", "health": "System Health", "windows": "Windows App Support"}
+              "restore": "Restore Points", "health": "System Health", "windows": "Windows App Support", "settings": "Settings", "android": "Android Apps"}
     app = QGuiApplication(sys.argv)
     app.setApplicationName(f"choutes-{app_name}")
     app.setApplicationDisplayName(titles[app_name])
@@ -7919,20 +8505,23 @@ def main():
                             "whatsnew": "choutes-whats-new", "setup": "choutes-setup",
                             "kernel": "choutes-kernel-manager", "games": "choutes-game-center",
                             "restore": "choutes-restore-points", "health": "choutes-system-health",
-                            "windows": "choutes-windows-apps"}[app_name])
+                            "windows": "choutes-windows-apps", "settings": "choutesos-settings", "android": "choutesos-android"}[app_name])
     app.setWindowIcon(QIcon.fromTheme({"store": "choutes-store", "drivers": "choutes-drivers",
                                        "cleaner": "choutes-cleaner", "reset": "choutes-reset",
                                        "whatsnew": "choutes", "setup": "choutes-profile-both",
                                        "kernel": "choutes-kernel-manager", "games": "choutes-game-center",
                                        "restore": "choutes-restore-points", "health": "choutes-system-health",
-                                       "windows": "choutes-windows-apps"}.get(app_name, "choutes")))
+                                       "windows": "choutes-windows-apps", "settings": "choutesos-settings", "android": "choutesos-android"}.get(app_name, "choutes")))
 
     theme = Theme(app)
 
-    def load(name, backend):
+    def load(name, backend, host=None):
         engine = QQmlApplicationEngine()
         engine.rootContext().setContextProperty("theme", theme)
         engine.rootContext().setContextProperty("backend", backend)
+        if host is not None:
+            host.engine = engine
+        engine.rootContext().setContextProperty("settingsHost", host)
         engine.load(QUrl.fromLocalFile(str(SHARE / APPS_QML[name])))
         return engine
 
@@ -8010,6 +8599,7 @@ def main():
             problems.append(f"the line icon {name} does not exist in ChoutesGlyph.qml")
 
         windows = {}
+        settings_hosts = []
         for name in APPS_QML:
             backend = Backend(name)
             backends.append(backend)    # kept alive as long as its window
@@ -8027,6 +8617,10 @@ def main():
                 backend._extraLoaded("health", json.dumps(health_info()))
             if name == "windows":
                 backend._extraLoaded("windows", json.dumps(windows_info()))
+            if name == "android":
+                backend._extraLoaded("android", json.dumps({"binder": True, "wayland": True, "nvidiaOnly": False,
+                                                             "installed": True, "version": "1.6.3-1", "initialized": True,
+                                                             "running": True, "apps": [{"name": "F-Droid", "id": "org.fdroid.fdroid"}]}))
             if name == "restore":
                 backend._extraLoaded("restore", json.dumps({"points": [
                     {"number": 12, "date": "2026-11-20 09:12:01", "description": "pacman -Syu", "kind": "pre", "pre": 0, "user": False, "cleanup": "number"},
@@ -8050,18 +8644,31 @@ def main():
                                                            "version": "1.0-1", "votes": 12, "maintainer": "example"})])
                 backend._discover = json.dumps([{"id": "popular", "title": "Popular on Flathub",
                                                  "apps": [store.card(e) for e in store.shop()[:4]]}])
-            engine = load(name, backend)
+            host = SettingsHost(backend, sample=True) if name == "settings" else None
+            engine = load(name, backend, host)
             engines.append(engine)
             if not engine.rootObjects():
                 problems.append(f"{APPS_QML[name]} could not be loaded")
                 continue
             windows[name] = (engine.rootObjects()[0], backend)
+            if host is not None:
+                settings_hosts.append(host)
 
         # Every window in the dark and in the light colours.
         for mode in ("dark", "light"):
             theme.force(mode == "dark")
             (out / mode).mkdir(exist_ok=True)
             for name, (window, backend) in windows.items():
+                if name == "settings":
+                    host = settings_hosts[0]
+                    for key in SETTINGS_KEYS:
+                        host.show(key)
+                        if host.current != key:
+                            problems.append(f"Settings: the page {key} did not open")
+                        draw(window, f"{mode}/settings-{key}.png")
+                    host.show("overview")
+                    problems.extend(p for p in host.problems() if p not in problems)
+                    continue
                 if name == "welcome":
                     for index, page in enumerate(PAGES):
                         window.setProperty("page", index)
@@ -8260,6 +8867,38 @@ def main():
     backend = Backend(app_name)
     backend._setupOnce = app_name == "setup" and args.once
     server = None
+    settings_host = None
+    if app_name == "settings":
+        from PyQt6.QtNetwork import QLocalServer, QLocalSocket
+        server_name = f"choutesos-settings-{os.getuid()}"
+        probe = QLocalSocket()
+        probe.connectToServer(server_name)
+        if probe.waitForConnected(400):
+            probe.write(args.page.encode())
+            probe.flush()
+            probe.waitForBytesWritten(500)
+            probe.disconnectFromServer()
+            return 0
+        QLocalServer.removeServer(server_name)
+        settings_server = QLocalServer()
+        settings_server.listen(server_name)
+        settings_host = SettingsHost(backend)
+
+        def settings_woken():
+            sock = settings_server.nextPendingConnection()
+            if sock is None:
+                return
+            sock.waitForReadyRead(300)
+            page = bytes(sock.readAll()).decode("utf-8", "ignore")[:24]
+            sock.disconnectFromServer()
+            settings_host.show(page)
+            from PyQt6.QtQuick import QQuickWindow
+            for obj in settings_host.engine.rootObjects():
+                win = obj if isinstance(obj, QQuickWindow) else sip.cast(obj, QQuickWindow)
+                win.show()
+                win.raise_()
+                win.requestActivate()
+        settings_server.newConnection.connect(settings_woken)
     if app_name == "store":
         # One Software (pack 280): opened again, the window that works comes back (also when it was
         # closed during an installation and works without a window).
@@ -8297,7 +8936,7 @@ def main():
         QTimer.singleShot(200, backend.scanDrivers)
     if app_name == "cleaner":
         QTimer.singleShot(200, backend.scanCleaner)
-    engine = load(app_name, backend)
+    engine = load(app_name, backend, settings_host)
     if not engine.rootObjects():
         print(f"error: {APPS_QML[app_name]} could not be loaded", file=sys.stderr)
         return 1

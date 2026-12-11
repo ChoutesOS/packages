@@ -1,0 +1,12 @@
+# ChoutesOS Secure Boot: the kernels are signed again after they change (only when the computer was
+# prepared for Secure Boot in Settings).
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Type = Path
+Target = usr/lib/modules/*/vmlinuz
+
+[Action]
+Description = Signing the kernels for Secure Boot...
+When = PostTransaction
+Exec = /usr/lib/choutes/secureboot sign

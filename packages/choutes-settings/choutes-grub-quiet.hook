@@ -8,8 +8,8 @@ Target = choutes-settings
 Target = choutes-branding
 Target = memtest86+
 Target = memtest86+-efi
-Target = linux-choutesproject
-Target = linux-choutesproject-lts
+Target = choutesos-modern
+Target = choutesos-lts
 
 [Action]
 Description = Preparing the Choutes Project boot menu...

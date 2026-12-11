@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Android Apps
+GenericName=Android apps
+Comment=Run Android apps on ChoutesOS (Waydroid)
+Exec=choutesos-settings android
+Icon=choutesos-android
+Terminal=false
+NoDisplay=true
+Categories=System;

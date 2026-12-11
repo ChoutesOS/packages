@@ -1,6 +1,6 @@
 # Maintainer: Choutes Project <admin@choutes.com>
 pkgname=choutes-first-start
-pkgver=5.0.0
+pkgver=6.0.0
 pkgrel=1
 pkgdesc='First start of Choutes Project: the account, the administrator password, and a check of the system files'
 arch=('any')
@@ -12,7 +12,8 @@ replaces=('choutesos-first-start')
 depends=('choutes-branding' 'choutes-plasma-theme' 'inter-font' 'pacman' 'plymouth' 'pyside6' 'python' 'qt6-declarative'
          'sddm' 'shadow' 'systemd' 'xorg-server' 'xorg-xinit' 'xorg-xsetroot')
 source=('first-start' 'FirstStart.qml' 'session' 'check-system' 'autologin-once'
-        'choutes-first-start.service' 'choutes-check-system.service' 'choutes-autologin-once.service')
+        'choutes-first-start.service' 'choutes-check-system.service' 'choutes-autologin-once.service'
+        'choutesos-rename.py')
 sha256sums=('4cdf62642b50a249795068bdda02c4109c579f70b030b226276cd7f92e7060ee'
             'dbd70b1d8fa77c047ab570d23132606bd8473fa383356e39f61214bda9429b5d'
             '007e7d57c005b56a40202598f5b3152b71abc66871f91d4881133eee2da4576f'
@@ -20,7 +21,8 @@ sha256sums=('4cdf62642b50a249795068bdda02c4109c579f70b030b226276cd7f92e7060ee'
             '5197de31b63d49685cefb3e86b226d99717ad6bb962e804fc0b271f7c0fc141d'
             'edf374b6c42aeaa1687938113d4724e5d2819b8739b937a22b7db042647fa715'
             'de8aa8c75b5c2cf79a351c1fcc686fc54d43288e6b381477c0c89f1d50fc5cc7'
-            '80c5e9bc7462a700ba427ff326f06b2e8b4078be3ead8ec0dfc9f910073e7c6a')
+            '80c5e9bc7462a700ba427ff326f06b2e8b4078be3ead8ec0dfc9f910073e7c6a'
+            '0edbbada29f587c74271f5bf72542f5c92c22127d6f3aafb5991c7923d28fe73')
 
 package() {
   local lib="${pkgdir}/usr/lib/choutes/first-start"
@@ -34,4 +36,5 @@ package() {
     install -Dm644 "${unit}.service" "${pkgdir}/usr/lib/systemd/system/${unit}.service"
   done
   install -dm755 "${pkgdir}/var/lib/choutes"
+  python3 -I "${srcdir}/choutesos-rename.py" "${pkgdir}"   # ChoutesOS is the system, Choutes Project the developer (§40)
 }

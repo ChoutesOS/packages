@@ -1,7 +1,7 @@
 # Maintainer: Choutes Project <admin@choutes.com>
 pkgname=choutes-release
 pkgver=2026.12.05
-pkgrel=2
+pkgrel=3
 pkgdesc='Choutes Project system identity and version (os-release), package mirror list and os-release hook'
 arch=('any')
 url='https://choutes.com'
@@ -21,8 +21,9 @@ source=('os-release'
         'choutes-snapshot'
         'choutes-snapshot-server'
         'choutes-snapshot-server.hook'
-        'choutes-release.install')
-sha256sums=('4464edc7111ac6211bc387ae65648d5332cc167fc36d9a51c97c614dd3fc2fcf'
+        'choutes-release.install'
+        'choutesos-rename.py')
+sha256sums=('a833ae7a6fa5720f4c28b2eedf358b197e27fbd677f56e47758138cfa63bfa31'
             'e65f510d886b7154f43fb0a644fbb8c2c8ca1bfb6e07a85467e96700fdf4c58a'
             '840dfae3afb61ab05592e1a937fd8522096363f6366e5e58d423fc1b5d209ae5'
             '9e95111a010d78af9fb34bbea24c57a2478639e28d7a92bd7fd3cce62e108c15'
@@ -30,7 +31,8 @@ sha256sums=('4464edc7111ac6211bc387ae65648d5332cc167fc36d9a51c97c614dd3fc2fcf'
             'bbbc97afe4d604a3453152258debf2c577f81b06a5e87a0895323ac79b4c394e'
             '5210a73685b2e7c36e922e89223b244ee01227ae3fdc78674744f200d9f8210b'
             '857bef2a0b755828e3cda601fa0aae525a7d5ea9c3876e7c163589461e43ee37'
-            '782904d1f09fece4bfddbbf689f68ff945619bfdeb34fec12c87506233f6a055')
+            '782904d1f09fece4bfddbbf689f68ff945619bfdeb34fec12c87506233f6a055'
+            '0edbbada29f587c74271f5bf72542f5c92c22127d6f3aafb5991c7923d28fe73')
 
 # The version of this package is the version of Choutes Project (YYYY.MM.DD, the date of the release).
 # A new Choutes Project release updates it on every installed system: the App Store then tells the
@@ -45,4 +47,5 @@ package() {
   # Pack 214: the download servers chosen in the installer (see snapshot-server).
   install -Dm755 "${srcdir}/choutes-snapshot-server" "${pkgdir}/usr/lib/choutes/snapshot-server"
   install -Dm644 "${srcdir}/choutes-snapshot-server.hook" "${pkgdir}/usr/share/libalpm/hooks/choutes-snapshot-server.hook"
+  python3 -I "${srcdir}/choutesos-rename.py" "${pkgdir}"   # ChoutesOS is the system, Choutes Project the developer (§40)
 }

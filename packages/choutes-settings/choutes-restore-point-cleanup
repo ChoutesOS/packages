@@ -1,0 +1,76 @@
+#!/usr/bin/python3 -I
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""ChoutesOS: restore points (snapper, config "root") older than 7 days are removed every day, so that the disk
+does not fill up with dozens of them (owner decision, 11 December 2026). Kept always:
+  - the newest restore point, even when it is older than 7 days (there is always one to go back to);
+  - restore points marked important (userdata important=yes, for example made by hand and kept);
+  - snapshot 0 (the running system) and any snapshot snapper cannot date.
+Run as root by choutes-restore-point-cleanup.timer. --dry-run lists what would be removed."""
+import datetime
+import json
+import shutil
+import subprocess
+import sys
+
+DAYS = 7
+DRY = "--dry-run" in sys.argv
+
+
+def log(msg):
+    print(f"restore-point-cleanup: {msg}", flush=True)
+
+
+def main():
+    if not shutil.which("snapper"):
+        log("snapper is not installed; nothing to do")
+        return 0
+    r = subprocess.run(["snapper", "--jsonout", "-c", "root", "list", "--disable-used-space"],
+                       capture_output=True, text=True)
+    if r.returncode != 0:   # an older snapper without --disable-used-space
+        r = subprocess.run(["snapper", "--jsonout", "-c", "root", "list"], capture_output=True, text=True)
+    if r.returncode != 0:
+        log(f"no restore points of root ({r.stderr.strip()[:200]}); nothing to do")
+        return 0
+    try:
+        points = json.loads(r.stdout).get("root", [])
+    except (json.JSONDecodeError, AttributeError) as e:
+        log(f"the list of snapper cannot be read: {e}")
+        return 1
+    dated = []
+    for p in points:
+        n = p.get("number", 0)
+        if not n:
+            continue
+        try:
+            when = datetime.datetime.strptime(p.get("date", ""), "%Y-%m-%d %H:%M:%S")
+        except ValueError:
+            continue
+        dated.append((n, when, p))
+    if not dated:
+        log("no restore points")
+        return 0
+    newest = max(n for n, _, _ in dated)
+    limit = datetime.datetime.now() - datetime.timedelta(days=DAYS)
+    old = []
+    for n, when, p in dated:
+        important = str((p.get("userdata") or {}).get("important", "")).lower() in ("yes", "true", "1")
+        if n == newest or important or when >= limit:
+            continue
+        old.append(n)
+    if not old:
+        log(f"{len(dated)} restore points, none older than {DAYS} days to remove")
+        return 0
+    log(f"{len(dated)} restore points; removing {len(old)} older than {DAYS} days: {' '.join(map(str, old))}")
+    if DRY:
+        return 0
+    # One call: snapper removes them together (and frees the space once).
+    d = subprocess.run(["snapper", "-c", "root", "delete", "--sync"] + [str(n) for n in old], capture_output=True, text=True)
+    if d.returncode != 0:
+        log(f"snapper could not remove them: {d.stderr.strip()[:300]}")
+        return 1
+    log("done")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

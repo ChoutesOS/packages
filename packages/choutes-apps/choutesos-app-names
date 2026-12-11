@@ -1,0 +1,83 @@
+#!/usr/bin/python3 -I
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""ChoutesOS launcher names and icons of the everyday applications (directive v12 §7.3 and §34.4):
+Photos for Gwenview, Music for Elisa, and the others. The programs stay the upstream ones: each name
+is a copy of the application's own launcher file with only Name, GenericName and Icon changed (Exec,
+TryExec, DBusActivatable, StartupWMClass, MimeType and everything else stay as they are), written to
+/var/lib/choutes/app-names/applications. That folder comes first in XDG_DATA_DIRS of the desktop
+(/etc/xdg/plasma-workspace/env/choutesos-app-names.sh), so the same launcher ID shows the ChoutesOS
+name; nothing of the applications' packages is changed, and an uninstalled application loses its
+copy. Run after every package change (pacman hook), after Flatpak changes (systemd path unit), and at
+the start of the computer.  --check: prints what would be written, writes nothing."""
+import sys
+from pathlib import Path
+
+OUT = Path("/var/lib/choutes/app-names/applications")
+SOURCES = [Path("/usr/share/applications"), Path("/var/lib/flatpak/exports/share/applications")]
+NAMES = {
+    "org.kde.dolphin": ("Files", "File manager", "choutesos-files"),
+    "org.kde.konsole": ("Terminal", "Terminal", "choutesos-terminal"),
+    "org.kde.kate": ("Text Editor", "Text editor", "choutesos-text-editor"),
+    "org.kde.kwrite": None,           # Kate is the Text Editor; KWrite keeps its own name
+    "org.kde.kcalc": ("Calculator", "Calculator", "choutesos-calculator"),
+    "org.kde.gwenview": ("Photos", "Image viewer", "choutesos-photos"),
+    "org.kde.haruna": ("Media Player", "Video player", "choutesos-media-player"),
+    "org.kde.elisa": ("Music", "Music player", "choutesos-music"),
+    "io.missioncenter.MissionCenter": ("Task Manager", "System monitor", "choutesos-task-manager"),
+}
+CHANGED = ("Name", "GenericName", "Icon")
+
+
+def rewrite(text, name, generic, icon):
+    out, group = [], ""
+    for line in text.splitlines():
+        stripped = line.strip()
+        if stripped.startswith("["):
+            group = stripped
+        if group == "[Desktop Entry]" and "=" in stripped and not stripped.startswith("#"):
+            key = stripped.split("=", 1)[0].strip()
+            base = key.split("[", 1)[0]
+            if base in CHANGED:
+                if key != base:
+                    continue             # the translations of the upstream name are left out
+                line = f"{base}=" + {"Name": name, "GenericName": generic, "Icon": icon}[base]
+        out.append(line)
+    if not any(l.startswith("GenericName=") for l in out):
+        at = next(i for i, l in enumerate(out) if l.startswith("Name="))
+        out.insert(at + 1, f"GenericName={generic}")
+    return "\n".join(out) + "\n"
+
+
+def main():
+    check = "--check" in sys.argv
+    wanted = {}
+    for app, names in NAMES.items():
+        if names is None:
+            continue
+        for folder in SOURCES:
+            src = folder / f"{app}.desktop"
+            if src.is_file():
+                text = src.read_text(encoding="utf-8", errors="replace")
+                if "[Desktop Entry]" in text and "\nName=" in text:
+                    wanted[f"{app}.desktop"] = rewrite(text, *names)
+                break
+    if check:
+        for file, text in wanted.items():
+            print(f"== {file}\n{text}")
+        return 0
+    OUT.mkdir(parents=True, exist_ok=True)
+    for file, text in wanted.items():
+        target = OUT / file
+        if not target.exists() or target.read_text(encoding="utf-8", errors="replace") != text:
+            tmp = target.with_suffix(".tmp")
+            tmp.write_text(text, encoding="utf-8")
+            tmp.chmod(0o644)
+            tmp.replace(target)
+    for old in OUT.glob("*.desktop"):
+        if old.name not in wanted:
+            old.unlink()
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

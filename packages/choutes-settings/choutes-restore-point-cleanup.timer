@@ -1,0 +1,11 @@
+[Unit]
+Description=Remove restore points older than 7 days, once a day
+
+[Timer]
+OnBootSec=8min
+OnUnitActiveSec=1d
+Persistent=true
+RandomizedDelaySec=10min
+
+[Install]
+WantedBy=timers.target

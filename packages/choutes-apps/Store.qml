@@ -1278,7 +1278,9 @@ Window {
         { view: "installed", category: "", title: qsTr("Installed"), glyph: "apps", c1: "#6EE7A1", c2: "#16804A" },
         { view: "updates", category: "", title: qsTr("Updates"), glyph: "download", c1: "#FF9AA8", c2: "#D62F4B" },
         { view: "settings", category: "", title: qsTr("Settings"), glyph: "settings", c1: "#C3C9DA", c2: "#5B6480" },
-        { view: "appimages", category: "", title: qsTr("AppImages"), glyph: "package", c1: "#FFC86B", c2: "#C26A12" }
+        { view: "appimages", category: "", title: qsTr("AppImages"), glyph: "package", c1: "#FFC86B", c2: "#C26A12" },
+        { view: "windows", category: "", title: qsTr("Windows apps"), glyph: "package", c1: "#7FB2FF", c2: "#2459D6" },
+        { view: "android", category: "", title: qsTr("Android apps"), glyph: "apps", c1: "#5BE3A0", c2: "#128A4F" }
     ]
     readonly property int navIndex: {
         var v = root.view === "details" ? root.backView : root.view;
@@ -1327,6 +1329,15 @@ Window {
                         entry: modelData
                         slot: index
                     }
+                }
+                // Applications of other systems (pack 311): Windows programs and Android apps.
+                RailItem {
+                    entry: root.navItems[12]
+                    slot: 12
+                }
+                RailItem {
+                    entry: root.navItems[13]
+                    slot: 13
                 }
             }
         }
@@ -1730,9 +1741,22 @@ Window {
     }
 
     // Content --------------------------------------------------------------------------------
+    // Windows apps and Android apps (pack 311): the pages of Settings, here in the place of the list.
+    Loader {
+        id: platformPage
+        anchors.left: tabs.right
+        anchors.right: parent.right
+        anchors.top: topBar.bottom
+        anchors.bottom: taskBar.top
+        active: root.view === "windows" || root.view === "android"
+        visible: active
+        source: root.view === "android" ? "AndroidAppsPage.qml" : root.view === "windows" ? "WindowsAppsPage.qml" : ""
+    }
+
     Flickable {
         id: flick
         objectName: "page"    // found by the package check
+        visible: !platformPage.active
         anchors.left: tabs.right
         anchors.right: parent.right
         anchors.top: topBar.bottom

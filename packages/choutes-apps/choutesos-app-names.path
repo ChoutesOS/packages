@@ -1,0 +1,9 @@
+# Flatpak applications installed or removed (Task Manager is Mission Center from Flathub).
+[Unit]
+Description=ChoutesOS launcher names after Flatpak changes
+
+[Path]
+PathChanged=/var/lib/flatpak/exports/share/applications
+
+[Install]
+WantedBy=multi-user.target

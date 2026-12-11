@@ -314,7 +314,7 @@ case "${mode}" in
       R)
         for p in "${files[@]}"; do
           name_ok "${p}" || fail "Not a package name: ${p}"
-          [[ "${p}" =~ ^(base|base-devel|linux-firmware.*|linux-api-headers|linux-choutesproject.*|systemd.*|glibc|pacman.*|plasma.*|kwin.*|sddm.*|choutes-.*|grub|mkinitcpio.*|networkmanager.*|sudo|polkit.*|mesa|lib32-mesa|nvidia.*|paru.*|steam)$ ]] \
+          [[ "${p}" =~ ^(base|base-devel|linux-firmware.*|linux-api-headers|choutesos-modern.*|choutesos-lts.*|linux-choutesproject.*|systemd.*|glibc|pacman.*|plasma.*|kwin.*|sddm.*|choutes-.*|grub|mkinitcpio.*|networkmanager.*|sudo|polkit.*|mesa|lib32-mesa|nvidia.*|paru.*|steam)$ ]] \
             && fail "${p} is a part of Choutes Project and is not removed."
         done
         pacman -R "${args[@]}" -- "${files[@]}" ;;
@@ -425,7 +425,7 @@ case "${mode}" in
         *)
           grep -qxF -- "${p}" /usr/share/choutes/system-packages 2>/dev/null \
             && fail "${p} is a part of Choutes Project and cannot be removed here."
-          [[ "${p}" =~ ^(base|base-devel|linux-firmware.*|linux-api-headers|linux-choutesproject.*|systemd.*|glibc|pacman.*|plasma.*|kwin.*|sddm.*|choutes-.*|grub|mkinitcpio.*|networkmanager.*|pipewire.*|wireplumber|sudo|polkit.*|dolphin|konsole|systemsettings|flatpak|xdg-desktop-portal.*|mesa|lib32-mesa|nvidia.*|calamares.*|kio.*|breeze.*|qt6-.*|kf6-.*|python.*|paru.*|cups.*|ghostscript|lib32-libcups|wine.*)$ ]] \
+          [[ "${p}" =~ ^(base|base-devel|linux-firmware.*|linux-api-headers|choutesos-modern.*|choutesos-lts.*|linux-choutesproject.*|systemd.*|glibc|pacman.*|plasma.*|kwin.*|sddm.*|choutes-.*|grub|mkinitcpio.*|networkmanager.*|pipewire.*|wireplumber|sudo|polkit.*|dolphin|konsole|systemsettings|flatpak|xdg-desktop-portal.*|mesa|lib32-mesa|nvidia.*|calamares.*|kio.*|breeze.*|qt6-.*|kf6-.*|python.*|paru.*|cups.*|ghostscript|lib32-libcups|wine.*)$ ]] \
             && fail "${p} is a part of Choutes Project and cannot be removed here."
           # Pack 264: other kernels (linux-cachyos, linux-zen, ...) are the user's own and can be
           # removed, but never the kernel that runs now, and never the last one (remove-guard).

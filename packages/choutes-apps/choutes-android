@@ -1,0 +1,29 @@
+#!/usr/bin/bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# ChoutesOS Android apps (directive v12 §12.2), the steps that need the administrator:
+#   android setup   install Waydroid (Arch Linux repository), start its container service, and download
+#                   the Android system (LineageOS for Waydroid, without Google apps), once.
+# Run by Settings > Android Apps and Software > Android apps through pkexec.
+set -u
+export LC_ALL=C.UTF-8
+fail() { echo "$*"; exit 1; }
+(( EUID == 0 )) || fail "This helper must run as root."
+[[ "${1:-}" == setup ]] || fail "Usage: android setup"
+grep -qw binder /proc/filesystems 2>/dev/null || [[ -e /dev/binderfs || -e /dev/binder ]] \
+  || fail "This kernel has no Android binder. Start ChoutesOS Modern or ChoutesOS LTS first (Settings > Kernel)."
+pgrep -x pacman >/dev/null && fail "Another installation or update is running. Wait until it ends, then try again."
+if ! pacman -Q waydroid >/dev/null 2>&1; then
+  # shellcheck source=/dev/null
+  . /usr/lib/choutes/pacman-token.sh
+  choutes_pacman_token
+  echo "Installing Waydroid…"
+  pacman -S --needed --noconfirm waydroid || fail "Waydroid could not be installed. Connect to the internet and try again."
+fi
+echo "Starting the Android container…"
+systemctl enable --now waydroid-container.service || fail "The Android container could not be started."
+if [[ ! -f /var/lib/waydroid/images/system.img && ! -f /usr/share/waydroid-extra/images/system.img ]]; then
+  echo "Downloading the Android system (about 1 GB)…"
+  waydroid init -s VANILLA || fail "The Android system could not be downloaded. Check the internet connection and try again."
+  systemctl restart waydroid-container.service || true
+fi
+echo "Done. Android is ready."

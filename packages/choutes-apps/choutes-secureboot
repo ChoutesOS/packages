@@ -1,0 +1,146 @@
+#!/usr/bin/bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# ChoutesOS Secure Boot (directive v12 §43.9 to §43.15). The chain: the shim of Microsoft (shim-signed)
+# → GRUB signed with the Machine Owner Key of this computer → the kernels signed with the same key →
+# their modules, signed when the ChoutesOS kernels and their NVIDIA drivers are built. The key is made on
+# this computer and never leaves it (/var/lib/choutes/secureboot, the private key readable by root only);
+# no key of Choutes Project is needed. Secure Boot stays optional: the earlier start entry stays.
+#   secureboot status    key=value lines (any user)
+#   secureboot prepare   make the key, install shim + signed GRUB, sign the kernels, hand the key to the
+#                        firmware for enrolment at the next start (one-time password)   (root)
+#   secureboot sign      sign the kernels (and GRUB again) after updates; nothing without a key (root, hook)
+set -u
+export LC_ALL=C.UTF-8
+DIR=/var/lib/choutes/secureboot
+KEY="${DIR}/MOK.key"; CRT="${DIR}/MOK.crt"; CER="${DIR}/MOK.cer"
+# The shim of Microsoft from the package shim-signed (its folder changed between versions).
+SHIM="$(dirname "$(find /usr/share/shim-signed /usr/lib/efi/shim -name shimx64.efi 2>/dev/null | sort -V | tail -n 1)" 2>/dev/null)"
+ID=ChoutesOS-SecureBoot
+# GRUB cannot load modules from the disk under Secure Boot: everything the ChoutesOS boot menu uses is
+# built into the signed image.
+MODULES="all_video boot btrfs cat chain configfile echo efifwsetup efinet ext2 fat font gettext gfxmenu gfxterm
+ gfxterm_background gzio halt help iso9660 jpeg keystatus loadenv loopback linux ls lsefi lsefimmap lsefisystab
+ memdisk minicmd normal ntfs part_apple part_msdos part_gpt password_pbkdf2 png probe reboot regexp search
+ search_fs_uuid search_fs_file search_label sleep smbios squash4 test true video xfs zstd cpuid play tpm
+ cryptodisk luks luks2 lvm mdraid09 mdraid1x raid5rec raid6rec"
+fail() { echo "$*"; exit 1; }
+
+esp() {
+  local m
+  for m in /boot/efi /efi /boot; do
+    if [[ "$(findmnt -n -o FSTYPE --target "${m}" 2>/dev/null)" == vfat ]] && [[ -d "${m}/EFI" ]]; then echo "${m}"; return 0; fi
+  done
+  return 1
+}
+sb_state() {
+  local f=/sys/firmware/efi/efivars/SecureBoot-8be4df61-93ca-11d2-aa0d-00e098032b8c v
+  [[ -r "${f}" ]] || { echo unknown; return; }
+  v="$(od -An -t u1 -j 4 -N 1 "${f}" 2>/dev/null | tr -d ' ')"
+  [[ "${v}" == 1 ]] && echo on || echo off
+}
+kernels() { ls /boot/vmlinuz-* 2>/dev/null; }
+
+case "${1:-}" in
+  status)
+    [[ -d /sys/firmware/efi ]] && echo "uefi=1" || { echo "uefi=0"; exit 0; }
+    echo "secureboot=$(sb_state)"
+    [[ -s "${CRT}" ]] && echo "key=1" || echo "key=0"
+    enrolled=0; pending=0
+    if [[ -s "${CER}" ]] && command -v mokutil >/dev/null; then
+      t="$(mokutil --test-key "${CER}" 2>&1)"
+      [[ "${t}" == *"already enrolled"* ]] && enrolled=1
+      mokutil --list-new 2>/dev/null | grep -q "ChoutesOS Secure Boot key" && pending=1
+    fi
+    echo "enrolled=${enrolled}"; echo "pending=${pending}"
+    e="$(esp)" && [[ -f "${e}/EFI/${ID}/shimx64.efi" && -f "${e}/EFI/${ID}/grubx64.efi" ]] && echo "shim=1" || echo "shim=0"
+    n=0; bad=0
+    for k in $(kernels); do
+      n=$((n + 1))
+      if ! { [[ -s "${CRT}" ]] && sbverify --cert "${CRT}" "${k}" >/dev/null 2>&1; }; then bad=$((bad + 1)); fi
+    done
+    echo "kernels=${n}"; echo "kernels_unsigned=${bad}"
+    exit 0
+    ;;
+  prepare|sign) ;;
+  *) fail "Usage: secureboot status|prepare|sign" ;;
+esac
+
+(( EUID == 0 )) || fail "This helper must run as root."
+[[ -d /sys/firmware/efi ]] || fail "This computer starts in BIOS (legacy) mode: Secure Boot does not apply."
+for t in sbsign sbverify openssl grub-install efibootmgr mokutil; do
+  command -v "${t}" >/dev/null || fail "${t} is missing (packages sbsigntools, openssl, grub, efibootmgr, mokutil)."
+done
+
+sign_file() {   # sign_file FILE: signed in place, unless it is signed with this key already
+  local f="$1" tmp
+  sbverify --cert "${CRT}" "${f}" >/dev/null 2>&1 && return 0
+  tmp="$(mktemp "${f}.XXXX")"
+  sbsign --key "${KEY}" --cert "${CRT}" --output "${tmp}" "${f}" >/dev/null 2>&1 || { rm -f "${tmp}"; return 1; }
+  chmod --reference="${f}" "${tmp}" 2>/dev/null || chmod 644 "${tmp}"
+  mv -f "${tmp}" "${f}"
+  sbverify --cert "${CRT}" "${f}" >/dev/null 2>&1
+}
+install_grub() {
+  local e="$1"
+  [[ -f "${SHIM}/shimx64.efi" && -f "${SHIM}/mmx64.efi" ]] || fail "The shim of Microsoft is missing (package shim-signed)."
+  echo "Installing the signed start program (shim and GRUB) in ${e}/EFI/${ID}…"
+  # shellcheck disable=SC2086
+  grub-install --target=x86_64-efi --efi-directory="${e}" --bootloader-id="${ID}" --no-nvram \
+    --modules="${MODULES//$'\n'/ }" --sbat /usr/share/grub/sbat.csv >/dev/null 2>&1 \
+    || fail "GRUB could not be installed for Secure Boot. Nothing was changed in the start order."
+  sign_file "${e}/EFI/${ID}/grubx64.efi" || fail "GRUB could not be signed."
+  install -m644 "${SHIM}/shimx64.efi" "${e}/EFI/${ID}/shimx64.efi"
+  install -m644 "${SHIM}/mmx64.efi" "${e}/EFI/${ID}/mmx64.efi"
+}
+
+if [[ "$1" == sign ]]; then
+  [[ -s "${KEY}" && -s "${CRT}" ]] || exit 0     # not prepared for Secure Boot: nothing to do
+  for k in $(kernels); do
+    sign_file "${k}" && echo "signed: ${k}" || echo "could not sign ${k}"
+  done
+  if [[ "${2:-}" == grub ]] && e="$(esp)" && [[ -d "${e}/EFI/${ID}" ]]; then install_grub "${e}"; fi
+  exit 0
+fi
+
+# prepare
+e="$(esp)" || fail "The EFI system partition was not found."
+pgrep -x pacman >/dev/null && fail "An installation or update is running. Wait until it ends, then try again."
+install -d -m 755 "${DIR}"
+if [[ ! -s "${KEY}" || ! -s "${CRT}" ]]; then
+  echo "Making the key of this computer…"
+  ( umask 077
+    openssl req -newkey rsa:2048 -nodes -keyout "${KEY}" -new -x509 -sha256 -days 3650 \
+      -subj "/CN=ChoutesOS Secure Boot key ($(cat /etc/hostname 2>/dev/null || hostname))/" -out "${CRT}" >/dev/null 2>&1 ) \
+    || fail "The key could not be made."
+  chmod 600 "${KEY}"; chmod 644 "${CRT}"
+fi
+openssl x509 -outform DER -in "${CRT}" -out "${CER}" && chmod 644 "${CER}" || fail "The key could not be written."
+install_grub "${e}"
+for k in $(kernels); do
+  sign_file "${k}" && echo "Signed: ${k}" || fail "${k} could not be signed."
+done
+# The start entry of shim first; the earlier entry stays behind it (it still starts without Secure Boot).
+disk="$(findmnt -n -o SOURCE --target "${e}")"
+part="$(lsblk -no PARTN "${disk}" 2>/dev/null | head -n 1)"
+parent="$(lsblk -no PKNAME "${disk}" 2>/dev/null | head -n 1)"
+if [[ -n "${part}" && -n "${parent}" ]]; then
+  efibootmgr -q -B -L "ChoutesOS (Secure Boot)" >/dev/null 2>&1 || true
+  efibootmgr -q -c -d "/dev/${parent}" -p "${part}" -L "ChoutesOS (Secure Boot)" -l "\\EFI\\${ID}\\shimx64.efi" \
+    || fail "The start entry could not be made."
+else
+  fail "The disk of the EFI system partition was not found."
+fi
+# The key for the firmware, with a one-time password shown in Settings.
+if mokutil --test-key "${CER}" 2>&1 | grep -q "already enrolled"; then
+  echo "Done. The firmware trusts the key already."
+  exit 0
+fi
+pw="$(od -An -N4 -tu4 /dev/urandom | tr -d ' ' | cut -c1-8)"
+while [[ ${#pw} -lt 8 ]]; do pw="${pw}$(( RANDOM % 10 ))"; done
+printf '%s\n%s\n' "${pw}" "${pw}" | mokutil --import "${CER}" >/dev/null 2>&1 || fail "The key could not be handed to the firmware."
+if [[ -n "${PKEXEC_UID:-}" ]]; then
+  install -d -m 755 /run/choutes-secureboot
+  ( umask 077; printf '%s\n' "${pw}" > "/run/choutes-secureboot/${PKEXEC_UID}" )
+  chown "${PKEXEC_UID}" "/run/choutes-secureboot/${PKEXEC_UID}"
+fi
+echo "Done. At the next start, enrol the key with the password ${pw}."

@@ -1,0 +1,10 @@
+<!DOCTYPE Menu PUBLIC "-//freedesktop//DTD Menu 1.0//EN"
+ "http://www.freedesktop.org/standards/menu-spec/1.0/menu.dtd">
+<!-- ChoutesOS: one Settings in the menu (ChoutesOS Settings opens the KDE settings modules itself). -->
+<Menu>
+  <Name>Applications</Name>
+  <Exclude>
+    <Filename>systemsettings.desktop</Filename>
+    <Filename>kdesystemsettings.desktop</Filename>
+  </Exclude>
+</Menu>

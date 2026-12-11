@@ -4,7 +4,6 @@ post_install() {
   # A computer that had the packages under their earlier names (choutesos-*) keeps its settings
   # under the current names; its state and services follow at the next start
   # (choutes-rename-migrate.service), when no update uses them any more.
-  /usr/lib/choutes/rename-migrate --settings >/dev/null 2>&1 || true
   systemctl enable choutes-default-apps.timer >/dev/null 2>&1 || true
   if [ -d /run/systemd/system ]; then
     systemctl start choutes-default-apps.timer >/dev/null 2>&1 || true

@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Settings
+GenericName=System settings
+Comment=Every setting of ChoutesOS in one place: appearance, devices, network, updates, drivers, and more
+Exec=choutesos-settings %u
+Icon=choutesos-settings
+Terminal=false
+StartupNotify=true
+StartupWMClass=choutes-settings
+Categories=Settings;System;
+Keywords=settings;preferences;control;system;configuration;updates;drivers;kernel;wallpaper;display;network;

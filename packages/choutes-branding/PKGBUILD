@@ -1,9 +1,9 @@
 # Maintainer: Choutes Project <admin@choutes.com>
 pkgname=choutes-branding
-pkgver=5.1.0
-pkgrel=6
+pkgver=6.0.0
+pkgrel=1
 _assetver=5.0.3
-pkgdesc='Choutes Project logo, icons, boot screen, and recovery screens'
+pkgdesc='ChoutesOS logo, icons, boot screen (v12.1), and recovery screens'
 arch=('any')
 url='https://choutes.com'
 license=("custom:Choutes-Project-Artwork")
@@ -14,8 +14,8 @@ replaces=('choutesos-branding')
 depends=('plymouth' 'btrfs-progs' 'snapper')
 backup=('etc/choutes-recovery.conf')
 source=("${pkgname}-assets-${_assetver}.tar.gz"
-        'choutes-project-plymouth-v10-recovery-dark.tar.xz'
-        'choutes-project-plymouth-v10-recovery-light.tar.xz'
+        'choutesos-plymouth-v12.1-dark.tar.xz'
+        'choutesos-plymouth-v12.1-light.tar.xz'
         'choutes-boot-splash'
         'choutes-boot-setup'
         'choutes-boot-setup.hook'
@@ -28,12 +28,12 @@ source=("${pkgname}-assets-${_assetver}.tar.gz"
         'mascot-wave-frames.png'
         'mascot-celebrate-frames.png'
         'mascot-walk-frames.png'
-        'choutes-logo-v8.tar.gz'
+        'choutesos-logo-v9.tar.gz'
         'choutes-grub-theme.tar.gz'
-        'recovery-keys.patch')
+        'choutesos-rename.py')
 sha256sums=('37bdf3401d9d1bcc1cbf7f4db8893bc8762fa0ccd9e680e3b89d1abecd761ac8'
-            '1d1e75ebbe517831971c6af09d0634f318a74f46d2bcf1f015534a7546c3567e'
-            'a3febb344a8245f81ef862c5621f1cb3182f40d1bf504af6bfbe711f4a7837c5'
+            '5ca936dd41da573ed8a051913bcb22db6f86323f25da33a7a3feed6a871814e8'
+            '9a38774fa1b6d76590d850c8fa33a1d82a858a8bd54fa8f0f28ec969f93dfb80'
             'adb51d758f8abe3603840b532a7deafc274839c984a67e593bcb63553ed1cefe'
             'a91e33fbec691301131cf8070e3f4925bd69772b481188f1ed9a63bc50b63882'
             '776bbf8414f60f686d873cd35b244a329d5cb6a905be1e2ca6026da15fd4d205'
@@ -46,9 +46,9 @@ sha256sums=('37bdf3401d9d1bcc1cbf7f4db8893bc8762fa0ccd9e680e3b89d1abecd761ac8'
             'a31d29087e4b07d04811bde4f2e76bf170e2e50005f7ad743cbd8a61f953d123'
             '401bfc24b5a9582e6d9a9e47a29c18c7d16bd956525f2123f572515e5cc73c05'
             '2ae2dde947c91d50fea066651e3106be55da7f2113002cc285a7307342e8489b'
-            'a19168304ebe11c87f6a704ba9310e0772b5a54ca9544cf8c8c1faa942dc03f2'
-            'f2e57416b33b6681f43e45b5b798e57963454507e7f921d46d87a1f25cf15fad'
-            '8effdc10cbf54dae359df6042daf7db0425ed8c4456c4bc730d71e354f5ecd45')
+            '6e9acc986e38a32160b6e8d18ca3a7d513766242a1a1a49c92b5732effee1ba1'
+            'c74522544ad6157c89778ca186a24cfb19676812db1d5c9a4669f0729a6320be'
+            '0edbbada29f587c74271f5bf72542f5c92c22127d6f3aafb5991c7923d28fe73')
 
 # The boot screen of 4 December 2026 (v10, by the maintainer, dark and light) with its recovery
 # screens, as it is; two changes for Choutes Project, checked here:
@@ -57,14 +57,33 @@ sha256sums=('37bdf3401d9d1bcc1cbf7f4db8893bc8762fa0ccd9e680e3b89d1abecd761ac8'
 #   - going back to a restore point also checks the kernel modules when the boot images live on the
 #     EFI partition (systemd-boot), as it already does with a separate /boot.
 prepare() {
-  # The two archives of the maintainer: the dark theme, the light theme, and the same recovery files.
-  local dark="${srcdir}/choutes-project-plymouth-v8-recovery-only" light="${srcdir}/choutes-project-plymouth-v8-recovery-light-only"
+  # Pack 309: the boot screen v12.1 of the owner (ChoutesOS, dark and light, the same recovery files),
+  # installed under the theme names the system already uses (choutes-project, choutes-project-light), so
+  # boot-splash, boot-setup and their hooks stay as they are. Two checked changes, as with v10:
+  #   - the check of free space and battery before an update does not run in a chroot (the installer);
+  #   - going back to a restore point also checks the kernel modules when the boot images live on the
+  #     EFI partition. v12.1 already listens to every key in a loop, so recovery-keys.patch is not needed.
+  local dark="${srcdir}/choutesos-plymouth-v12.1-dark" light="${srcdir}/choutesos-plymouth-v12.1-light"
   diff -r "${dark}/recovery" "${light}/recovery" >/dev/null || { echo "the recovery files of the two archives differ" >&2; return 1; }
   rm -rf "${srcdir}/plymouth-v10"; mkdir -p "${srcdir}/plymouth-v10"
-  cp -a "${dark}/choutes-project" "${light}/choutes-project-light" "${dark}/recovery" "${srcdir}/plymouth-v10/"
+  local from to
+  for pair in "${dark}/choutesos:choutes-project" "${light}/choutesos-light:choutes-project-light"; do
+    from="${pair%%:*}"; to="${pair##*:}"
+    [[ -f "${from}/${from##*/}.script" && -f "${from}/${from##*/}.plymouth" ]] || { echo "${from##*/}: theme incomplete" >&2; return 1; }
+    cp -a "${from}" "${srcdir}/plymouth-v10/${to}"
+    mv "${srcdir}/plymouth-v10/${to}/${from##*/}.script" "${srcdir}/plymouth-v10/${to}/${to}.script"
+    mv "${srcdir}/plymouth-v10/${to}/${from##*/}.plymouth" "${srcdir}/plymouth-v10/${to}/${to}.plymouth"
+    sed -i -e "s#/usr/share/plymouth/themes/${from##*/}/${from##*/}.script#/usr/share/plymouth/themes/${to}/${to}.script#" \
+           -e "s#/usr/share/plymouth/themes/${from##*/}\$#/usr/share/plymouth/themes/${to}#" \
+           -e "s#^ImageDir=/usr/share/plymouth/themes/${from##*/}#ImageDir=/usr/share/plymouth/themes/${to}#" \
+      "${srcdir}/plymouth-v10/${to}/${to}.plymouth"
+    grep -qx "ScriptFile=/usr/share/plymouth/themes/${to}/${to}.script" "${srcdir}/plymouth-v10/${to}/${to}.plymouth" \
+      || { echo "${to}: the script path is not set" >&2; return 1; }
+    grep -qx "ImageDir=/usr/share/plymouth/themes/${to}" "${srcdir}/plymouth-v10/${to}/${to}.plymouth" \
+      || { echo "${to}: the image folder is not set" >&2; return 1; }
+  done
+  cp -a "${dark}/recovery" "${srcdir}/plymouth-v10/"
   local r="${srcdir}/plymouth-v10/recovery"
-  [[ -d "${srcdir}/plymouth-v10/choutes-project" && -d "${srcdir}/plymouth-v10/choutes-project-light" && -d "${r}" ]] \
-    || { echo "the boot screen v10 is not complete" >&2; return 1; }
   grep -q '^    preflight)$' "${r}/bin/choutes-recovery-ctl" || { echo "choutes-recovery-ctl changed" >&2; return 1; }
   sed -i '/^    preflight)$/a\        if command -v systemd-detect-virt >/dev/null 2>&1 \&\& systemd-detect-virt --chroot --quiet 2>/dev/null; then exit 0; fi' \
     "${r}/bin/choutes-recovery-ctl"
@@ -73,11 +92,15 @@ prepare() {
   grep -qxF "${old}" "${r}/lib/lib.sh" || { echo "lib.sh changed" >&2; return 1; }
   sed -i "s#^    if grep -qE '^\[^\#\]\*\[\[:space:\]\]/boot\[\[:space:\]\]' \"\$CR_ROOT/etc/fstab\" 2>/dev/null; then#    if grep -qE '^[^\#]*[[:space:]]/boot[[:space:]]' \"\$CR_ROOT/etc/fstab\" 2>/dev/null || grep -qsx systemd-boot \"\$CR_ROOT/etc/choutes/bootloader\"; then#" "${r}/lib/lib.sh"
   grep -q 'grep -qsx systemd-boot "$CR_ROOT/etc/choutes/bootloader"; then' "${r}/lib/lib.sh" || { echo "lib.sh change failed" >&2; return 1; }
-  # Pack 281: the recovery screens hear every key (plymouth watch-keystroke gives one key and stops).
-  patch -d "${r}" -p1 --forward --no-backup-if-mismatch < "${srcdir}/recovery-keys.patch" \
-    || { echo "recovery-keys.patch does not apply" >&2; return 1; }
-  grep -q 'cr_watch_loop' "${r}/lib/lib.sh" || { echo "the change of the recovery keys failed" >&2; return 1; }
-  sh -n "${r}/lib/lib.sh" && sh -n "${r}/bin/choutes-recovery-ctl"
+  # Every command the boot screen and the recovery screens use at boot must be in the boot image (the
+  # incident of 5.1.0-3: date and tr were missing). The install hook of v12.1 lists them; check it.
+  # The commands of the recovery screens also as programs in the boot image (busybox has most of them;
+  # these make sure, the lesson of 5.1.0-3 when date and tr were missing).
+  grep -q '^    add_binary cp$' "${r}/initcpio/install/choutes-recovery" || { echo "the install hook changed" >&2; return 1; }
+  sed -i 's/^    add_binary cp$/    add_binary cp\n    add_binary date\n    add_binary tr\n    add_binary sed\n    add_binary cut\n    add_binary head\n    add_binary sleep/' \
+    "${r}/initcpio/install/choutes-recovery"
+  grep -q '^    add_binary tr$' "${r}/initcpio/install/choutes-recovery" || { echo "date and tr are not added to the boot image" >&2; return 1; }
+  sh -n "${r}/lib/lib.sh" && sh -n "${r}/bin/choutes-recovery-ctl" && bash -n "${r}/initcpio/install/choutes-recovery"
 }
 
 package() {
@@ -146,9 +169,9 @@ package() {
   install -d -m755 "${pkgdir}/var/lib/choutes-recovery"
 
   install -Dm644 LICENSE-ARTWORK "${pkgdir}/usr/share/licenses/${pkgname}/LICENSE-ARTWORK"
-  # The official Choutes Project logo v8-fixed (pack 222): the maintainer's files, unchanged, in every
+  # The official ChoutesOS logo v9 (pack 309; the file names of v8 are kept for the programs that load them): the maintainer's files, unchanged, in every
   # place of the logo (the icon in every size, the lockups, the banner, and the boot splash letters).
-  local v8="${srcdir}/logo-v8" v8size v8name
+  local v8="${srcdir}/logo-v9" v8size v8name
   for v8size in 16 22 24 32 48 64 96 128 256 512; do
     install -Dm644 "${v8}/hicolor/${v8size}x${v8size}/choutes.png" "${pkgdir}/usr/share/icons/hicolor/${v8size}x${v8size}/apps/choutes.png"
   done
@@ -172,4 +195,5 @@ package() {
   install -Dm644 -t "${pkgdir}/usr/share/grub/themes/choutes" \
     "${srcdir}"/grub-theme/{theme.txt,background.png,logo.png,select_c.png,select_w.png,select_e.png}
   install -Dm755 "${srcdir}/grub-theme/95_choutes-power" "${pkgdir}/etc/grub.d/95_choutes-power"
+  python3 -I "${srcdir}/choutesos-rename.py" "${pkgdir}"   # ChoutesOS is the system, Choutes Project the developer (§40)
 }

@@ -1,8 +1,8 @@
 # Maintainer: Choutes Project <admin@choutes.com>
 pkgname=choutes-settings
-pkgver=0.19.0
-pkgrel=24
-pkgdesc='Choutes Project system settings: kernel and gaming tuning, zram, I/O scheduler, ntsync, defaults, Fastfetch, Helium first start, diagnostics, and update helper'
+pkgver=1.0.0
+pkgrel=1
+pkgdesc='ChoutesOS system settings: kernel and gaming tuning, zram, I/O scheduler, ntsync, defaults, Fastfetch, Helium first start, diagnostics, and update helper'
 arch=('any')
 url='https://choutes.com'
 license=('GPL-3.0-or-later')
@@ -10,7 +10,7 @@ license=('GPL-3.0-or-later')
 conflicts=('choutesos-settings')
 replaces=('choutesos-settings')
 backup=('var/lib/flatpak/overrides/global')
-# imagemagick and chafa: the picture of the Choutes Project logo in fastfetch.
+# imagemagick and chafa: kept for programs that use them (the Fastfetch logo is text since pack 309).
 depends=('flatpak' 'zram-generator' 'imagemagick' 'chafa' 'choutes-printing' 'wine' 'wine-mono' 'wine-gecko' 'winetricks' 'lib32-libpulse' 'lib32-alsa-lib' 'lib32-alsa-plugins' 'lib32-pipewire' 'lib32-gnutls' 'lib32-libxcomposite' 'lib32-libxinerama' 'lib32-libjpeg-turbo' 'lib32-ocl-icd')
 install=choutes-settings.install
 source=('60-choutes-xdg.conf'
@@ -35,7 +35,7 @@ source=('60-choutes-xdg.conf'
         'choutes-guard-desktop.hook'
         'choutes-pacman-command'
         'fastfetch-config.jsonc'
-        'fastfetch-logo.png'
+        'fastfetch-logo.ansi'
         'flatpak-overrides-global'
         'gtk4-user.css'
         'kwalletrc'
@@ -79,7 +79,11 @@ source=('60-choutes-xdg.conf'
         'choutes-fastfetch.sh'
         'choutes-fastfetch.fish'
         'choutes-kwin-color-depth'
-        'choutes-grub-quiet-kernels.hook')
+        'choutes-grub-quiet-kernels.hook'
+        'choutes-restore-point-cleanup'
+        'choutes-restore-point-cleanup.service'
+        'choutes-restore-point-cleanup.timer'
+        'choutesos-rename.py')
 sha256sums=('f1f1d95de050d16d503db8e6db14fe313fd11d557e1856640cea7464e9a0093c'
             '04101f05ea2dbc16120270b8ac1f0b223d62119ffb466c9f54ce87ce6c0d4a71'
             '547ca5386eba029a913b86003de05085b68a86dd544c436aff1cd43839e6a084'
@@ -87,8 +91,8 @@ sha256sums=('f1f1d95de050d16d503db8e6db14fe313fd11d557e1856640cea7464e9a0093c'
             '4681b0637aa9acee9b4708950d766efd86f312cfa6d445b08eb445af2d269c1f'
             'c48fa755fb7388a471bed6fa0c8703dd7da3f2bdc9346d1c827c9f49bcab33f7'
             '47cfd2dae0a985b36588c5d5dc1c6738b92fcbbf84cd25608f54f122ff080844'
-            'b8cb7db9713ae9235cd1aa44921381cd1e70fbd1f3815d2a557e4491c3b743d9'
-            '9633aea7682c851f114d5815c23ba29a249d09db1ab7fef7e69fa65b189a996e'
+            'eb42ac827304840ce7af35f675f9d364798e9977782b6df745f5fa8710860671'
+            '7227c6a2e320cf64c0538dcde09c1bbfe2c450cf84463c945031d4c3609d1ba4'
             'da2359ae06434b2da095c7adeccbbbc79d95c7ba4eff99c193a908d9e1ec3ef5'
             'f1ae107b757378acd7f61ea695542ddc7de491bf098a80ec426b7da59240ca7c'
             '8c3cb548aa3339c0c1ba08d19c72cdc249e9fda301045bbf6f3c1b1bb6ffcd4c'
@@ -101,8 +105,8 @@ sha256sums=('f1f1d95de050d16d503db8e6db14fe313fd11d557e1856640cea7464e9a0093c'
             '67e240133d6c4ad538cf261f48b104ede36dbd0633ddd400f2ce8bc35dd3977b'
             '6e88a987d53025c370381a634d65a748b6273c0564b310f40bad7cf09e4035d7'
             'c9cf20769dc45ff9fbbae5fdb78a758f4d5565c9691ae69a945dfffa5c5b158f'
-            '13262d5a5c5810e4789c127169e692a3c9163d21d4ed16ceed4b8585365f7216'
-            '7f835d0dc4abe19de1f8e0ca1bbc01f6e5f3bfa902fba00a7c4cd7d0e0189381'
+            '5f83e467517d88c9321b6e3899f8921b112c6d6d14e3543ecb80f4f8c8e74089'
+            '47f72340dd9db839d16e5ff6a8fa3c7399e12a9cfbc01974a1ad92514c74fcf9'
             'd38025a0ec814c40cd74aff886b424ed34f71ea29752a8611cc109c126a3e16a'
             '3fc24c423a1095c2a8e4706a3e39f32b20a6cd761535f7696fceed49164d88d9'
             '10512740e425d40a16d6d3dee52e5b87301b60446649a56c98237be9aeb6bdf7'
@@ -146,7 +150,11 @@ sha256sums=('f1f1d95de050d16d503db8e6db14fe313fd11d557e1856640cea7464e9a0093c'
             'dcd0f3ce9d559f4d7585507ddf1d740ce4f35a4de3bd074ace9db19e116f6621'
             '136fda6466078d4046f505f2e019423c1e22ec9235442b75f124f03369151437'
             'a7a46d12523bc2a40189352ec10d5c50c9f6bf4a17d4ab6f98f6ec2529e64b1e'
-            '1f7730aa4f3f5dce5ee81edea263cc248e125974f7bb467fe1d423b636c1970e')
+            '1f7730aa4f3f5dce5ee81edea263cc248e125974f7bb467fe1d423b636c1970e'
+            'bff8ffccfcbc5b5a0d85fbbbf3efda722f7832914aae29d4d9dcbbe846674987'
+            'add9c740437ee5868b1d8e56ea0cb2b9753b0013153221511f34ea1a827121d7'
+            'e843300b8ae4b6e6bc7c73cd918a84e038a44b637fc10a49062e831a7436c967'
+            '0edbbada29f587c74271f5bf72542f5c92c22127d6f3aafb5991c7923d28fe73')
 
 package() {
   install -Dm644 org.choutes.helium-newtab.policy "${pkgdir}/usr/share/polkit-1/actions/org.choutes.helium-newtab.policy"
@@ -162,7 +170,8 @@ package() {
   install -Dm644 kwalletrc "${pkgdir}/etc/xdg/kwalletrc"
   install -Dm644 mimeapps.list "${pkgdir}/etc/xdg/mimeapps.list"
   install -Dm644 fastfetch-config.jsonc "${pkgdir}/etc/xdg/fastfetch/config.jsonc"
-  install -Dm644 fastfetch-logo.png "${pkgdir}/usr/share/choutes/fastfetch/logo.png"
+  # The Fastfetch logo is text with colours (pack 309, the owner: not a picture).
+  install -Dm644 fastfetch-logo.ansi "${pkgdir}/usr/share/choutes/fastfetch/logo.ansi"
   install -Dm644 baloofilerc "${pkgdir}/etc/xdg/baloofilerc"
   # Performance mode: everyday, gaming, or automatic (gaming mode while a game runs).
   install -Dm755 choutes-game-mode "${pkgdir}/usr/lib/choutes/game-mode"
@@ -211,12 +220,9 @@ package() {
   # Settings and state of the earlier package names (choutesos) move to the current ones:
   # for the system after an update (choutes-settings.install), for every user at login.
   install -Dm755 choutes-rename-migrate "${pkgdir}/usr/lib/choutes/rename-migrate"
-  install -Dm644 choutes-rename.sh "${pkgdir}/etc/xdg/plasma-workspace/env/00-choutes-rename.sh"
   install -Dm644 choutes-rename-migrate.service "${pkgdir}/usr/lib/systemd/system/choutes-rename-migrate.service"
-  for target in sysinit system-update; do
-    install -d "${pkgdir}/usr/lib/systemd/system/${target}.target.wants"
-    ln -s ../choutes-rename-migrate.service "${pkgdir}/usr/lib/systemd/system/${target}.target.wants/choutes-rename-migrate.service"
-  done
+  # Pack 309: not started any more. It moved names from ChoutesOS to Choutes Project; the system is
+  # called ChoutesOS again, so it would undo the new names (themes, cursors, window frame).
   # Default applications of newer images (for example GNOME Boxes) for computers installed with an
   # older image: installed once from Flathub when the computer is online.
   install -Dm755 choutes-default-apps "${pkgdir}/usr/lib/choutes/default-apps"
@@ -225,6 +231,13 @@ package() {
   # Files of replaced kernels are removed after the computer started with the new kernel (only
   # what belongs to no package and is not the running kernel).
   install -Dm755 choutes-kernel-cleanup "${pkgdir}/usr/lib/choutes/kernel-cleanup"
+  # Restore points older than 7 days are removed once a day; the newest and the important ones stay
+  # (pack 309, the owner: dozens of old restore points filled the disk).
+  install -Dm755 choutes-restore-point-cleanup "${pkgdir}/usr/lib/choutes/restore-point-cleanup"
+  install -Dm644 choutes-restore-point-cleanup.service "${pkgdir}/usr/lib/systemd/system/choutes-restore-point-cleanup.service"
+  install -Dm644 choutes-restore-point-cleanup.timer "${pkgdir}/usr/lib/systemd/system/choutes-restore-point-cleanup.timer"
+  install -d "${pkgdir}/usr/lib/systemd/system/timers.target.wants"
+  ln -sf ../choutes-restore-point-cleanup.timer "${pkgdir}/usr/lib/systemd/system/timers.target.wants/choutes-restore-point-cleanup.timer"
   install -Dm644 choutes-kernel-cleanup.service "${pkgdir}/usr/lib/systemd/system/choutes-kernel-cleanup.service"
   install -Dm644 choutes-kernel-cleanup.timer "${pkgdir}/usr/lib/systemd/system/choutes-kernel-cleanup.timer"
   install -d "${pkgdir}/usr/lib/systemd/system/timers.target.wants"
@@ -262,4 +275,5 @@ package() {
   install -Dm755 "${srcdir}/choutes-fastfetch-greeting" "${pkgdir}/usr/lib/choutes/fastfetch-greeting"
   install -Dm644 "${srcdir}/choutes-fastfetch.sh" "${pkgdir}/etc/profile.d/choutes-fastfetch.sh"
   install -Dm644 "${srcdir}/choutes-fastfetch.fish" "${pkgdir}/etc/fish/conf.d/choutes-fastfetch.fish"
+  python3 -I "${srcdir}/choutesos-rename.py" "${pkgdir}"   # ChoutesOS is the system, Choutes Project the developer (§40)
 }

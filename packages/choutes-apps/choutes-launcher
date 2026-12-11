@@ -14,9 +14,20 @@ NAMES = {"choutes-store": "store", "choutes-driver-manager": "drivers",
          "choutes-kernel-manager": "kernel", "choutes-game-center": "games",
          "choutes-restore-points": "restore", "choutes-system-health": "health"}
 
+# ChoutesOS Settings (pack 310): Drivers, Kernel, Restore Points, Cleaner, and System Health are pages of
+# Settings; their old commands open that page.
+SETTINGS = {"choutes-driver-manager": "drivers", "choutes-kernel-manager": "kernel",
+            "choutes-restore-points": "restore", "choutes-cleaner": "maintenance",
+            "choutes-system-health": "health"}
+
 args = sys.argv[1:]
 name = os.path.basename(sys.argv[0])
-if not args and name in NAMES:
+if name == "choutesos-settings":
+    page = next((a for a in args if not a.startswith("-")), "")
+    args = ["--app", "settings"] + (["--page", page] if page else [])
+elif not args and name in SETTINGS:
+    args = ["--app", "settings", "--page", SETTINGS[name]]
+elif not args and name in NAMES:
     args = ["--app", NAMES[name]]
 elif name == "choutes-store" and len(args) == 1 and not args[0].startswith("-"):
     # An AppImage opened with Software in the file manager (pack 267).

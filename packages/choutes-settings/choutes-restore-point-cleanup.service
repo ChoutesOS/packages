@@ -1,0 +1,10 @@
+[Unit]
+Description=Remove restore points older than 7 days (the newest one is always kept)
+ConditionPathExists=/etc/snapper/configs/root
+After=snapper-cleanup.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/lib/choutes/restore-point-cleanup
+Nice=10
+IOSchedulingClass=idle

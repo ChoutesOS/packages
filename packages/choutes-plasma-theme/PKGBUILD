@@ -1,10 +1,10 @@
 # Maintainer: Choutes Project <admin@choutes.com>
 pkgname=choutes-plasma-theme
-pkgver=0.19.0
+pkgver=1.0.0
 pkgrel=1
 _assets=0.7.0
 _extras=0.11.0
-pkgdesc='Choutes Project global themes (Dark and Light): colours, Plasma style, icons, sounds, fonts, login and lock screens, panel layout, and Konsole profile'
+pkgdesc='ChoutesOS global themes (Dark and Light): colours, Plasma style, icons, sounds, fonts, login and lock screens, panel layout, and Konsole profile'
 arch=('any')
 url='https://choutes.com'
 license=('GPL-3.0-or-later' 'custom:Choutes-Artwork')
@@ -12,14 +12,15 @@ license=('GPL-3.0-or-later' 'custom:Choutes-Artwork')
 conflicts=('choutesos-plasma-theme')
 replaces=('choutesos-plasma-theme')
 install=choutes-plasma-theme.install
-depends=('breeze' 'choutes-branding' 'choutes-wallpapers>=5.0.0' 'inter-font' 'konsole'
+depends=('breeze' 'choutes-branding' 'choutes-wallpapers>=6.0.0' 'choutesos-look>=1.1.0' 'inter-font' 'konsole'
          'ocean-sound-theme' 'papirus-icon-theme' 'plasma-workspace' 'python' 'sddm' 'ttf-jetbrains-mono')
 makedepends=('git' 'gtk-update-icon-cache')
 backup=('etc/xdg/kdeglobals' 'etc/xdg/kcminputrc' 'etc/xdg/kscreenlockerrc'
         'etc/xdg/ksplashrc' 'etc/xdg/konsolerc' 'etc/xdg/plasmarc' 'etc/xdg/breezerc'
         'etc/xdg/plasma_workspace.notifyrc' 'etc/sddm.conf.d/10-choutes.conf' 'etc/sddm.conf.d/20-choutes-sessions.conf')
 _whitesur_commit=73d8040da51a9ed74e47c7366e7e9ff437601a5c  # WhiteSur-icon-theme 2026-09-10
-source=("${pkgname}-assets-${_assets}.tar.gz"
+source=('choutesos-folders.py'
+        "${pkgname}-assets-${_assets}.tar.gz"
         "${pkgname}-extras-${_extras}.tar.gz"
         'kwinrc'
         "WhiteSur-icon-theme::git+https://github.com/vinceliuice/WhiteSur-icon-theme.git#commit=${_whitesur_commit}"
@@ -44,11 +45,6 @@ source=("${pkgname}-assets-${_assets}.tar.gz"
         '20-choutes-sessions.conf'
         'splash-Splash.qml'
         'layout.js'
-        'plasma-update.js'
-        'plasma-update-0.8.1.js'
-        'plasma-update-0.9.0.js'
-        'plasma-update-0.10.0.js'
-        'plasma-update-0.19.0.js'
         'choutes-accent-sync'
         'choutes-lockscreen-build'
         'lockscreen-ChoutesLock.qml'
@@ -65,8 +61,11 @@ source=("${pkgname}-assets-${_assets}.tar.gz"
         'choutes-accent-folders'
         'choutes-scheme-refresh'
         'choutes-plasma-theme-overlay-0.18.0.tar.gz'
-        'choutes-rounded-corners.kwinrc')
-sha256sums=('2c19ecceb4aea41e04b73b09dc7ea76207ebe11cfb813d81c196757d3a4ae94e'
+        'choutes-rounded-corners.kwinrc'
+        'choutes-plasma-style-1.0.0.tar.gz'
+        'choutesos-rename.py')
+sha256sums=('1c590544ddc2c865abefe9ea2ed232d26e049942505c80cdde41abcaba6a97a0'
+            '2c19ecceb4aea41e04b73b09dc7ea76207ebe11cfb813d81c196757d3a4ae94e'
             '9e97e11e572ed24700ad47779405c19c89c9447e52538553a5c9fdaab5c1b27e'
             'f020dc2e9204077fbfcabdb49fa25ce48b7fbd48fbebac9447cda299addae339'
             'SKIP'
@@ -76,8 +75,8 @@ sha256sums=('2c19ecceb4aea41e04b73b09dc7ea76207ebe11cfb813d81c196757d3a4ae94e'
             'f4bb18a10f10be7aae622a453b6d5faf663ff35a5cd867a6bf6810ff72958be0'
             '1b909f1f3030348f84bf67b057fb3774cfa6fa0e8303ae8b43807a33c397a077'
             '1c0e906ca29f2ed65d28326f09a409ed63de349ed901a5624a4798f62fd7ebe9'
-            'ae615b6d707b982b34467d5273365ae3364deb8cd0c5533a09018e318c0bfe13'
-            '9521e1baaf9fca9147e420c055a38c0e2cf7d582f81581831b1e3a55672c1a4f'
+            'c8b7c7338c2d00fcd12d64849461088da7c30b83bd54b55ff1c889c26962fea6'
+            'cdac93a895528a4828f472e3d79057df25cfb9a75483f2503528ee5aa1eb4505'
             'f7d449900895a390fcf682400602411249abeacf38e1fc2128aad18d50df737a'
             '76c1837ad8ce49836ca53b71024866015750d9391ab1ae1975967555a7dfd446'
             'a8d049837dceb4a96cc6e3028a3235c2935307a052b133b994cc98402f5809ad'
@@ -85,17 +84,12 @@ sha256sums=('2c19ecceb4aea41e04b73b09dc7ea76207ebe11cfb813d81c196757d3a4ae94e'
             'fae6619fadc10ae104515dd38aaea1f8815bbff8310df057df9e5374a140874f'
             '4fa92b6a6c3afc78b875f02f64537b4dd05ade57296d54bfa264fe2079fb885e'
             '2f3821f2e3d5c678dabd6fce597c1fba53efdc75f540f830217689435e1c92a8'
-            '30f952bf1978e78d789445e3edb947731b05febd16532ba4df222770531f5547'
-            '82676a517dc7f31024b1026f30852c6f8af00a635a0b48f82d5406832c911ac5'
+            'efb446c30bc83628ad8417ffc7ada08fe8382def22bf3b4918667e3bde46949e'
+            'c3b4f8b6c22650ebf01f59f5ee9f83cc477196d0171149b774af690977b2eda6'
             '35a76f021ea306983980328e0ff4eae4a386653fb55fc2fd02ecf69dc7680f4f'
             '0227a79e2cb68a6d5f041bdc6d8c0f37e45fbf986072774a7465705421aca22b'
             '311557f07c91310d2c636d96ed057ed5f7050c6c7564d395d86d0ab40570ca58'
-            '9562c59d835521afc7083c6318032bd2afb4e92f28b191db65737fbd5c38c38d'
-            '63ee91e70354bd124eb2ec220e976a6ded62d51f7967fc27748d7c3bfbb141ea'
-            '5d29e2c34703088fd9525d7e51122ba50a39530f7a71157c236e11578e5073c0'
-            'bc851c1d5df6eddc0f6bac1a4ed4da088c21aa5d0970389badb0dc6760f59aa2'
-            '03c1232d861ef6721c68c13e81d4ad4c178bb9641dcd3d646deddf9e0e945684'
-            'cb61291215b347c03cb27bbb59b9c0e20b052c713e8dbdc7dd77c7f48e81994a'
+            '8d40035a417b1e0ea44851f61da262fbf30eed71533f52c5c39fd13eaf68d328'
             '60cb2c7c2fedad97a895fde4d2c4208e2d8c091491bfb309f905b4cda0d22a8d'
             '0c936afd5889b44022126ef24e61390b923a8a993bd68559f472ece3cff47162'
             '7ffb495e91eb7836f47e5601d194c6c89177ec20a4c98cd6cdc5b29da1ec2962'
@@ -112,7 +106,9 @@ sha256sums=('2c19ecceb4aea41e04b73b09dc7ea76207ebe11cfb813d81c196757d3a4ae94e'
             'a15da41dcb24ba0919ef91c77a0d1df2543a6a2092a7fb3f1d4341eb9d725138'
             '30d7b2edf36a0f9c536f5fe428e246557d8949f51b6a3877dab99b1c768ae264'
             'bbe5925c3f1d5a7f2ae6727f20fad441757a24a8ed2ef7b0ab7bf58a2e004eb8'
-            'fd7cd3d2142dd981c9207feb0c06df198b34e5c173a1f4b9a9e229819de9ff2b')
+            'fd7cd3d2142dd981c9207feb0c06df198b34e5c173a1f4b9a9e229819de9ff2b'
+            '77d4fa3783ce23c1d7287f9d8cb9522b9499cec5c8792f22b358a50c50e51719'
+            '0edbbada29f587c74271f5bf72542f5c92c22127d6f3aafb5991c7923d28fe73')
 
 package() {
   # 0.18.0: window decoration (1 pixel border), start splash, sounds, launcher icon, Projects place icon, login and lock screen backgrounds (install-overlay.sh, at the end)
@@ -130,7 +126,7 @@ package() {
   # a dark colour scheme, so the wallpaper changes together with Choutes Project Light and Dark.
   local defaults="${lnf_dark}/contents/defaults"
   sed -i '/^\[Wallpaper\]/,/^$/d' "${defaults}"
-  printf '\n[Wallpaper]\nImage=Choutes\n' >> "${defaults}"
+  printf '\n[Wallpaper]\nImage=Choutes-Day\n' >> "${defaults}"
   sed -i 's|^Image=file:///usr/share/wallpapers/Choutes-Contour-Black/.*|Image=file:///usr/share/wallpapers/Choutes/|' \
     "${defaults}" "${pkgdir}/etc/xdg/kscreenlockerrc"
   # The lock screen has the background of the Choutes Project login screen (the contour lines with
@@ -152,27 +148,12 @@ PY
   grep -qx 'Image=file:///usr/share/sddm/themes/choutes/background.jpg' "${pkgdir}/etc/xdg/kscreenlockerrc" \
     || { echo "the lock screen has not the background of the login screen" >&2; return 1; }
   install -m644 "${srcdir}/layout.js" "${lnf_dark}/contents/layouts/org.kde.plasma.desktop-layout.js"
-  # Plasma runs this once for every user after the update: desktops with the Choutes Project Contour
-  # wallpaper get the wallpaper that follows light and dark, and the menu more favourites.
-  install -Dm644 "${srcdir}/plasma-update.js" \
-    "${pkgdir}/usr/share/plasma/shells/org.kde.plasma.desktop/contents/updates/choutes-0.8.0.js"
-  # Version 0.8.1: Breeze window decoration again, and the App Store on the panel and in the
-  # favourites instead of Bazaar and Software Update.
-  install -Dm644 "${srcdir}/plasma-update-0.8.1.js" \
-    "${pkgdir}/usr/share/plasma/shells/org.kde.plasma.desktop/contents/updates/choutes-0.8.1.js"
-  # Version 0.9.0: the bottom panel follows the size of the screen (smaller on small screens).
-  install -Dm644 "${srcdir}/plasma-update-0.9.0.js" \
-    "${pkgdir}/usr/share/plasma/shells/org.kde.plasma.desktop/contents/updates/choutes-0.9.0.js"
-  # Version 0.10.0 (Choutes Project 2026.11.07): Konsole is no longer pinned to the panel; the
-  # favourites of the menu are fewer (favorites-fix, before Plasma starts).
-  install -Dm644 "${srcdir}/plasma-update-0.10.0.js" \
-    "${pkgdir}/usr/share/plasma/shells/org.kde.plasma.desktop/contents/updates/choutes-0.10.0.js"
-  # Version 0.19.0 (pack 264): the task manager gets the Choutes Project icons again (computers
-  # updated from 2026.11.14 and 2026.11.21 kept old ones).
-  install -Dm644 "${srcdir}/plasma-update-0.19.0.js" \
-    "${pkgdir}/usr/share/plasma/shells/org.kde.plasma.desktop/contents/updates/choutes-0.19.0.js"
-  grep -q 'konsole' "${lnf_dark}/contents/layouts/org.kde.plasma.desktop-layout.js" \
-    && { echo "Konsole is still pinned or a favourite" >&2; return 1; }
+  # ChoutesOS design v1 (pack 309): the three islands with the Menu label; the update scripts of the
+  # earlier layouts are not installed (they would change the new layout).
+  grep -q '"menuLabel", "Menu"' "${lnf_dark}/contents/layouts/org.kde.plasma.desktop-layout.js" \
+    || { echo "the layout has no Menu label" >&2; return 1; }
+  [[ $(grep -c 'island("' "${lnf_dark}/contents/layouts/org.kde.plasma.desktop-layout.js") -eq 3 ]] \
+    || { echo "the layout has not three islands" >&2; return 1; }
 
   # Lock screen: the screen of the Choutes Project login screen, laid over the lock screen of the
   # installed Plasma, which still checks the password (lockscreen-build, run by
@@ -191,8 +172,7 @@ PY
   install -Dm644 "${srcdir}/choutes-favorites.sh" "${pkgdir}/etc/xdg/plasma-workspace/env/choutes-favorites.sh"
   grep -q 'preferred://' "${lnf_dark}/contents/layouts/org.kde.plasma.desktop-layout.js" \
     && { echo "the panel layout still uses preferred:// favourites" >&2; return 1; }
-  # Window decoration: Breeze, the stock decoration of KDE Plasma.
-  grep -qx 'library=org.kde.breeze' "${defaults}" || { echo "the window decoration is not Breeze" >&2; return 1; }
+  # Window decoration: the ChoutesOS frame (choutesos-look), set at the end (pack 309).
 
   # Sounds: a complete modern Choutes Project set for every event of KDE (the names of the
   # freedesktop sound theme), including the sample of System Settings (theme-demo). Nothing
@@ -270,16 +250,16 @@ PY
   cat > "${pkgdir}/etc/sddm.conf.d/zz-choutes-cursor.conf" <<'EOF'
 # Choutes Project: Choutes-Cursors Modern Classic on the login screen.
 [Theme]
-CursorTheme=Choutes-Cursors
+CursorTheme=ChoutesOS
 CursorSize=24
 
 [General]
-GreeterEnvironment=XCURSOR_THEME=Choutes-Cursors,XCURSOR_SIZE=24,QT_WAYLAND_SHELL_INTEGRATION=layer-shell,KWIN_DRM_PREFER_COLOR_DEPTH=24
+GreeterEnvironment=XCURSOR_THEME=ChoutesOS,XCURSOR_SIZE=24,QT_WAYLAND_SHELL_INTEGRATION=layer-shell,KWIN_DRM_PREFER_COLOR_DEPTH=24
 EOF
   install -d "${pkgdir}/usr/share/choutes/sddm"
-  printf '[Icon Theme]\nName=Default\nComment=Choutes login screen cursor\nInherits=Choutes-Cursors\n' \
+  printf '[Icon Theme]\nName=Default\nComment=Choutes login screen cursor\nInherits=ChoutesOS\n' \
     > "${pkgdir}/usr/share/choutes/sddm/index.theme"
-  printf '[Mouse]\ncursorTheme=Choutes-Cursors\ncursorSize=24\n' \
+  printf '[Mouse]\ncursorTheme=ChoutesOS\ncursorSize=24\n' \
     > "${pkgdir}/usr/share/choutes/sddm/kcminputrc"
   install -d "${pkgdir}/usr/lib/tmpfiles.d"
   cat > "${pkgdir}/usr/lib/tmpfiles.d/choutes-sddm-cursor.conf" <<'EOF'
@@ -375,7 +355,7 @@ EOF
     "${light}/metadata.json"
   sed -i -e 's/^ColorScheme=ChoutesDark$/ColorScheme=ChoutesLight/' \
          -e 's/^Theme=Choutes$/Theme=Choutes-Light/' \
-         -e '/^\[plasmarc\]\[Theme\]/,/^$/ s/^name=choutes$/name=default/' \
+         -e '/^\[plasmarc\]\[Theme\]/,/^$/ s/^name=choutes$/name=choutes-light/' \
          -e '/^\[ksplashrc\]\[KSplash\]/,/^$/ s/^Theme=org.choutes.desktop$/Theme=org.choutes.light.desktop/' \
     "${light}/contents/defaults"
   # Its own login splash: light background and the purple Choutes Project mark.
@@ -394,13 +374,12 @@ EOF
   grep -qx 'Theme=org.choutes.light.desktop' "${light}/contents/defaults" || { echo "light splash not set" >&2; return 1; }
   # Choutes Project Light is light everywhere: the light Plasma style (panel, menus, and the
   # light wallpaper follow it) and dark panel icons (Choutes-purple-light).
-  grep -qx 'name=default' "${light}/contents/defaults" || { echo "the light theme has not the light panel" >&2; return 1; }
+  grep -qx 'name=choutes-light' "${light}/contents/defaults" || { echo "the light theme has not the light Plasma style" >&2; return 1; }
   grep -qx 'Inherits=Choutes-purple-light,Choutes-purple,Papirus,breeze,hicolor' "${light_icons}/index.theme" \
     || { echo "the light icons do not have dark panel icons" >&2; return 1; }
 
   # Fail the build when a part of the new design is missing.
-  grep -qx 'library=org.kde.breeze' "${dark}/contents/defaults" || { echo "the window decoration is not Breeze" >&2; return 1; }
-  grep -qx 'Image=Choutes' "${dark}/contents/defaults" || { echo "the wallpaper is not set" >&2; return 1; }
+  grep -qx 'Image=Choutes-Day' "${dark}/contents/defaults" || { echo "the wallpaper is not Choutes-Day" >&2; return 1; }
   [[ -f "${dark}/contents/splash/images/logo.png" && -f "${light}/contents/splash/images/logo-light.png" ]] \
     || { echo "the login splash has no logo" >&2; return 1; }
   local sound
@@ -444,6 +423,15 @@ EOF
   sed -i -e 's/^Name=Choutes$/Name=Choutes Project/' -e 's/^Comment=Modern Choutes Project system sounds$/Comment=Choutes Project system sounds/' \
     "${pkgdir}/usr/share/sounds/choutes/index.theme"
   sed -i 's/Choutes login screen cursor/Choutes Project login screen cursor/' "${pkgdir}/usr/share/choutes/sddm/index.theme"
+  # Pack 311: the ChoutesOS folders (own drawing) instead of the WhiteSur folder shapes, in every
+  # Choutes folder theme; the accent-colour folders below are made from them.
+  local placesdir
+  for placesdir in "${icons}"/Choutes*/places/scalable; do
+    [[ -d "${placesdir}" && ! -L "${placesdir}" ]] || continue
+    python "${srcdir}/choutesos-folders.py" "${placesdir}" --if-any
+  done
+  grep -q 'ChoutesOS folder' "${icons}/Choutes-purple/places/scalable/folder.svg" \
+    || { echo "the ChoutesOS folders were not drawn" >&2; return 1; }
   # Folders in the accent colour: for every accent colour of Welcome except purple, a small
   # icon theme with only the folders (and the Dolphin icon) in that colour, on top of the
   # Choutes Project icons (dark) or the Choutes Project Light icons. They are hidden in System
@@ -651,8 +639,88 @@ PY
   grep -q 'confirm.ask(button.action)' "${_sd}" || { echo "Restart and Shut Down do not ask first" >&2; return 1; }
   grep -qE '@LOGO@|hostName|osVersion' "${pkgdir}/usr/share/choutes/lockscreen/ChoutesLock.qml" \
     && { echo "the lock screen still shows the logo, name or version" >&2; return 1; }
+
+  # ===== ChoutesOS design v1 (pack 309, directive v12 §44): own window frame and cursors (choutesos-look),
+  # the glass Plasma style (choutes, choutes-light), rounded corners of 12 pixels like the frame.
+  local style="${srcdir}/choutes-plasma-style-1.0.0" dt="${pkgdir}/usr/share/plasma/desktoptheme"
+  cp -a "${style}/choutes/." "${dt}/choutes/"
+  install -d "${dt}/choutes-light"
+  cp -a "${style}/choutes-light/." "${dt}/choutes-light/"
+  cp "${dt}/choutes/plasmarc" "${dt}/choutes-light/plasmarc"
+  install -m644 "${srcdir}/ChoutesLight.colors" "${dt}/choutes-light/colors"
+  python - "${dt}/choutes/metadata.json" "${dt}/choutes-light/metadata.json" <<'PY'
+import json, sys
+m = json.load(open(sys.argv[1]))
+m["KPlugin"]["Name"] = "ChoutesOS"
+m["KPlugin"]["Description"] = "ChoutesOS Plasma style: dark glass islands and menus"
+json.dump(m, open(sys.argv[1], "w"), indent=4)
+m["KPlugin"]["Id"] = "choutes-light"
+m["KPlugin"]["Name"] = "ChoutesOS Light"
+m["KPlugin"]["Description"] = "ChoutesOS Plasma style: light glass islands and menus"
+json.dump(m, open(sys.argv[2], "w"), indent=4)
+PY
+  local f
+  for f in widgets/panel-background.svg dialogs/background.svg widgets/tooltip.svg widgets/tasks.svg \
+           translucent/widgets/panel-background.svg translucent/dialogs/background.svg; do
+    [[ -f "${dt}/choutes/${f}" && -f "${dt}/choutes-light/${f}" ]] || { echo "the Plasma style has no ${f}" >&2; return 1; }
+  done
+  # KWin: the ChoutesOS frame (dark), the thin border it needs (pack 175), buttons on the right, rounded
+  # corners on (the frame draws its own shadow).
+  python - "${pkgdir}/etc/xdg/kwinrc" "${pkgdir}/etc/xdg/kcminputrc" "${pkgdir}"/usr/share/plasma/look-and-feel/org.choutes*.desktop/contents/defaults <<'PY'
+import re, sys
+def setkeys(text, group, values):
+    lines = text.splitlines()
+    out, i, found = [], 0, False
+    while i < len(lines):
+        out.append(lines[i])
+        if lines[i].strip() == f"[{group}]":
+            found = True
+            i += 1
+            seen = set()
+            while i < len(lines) and not lines[i].startswith("["):
+                k = lines[i].split("=", 1)[0]
+                if k in values:
+                    out.append(f"{k}={values[k]}")
+                    seen.add(k)
+                elif lines[i].strip():
+                    out.append(lines[i])
+                i += 1
+            for k, v in values.items():
+                if k not in seen:
+                    out.append(f"{k}={v}")
+            out.append("")
+            continue
+        i += 1
+    if not found:
+        out += ["", f"[{group}]"] + [f"{k}={v}" for k, v in values.items()]
+    return "\n".join(out).rstrip("\n") + "\n"
+kwinrc, kcminputrc, *lnfs = sys.argv[1:]
+t = open(kwinrc).read()
+t = setkeys(t, "org.kde.kdecoration2", {"library": "org.kde.kwin.aurorae", "theme": "__aurorae__svg__ChoutesOS",
+                                         "BorderSize": "Tiny", "BorderSizeAuto": "false", "ButtonsOnLeft": "", "ButtonsOnRight": "IAX"})
+t = setkeys(t, "Plugins", {"kwin4_effect_shapecornersEnabled": "true", "blurEnabled": "true", "contrastEnabled": "true"})
+t = setkeys(t, "Round-Corners", {"Size": "12", "InactiveCornerRadius": "12"})
+open(kwinrc, "w").write(t)
+open(kcminputrc, "w").write(setkeys(open(kcminputrc).read(), "Mouse", {"cursorTheme": "ChoutesOS", "cursorSize": "24"}))
+for p in lnfs:
+    light = "org.choutes.light.desktop" in p
+    t = open(p).read()
+    t = setkeys(t, "kwinrc][org.kde.kdecoration2", {"library": "org.kde.kwin.aurorae",
+                "theme": "__aurorae__svg__ChoutesOS-Light" if light else "__aurorae__svg__ChoutesOS"})
+    t = setkeys(t, "kcminputrc][Mouse", {"cursorTheme": "ChoutesOS-Light" if light else "ChoutesOS"})
+    t = setkeys(t, "plasmarc][Theme", {"name": "choutes-light" if light else "choutes"})
+    t = re.sub(r"(?m)^Image=Choutes$", "Image=Choutes-Day", t)
+    open(p, "w").write(t)
+PY
+  grep -qx 'theme=__aurorae__svg__ChoutesOS' "${pkgdir}/etc/xdg/kwinrc" || { echo "the window frame is not set" >&2; return 1; }
+  grep -qx 'cursorTheme=ChoutesOS' "${pkgdir}/etc/xdg/kcminputrc" || { echo "the cursor is not set" >&2; return 1; }
+  grep -qx 'theme=__aurorae__svg__ChoutesOS-Light' "${pkgdir}/usr/share/plasma/look-and-feel/org.choutes.light.desktop/contents/defaults" \
+    || { echo "the light global theme has not the light frame" >&2; return 1; }
+  grep -qx 'cursorTheme=ChoutesOS' "${pkgdir}/usr/share/plasma/look-and-feel/org.choutes.desktop/contents/defaults" \
+    || { echo "the dark global theme has not the ChoutesOS cursor" >&2; return 1; }
+  python3 -I "${srcdir}/choutesos-rename.py" "${pkgdir}"   # ChoutesOS is the system, Choutes Project the developer (§40)
   return 0
 }
 
 # The Choutes Project cursors (pack 206).
-depends+=(choutes-cursors)
+# Pack 309: the ChoutesOS cursors and window frame (choutesos-look) replace choutes-cursors.

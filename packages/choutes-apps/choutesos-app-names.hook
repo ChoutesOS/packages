@@ -1,0 +1,12 @@
+# ChoutesOS launcher names of the everyday applications: made again after every package change.
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Operation = Remove
+Type = Path
+Target = usr/share/applications/*.desktop
+
+[Action]
+Description = ChoutesOS launcher names...
+When = PostTransaction
+Exec = /usr/lib/choutes/app-names

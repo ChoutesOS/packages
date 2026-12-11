@@ -31,7 +31,7 @@ Window {
     function installedName() {
         var list = root.info.installed || [];
         for (var i = 0; i < list.length; i++)
-            if (list[i].name === "linux-choutesproject" || list[i].name === "linux-choutesproject-lts")
+            if (list[i].name === "choutesos-modern" || list[i].name === "choutesos-lts")
                 return list[i].name;
         return "";
     }
@@ -116,7 +116,7 @@ Window {
                         }
                         Text {
                             visible: root.loaded
-                            text: root.info.v3 ? qsTr("This processor supports both Choutes Project kernels.")
+                            text: root.info.v3 ? qsTr("This processor supports ChoutesOS Modern and ChoutesOS LTS.")
                                                : qsTr("This processor supports the LTS kernel (the other one needs a newer processor).")
                             color: "#DCE8FF"
                             font.family: "Inter"
@@ -150,10 +150,10 @@ Window {
             // The two kernels.
             Repeater {
                 model: [
-                    { id: "choutes", pkg: "linux-choutesproject", name: qsTr("Choutes Project kernel"),
+                    { id: "choutes", pkg: "choutesos-modern", name: qsTr("ChoutesOS Modern"),
                       text: qsTr("The fastest choice for games and everyday use: built for newer processors (Intel 4th generation, AMD Ryzen, and newer), with a quick response of the desktop."),
                       glyph: "rocket", needsV3: true },
-                    { id: "lts", pkg: "linux-choutesproject-lts", name: qsTr("Choutes Project LTS kernel"),
+                    { id: "lts", pkg: "choutesos-lts", name: qsTr("ChoutesOS LTS"),
                       text: qsTr("Long-term support: changes less often and works on every 64-bit processor. The safe choice for older computers and when something does not work with the other one."),
                       glyph: "shield", needsV3: false }
                 ]
