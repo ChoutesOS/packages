@@ -34,9 +34,9 @@ source=("${pkgname}-assets-${_assetver}.tar.gz"
 sha256sums=('37bdf3401d9d1bcc1cbf7f4db8893bc8762fa0ccd9e680e3b89d1abecd761ac8'
             '5ca936dd41da573ed8a051913bcb22db6f86323f25da33a7a3feed6a871814e8'
             '9a38774fa1b6d76590d850c8fa33a1d82a858a8bd54fa8f0f28ec969f93dfb80'
-            'adb51d758f8abe3603840b532a7deafc274839c984a67e593bcb63553ed1cefe'
+            '5ac5859117e79ebd9acfbe518c4a94fcd195658d12fb9f1b173e8b23f326040c'
             'a91e33fbec691301131cf8070e3f4925bd69772b481188f1ed9a63bc50b63882'
-            '776bbf8414f60f686d873cd35b244a329d5cb6a905be1e2ca6026da15fd4d205'
+            'f4f1e41520732e3873c3c7c08099f93e2771652930591c49cc53e94550c30750'
             '86a98e8ed6f4c4e9366b11358c1d33f73d767736d6bbd561f65b455753b11852'
             '3015ba3830dd28de479b0efcca6a9c1765f5868469840b481125d293223bb823'
             '943478f0d9e93bb44752df04a7940f03a00fb28b0914bce384d7ee2e3a134dcf'
@@ -58,8 +58,7 @@ sha256sums=('37bdf3401d9d1bcc1cbf7f4db8893bc8762fa0ccd9e680e3b89d1abecd761ac8'
 #     EFI partition (systemd-boot), as it already does with a separate /boot.
 prepare() {
   # Pack 309: the boot screen v12.1 of the owner (ChoutesOS, dark and light, the same recovery files),
-  # installed under the theme names the system already uses (choutes-project, choutes-project-light), so
-  # boot-splash, boot-setup and their hooks stay as they are. Two checked changes, as with v10:
+  # installed under its own theme names (choutesos, choutesos-light; pack 313). Two checked changes, as with v10:
   #   - the check of free space and battery before an update does not run in a chroot (the installer);
   #   - going back to a restore point also checks the kernel modules when the boot images live on the
   #     EFI partition. v12.1 already listens to every key in a loop, so recovery-keys.patch is not needed.
@@ -67,12 +66,14 @@ prepare() {
   diff -r "${dark}/recovery" "${light}/recovery" >/dev/null || { echo "the recovery files of the two archives differ" >&2; return 1; }
   rm -rf "${srcdir}/plymouth-v10"; mkdir -p "${srcdir}/plymouth-v10"
   local from to
-  for pair in "${dark}/choutesos:choutes-project" "${light}/choutesos-light:choutes-project-light"; do
+  for pair in "${dark}/choutesos:choutesos" "${light}/choutesos-light:choutesos-light"; do
     from="${pair%%:*}"; to="${pair##*:}"
     [[ -f "${from}/${from##*/}.script" && -f "${from}/${from##*/}.plymouth" ]] || { echo "${from##*/}: theme incomplete" >&2; return 1; }
     cp -a "${from}" "${srcdir}/plymouth-v10/${to}"
-    mv "${srcdir}/plymouth-v10/${to}/${from##*/}.script" "${srcdir}/plymouth-v10/${to}/${to}.script"
-    mv "${srcdir}/plymouth-v10/${to}/${from##*/}.plymouth" "${srcdir}/plymouth-v10/${to}/${to}.plymouth"
+    if [[ "${from##*/}" != "${to}" ]]; then
+      mv "${srcdir}/plymouth-v10/${to}/${from##*/}.script" "${srcdir}/plymouth-v10/${to}/${to}.script"
+      mv "${srcdir}/plymouth-v10/${to}/${from##*/}.plymouth" "${srcdir}/plymouth-v10/${to}/${to}.plymouth"
+    fi
     sed -i -e "s#/usr/share/plymouth/themes/${from##*/}/${from##*/}.script#/usr/share/plymouth/themes/${to}/${to}.script#" \
            -e "s#/usr/share/plymouth/themes/${from##*/}\$#/usr/share/plymouth/themes/${to}#" \
            -e "s#^ImageDir=/usr/share/plymouth/themes/${from##*/}#ImageDir=/usr/share/plymouth/themes/${to}#" \
@@ -131,11 +132,11 @@ package() {
     install -Dm644 "${srcdir}/mascot-${pose}-frames.png" "${pkgdir}/usr/share/choutes/mascot/${pose}-frames.png"
   done
 
-  # Boot screen (v10): dark (choutes-project) and light (choutes-project-light), every size of the
+  # Boot screen (v12.1): dark (choutesos) and light (choutesos-light), every size of the
   # logo; /usr/lib/choutes/boot-splash makes the copy for the screens of the computer (choutes-splash)
   # that goes into the boot images, and follows Choutes Project Light or Dark of the login screen.
   local theme v10="${srcdir}/plymouth-v10"
-  for theme in choutes-project choutes-project-light; do
+  for theme in choutesos choutesos-light; do
     install -d "${pkgdir}/usr/share/plymouth/themes/${theme}"
     install -m644 "${v10}/${theme}"/* "${pkgdir}/usr/share/plymouth/themes/${theme}/"
     [[ -f "${pkgdir}/usr/share/plymouth/themes/${theme}/${theme}.script" ]] || { echo "${theme} has no script" >&2; return 1; }
@@ -179,13 +180,14 @@ package() {
   install -Dm644 "${v8}/hicolor/256x256/choutes.png" "${pkgdir}/usr/share/pixmaps/choutes.png"
   install -Dm644 "${v8}/hicolor/scalable/choutes.svg" "${pkgdir}/usr/share/pixmaps/choutes.svg"
   install -m644 "${v8}"/logo/* "${pkgdir}/usr/share/choutes/logo/"
-  install -m644 "${v8}/logo/choutes-project-lockup-white-1000.png" "${pkgdir}/usr/share/choutes/logo/choutes-horizontal-white.png"
-  install -m644 "${v8}/logo/choutes-project-lockup-white.svg" "${pkgdir}/usr/share/choutes/logo/choutes-horizontal-white.svg"
-  install -m644 "${v8}/logo/choutes-project-lockup-dark-1000.png" "${pkgdir}/usr/share/choutes/logo/choutes-horizontal.png"
-  install -m644 "${v8}/logo/choutes-project-lockup-dark.svg" "${pkgdir}/usr/share/choutes/logo/choutes-horizontal.svg"
-  # One-colour marks are not part of the official logo.
+  install -m644 "${v8}/logo/choutesos-lockup-white-1000.png" "${pkgdir}/usr/share/choutes/logo/choutes-horizontal-white.png"
+  install -m644 "${v8}/logo/choutesos-lockup-white.svg" "${pkgdir}/usr/share/choutes/logo/choutes-horizontal-white.svg"
+  install -m644 "${v8}/logo/choutesos-lockup-dark-1000.png" "${pkgdir}/usr/share/choutes/logo/choutes-horizontal.png"
+  install -m644 "${v8}/logo/choutesos-lockup-dark.svg" "${pkgdir}/usr/share/choutes/logo/choutes-horizontal.svg"
+  # One-colour marks are not part of the official logo; the files of the old name go (pack 313).
+  rm -f "${pkgdir}"/usr/share/choutes/logo/choutes-project-*
   rm -f "${pkgdir}"/usr/share/choutes/logo/choutes-mark-*
-  for v8name in choutes-icon.svg choutes-project-lockup-white.svg choutes-project-lockup-dark.svg choutes-icon-512.png; do
+  for v8name in choutes-icon.svg choutesos-lockup-white.svg choutesos-lockup-dark.svg choutes-icon-512.png; do
     cmp -s "${v8}/logo/${v8name}" "${pkgdir}/usr/share/choutes/logo/${v8name}" \
       || { echo "the logo ${v8name} is not the official one" >&2; return 1; }
   done

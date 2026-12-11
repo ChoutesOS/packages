@@ -105,8 +105,8 @@ sha256sums=('f1f1d95de050d16d503db8e6db14fe313fd11d557e1856640cea7464e9a0093c'
             '67e240133d6c4ad538cf261f48b104ede36dbd0633ddd400f2ce8bc35dd3977b'
             '6e88a987d53025c370381a634d65a748b6273c0564b310f40bad7cf09e4035d7'
             'c9cf20769dc45ff9fbbae5fdb78a758f4d5565c9691ae69a945dfffa5c5b158f'
-            '5f83e467517d88c9321b6e3899f8921b112c6d6d14e3543ecb80f4f8c8e74089'
-            '47f72340dd9db839d16e5ff6a8fa3c7399e12a9cfbc01974a1ad92514c74fcf9'
+            'eed5d77865b57408238a23ae49d88bbbe61c9dec43216198d6459c224d6159ce'
+            '3b6ac0d9c4d18f3a46b1c4dbc15a78440c1b45dd3412cb5e2fe4cd73169ad122'
             'd38025a0ec814c40cd74aff886b424ed34f71ea29752a8611cc109c126a3e16a'
             '3fc24c423a1095c2a8e4706a3e39f32b20a6cd761535f7696fceed49164d88d9'
             '10512740e425d40a16d6d3dee52e5b87301b60446649a56c98237be9aeb6bdf7'
@@ -184,7 +184,7 @@ package() {
   install -Dm644 choutes-windows-apps.desktop "${pkgdir}/usr/share/applications/choutes-windows-apps.desktop"
   # Helium: the home page and new tab page of the user search engine (helium-launch, helium-newtab)
   # (recommended settings: users can change them).
-  install -Dm644 choutes-browser-policy.json "${pkgdir}/etc/chromium/policies/recommended/choutes-project.json"
+  install -Dm644 choutes-browser-policy.json "${pkgdir}/etc/chromium/policies/recommended/choutesos.json"
   # After a kernel panic: the report is kept, and the user is told at the next login.
   install -Dm755 choutes-crash-check "${pkgdir}/usr/lib/choutes/crash-check"
   install -Dm644 choutes-crash-check.service "${pkgdir}/usr/lib/systemd/system/choutes-crash-check.service"

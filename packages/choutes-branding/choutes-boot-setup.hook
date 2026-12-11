@@ -5,8 +5,8 @@
 Operation = Install
 Operation = Upgrade
 Type = Path
-Target = usr/share/plymouth/themes/choutes-project/*
-Target = usr/share/plymouth/themes/choutes-project-light/*
+Target = usr/share/plymouth/themes/choutesos/*
+Target = usr/share/plymouth/themes/choutesos-light/*
 Target = usr/lib/choutes/recovery/*
 Target = usr/lib/initcpio/install/choutes-recovery
 Target = usr/lib/initcpio/hooks/plymouth

@@ -15,7 +15,7 @@ source=('first-start' 'FirstStart.qml' 'session' 'check-system' 'autologin-once'
         'choutes-first-start.service' 'choutes-check-system.service' 'choutes-autologin-once.service'
         'choutesos-rename.py')
 sha256sums=('4cdf62642b50a249795068bdda02c4109c579f70b030b226276cd7f92e7060ee'
-            'dbd70b1d8fa77c047ab570d23132606bd8473fa383356e39f61214bda9429b5d'
+            '2d7e1b77d6deaa905f3ff2c173c230cfcea14b3d74c64b9326cfe305a5a0dee4'
             '007e7d57c005b56a40202598f5b3152b71abc66871f91d4881133eee2da4576f'
             '6e57f2a83422ccdf4c56a2c1214d3fa7002aefcbc710f6266d4ce11670b4732d'
             '5197de31b63d49685cefb3e86b226d99717ad6bb962e804fc0b271f7c0fc141d'
