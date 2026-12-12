@@ -12,7 +12,7 @@ license=('GPL-3.0-or-later' 'custom:Choutes-Artwork')
 conflicts=('choutesos-plasma-theme')
 replaces=('choutesos-plasma-theme')
 install=choutes-plasma-theme.install
-depends=('breeze' 'choutes-branding' 'choutes-wallpapers>=6.0.0' 'choutesos-look>=2.0.0' 'choutesos-icons' 'inter-font' 'konsole'
+depends=('breeze' 'choutes-branding' 'choutes-wallpapers>=6.0.0' 'choutesos-look>=2.0.0' 'choutesos-icons' 'choutesos-style' 'inter-font' 'konsole'
          'ocean-sound-theme' 'papirus-icon-theme' 'plasma-workspace' 'python' 'sddm' 'ttf-jetbrains-mono' 'choutes-polkit-agent')
 makedepends=('git' 'gtk-update-icon-cache')
 backup=('etc/xdg/kdeglobals' 'etc/xdg/kcminputrc' 'etc/xdg/kscreenlockerrc'
@@ -448,6 +448,7 @@ EOF
   install -Dm644 "${srcdir}/ChoutesLight.colors" "${pkgdir}/usr/share/color-schemes/ChoutesLight.colors"
   printf '\n[KDE]\nDefaultDarkLookAndFeel=org.choutes.desktop\nDefaultLightLookAndFeel=org.choutes.light.desktop\n' \
     >> "${pkgdir}/etc/xdg/kdeglobals"
+  printf 'widgetStyle=ChoutesOS\n' >> "${pkgdir}/etc/xdg/kdeglobals"   # pack 331: the style of choutesos-style
   # Fail the build when the light theme does not differ from the dark one where it must.
   grep -qx 'ColorScheme=ChoutesLight' "${light}/contents/defaults" || { echo "light colours not set" >&2; return 1; }
   grep -qx 'Theme=Choutes-Light' "${light}/contents/defaults" || { echo "light icons not set" >&2; return 1; }
@@ -802,6 +803,18 @@ PY
   # (installed last, over the colours of the earlier assets and overlays).
   install -m644 "${srcdir}/ChoutesDark.colors" "${pkgdir}/usr/share/color-schemes/ChoutesDark.colors"
   install -m644 "${srcdir}/ChoutesDark.colors" "${pkgdir}/usr/share/plasma/desktoptheme/choutes/colors"
+  # Pack 331: the window decoration and the widget style of choutesos-style (its decoration rounds the corners
+  # itself); Files (choutesos-files) brings its own toolbars and views, so the old toolbar file goes.
+  local _lf
+  for _lf in "${pkgdir}/etc/xdg/kwinrc" "${pkgdir}"/usr/share/plasma/look-and-feel/org.choutes*.desktop/contents/defaults; do
+    [[ -f "${_lf}" ]] || continue
+    sed -i -e 's/^library=org\.kde\.kwin\.aurorae$/library=org.choutesos.decoration/' \
+           -e 's/^theme=__aurorae__svg__ChoutesOS\(-Light\)\{0,1\}$/theme=ChoutesOS/' \
+           -e 's/^kwin4_effect_shapecornersEnabled=true$/kwin4_effect_shapecornersEnabled=false/' "${_lf}"
+    case "${_lf}" in *defaults) printf '\n[kdeglobals][KDE]\nwidgetStyle=ChoutesOS\n' >> "${_lf}" ;; esac
+  done
+  grep -qx 'library=org.choutesos.decoration' "${pkgdir}/etc/xdg/kwinrc" || { echo "the ChoutesOS decoration is not set" >&2; return 1; }
+  rm -f "${pkgdir}/etc/skel/.local/share/kxmlgui5/dolphin/dolphinui.rc"   # Files has its own toolbars
   python3 -I "${srcdir}/choutesos-rename.py" "${pkgdir}"   # ChoutesOS is the system, Choutes Project the developer (§40)
   return 0
 }

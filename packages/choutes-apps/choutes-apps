@@ -5529,6 +5529,8 @@ def main():
                           "personalization": "personal", "appearance": "personal", "desktop": "personal",
                           "android": "androidapps", "windows": "winapps", "updates": "update",
                           "accessibility": "access", "display": "display"}
+        if args.app == "taskmanager" and Path("/usr/bin/choutesos-taskmanager").exists():   # pack 331
+            os.execv("/usr/bin/choutesos-taskmanager", ["/usr/bin/choutesos-taskmanager"])
         target = {"settings": "settings", "store": "software", "taskmanager": "taskmgr"}.get(args.app, "settings")
         page = args.page
         if args.app == "settings":

@@ -1,0 +1,31 @@
+# Maintainer: Choutes Project <admin@choutes.com>
+# ChoutesOS archive engine (pack 331): opens, tests and extracts almost every archive, makes 7z, ZIP and tar; used
+# by Files. Ported from the archive engine of the Raye Linux project (GPL-3.0-or-later; its copyright lines and
+# licence stay), pinned to its commit; every name becomes ChoutesOS (choutesos-port.py).
+pkgname=choutesos-archive
+pkgver=1.0.r7b95801
+pkgrel=1
+pkgdesc='ChoutesOS archive engine (open and extract ZIP, 7z, RAR, tar and more)'
+arch=('x86_64')
+url='https://choutes.com'
+license=('GPL-3.0-or-later')
+depends=('zlib' 'bzip2' 'openssl' 'xz' 'zstd' 'lz4' 'brotli' 'gcc-libs' 'glibc')
+makedepends=('cmake' 'git' 'pkgconf')
+_commit=7b95801b70c2fb189455f085976f80ca073e36b4
+source=("archive::git+https://github.com/Raye-Linux/archive.git#commit=${_commit}" 'choutesos-port.py')
+sha256sums=('SKIP'
+            'ad9f76fb1bf13b1bf1e0055406528c7ae119cf471ce077e9cd3fbc5ffa432a64')
+
+prepare() {
+  python3 -I "${srcdir}/choutesos-port.py" "${srcdir}/archive"
+}
+
+build() {
+  cmake -S archive -B build -DCMAKE_INSTALL_PREFIX=/usr -DCMAKE_INSTALL_LIBDIR=lib -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF
+  cmake --build build
+}
+
+package() {
+  DESTDIR="${pkgdir}" cmake --install build
+  install -Dm644 archive/LICENSE "${pkgdir}/usr/share/licenses/${pkgname}/LICENSE"
+}
