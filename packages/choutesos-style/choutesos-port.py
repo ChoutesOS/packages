@@ -53,6 +53,20 @@ for dirpath, dirnames, filenames in os.walk(ROOT):
         if p.is_symlink() or SKIP_FILES.match(name):
             continue
         data = p.read_bytes()
+        if data[:2] == b"\x1f\x8b":
+            # gzip (an .svgz icon): its text is renamed and it is compressed again without the old file name in the header
+            import gzip
+            try:
+                inner = gzip.decompress(data).decode("utf-8")
+            except (OSError, EOFError, UnicodeDecodeError):
+                continue
+            new = rename_text(inner)
+            if new != inner or re.search(rb"raye", data[:64], re.I):
+                mode = p.stat().st_mode
+                p.write_bytes(gzip.compress(new.encode("utf-8"), mtime=0))
+                os.chmod(p, mode)
+                changed += 1
+            continue
         if b"\0" in data[:8192]:
             continue
         try:

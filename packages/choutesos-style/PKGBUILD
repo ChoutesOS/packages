@@ -17,7 +17,7 @@ makedepends=('cmake' 'extra-cmake-modules' 'git' 'python')
 _commit=f6c089d08ded87a12f1f8a320fb337bf7ef53aab
 source=("theme::git+https://github.com/Raye-Linux/theme.git#commit=${_commit}" 'choutesos-port.py')
 sha256sums=('SKIP'
-            'ad9f76fb1bf13b1bf1e0055406528c7ae119cf471ce077e9cd3fbc5ffa432a64')
+            '81166645a15e20170fa5fd2d30f5100ad23cc9c545378059d07b889b2df0fb3e')
 
 prepare() {
   python3 -I "${srcdir}/choutesos-port.py" "${srcdir}/theme/style"
