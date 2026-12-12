@@ -40,7 +40,8 @@ PY
 
 build() {
   cmake -S apps -B build -DCMAKE_INSTALL_PREFIX=/usr -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF
-  cmake --build build --target choutesos-taskmanager
+  # Everything of the Task Manager (the program and its translations: install needs both).
+  cmake --build build --parallel "$(nproc)"
 }
 
 package() {
