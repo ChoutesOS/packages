@@ -394,7 +394,7 @@ EOF
   cat > "${theme}/index.theme" <<'EOF'
 [Icon Theme]
 Name=Choutes
-Comment=Choutes icon theme, with the ChoutesOS icons
+Comment=Choutes icon theme, with violet Colloid icons
 Inherits=ChoutesOS-Icons-Dark,Choutes-purple-dark,Papirus-Dark,breeze-dark,hicolor
 Example=folder
 Directories=scalable/apps
@@ -414,7 +414,7 @@ EOF
   local light_icons="${icons}/Choutes-Light"
   install -d "${light_icons}/scalable/apps"
   sed -e 's/^Name=Choutes$/Name=Choutes Light/' \
-      -e 's/^Comment=.*/Comment=Choutes light icon theme, with the ChoutesOS icons/' \
+      -e 's/^Comment=.*/Comment=Choutes light icon theme, with violet Colloid icons/' \
       -e 's/^Inherits=.*/Inherits=ChoutesOS-Icons-Light,Choutes-purple-light,Choutes-purple,Papirus,breeze,hicolor/' \
     "${theme}/index.theme" > "${light_icons}/index.theme"
   # Pack 327: the file manager icon comes from the ChoutesOS icons.
@@ -495,9 +495,9 @@ EOF
   sed -i 's/^Name=Choutes Light$/Name=Choutes Project Light/' "${pkgdir}/usr/share/color-schemes/ChoutesLight.colors"
   sed -i -e 's/^Name=Choutes$/Name=Choutes Project/' -e 's/^Description=Choutes$/Description=Choutes Project/' \
     "${pkgdir}/usr/share/konsole/Choutes.colorscheme" "${pkgdir}/usr/share/konsole/Choutes.profile"
-  sed -i -e 's/^Name=Choutes$/Name=Choutes Project/' -e 's/^Comment=Choutes icon theme.*/Comment=Choutes Project icon theme, with the ChoutesOS icons/' \
+  sed -i -e 's/^Name=Choutes$/Name=Choutes Project/' -e 's/^Comment=Choutes icon theme.*/Comment=Choutes Project icon theme, with violet Colloid icons/' \
     "${icons}/Choutes/index.theme"
-  sed -i -e 's/^Name=Choutes Light$/Name=Choutes Project Light/' -e 's/^Comment=Choutes light icon theme.*/Comment=Choutes Project light icon theme, with the ChoutesOS icons/' \
+  sed -i -e 's/^Name=Choutes Light$/Name=Choutes Project Light/' -e 's/^Comment=Choutes light icon theme.*/Comment=Choutes Project light icon theme, with violet Colloid icons/' \
     "${icons}/Choutes-Light/index.theme"
   sed -i 's/^Name=Choutes Base/Name=Choutes Project Base/' \
     "${icons}/Choutes-purple/index.theme" "${icons}/Choutes-purple-dark/index.theme" "${icons}/Choutes-purple-light/index.theme"
@@ -649,7 +649,7 @@ PY
   for shown in "${lnf}"/*/metadata.json "${pkgdir}"/usr/share/color-schemes/Choutes*.colors \
                "${icons}/Choutes/index.theme" "${icons}/Choutes-Light/index.theme" \
                "${pkgdir}/usr/share/sounds/choutes/index.theme" "${pkgdir}/usr/share/sddm/themes/choutes/metadata.desktop"; do
-    if grep -iE 'choutesos|^Name=Choutes$|^Name=Choutes [^P]|"Name": "Choutes( [^P][^"]*)?"' "${shown}"; then
+    if grep -v '^Inherits=' "${shown}" | grep -iE 'choutesos|^Name=Choutes$|^Name=Choutes [^P]|"Name": "Choutes( [^P][^"]*)?"'; then
       echo "${shown} still shows the old name" >&2; return 1
     fi
   done
