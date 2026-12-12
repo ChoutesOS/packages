@@ -1,0 +1,17 @@
+[Unit]
+Description=ChoutesOS authentication dialog (polkit agent)
+PartOf=graphical-session.target
+After=plasma-core.target
+Before=plasma-polkit-agent.service
+# When it cannot start or stops with an error, KDE's own agent takes over (see the drop-in of plasma-polkit-agent).
+OnFailure=plasma-polkit-agent.service
+
+[Service]
+ExecStart=/usr/lib/choutes/choutes-polkit-agent
+Restart=on-abnormal
+RestartSec=2
+Slice=background.slice
+TimeoutStopSec=5sec
+
+[Install]
+WantedBy=plasma-core.target

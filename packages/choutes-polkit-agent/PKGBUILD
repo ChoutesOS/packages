@@ -1,0 +1,33 @@
+# Maintainer: Choutes Project <admin@choutes.com>
+pkgname=choutes-polkit-agent
+pkgver=1.0.0
+pkgrel=1
+pkgdesc='ChoutesOS authentication dialog: the window that asks for the password when an app needs the administrator (polkit agent)'
+arch=('x86_64')
+url='https://choutes.com'
+license=('GPL-3.0-or-later')
+depends=('polkit' 'polkit-qt6' 'qt6-base' 'qt6-declarative' 'kirigami' 'systemd')
+makedepends=('cmake')
+source=('CMakeLists.txt' 'main.cpp' 'listener.cpp' 'listener.h' 'Dialog.qml'
+        'choutes-polkit-agent.service' 'plasma-polkit-agent-choutes.conf')
+sha256sums=('6c8f63e9a23b639a4e138ea09d23a7b115fcda03f554c64537c335e90cc5c627'
+            '561254fbd33655b13820ad0d460010548abcf7c33712d9ce9048dc21f660d368'
+            'efc34cd490f5638eb5ef3df9806bed565c550c3bfd7245f1ca394ba1d6664cea'
+            'bef91613f47173eb921c8244fc383dde7276678daa5522b61d69951db09fd038'
+            '93e92c7177a5e6e5bdc1f9a0324631000d9e0a85b4de2bc95ed549f5ea11ee9f'
+            '93f73b839da55b0f93a5804c2a55a9fc8d2c2860be1b4b053b10c6179056a57d'
+            '1fc7cea8dbffbda0be6d2cb98fc64569487d841fb8ccc96b0940c0ca6df0846d')
+
+build() {
+  cmake -B build -S "${srcdir}" -DCMAKE_INSTALL_PREFIX=/usr -DCMAKE_BUILD_TYPE=Release
+  cmake --build build
+}
+
+package() {
+  DESTDIR="${pkgdir}" cmake --install build
+  install -Dm644 choutes-polkit-agent.service "${pkgdir}/usr/lib/systemd/user/choutes-polkit-agent.service"
+  install -d "${pkgdir}/usr/lib/systemd/user/plasma-core.target.wants"
+  ln -s ../choutes-polkit-agent.service "${pkgdir}/usr/lib/systemd/user/plasma-core.target.wants/choutes-polkit-agent.service"
+  install -Dm644 plasma-polkit-agent-choutes.conf "${pkgdir}/usr/lib/systemd/user/plasma-polkit-agent.service.d/choutes.conf"
+  [[ -x "${pkgdir}/usr/lib/choutes/choutes-polkit-agent" ]] || { echo "the agent was not built" >&2; return 1; }
+}

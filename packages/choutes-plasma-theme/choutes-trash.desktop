@@ -1,0 +1,8 @@
+[Desktop Entry]
+Name=Recycle Bin
+Comment=Deleted files, until the Recycle Bin is emptied
+Icon=user-trash-full
+EmptyIcon=user-trash
+Type=Link
+URL=trash:/
+OnlyShowIn=KDE;

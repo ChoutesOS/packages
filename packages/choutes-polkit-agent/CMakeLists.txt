@@ -1,0 +1,12 @@
+# ChoutesOS authentication dialog (polkit agent). SPDX-License-Identifier: GPL-3.0-or-later
+cmake_minimum_required(VERSION 3.16)
+project(choutes-polkit-agent VERSION 1.0 LANGUAGES CXX)
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_AUTOMOC ON)
+find_package(Qt6 REQUIRED COMPONENTS Core Gui Qml Quick)
+find_package(PolkitQt6-1 REQUIRED)
+add_executable(choutes-polkit-agent main.cpp listener.cpp listener.h)
+target_link_libraries(choutes-polkit-agent PRIVATE Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick PolkitQt6-1::Core PolkitQt6-1::Agent)
+install(TARGETS choutes-polkit-agent RUNTIME DESTINATION lib/choutes)
+install(FILES Dialog.qml DESTINATION share/choutes/polkit)
