@@ -5125,8 +5125,9 @@ SETTINGS_GROUPS[:] = [
     {"key": "personalization", "title": "Personalization", "glyph": "sparkles",
      "text": "Themes, the taskbar, colours, background, lock screen, fonts and sounds.",
      "keywords": "theme dark light accent wallpaper background colors icons cursor font taskbar start lock screen sounds desktop style",
-     "modules": _rows(_row("action:taskbar-win11", "Desktop style: Windows 11 style", "The Start button and apps in the middle of the taskbar", "preferences-desktop"),
-                      _row("action:taskbar-win10", "Desktop style: Windows 10 style", "The Start button, search and apps on the left", "preferences-desktop"),
+     "modules": _rows(_row("action:theme-dark", "Dark theme", "ChoutesOS Night: dark windows, menus and taskbar", "weather-clear-night"),
+                      _row("action:theme-light", "Light theme", "ChoutesOS Day: light windows, menus and taskbar", "weather-clear"),
+                      _row("action:taskbar-reset", "Reset the taskbar", "The three islands of ChoutesOS: Menu and search, your apps, tray and clock", "edit-reset"),
                       ("kcm_lookandfeel", "Themes", "ChoutesOS Night, ChoutesOS Day"),
                       ("kcm_wallpaper", "Background", "Background picture, colour, slideshow"),
                       ("kcm_colors", "Colors", "Accent colour, dark or light"),
@@ -6155,10 +6156,10 @@ def main():
 
         @pyqtSlot(str, result=bool)
         def runAction(self, name):
-            """A row "action:<name>" of Settings: the theme or the taskbar style (settings-action)."""
+            """A row "action:<name>" of Settings: the theme, or the taskbar reset (settings-action)."""
             if name.startswith("action:"):
                 name = name[7:]
-            if name not in ("theme-dark", "theme-light", "taskbar-win11", "taskbar-win10"):
+            if name not in ("theme-dark", "theme-light", "taskbar-reset"):
                 return False
             ok = QProcess.startDetached(SETTINGS_ACTION, [name])
             return bool(ok[0] if isinstance(ok, tuple) else ok)
@@ -6216,6 +6217,33 @@ def main():
                 return "Nothing to end."
             problems = [m for m in (self.tmEnd(n, force) for n in numbers) if m and "already ended" not in m]
             return problems[0] if problems else ""
+
+        # ===== Pack 326: Settings and Software =====
+        @pyqtSlot(str, result=bool)
+        def openSettingsPage(self, key):
+            """Software: open ChoutesOS Settings at a page (the system update lives there)."""
+            if not re.fullmatch(r"[a-z]{2,20}", key or ""):
+                return False
+            ok = QProcess.startDetached("choutesos-settings", [key])
+            return bool(ok[0] if isinstance(ok, tuple) else ok)
+
+        @pyqtSlot(result=str)
+        def networkStatus(self):
+            """Settings > Network & internet: the connection in use (NetworkManager), for the status card."""
+            out = {"name": "", "type": "", "device": "", "ip": "", "state": "disconnected"}
+            try:
+                for line in run(["nmcli", "-t", "-f", "NAME,TYPE,DEVICE", "connection", "show", "--active"], timeout=4).splitlines():
+                    parts = line.replace("\\:", "\x00").split(":")
+                    if len(parts) >= 3 and parts[1] in ("802-3-ethernet", "802-11-wireless", "ethernet", "wifi"):
+                        out.update(name=parts[0].replace("\x00", ":"), type="wifi" if "wireless" in parts[1] or parts[1] == "wifi" else "ethernet",
+                                   device=parts[2], state="connected")
+                        break
+                if out["device"]:
+                    ip = run(["nmcli", "-g", "IP4.ADDRESS", "device", "show", out["device"]], timeout=4).strip().split("\n")[0]
+                    out["ip"] = ip.split("|")[0].split("/")[0]
+            except Exception as error:      # the card shows "Not connected", never stops
+                log_problem("network status", error)
+            return json.dumps(out)
 
         # ===== ChoutesOS Settings (pack 310) =====
         overviewChanged = pyqtSignal()

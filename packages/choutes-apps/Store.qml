@@ -227,7 +227,14 @@ Window {
     readonly property var aurApps: JSON.parse(backend.aurResults)
     readonly property var categories: backend.storeCategories
 
-    readonly property var updates: JSON.parse(backend.updates)
+    // pack 326: updates of the apps only (Software); the Settings page sets "system".
+    property string updateScope: "apps"
+    readonly property var allUpdates: JSON.parse(backend.updates)
+    readonly property var updates: allUpdates.filter(function(u) {
+        var system = u.repo === "choutes" || u.repo === "arch";
+        return root.updateScope === "system" ? system : !system;
+    })
+    readonly property int systemWaiting: allUpdates.filter(function(u) { return u.repo === "choutes" || u.repo === "arch"; }).length
     readonly property var systemUpdates: updates.filter(function(u) { return u.repo === "choutes" || u.repo === "arch"; })
     readonly property var appUpdates: updates.filter(function(u) { return u.repo === "flatpak"; })
     readonly property var aurUpdates: updates.filter(function(u) { return u.repo === "aur"; })
@@ -3780,10 +3787,57 @@ Window {
                 visible: root.view === "updates"
                 spacing: 16
 
+                // Pack 326: in Software, the system update is only pointed to: it is installed in Settings.
+                Rectangle {
+                    width: parent.width
+                    visible: root.updateScope === "apps" && (root.systemWaiting > 0 || backend.releaseUpdate !== "")
+                    height: visible ? systemRow.implicitHeight + 32 : 0
+                    radius: 16
+                    color: theme.c.accentSoft
+                    border.width: 1
+                    border.color: theme.c.accentSoftBorder
+                    Row {
+                        id: systemRow
+                        x: 20
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: parent.width - 40
+                        spacing: 16
+                        ChoutesIconTile { anchors.verticalCenter: parent.verticalCenter; size: 42; glyph: "sparkles"; tone: "accent" }
+                        Column {
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: parent.width - 42 - openSystem.width - 32
+                            spacing: 3
+                            Text {
+                                width: parent.width
+                                text: qsTr("A ChoutesOS update is ready")
+                                color: theme.c.text
+                                font.family: "Poppins"
+                                font.pixelSize: 16
+                                font.weight: Font.DemiBold
+                            }
+                            Text {
+                                width: parent.width
+                                text: qsTr("ChoutesOS, its kernel and drivers are updated in Settings > ChoutesOS Update. Software updates your apps.")
+                                color: theme.c.textMuted
+                                font.family: "Inter"
+                                font.pixelSize: 13
+                                wrapMode: Text.WordWrap
+                            }
+                        }
+                        ChoutesButton {
+                            id: openSystem
+                            anchors.verticalCenter: parent.verticalCenter
+                            primary: true
+                            label: qsTr("Open ChoutesOS Update")
+                            onActivated: backend.openSettingsPage("updates")
+                        }
+                    }
+                }
+
                 // A new version of Choutes Project: this one is out of date.
                 Rectangle {
                     width: parent.width
-                    visible: backend.releaseUpdate !== "" && !root.done
+                    visible: backend.releaseUpdate !== "" && !root.done && root.updateScope === "system"
                     height: releaseRow.implicitHeight + 36
                     radius: 12
                     color: theme.c.warningSoft
