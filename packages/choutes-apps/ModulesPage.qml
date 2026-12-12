@@ -1,9 +1,11 @@
 /*
-    A Settings category (pack 321, in the ChoutesOS 27 design): the title ("System", or
-    "System > Storage" for a page inside a category, with a back arrow) and one row per setting: icon, name,
-    one line about it, and an arrow. A row opens a ChoutesOS page ("page:"), runs a ChoutesOS action
-    ("action:", e.g. the taskbar style), opens an application ("app:") or a KDE settings module in its own
-    window. Only the modules installed on this computer are listed.
+    A Settings category (pack 324, ChoutesOS 27 design of choutes.com): the title ("System", or "System › Storage"
+    for a page inside a category) and one card per setting: icon tile, name, one line about it, and an arrow.
+    A card opens, inside this window:
+      - a KDE settings module (Display, Sound, Bluetooth, Network, ...): shown here with Apply, Reset and Defaults,
+        exactly as KDE's System Settings does (KcmPage.qml, org.choutes.kcmhost);
+      - a ChoutesOS page ("page:", Drivers, Kernel, Storage, ...);
+    or runs a ChoutesOS action ("action:", the taskbar style) or opens an application ("app:", Disks).
     SPDX-License-Identifier: GPL-3.0-or-later
 */
 import QtQuick
@@ -26,66 +28,76 @@ Rectangle {
     readonly property var group: find(root.groupKey) || ({ "title": "", "text": "", "glyph": "settings", "modules": [] })
     readonly property var parentGroup: group.parent ? find(group.parent) : null
     readonly property var modules: group.modules || []
-    property string opened: ""
-    property string failed: ""
+    // The KDE settings module shown in this page ("" = the list).
+    property string module: ""
+    property string moduleTitle: ""
+    property string moduleIcon: ""
+    property string message: ""
+    property bool messageBad: false
 
+    onVisibleChanged: if (!visible) root.module = ""
     Timer {
-        id: openedTimer
-        interval: 2500
-        onTriggered: { root.opened = ""; root.failed = ""; }
+        id: messageTimer
+        interval: 3000
+        onTriggered: root.message = ""
+    }
+    function say(text, bad) {
+        root.message = text;
+        root.messageBad = bad;
+        messageTimer.restart();
+    }
+    function isKcm(id) {
+        return id.indexOf("page:") !== 0 && id.indexOf("action:") !== 0 && id.indexOf("app:") !== 0;
     }
     function activate(m) {
         if (m.id.indexOf("page:") === 0) {
             settingsHost.show(m.id.substr(5));
-            return;
-        }
-        if (m.id.indexOf("action:") === 0 ? backend.runAction(m.id) : backend.openModule(m.id)) {
-            root.opened = m.id;
-            root.failed = "";
+        } else if (m.id.indexOf("action:") === 0) {
+            if (backend.runAction(m.id))
+                root.say(qsTr("%1: done").arg(m.title), false);
+            else
+                root.say(qsTr("%1 could not be changed").arg(m.title), true);
+        } else if (m.id.indexOf("app:") === 0) {
+            if (backend.openModule(m.id))
+                root.say(qsTr("%1 opened").arg(m.title), false);
+            else
+                root.say(qsTr("%1 is not installed").arg(m.title), true);
         } else {
-            root.failed = m.id;
-            root.opened = "";
+            root.moduleTitle = m.title;
+            root.moduleIcon = m.icon || "";
+            root.module = m.id;
         }
-        openedTimer.restart();
     }
 
+    // ---- the list of the category ------------------------------------------------------------------------
     Flickable {
         id: flick
         objectName: "page"
+        visible: root.module === ""
         anchors.fill: parent
-        contentHeight: content.height + 56
+        contentHeight: content.height + 64
         clip: true
         boundsBehavior: Flickable.StopAtBounds
         Controls.ScrollBar.vertical: Controls.ScrollBar { }
 
         Column {
             id: content
-            x: 32
-            y: 26
-            width: Math.min(flick.width - 64, 900)
-            spacing: 6
+            x: Math.max(32, (flick.width - width) / 2)
+            y: 30
+            width: Math.min(flick.width - 64, 920)
+            spacing: 8
 
             Row {
-                spacing: 10
-                height: 40
+                spacing: 8
+                height: 44
                 Rectangle {
                     visible: root.parentGroup !== null
                     anchors.verticalCenter: parent.verticalCenter
-                    width: 28
-                    height: 28
-                    radius: 4
+                    width: 32
+                    height: 32
+                    radius: 10
                     color: backMouse.containsMouse ? theme.c.surfaceHover : "transparent"
-                    ChoutesGlyph {
-                        anchors.centerIn: parent
-                        name: "close"
-                        visible: false
-                    }
-                    Text {
-                        anchors.centerIn: parent
-                        text: "←"
-                        color: theme.c.text
-                        font.pixelSize: 18
-                    }
+                    Kirigami.Icon { anchors.centerIn: parent; width: 18; height: 18; source: "go-previous"; color: theme.c.text; isMask: true }
                     MouseArea {
                         id: backMouse
                         anchors.fill: parent
@@ -97,10 +109,10 @@ Rectangle {
                 Text {
                     visible: root.parentGroup !== null
                     anchors.verticalCenter: parent.verticalCenter
-                    text: root.parentGroup ? root.parentGroup.title : ""
+                    text: (root.parentGroup ? root.parentGroup.title : "") + "  ›"
                     color: theme.c.textMuted
-                    font.family: "Inter"
-                    font.pixelSize: 24
+                    font.family: "Poppins"
+                    font.pixelSize: 26
                     MouseArea {
                         anchors.fill: parent
                         cursorShape: Qt.PointingHandCursor
@@ -108,30 +120,22 @@ Rectangle {
                     }
                 }
                 Text {
-                    visible: root.parentGroup !== null
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: "›"
-                    color: theme.c.textMuted
-                    font.family: "Inter"
-                    font.pixelSize: 24
-                }
-                Text {
                     anchors.verticalCenter: parent.verticalCenter
                     text: root.group.title
                     color: theme.c.text
-                    font.family: "Inter"
-                    font.pixelSize: 24
+                    font.family: "Poppins"
+                    font.pixelSize: 26
                     font.weight: Font.DemiBold
                 }
             }
             Text {
                 width: parent.width
                 visible: (root.group.text || "") !== ""
-                bottomPadding: 10
+                bottomPadding: 14
                 text: root.group.text || ""
                 color: theme.c.textMuted
                 font.family: "Inter"
-                font.pixelSize: 13
+                font.pixelSize: 14
                 wrapMode: Text.WordWrap
             }
 
@@ -141,59 +145,70 @@ Rectangle {
                     id: row
                     required property var modelData
                     width: content.width
-                    height: 58
-                    radius: 4
+                    height: 66
+                    radius: 14
                     color: rowMouse.pressed ? theme.c.raised : (rowMouse.containsMouse ? theme.c.surfaceHover : theme.c.surface)
+                    border.width: 1
+                    border.color: rowMouse.containsMouse ? theme.c.borderStrong : theme.c.border
                     activeFocusOnTab: true
                     Accessible.role: Accessible.Button
                     Accessible.name: modelData.title
                     Keys.onReturnPressed: root.activate(modelData)
                     Keys.onSpacePressed: root.activate(modelData)
+                    Behavior on color { ColorAnimation { duration: 120 } }
 
-                    Kirigami.Icon {
-                        id: icon
-                        x: 18
+                    Rectangle {
+                        id: tile
+                        x: 16
                         anchors.verticalCenter: parent.verticalCenter
-                        width: 20
-                        height: 20
-                        source: row.modelData.icon || "preferences-system"
+                        width: 38
+                        height: 38
+                        radius: 10
+                        color: theme.c.accentSoft
+                        border.width: 1
+                        border.color: theme.c.accentSoftBorder
+                        Kirigami.Icon {
+                            anchors.centerIn: parent
+                            width: 22
+                            height: 22
+                            source: row.modelData.icon || "preferences-system"
+                        }
                     }
                     Column {
-                        anchors.left: icon.right
+                        anchors.left: tile.right
                         anchors.leftMargin: 16
-                        anchors.right: state.left
+                        anchors.right: chevron.left
                         anchors.rightMargin: 12
                         anchors.verticalCenter: parent.verticalCenter
-                        spacing: 2
+                        spacing: 3
                         Text {
                             width: parent.width
                             text: row.modelData.title
                             elide: Text.ElideRight
                             color: theme.c.text
                             font.family: "Inter"
-                            font.pixelSize: 13
+                            font.pixelSize: 14
+                            font.weight: Font.Medium
                         }
                         Text {
                             width: parent.width
                             text: row.modelData.text || ""
                             elide: Text.ElideRight
-                            color: theme.c.textFaint
+                            color: theme.c.textMuted
                             font.family: "Inter"
-                            font.pixelSize: 11
+                            font.pixelSize: 12
                         }
                     }
-                    Text {
-                        id: state
+                    Kirigami.Icon {
+                        id: chevron
                         anchors.right: parent.right
                         anchors.rightMargin: 18
                         anchors.verticalCenter: parent.verticalCenter
-                        text: root.opened === row.modelData.id ? qsTr("Opened")
-                            : root.failed === row.modelData.id ? qsTr("Could not be opened")
-                            : (row.modelData.id.indexOf("page:") === 0 || row.modelData.id.indexOf("kcm") === 0 ? "›" : "↗")
-                        color: root.failed === row.modelData.id ? theme.c.dangerText
-                             : root.opened === row.modelData.id ? theme.c.successText : theme.c.textFaint
-                        font.family: "Inter"
-                        font.pixelSize: root.opened === row.modelData.id || root.failed === row.modelData.id ? 12 : 18
+                        width: 16
+                        height: 16
+                        source: row.modelData.id.indexOf("app:") === 0 ? "window-new" : "go-next"
+                        color: theme.c.textFaint
+                        isMask: true
                     }
                     Rectangle {
                         anchors.fill: parent
@@ -220,6 +235,56 @@ Rectangle {
                 font.family: "Inter"
                 font.pixelSize: 13
             }
+        }
+    }
+
+    // ---- a KDE settings module, inside this window -------------------------------------------------------------
+    Loader {
+        id: modulePage
+        anchors.fill: parent
+        active: root.module !== ""
+        source: "KcmPage.qml"
+        onStatusChanged: {
+            // Without the module host (an older installation), the module opens in its own window as before.
+            if (status === Loader.Error) {
+                var id = root.module;
+                root.module = "";
+                if (backend.openModule(id))
+                    root.say(qsTr("Opened in its own window"), false);
+            }
+        }
+        onLoaded: {
+            item.module = root.module;
+            item.title = root.moduleTitle;
+            item.icon = root.moduleIcon;
+            item.categoryTitle = root.group.title;
+        }
+        Connections {
+            target: modulePage.item
+            ignoreUnknownSignals: true
+            function onClosed() { root.module = ""; }
+        }
+    }
+
+    // ---- a short message (an action was done, or could not be) ------------------------------------------------
+    Rectangle {
+        visible: root.message !== ""
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.bottom: parent.bottom
+        anchors.bottomMargin: 24
+        width: messageText.implicitWidth + 36
+        height: 40
+        radius: 12
+        color: root.messageBad ? theme.c.dangerSoft : theme.c.raised
+        border.width: 1
+        border.color: root.messageBad ? theme.c.dangerBorder : theme.c.borderStrong
+        Text {
+            id: messageText
+            anchors.centerIn: parent
+            text: root.message
+            color: root.messageBad ? theme.c.dangerText : theme.c.text
+            font.family: "Inter"
+            font.pixelSize: 13
         }
     }
 }

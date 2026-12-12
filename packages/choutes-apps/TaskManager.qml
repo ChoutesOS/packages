@@ -23,6 +23,8 @@ Window {
 
     readonly property var tm: JSON.parse(backend.tmData || "{}")
     readonly property var procs: tm.procs || []
+    readonly property var allProcs: tm.all || []
+    property var selectedPids: []
     property string page: "processes"
     property string query: ""
     property int selected: -1
@@ -63,10 +65,12 @@ Window {
     readonly property var background: sorted(procs.filter(function(p) { return !p.app && matches(p); }))
     function endTask(force) {
         if (root.selected < 0) return;
-        var m = backend.tmEnd(root.selected, force);
+        var m = root.selectedPids.length > 1 ? backend.tmEndMany(JSON.stringify(root.selectedPids), force)
+                                             : backend.tmEnd(root.selected, force);
         root.message = m;
         if (m !== "") messageTimer.restart();
         root.selected = -1;
+        root.selectedPids = [];
         backend.tmRefresh();
     }
     function openPage(p) {
@@ -118,13 +122,21 @@ Window {
     Rectangle {
         id: top
         width: parent.width
-        height: 48
+        height: 52
         color: theme.c.sidebar
+        Row {
+            x: 18
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: 10
+            Kirigami.Icon { width: 22; height: 22; source: "choutesos-task-manager"; anchors.verticalCenter: parent.verticalCenter }
+            Text { text: qsTr("Task Manager"); color: theme.c.text; font.family: "Poppins"; font.pixelSize: 15; font.weight: Font.DemiBold; anchors.verticalCenter: parent.verticalCenter }
+        }
+        Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 1; color: theme.c.divider }
         Rectangle {
             anchors.centerIn: parent
             width: Math.min(420, parent.width - 300)
             height: 30
-            radius: 4
+            radius: 10
             color: theme.c.surface
             border.width: 1
             border.color: search.activeFocus ? theme.c.accent : theme.c.border
@@ -167,7 +179,7 @@ Window {
                     required property var modelData
                     width: parent.width
                     height: 36
-                    radius: 4
+                    radius: 10
                     color: root.page === modelData.key ? theme.c.surfaceHover : (navMouse.containsMouse ? theme.c.surfaceAlt : "transparent")
                     Rectangle { visible: root.page === modelData.key; width: 3; height: 16; radius: 2; anchors.verticalCenter: parent.verticalCenter; color: theme.c.accent }
                     ChoutesGlyph { x: 14; anchors.verticalCenter: parent.verticalCenter; name: modelData.glyph; size: 16; color: theme.c.text }
@@ -196,8 +208,8 @@ Window {
                 text: ({ "processes": qsTr("Processes"), "performance": qsTr("Performance"), "startup": qsTr("Startup apps"),
                          "users": qsTr("Users"), "details": qsTr("Details"), "services": qsTr("Services") })[root.page]
                 color: theme.c.text
-                font.family: "Inter"
-                font.pixelSize: 20
+                font.family: "Poppins"
+                font.pixelSize: 22
                 font.weight: Font.DemiBold
             }
             Row {
@@ -274,7 +286,7 @@ Window {
                 Controls.ScrollBar.vertical: Controls.ScrollBar { }
                 model: {
                     if (root.page === "details")
-                        return root.sorted(root.procs.filter(root.matches));
+                        return root.sorted(root.allProcs.filter(root.matches));
                     var rows = [{ "header": qsTr("Apps (%1)").arg(root.apps.length) }];
                     rows = rows.concat(root.apps);
                     rows.push({ "header": qsTr("Background processes (%1)").arg(root.background.length) });
@@ -314,7 +326,7 @@ Window {
                                 x: 32
                                 width: parent.width - 40
                                 anchors.verticalCenter: parent.verticalCenter
-                                text: modelData.name || ""
+                                text: (modelData.name || "") + (root.page !== "details" && (modelData.count || 1) > 1 ? "  (" + modelData.count + ")" : "")
                                 elide: Text.ElideRight
                                 color: theme.c.text
                                 font.family: "Inter"
@@ -364,8 +376,7 @@ Window {
                         anchors.fill: parent
                         hoverEnabled: true
                         enabled: !modelData.header
-                        onClicked: root.selected = modelData.pid
-                        onDoubleClicked: { root.selected = modelData.pid; }
+                        onClicked: { root.selected = modelData.pid; root.selectedPids = root.page === "details" ? [modelData.pid] : (modelData.pids || [modelData.pid]); }
                     }
                 }
             }
@@ -397,7 +408,7 @@ Window {
                         required property var modelData
                         width: deviceList.width
                         height: 58
-                        radius: 4
+                        radius: 10
                         color: root.perf === modelData.key ? theme.c.surfaceHover : (devMouse.containsMouse ? theme.c.surfaceAlt : "transparent")
                         Graph {
                             x: 8; y: 9; width: 60; height: 40
@@ -497,8 +508,8 @@ Window {
                 if (root.page === "services") return root.services;
                 if (root.page === "users") {
                     var by = {};
-                    for (var i = 0; i < root.procs.length; i++) {
-                        var p = root.procs[i];
+                    for (var i = 0; i < root.allProcs.length; i++) {
+                        var p = root.allProcs[i];
                         if (!by[p.user]) by[p.user] = { "user": p.user, "cpu": 0, "mem": 0, "n": 0 };
                         by[p.user].cpu += p.cpu; by[p.user].mem += p.mem; by[p.user].n += 1;
                     }

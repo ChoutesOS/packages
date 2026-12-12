@@ -61,7 +61,7 @@ PlasmoidItem {
             anchors.fill: parent
             anchors.topMargin: 3
             anchors.bottomMargin: 3
-            radius: 4
+            radius: 10
             color: area.containsMouse || clock.expanded ? Qt.rgba(1, 1, 1, 0.10) : "transparent"
         }
         Column {
@@ -100,7 +100,7 @@ PlasmoidItem {
                 anchors.top: parent.top
                 width: 8
                 height: 8
-                radius: 4
+                radius: 10
                 color: clock.accent
             }
         }
@@ -134,7 +134,7 @@ PlasmoidItem {
             signal clicked()
             width: label !== "" ? flatText.implicitWidth + 20 : 28
             height: 28
-            radius: 4
+            radius: 10
             color: flatArea.containsMouse ? Qt.rgba(1, 1, 1, 0.08) : "transparent"
             Kirigami.Icon {
                 visible: flat.iconName !== ""
@@ -200,7 +200,7 @@ PlasmoidItem {
                     required property var model
                     width: noteList.width
                     height: noteColumn.implicitHeight + 20
-                    radius: 6
+                    radius: 12
                     color: Qt.rgba(1, 1, 1, 0.05)
                     Column {
                         id: noteColumn
@@ -382,7 +382,7 @@ PlasmoidItem {
                     anchors.verticalCenter: parent.verticalCenter
                     width: focusText.implicitWidth + 28
                     height: 32
-                    radius: 4
+                    radius: 10
                     color: focusArea.containsMouse ? "#7C3AED" : clock.accent
                     Text {
                         id: focusText

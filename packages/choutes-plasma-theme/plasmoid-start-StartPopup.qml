@@ -135,7 +135,7 @@ Item {
         property var actions: []
         width: 104
         height: 84
-        radius: 4
+        radius: 10
         color: tileArea.containsMouse ? popup.hover : "transparent"
         Kirigami.Icon {
             anchors.horizontalCenter: parent.horizontalCenter
@@ -177,7 +177,7 @@ Item {
         property var actions: []
         property bool current: false
         height: detail !== "" ? 48 : 38
-        radius: 4
+        radius: 10
         color: line.current ? Qt.rgba(popup.accent.r, popup.accent.g, popup.accent.b, 0.22) : (lineArea.containsMouse ? popup.hover : "transparent")
         Kirigami.Icon {
             id: lineIcon
@@ -229,7 +229,7 @@ Item {
         signal clicked()
         width: sbText.implicitWidth + 24
         height: 28
-        radius: 4
+        radius: 10
         color: sb.chosen ? Qt.rgba(popup.accent.r, popup.accent.g, popup.accent.b, 0.30) : (sbArea.containsMouse ? popup.hover : Qt.rgba(1, 1, 1, 0.05))
         Text {
             id: sbText
@@ -252,7 +252,7 @@ Item {
         signal clicked()
         width: 36
         height: 36
-        radius: 4
+        radius: 10
         color: ibArea.containsMouse ? popup.hover : "transparent"
         Kirigami.Icon {
             anchors.centerIn: parent
@@ -273,7 +273,8 @@ Item {
     }
     component Heading: Text {
         color: popup.text
-        font.pixelSize: 14
+        font.family: "Poppins"
+        font.pixelSize: 15
         font.weight: Font.DemiBold
     }
 
@@ -284,7 +285,7 @@ Item {
         y: 20
         width: parent.width - x - 28
         height: 38
-        radius: popup.win10 ? 2 : 19
+        radius: popup.win10 ? 10 : 19
         color: popup.field
         border.width: 1
         border.color: searchInput.activeFocus ? popup.accent : Qt.rgba(1, 1, 1, 0.10)
@@ -472,7 +473,7 @@ Item {
                 Rectangle {
                     anchors.fill: parent
                     anchors.margins: 5
-                    radius: 6
+                    radius: 12
                     color: categoryArea.containsMouse ? Qt.rgba(1, 1, 1, 0.08) : Qt.rgba(1, 1, 1, 0.04)
                     border.width: 1
                     border.color: Qt.rgba(1, 1, 1, 0.08)
@@ -596,7 +597,7 @@ Item {
                 width: 36
                 height: 36
                 radius: 18
-                color: "#3A2A6B"
+                color: "#2B2150"
                 Text { anchors.centerIn: parent; text: popup.initials(kuser.fullName || kuser.loginName); color: "#FFFFFF"; font.pixelSize: 13 }
             }
             IconButton { iconName: "configure"; tip: i18n("Settings"); onClicked: popup.runCommand("choutesos-settings") }
@@ -754,7 +755,7 @@ Item {
                         required property string modelData
                         width: parent.width
                         height: 32
-                        radius: 4
+                        radius: 10
                         color: recentArea.containsMouse ? popup.hover : "transparent"
                         Kirigami.Icon { x: 10; anchors.verticalCenter: parent.verticalCenter; width: 16; height: 16; source: "search"; color: popup.muted; isMask: true }
                         Text { x: 36; anchors.verticalCenter: parent.verticalCenter; text: modelData; color: popup.text; font.pixelSize: 13 }
@@ -795,7 +796,7 @@ Item {
             y: 4
             width: parent.width - x - 20
             height: parent.height - 16
-            radius: 6
+            radius: 12
             color: Qt.rgba(1, 1, 1, 0.04)
             border.width: 1
             border.color: Qt.rgba(1, 1, 1, 0.08)
@@ -848,7 +849,7 @@ Item {
                 width: 32
                 height: 32
                 radius: 16
-                color: "#3A2A6B"
+                color: "#2B2150"
                 Text { anchors.centerIn: parent; text: popup.initials(kuser.fullName || kuser.loginName); color: "#FFFFFF"; font.pixelSize: 13 }
             }
             Text {

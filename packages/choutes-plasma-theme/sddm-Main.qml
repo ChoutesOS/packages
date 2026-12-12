@@ -14,7 +14,7 @@ Rectangle {
     id: root
     width: 1920
     height: 1080
-    color: "#0E0D13"
+    color: "#08080C"
 
     function setting(key, fallback) {
         var value = "";
@@ -174,7 +174,7 @@ Rectangle {
             anchors.horizontalCenter: parent.horizontalCenter
             text: root.clockText(root.now)
             color: "#FFFFFF"
-            font.family: "Inter"
+            font.family: "Poppins"
             font.pixelSize: root.px(120)
             font.weight: Font.DemiBold
         }
@@ -234,7 +234,7 @@ Rectangle {
                 width: root.px(160)
                 height: root.px(160)
                 radius: width / 2
-                color: "#3A2A6B"
+                color: "#2B2150"
                 border.width: root.px(3)
                 border.color: "#8B5CF6"
                 clip: true
@@ -261,7 +261,7 @@ Rectangle {
             visible: !root.otherUser
             text: root.currentUser ? root.currentUser.displayName : ""
             color: "#FFFFFF"
-            font.family: "Inter"
+            font.family: "Poppins"
             font.pixelSize: root.px(30)
             font.weight: Font.DemiBold
         }
@@ -270,10 +270,10 @@ Rectangle {
             visible: root.otherUser
             width: root.px(320)
             height: root.px(40)
-            radius: root.px(4)
-            color: "#CC14131A"
+            radius: root.px(10)
+            color: "#CC0B0B10"
             border.width: 1
-            border.color: typedName.activeFocus ? root.accent : "#5E5A6E"
+            border.color: typedName.activeFocus ? root.accent : "#3A3A48"
             TextInput {
                 id: typedName
                 anchors.fill: parent
@@ -300,10 +300,10 @@ Rectangle {
             anchors.horizontalCenter: parent.horizontalCenter
             width: root.px(320)
             height: root.px(40)
-            radius: root.px(4)
-            color: "#CC14131A"
+            radius: root.px(10)
+            color: "#CC0B0B10"
             border.width: 1
-            border.color: password.activeFocus ? root.accent : "#5E5A6E"
+            border.color: password.activeFocus ? root.accent : "#3A3A48"
             TextInput {
                 id: password
                 anchors.left: parent.left
@@ -385,7 +385,7 @@ Rectangle {
             delegate: Rectangle {
                 width: root.px(230)
                 height: root.px(48)
-                radius: root.px(4)
+                radius: root.px(10)
                 color: index === root.userIndex && !root.otherUser ? "#33FFFFFF" : (userMouse.containsMouse ? "#22FFFFFF" : "transparent")
                 Row {
                     x: root.px(8)
@@ -395,7 +395,7 @@ Rectangle {
                         width: root.px(32)
                         height: width
                         radius: width / 2
-                        color: "#3A2A6B"
+                        color: "#2B2150"
                         Text {
                             anchors.centerIn: parent
                             text: users.itemAt(index) ? root.initials(users.itemAt(index).displayName) : ""
@@ -423,7 +423,7 @@ Rectangle {
         Rectangle {
             width: root.px(230)
             height: root.px(40)
-            radius: root.px(4)
+            radius: root.px(10)
             color: root.otherUser ? "#33FFFFFF" : (otherMouse.containsMouse ? "#22FFFFFF" : "transparent")
             Text {
                 x: root.px(14)
@@ -449,7 +449,7 @@ Rectangle {
         property string kind
         width: root.px(44)
         height: root.px(44)
-        radius: root.px(4)
+        radius: root.px(10)
         color: root.popup === kind ? "#40FFFFFF" : (cbMouse.containsMouse ? "#26FFFFFF" : "transparent")
         Glyph {          // the line icons of this theme (Glyph.qml)
             anchors.centerIn: parent
@@ -490,8 +490,8 @@ Rectangle {
         }
         width: parent ? parent.width : 0
         height: root.px(38)
-        radius: root.px(4)
-        color: prMouse.containsMouse ? "#2D2B38" : "transparent"
+        radius: root.px(10)
+        color: prMouse.containsMouse ? "#1C1C26" : "transparent"
         Text {
             x: root.px(12)
             anchors.verticalCenter: parent.verticalCenter
@@ -514,10 +514,10 @@ Rectangle {
         anchors.bottomMargin: root.px(8)
         width: root.px(250)
         height: popupColumn.implicitHeight + root.px(12)
-        radius: root.px(6)
-        color: "#F21E1C26"
+        radius: root.px(12)
+        color: "#F2121219"
         border.width: 1
-        border.color: "#34323F"
+        border.color: "#2A2A35"
         Column {
             id: popupColumn
             x: root.px(6)
@@ -572,9 +572,9 @@ Rectangle {
             width: root.px(380)
             height: confirmColumn.implicitHeight + root.px(48)
             radius: root.px(8)
-            color: "#1E1C26"
+            color: "#121219"
             border.width: 1
-            border.color: "#34323F"
+            border.color: "#2A2A35"
             MouseArea { anchors.fill: parent }
             Column {
                 id: confirmColumn
@@ -601,9 +601,9 @@ Rectangle {
                             required property var modelData
                             width: Math.max(root.px(110), confirmText.implicitWidth + root.px(28))
                             height: root.px(36)
-                            radius: root.px(4)
+                            radius: root.px(10)
                             color: modelData.go ? (confirmMouse.containsMouse ? "#7C3AED" : "#8B5CF6")
-                                                : (confirmMouse.containsMouse ? "#3A3846" : "#2D2B38")
+                                                : (confirmMouse.containsMouse ? "#3A3846" : "#1C1C26")
                             Text {
                                 id: confirmText
                                 anchors.centerIn: parent
@@ -639,7 +639,7 @@ Rectangle {
         id: welcome
         visible: false
         anchors.fill: parent
-        color: "#0E0D13"
+        color: "#08080C"
         Column {
             anchors.centerIn: parent
             spacing: root.px(12)

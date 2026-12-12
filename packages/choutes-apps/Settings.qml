@@ -143,7 +143,7 @@ Window {
             anchors.topMargin: 16
             width: parent.width - 32
             height: 32
-            radius: 4
+            radius: 10
             color: theme.c.surface
             border.width: 1
             border.color: search.activeFocus ? theme.c.accent : theme.c.border
@@ -198,7 +198,7 @@ Window {
                         visible: !modelData.hidden
                         width: navColumn.width
                         height: visible ? 36 : 0
-                        radius: 4
+                        radius: 10
                         color: active ? theme.c.surfaceHover : (itemMouse.containsMouse ? theme.c.surfaceAlt : "transparent")
                         activeFocusOnTab: visible
                         Accessible.role: Accessible.PageTab
@@ -221,7 +221,7 @@ Window {
                             anchors.verticalCenter: parent.verticalCenter
                             width: 20
                             height: 20
-                            radius: 4
+                            radius: 10
                             color: theme.c.accent
                             ChoutesGlyph {
                                 anchors.centerIn: parent
@@ -282,7 +282,7 @@ Window {
         y: searchBox.y + searchBox.height + 4
         width: 420
         height: Math.min(resultsColumn.implicitHeight + 12, 380)
-        radius: 6
+        radius: 12
         color: theme.c.raised
         border.width: 1
         border.color: theme.c.borderStrong
@@ -298,7 +298,7 @@ Window {
                     required property var modelData
                     width: resultsColumn.width
                     height: 40
-                    radius: 4
+                    radius: 10
                     color: resultMouse.containsMouse ? theme.c.surfaceHover : "transparent"
                     Column {
                         x: 10

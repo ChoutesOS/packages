@@ -110,7 +110,7 @@ PlasmoidItem {
             anchors.fill: parent
             anchors.topMargin: 3
             anchors.bottomMargin: 3
-            radius: 4
+            radius: 10
             color: area.containsMouse || qs.expanded ? Qt.rgba(1, 1, 1, 0.10) : "transparent"
         }
         Row {
@@ -153,7 +153,7 @@ PlasmoidItem {
             Rectangle {
                 width: parent.width
                 height: 34
-                radius: 4
+                radius: 10
                 color: tile.on ? (tileArea.containsMouse ? "#7C3AED" : qs.accent) : (tileArea.containsMouse ? Qt.rgba(1, 1, 1, 0.14) : Qt.rgba(1, 1, 1, 0.08))
                 Kirigami.Icon {
                     anchors.centerIn: parent
@@ -292,7 +292,7 @@ PlasmoidItem {
                         required property var modelData
                         width: 30
                         height: 30
-                        radius: 4
+                        radius: 10
                         color: footArea.containsMouse ? Qt.rgba(1, 1, 1, 0.10) : "transparent"
                         Kirigami.Icon { anchors.centerIn: parent; width: 16; height: 16; source: modelData.icon; color: qs.text; isMask: true }
                         MouseArea { id: footArea; anchors.fill: parent; hoverEnabled: true; onClicked: { qs.expanded = false; qs.act(modelData.cmd); } }

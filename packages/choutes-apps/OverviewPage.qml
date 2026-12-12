@@ -79,7 +79,7 @@ Rectangle {
                             visible: !face.visible
                             text: root.initials(root.user.name)
                             color: "#FFFFFF"
-                            font.family: "Inter"
+                            font.family: "Poppins"
                             font.pixelSize: 20
                             font.weight: Font.DemiBold
                         }
@@ -128,7 +128,7 @@ Rectangle {
                     anchors.verticalCenter: parent.verticalCenter
                     width: 290
                     height: 60
-                    radius: 6
+                    radius: 12
                     color: updMouse.containsMouse ? theme.c.surfaceHover : theme.c.surface
                     ChoutesGlyph {
                         x: 14
@@ -181,7 +181,7 @@ Rectangle {
                         required property var modelData
                         width: (grid.width - grid.spacing * (grid.columns - 1)) / grid.columns
                         height: 62
-                        radius: 6
+                        radius: 12
                         color: cardMouse.containsMouse ? theme.c.surfaceHover : theme.c.surface
                         Rectangle {
                             id: cardIcon
@@ -243,7 +243,7 @@ Rectangle {
                 Rectangle {
                     width: (parent.width - parent.spacing) / 2
                     height: 196
-                    radius: 6
+                    radius: 12
                     color: theme.c.surface
                     Column {
                         x: 16
@@ -302,7 +302,7 @@ Rectangle {
                 Rectangle {
                     width: (parent.width - parent.spacing) / 2
                     height: 196
-                    radius: 6
+                    radius: 12
                     color: theme.c.surface
                     Text { x: 16; y: 14; text: qsTr("Make it yours"); color: theme.c.text; font.family: "Inter"; font.pixelSize: 14; font.weight: Font.DemiBold }
                     Row {
@@ -318,7 +318,7 @@ Rectangle {
                                 Rectangle {
                                     width: 120
                                     height: 76
-                                    radius: 4
+                                    radius: 10
                                     color: modelData.light ? "#ECEAF2" : "#14131A"
                                     border.width: 2
                                     border.color: root.themeDone === modelData.id || (themeMouse.containsMouse) ? theme.c.accent : theme.c.border

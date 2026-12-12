@@ -101,7 +101,7 @@ PlasmoidItem {
             anchors.verticalCenter: parent.verticalCenter
             width: start.win10 ? parent.height : Math.min(parent.height - 4, 40)
             height: start.win10 ? parent.height : width
-            radius: start.win10 ? 0 : 4
+            radius: start.win10 ? 0 : 10
             color: buttonArea.containsMouse || (start.expanded && start.page !== "search")
                    ? Qt.rgba(1, 1, 1, 0.10) : "transparent"
             Kirigami.Icon {
