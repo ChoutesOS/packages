@@ -1,0 +1,32 @@
+#!/usr/bin/bash
+# ChoutesOS taskbar style (pack 321): rebuilds the taskbar of this session in the style "win11" (Start button
+# and apps in the middle) or "win10" (on the left), keeping the apps that are pinned now.
+# Usage: taskbar-style win11|win10. Runs as the user of the session. SPDX-License-Identifier: GPL-3.0-or-later
+set -u
+style="${1:-}"
+[[ "${style}" == win11 || "${style}" == win10 ]] || { echo "usage: taskbar-style win11|win10" >&2; exit 2; }
+builder=/usr/share/choutes/taskbar.js
+[[ -r "${builder}" ]] || { echo "taskbar-style: ${builder} is missing" >&2; exit 1; }
+script="$(cat "${builder}")
+var pins = \"\";
+var bars = panels();
+for (var i = 0; i < bars.length; i++) {
+    if (bars[i].location !== \"bottom\") continue;
+    var ws = bars[i].widgets();
+    for (var j = 0; j < ws.length; j++) {
+        if (ws[j].type === \"org.kde.plasma.icontasks\" && pins === \"\") {
+            ws[j].currentConfigGroup = [\"General\"];
+            pins = String(ws[j].readConfig(\"launchers\", \"\"));
+        }
+    }
+    bars[i].remove();
+}
+if (pins === \"\") pins = choutesPins();
+choutesTaskbar(\"${style}\", pins);"
+for q in qdbus6 qdbus; do
+  if command -v "${q}" >/dev/null; then
+    exec "${q}" org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript "${script}"
+  fi
+done
+echo "taskbar-style: qdbus6 is missing" >&2
+exit 1

@@ -1,7 +1,8 @@
 /*
-    Settings > Overview: this computer and its ChoutesOS at a glance (version, kernel, processor,
-    graphics, memory, storage, firmware), the state of the updates, and the settings people open
-    most. Every value is read from the system when the page opens (backend.overviewInfo).
+    Settings > Home (pack 321, in the ChoutesOS 27 design): the local user, "Find a setting", the
+    state of ChoutesOS Update, the categories as cards, "Your device" and "Make it yours" (dark or light theme).
+    Every value is read from the system when the page opens (backend.overviewInfo). No account card: ChoutesOS
+    has no online account (directive §39.3).
     SPDX-License-Identifier: GPL-3.0-or-later
 */
 import QtQuick
@@ -13,256 +14,350 @@ Rectangle {
     color: theme.c.bg
 
     readonly property var info: JSON.parse(backend.overviewInfo || "{}")
-    readonly property bool loaded: info.version !== undefined
+    readonly property var user: JSON.parse(backend.settingsUser || "{}")
+    readonly property var groups: JSON.parse(backend.settingsGroups)
+    readonly property var cards: {
+        var out = [];
+        for (var i = 0; i < root.groups.length; i++) {
+            var g = root.groups[i];
+            if (!g.hidden && g.key !== "overview" && g.key !== "updates")
+                out.push(g);
+        }
+        return out;
+    }
+    property string query: ""
+    property string themeDone: ""
 
     Component.onCompleted: backend.refreshOverview()
 
-    component Fact: Rectangle {
-        id: fact
-        property string glyph
-        property string label
-        property string value
-        property string detail
-        width: (facts.width - facts.spacing) / 2
-        height: Math.max(86, factText.implicitHeight + 32)
-        radius: 18
-        color: theme.c.surface
-        border.width: 1
-        border.color: theme.c.border
-        ChoutesIconTile {
-            x: 16
-            y: 16
-            glyph: fact.glyph
-            size: 40
-        }
-        Column {
-            id: factText
-            x: 70
-            y: 16
-            width: parent.width - 86
-            spacing: 3
-            Text {
-                text: fact.label
-                color: theme.c.textFaint
-                font.family: "Inter"
-                font.pixelSize: 12
-            }
-            Text {
-                width: parent.width
-                text: fact.value === "" ? "—" : fact.value
-                color: theme.c.text
-                font.family: "Inter"
-                font.pixelSize: 15
-                font.weight: Font.DemiBold
-                wrapMode: Text.WordWrap
-            }
-            Text {
-                width: parent.width
-                visible: fact.detail !== ""
-                text: fact.detail
-                color: theme.c.textMuted
-                font.family: "Inter"
-                font.pixelSize: 12
-                wrapMode: Text.WordWrap
-            }
-        }
+    function initials(name) {
+        var parts = String(name || "").trim().split(/\s+/);
+        if (parts.length === 0 || parts[0] === "")
+            return "U";
+        return (parts[0][0] + (parts.length > 1 ? parts[parts.length - 1][0] : "")).toUpperCase();
     }
-
-    component QuickLink: Rectangle {
-        id: tile
-        property string glyph
-        property string label
-        property string target
-        width: (quick.width - 2 * quick.spacing) / 3
-        height: 64
-        radius: 16
-        color: tileMouse.containsMouse ? theme.c.surfaceHover : theme.c.surface
-        border.width: tile.activeFocus ? 2 : 1
-        border.color: tile.activeFocus ? theme.c.accent : theme.c.border
-        activeFocusOnTab: true
-        Accessible.role: Accessible.Button
-        Accessible.name: label
-        Keys.onReturnPressed: settingsHost.show(tile.target)
-        Keys.onSpacePressed: settingsHost.show(tile.target)
-        ChoutesGlyph {
-            x: 18
-            anchors.verticalCenter: parent.verticalCenter
-            name: tile.glyph
-            size: 20
-            color: theme.c.accentText
-        }
-        Text {
-            x: 50
-            width: parent.width - 80
-            anchors.verticalCenter: parent.verticalCenter
-            text: tile.label
-            elide: Text.ElideRight
-            color: theme.c.text
-            font.family: "Inter"
-            font.pixelSize: 14
-            font.weight: Font.DemiBold
-        }
-        ChoutesGlyph {
-            anchors.right: parent.right
-            anchors.rightMargin: 14
-            anchors.verticalCenter: parent.verticalCenter
-            name: "chevronRight"
-            size: 16
-            color: theme.c.textFaint
-        }
-        MouseArea {
-            id: tileMouse
-            anchors.fill: parent
-            hoverEnabled: true
-            cursorShape: Qt.PointingHandCursor
-            onClicked: settingsHost.show(tile.target)
-        }
+    function storageShare() {
+        var m = String(root.info.storage || "").match(/([\d.]+)\s*(GB|TB) used of ([\d.]+)\s*(GB|TB)/);
+        if (!m)
+            return 0;
+        var used = parseFloat(m[1]) * (m[2] === "TB" ? 1000 : 1);
+        var total = parseFloat(m[3]) * (m[4] === "TB" ? 1000 : 1);
+        return total > 0 ? Math.min(1, used / total) : 0;
     }
 
     Flickable {
         id: flick
         objectName: "page"
         anchors.fill: parent
-        contentHeight: content.height + 64
+        contentHeight: content.height + 56
         clip: true
         boundsBehavior: Flickable.StopAtBounds
         Controls.ScrollBar.vertical: Controls.ScrollBar { }
 
         Column {
             id: content
-            x: 40
-            y: 36
-            width: Math.min(flick.width - 80, 900)
-            spacing: 22
+            x: Math.max(32, (flick.width - width) / 2)
+            y: 28
+            width: Math.min(flick.width - 64, 920)
+            spacing: 18
 
-            // The system: the ChoutesOS logo, the version, the name of the computer.
-            Rectangle {
+            // The user and the update state.
+            Item {
                 width: parent.width
-                height: 172
-                radius: 26
-                clip: true
-                gradient: Gradient {
-                    orientation: Gradient.Horizontal
-                    GradientStop { position: 0.0; color: "#2A1458" }
-                    GradientStop { position: 1.0; color: "#5B18E5" }
+                height: 64
+                Row {
+                    spacing: 14
+                    anchors.verticalCenter: parent.verticalCenter
+                    Rectangle {
+                        width: 56
+                        height: 56
+                        radius: 28
+                        color: theme.c.accent
+                        clip: true
+                        Text {
+                            anchors.centerIn: parent
+                            visible: !face.visible
+                            text: root.initials(root.user.name)
+                            color: "#FFFFFF"
+                            font.family: "Inter"
+                            font.pixelSize: 20
+                            font.weight: Font.DemiBold
+                        }
+                        Image {
+                            id: face
+                            anchors.fill: parent
+                            visible: status === Image.Ready
+                            source: root.user.face || ""
+                            fillMode: Image.PreserveAspectCrop
+                        }
+                    }
+                    Column {
+                        anchors.verticalCenter: parent.verticalCenter
+                        spacing: 2
+                        Text {
+                            text: root.user.name || qsTr("User")
+                            color: theme.c.text
+                            font.family: "Inter"
+                            font.pixelSize: 16
+                            font.weight: Font.DemiBold
+                        }
+                        Row {
+                            spacing: 6
+                            Text {
+                                text: (root.user.admin ? qsTr("Administrator") : qsTr("Standard user")) + " ·"
+                                color: theme.c.textFaint
+                                font.family: "Inter"
+                                font.pixelSize: 12
+                            }
+                            Text {
+                                text: qsTr("Manage your local account")
+                                color: theme.c.accentText
+                                font.family: "Inter"
+                                font.pixelSize: 12
+                                MouseArea {
+                                    anchors.fill: parent
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: settingsHost.show("accounts")
+                                }
+                            }
+                        }
+                    }
                 }
                 Rectangle {
-                    x: parent.width - 240
-                    y: -110
-                    width: 340
-                    height: 340
-                    radius: 170
-                    color: "#FFFFFF"
-                    opacity: 0.07
-                }
-                Column {
-                    x: 32
+                    anchors.right: parent.right
                     anchors.verticalCenter: parent.verticalCenter
-                    spacing: 12
-                    Image {
-                        source: "file:///usr/share/choutes/logo/choutesos-lockup-white.svg"
-                        sourceSize.height: 46
-                        height: 46
-                        fillMode: Image.PreserveAspectFit
-                        smooth: true
+                    width: 290
+                    height: 60
+                    radius: 6
+                    color: updMouse.containsMouse ? theme.c.surfaceHover : theme.c.surface
+                    ChoutesGlyph {
+                        x: 14
+                        anchors.verticalCenter: parent.verticalCenter
+                        name: "refresh"
+                        size: 22
+                        color: theme.c.accentText
                     }
-                    Text {
-                        text: root.loaded ? qsTr("Version %1").arg(root.info.version) : qsTr("Reading this computer…")
-                        color: "#FFFFFF"
-                        font.family: "Inter"
-                        font.pixelSize: 17
-                        font.weight: Font.DemiBold
+                    Column {
+                        x: 48
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: parent.width - 60
+                        Text {
+                            text: qsTr("ChoutesOS Update")
+                            color: theme.c.text
+                            font.family: "Inter"
+                            font.pixelSize: 13
+                            font.weight: Font.DemiBold
+                        }
+                        Text {
+                            width: parent.width
+                            elide: Text.ElideRight
+                            text: root.info.updates > 0 ? qsTr("%n update(s) ready to install", "", root.info.updates)
+                                : (root.info.checked ? qsTr("Up to date · checked %1").arg(root.info.checked) : qsTr("Not checked for updates yet"))
+                            color: theme.c.textFaint
+                            font.family: "Inter"
+                            font.pixelSize: 11
+                        }
                     }
-                    Text {
-                        visible: root.loaded
-                        text: [root.info.model, root.info.hostname].filter(function(s) { return !!s; }).join("  ·  ")
-                        color: "#E4DAFF"
-                        font.family: "Inter"
-                        font.pixelSize: 13
+                    MouseArea {
+                        id: updMouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: settingsHost.show("updates")
                     }
                 }
             }
 
-            // The updates of the system.
-            Rectangle {
+            // The categories.
+            Grid {
+                id: grid
                 width: parent.width
-                height: 76
-                radius: 18
-                visible: root.loaded
-                color: root.info.updates > 0 ? theme.c.accentSoft : theme.c.surface
-                border.width: 1
-                border.color: root.info.updates > 0 ? theme.c.accentSoftBorder : theme.c.border
-                ChoutesIconTile {
-                    x: 16
-                    anchors.verticalCenter: parent.verticalCenter
-                    glyph: root.info.updates > 0 ? "download" : "check"
-                    tone: root.info.updates > 0 ? "accent" : "success"
-                    size: 44
+                columns: width > 820 ? 4 : 3
+                spacing: 8
+                Repeater {
+                    model: root.cards
+                    delegate: Rectangle {
+                        id: card
+                        required property var modelData
+                        width: (grid.width - grid.spacing * (grid.columns - 1)) / grid.columns
+                        height: 62
+                        radius: 6
+                        color: cardMouse.containsMouse ? theme.c.surfaceHover : theme.c.surface
+                        Rectangle {
+                            id: cardIcon
+                            x: 12
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: 26
+                            height: 26
+                            radius: 5
+                            color: theme.c.accent
+                            ChoutesGlyph {
+                                anchors.centerIn: parent
+                                name: card.modelData.glyph
+                                size: 15
+                                lineWidth: 2.2
+                                color: "#FFFFFF"
+                            }
+                        }
+                        Column {
+                            anchors.left: cardIcon.right
+                            anchors.leftMargin: 10
+                            anchors.right: parent.right
+                            anchors.rightMargin: 8
+                            anchors.verticalCenter: parent.verticalCenter
+                            spacing: 2
+                            Text {
+                                width: parent.width
+                                text: card.modelData.title
+                                elide: Text.ElideRight
+                                color: theme.c.text
+                                font.family: "Inter"
+                                font.pixelSize: 13
+                                font.weight: Font.DemiBold
+                            }
+                            Text {
+                                width: parent.width
+                                text: card.modelData.text || ""
+                                elide: Text.ElideRight
+                                color: theme.c.textFaint
+                                font.family: "Inter"
+                                font.pixelSize: 11
+                            }
+                        }
+                        MouseArea {
+                            id: cardMouse
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: settingsHost.show(card.modelData.key)
+                        }
+                    }
                 }
-                Column {
-                    x: 76
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: parent.width - 76 - 190
-                    spacing: 3
-                    Text {
-                        text: root.info.updates > 0 ? qsTr("%n update(s) ready to install", "", root.info.updates)
-                                                    : qsTr("ChoutesOS is up to date")
-                        color: theme.c.text
-                        font.family: "Inter"
-                        font.pixelSize: 15
-                        font.weight: Font.DemiBold
+            }
+
+            Row {
+                width: parent.width
+                spacing: 12
+
+                // Your device.
+                Rectangle {
+                    width: (parent.width - parent.spacing) / 2
+                    height: 196
+                    radius: 6
+                    color: theme.c.surface
+                    Column {
+                        x: 16
+                        y: 14
+                        width: parent.width - 32
+                        spacing: 8
+                        Text { text: qsTr("Your device"); color: theme.c.text; font.family: "Inter"; font.pixelSize: 14; font.weight: Font.DemiBold }
+                        Text {
+                            width: parent.width
+                            text: root.info.model || root.info.hostname || ""
+                            elide: Text.ElideRight
+                            color: theme.c.text
+                            font.family: "Inter"
+                            font.pixelSize: 13
+                        }
+                        Text {
+                            width: parent.width
+                            text: [root.info.cpu || "", root.info.memory || ""].filter(function(s) { return s !== ""; }).join(" · ")
+                            elide: Text.ElideRight
+                            color: theme.c.textFaint
+                            font.family: "Inter"
+                            font.pixelSize: 12
+                        }
+                        Text {
+                            width: parent.width
+                            text: (root.info.name || "ChoutesOS") + " " + (root.info.version || "") + " · " + (root.info.kernelName || "")
+                            elide: Text.ElideRight
+                            color: theme.c.textFaint
+                            font.family: "Inter"
+                            font.pixelSize: 12
+                        }
+                        Rectangle {
+                            width: parent.width
+                            height: 6
+                            radius: 3
+                            color: theme.c.track
+                            Rectangle {
+                                width: parent.width * root.storageShare()
+                                height: parent.height
+                                radius: 3
+                                color: theme.c.accent
+                            }
+                        }
+                        Text { text: root.info.storage || ""; color: theme.c.textFaint; font.family: "Inter"; font.pixelSize: 11 }
+                        Text {
+                            text: qsTr("View details")
+                            color: theme.c.accentText
+                            font.family: "Inter"
+                            font.pixelSize: 12
+                            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: settingsHost.show("about") }
+                        }
+                    }
+                }
+
+                // Make it yours: the theme, at once.
+                Rectangle {
+                    width: (parent.width - parent.spacing) / 2
+                    height: 196
+                    radius: 6
+                    color: theme.c.surface
+                    Text { x: 16; y: 14; text: qsTr("Make it yours"); color: theme.c.text; font.family: "Inter"; font.pixelSize: 14; font.weight: Font.DemiBold }
+                    Row {
+                        x: 16
+                        y: 44
+                        spacing: 12
+                        Repeater {
+                            model: [{ "id": "action:theme-dark", "label": qsTr("ChoutesOS Night"), "light": false },
+                                    { "id": "action:theme-light", "label": qsTr("ChoutesOS Day"), "light": true }]
+                            delegate: Column {
+                                required property var modelData
+                                spacing: 6
+                                Rectangle {
+                                    width: 120
+                                    height: 76
+                                    radius: 4
+                                    color: modelData.light ? "#ECEAF2" : "#14131A"
+                                    border.width: 2
+                                    border.color: root.themeDone === modelData.id || (themeMouse.containsMouse) ? theme.c.accent : theme.c.border
+                                    Rectangle {
+                                        x: 22; y: 12; width: 76; height: 40; radius: 2
+                                        color: modelData.light ? "#FFFFFF" : "#2A2930"
+                                    }
+                                    Rectangle {
+                                        anchors.bottom: parent.bottom
+                                        anchors.bottomMargin: 2
+                                        x: 2
+                                        width: parent.width - 4
+                                        height: 9
+                                        color: modelData.light ? "#F7F6FA" : "#1F1E25"
+                                        Rectangle { anchors.centerIn: parent; width: 30; height: 5; radius: 2; color: "#8B5CF6" }
+                                    }
+                                    MouseArea {
+                                        id: themeMouse
+                                        anchors.fill: parent
+                                        hoverEnabled: true
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: if (backend.runAction(modelData.id)) root.themeDone = modelData.id
+                                    }
+                                }
+                                Text { text: modelData.label; color: theme.c.text; font.family: "Inter"; font.pixelSize: 12 }
+                            }
+                        }
                     }
                     Text {
-                        text: root.info.checked ? qsTr("Last checked %1").arg(root.info.checked) : qsTr("Not checked yet")
-                        color: theme.c.textMuted
+                        x: 16
+                        anchors.bottom: parent.bottom
+                        anchors.bottomMargin: 14
+                        text: qsTr("Browse colours and backgrounds")
+                        color: theme.c.accentText
                         font.family: "Inter"
                         font.pixelSize: 12
+                        MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: settingsHost.show("personalization") }
                     }
                 }
-                ChoutesButton {
-                    anchors.right: parent.right
-                    anchors.rightMargin: 16
-                    anchors.verticalCenter: parent.verticalCenter
-                    label: qsTr("System Updates")
-                    primary: root.info.updates > 0
-                    onActivated: settingsHost.show("updates")
-                }
-            }
-
-            Grid {
-                id: facts
-                width: parent.width
-                columns: 2
-                spacing: 14
-                visible: root.loaded
-                Fact { glyph: "kernel"; label: qsTr("Kernel"); value: root.info.kernelName || ""; detail: root.info.kernel || "" }
-                Fact { glyph: "cpu"; label: qsTr("Processor"); value: root.info.cpu || ""; detail: root.info.cpuDetail || "" }
-                Fact { glyph: "gpu"; label: qsTr("Graphics"); value: (root.info.gpus || []).join("\n") }
-                Fact { glyph: "chip"; label: qsTr("Memory"); value: root.info.memory || "" }
-                Fact { glyph: "layers"; label: qsTr("Storage"); value: root.info.storage || ""; detail: root.info.storageDetail || "" }
-                Fact { glyph: "shield"; label: qsTr("Firmware"); value: root.info.firmware || ""; detail: root.info.secureBoot || "" }
-                Fact { glyph: "monitor"; label: qsTr("Desktop"); value: root.info.desktop || ""; detail: root.info.session || "" }
-                Fact { glyph: "info"; label: qsTr("Developer"); value: "Choutes Project"; detail: "choutes.com" }
-            }
-
-            Text {
-                text: qsTr("Often used")
-                color: theme.c.text
-                font.family: "Inter"
-                font.pixelSize: 17
-                font.weight: Font.DemiBold
-            }
-            Grid {
-                id: quick
-                width: parent.width
-                columns: 3
-                spacing: 12
-                QuickLink { glyph: "sparkles"; label: qsTr("Appearance"); target: "appearance" }
-                QuickLink { glyph: "monitor"; label: qsTr("Display"); target: "display" }
-                QuickLink { glyph: "wifi"; label: qsTr("Network and Internet"); target: "network" }
-                QuickLink { glyph: "gpu"; label: qsTr("Hardware and Drivers"); target: "drivers" }
-                QuickLink { glyph: "history"; label: qsTr("Restore Points"); target: "restore" }
-                QuickLink { glyph: "broom"; label: qsTr("Maintenance"); target: "maintenance" }
             }
         }
     }

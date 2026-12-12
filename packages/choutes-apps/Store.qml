@@ -417,7 +417,7 @@ Window {
         readonly property bool removable: card.selectable && !!card.variant.id
                                           && backend.storeCanRemove(card.variant.source || "", card.variant.id || "")
         height: 142
-        radius: 14
+        radius: 8
         opacity: card.selectable && !card.removable ? 0.45 : 1
         color: card.picked ? theme.c.accentSoft : cardArea.containsMouse ? theme.c.surfaceHover : theme.c.surface
         border.width: card.picked ? 2 : 1
@@ -445,7 +445,7 @@ Window {
             y: 14
             width: 76
             height: 76
-            radius: 16
+            radius: 6
             color: theme.c.surfaceAlt
             border.width: 1
             border.color: theme.c.divider
@@ -574,6 +574,79 @@ Window {
         }
     }
 
+    // Pack 321: one application in a row of Home, as a tall tile (the pictures of the owner): the icon on a
+    // coloured plate, the name, the developer, and Free or Installed at the bottom right.
+    component TileCard: Rectangle {
+        id: tile
+        property var app: ({})
+        signal opened(string key)
+        readonly property var variant: tile.app.variants && tile.app.variants.length > 0 ? tile.app.variants[0] : ({})
+        width: 176
+        height: 226
+        radius: 6
+        color: tileArea.containsMouse ? theme.c.surfaceHover : theme.c.surface
+        border.width: 1
+        border.color: tileArea.containsMouse ? theme.c.accentSoftBorder : theme.c.border
+        Rectangle {
+            x: 4
+            y: 4
+            width: parent.width - 8
+            height: 104
+            radius: 4
+            color: theme.c.accentSoft
+            StoreIcon {
+                anchors.centerIn: parent
+                size: 64
+                ringSize: 76
+                source: tile.app.icon || ""
+                busy: backend.storeBusy !== "" && backend.storeBusy === (tile.variant.source + ":" + tile.variant.id)
+                queued: root.queue.indexOf(tile.variant.source + ":" + tile.variant.id) >= 0
+                value: backend.taskProgress
+            }
+        }
+        Column {
+            x: 10
+            y: 120
+            width: parent.width - 20
+            spacing: 3
+            Text {
+                width: parent.width
+                text: tile.app.name || ""
+                color: theme.c.text
+                font.family: "Inter"
+                font.pixelSize: 14
+                font.weight: Font.DemiBold
+                elide: Text.ElideRight
+            }
+            Text {
+                width: parent.width
+                text: tile.app.developer || tile.app.summary || ""
+                color: theme.c.textMuted
+                font.family: "Inter"
+                font.pixelSize: 12
+                elide: Text.ElideRight
+            }
+        }
+        Text {
+            anchors.right: parent.right
+            anchors.rightMargin: 10
+            anchors.bottom: parent.bottom
+            anchors.bottomMargin: 10
+            text: tile.app.installed ? qsTr("Installed") : qsTr("Free")
+            color: tile.app.installed ? theme.c.accentText : theme.c.text
+            font.family: "Inter"
+            font.pixelSize: 12
+            font.weight: Font.DemiBold
+        }
+        MouseArea {
+            id: tileArea
+            anchors.fill: parent
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+            onClicked: tile.opened(tile.app.key)
+        }
+    }
+
     // One place in the navigation rail on the left (pack 222): its line icon over its name; the
     // current place has a coloured tile and a bar on its left.
     component RailItem: Rectangle {
@@ -582,9 +655,9 @@ Window {
         property int slot: -1
         property int badge: 0
         readonly property bool current: root.navIndex === railItem.slot
-        width: 76
-        height: 58
-        radius: 12
+        width: 60
+        height: 56
+        radius: 4
         color: railItem.current ? theme.c.surfaceHover : railArea.containsMouse ? theme.c.surface : "transparent"
         Rectangle {
             visible: railItem.current
@@ -604,7 +677,7 @@ Window {
             Rectangle {
                 anchors.fill: parent
                 radius: 10
-                visible: railItem.current
+                visible: false      // pack 321: plain line icons, as in the pictures
                 gradient: Gradient {
                     GradientStop { position: 0.0; color: railItem.entry.c1 || "#B98CFF" }
                     GradientStop { position: 1.0; color: railItem.entry.c2 || "#5B18E5" }
@@ -615,7 +688,7 @@ Window {
                 size: 18
                 lineWidth: 2
                 name: railItem.entry.glyph || "dot"
-                color: railItem.current ? "#FFFFFF" : theme.c.textMuted
+                color: theme.c.text
             }
             Rectangle {
                 visible: railItem.badge > 0
@@ -785,7 +858,7 @@ Window {
         width: parent ? parent.width : 0
         visible: group.items.length > 0
         height: group.items.length > 0 ? groupHead.height + groupList.height + 8 : 0
-        radius: 16
+        radius: 8
         color: theme.c.surface
         border.width: 1
         border.color: theme.c.border
@@ -900,7 +973,7 @@ Window {
         default property alias rows: sectionRows.data
         width: parent ? parent.width : 400
         height: sectionRows.implicitHeight + 72
-        radius: 16
+        radius: 8
         color: theme.c.surface
         border.width: 1
         border.color: theme.c.border
@@ -1033,7 +1106,7 @@ Window {
         property int choice: 7
         width: parent ? parent.width : 400
         height: pauseColumn.implicitHeight + 40
-        radius: 16
+        radius: 8
         color: pauseBox.paused ? theme.c.warningSoft : theme.c.surface
         border.width: 1
         border.color: pauseBox.paused ? theme.c.warningBorder : theme.c.border
@@ -1175,7 +1248,7 @@ Window {
         signal activated()
         signal opened()
         height: Math.max(150, featureText.implicitHeight + 40)
-        radius: 18
+        radius: 8
         color: featureArea.containsMouse ? theme.c.surfaceHover : theme.c.surface
         border.width: 1
         border.color: featureArea.containsMouse ? theme.c.accentSoftBorder : theme.c.border
@@ -1193,7 +1266,7 @@ Window {
             y: 20
             width: 76
             height: 76
-            radius: 18
+            radius: 8
             color: theme.c.surfaceAlt
             border.width: 1
             border.color: theme.c.divider
@@ -1275,7 +1348,7 @@ Window {
           line: qsTr("Education, science, languages, and reference.") },
         { view: "category", category: "utilities", title: qsTr("Utilities"), glyph: "settings", c1: "#A9B4D0", c2: "#4E5878",
           line: qsTr("Small tools that help every day.") },
-        { view: "installed", category: "", title: qsTr("Installed"), glyph: "apps", c1: "#6EE7A1", c2: "#16804A" },
+        { view: "installed", category: "", title: qsTr("Library"), glyph: "layers", c1: "#6EE7A1", c2: "#16804A" },
         { view: "updates", category: "", title: qsTr("Updates"), glyph: "download", c1: "#FF9AA8", c2: "#D62F4B" },
         { view: "settings", category: "", title: qsTr("Settings"), glyph: "settings", c1: "#C3C9DA", c2: "#5B6480" },
         { view: "appimages", category: "", title: qsTr("AppImages"), glyph: "package", c1: "#FFC86B", c2: "#C26A12" },
@@ -1297,7 +1370,7 @@ Window {
         anchors.left: parent.left
         anchors.top: topBar.bottom
         anchors.bottom: taskBar.top
-        width: storePrefs.railHidden ? 0 : 92
+        width: storePrefs.railHidden ? 0 : 76
         visible: width > 0
         clip: true
         Behavior on width { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
@@ -1321,8 +1394,9 @@ Window {
                 id: tabRow
                 x: 8
                 spacing: 2
+                // // pack 321: ChoutesOS 27 look: Home and Games; the other categories are chips on Home.
                 Repeater {
-                    model: root.navItems.slice(0, 8)
+                    model: root.navItems.slice(0, 2)
                     RailItem {
                         required property var modelData
                         required property int index
@@ -1339,6 +1413,10 @@ Window {
                     entry: root.navItems[13]
                     slot: 13
                 }
+                RailItem {
+                    entry: root.navItems[11]
+                    slot: 11
+                }
             }
         }
         Column {
@@ -1354,10 +1432,6 @@ Window {
                 color: theme.c.divider
             }
             RailItem {
-                entry: root.navItems[11]
-                slot: 11
-            }
-            RailItem {
                 entry: root.navItems[8]
                 slot: 8
             }
@@ -1365,6 +1439,10 @@ Window {
                 entry: root.navItems[9]
                 slot: 9
                 badge: root.updates.length
+            }
+            RailItem {
+                entry: root.navItems[10]
+                slot: 10
             }
 
         }
@@ -1472,7 +1550,7 @@ Window {
                 height: 40
                 Rectangle {
                     anchors.fill: parent
-                    radius: 20
+                    radius: 8
                     color: jobsArea.containsMouse || root.jobsOpen ? theme.c.surfaceHover : theme.c.surface
                     border.width: 1
                     border.color: theme.c.border
@@ -1558,7 +1636,7 @@ Window {
             width: Math.min(680, parent.width - 2 * (Math.max(brand.x + brand.width, quick.visible ? quick.width + 24 : 0) + 24))
             anchors.verticalCenter: parent.verticalCenter
             height: 42
-            radius: 21
+            radius: 8
             color: theme.c.surface
             border.width: searchInput.activeFocus ? 2 : 1
             border.color: searchInput.activeFocus ? theme.c.accent : theme.c.border
@@ -1608,7 +1686,7 @@ Window {
                 Text {
                     anchors.verticalCenter: parent.verticalCenter
                     visible: searchInput.text === ""
-                    text: qsTr("Search applications and games on Flathub, FlatPark, and the AUR")
+                    text: qsTr("Search apps and games")
                     color: theme.c.textFaint
                     font: searchInput.font
                 }
@@ -1654,7 +1732,7 @@ Window {
         y: topBar.y + searchBox.y + searchBox.height + 6
         width: searchBox.width
         height: suggestColumn.implicitHeight + 12
-        radius: 16
+        radius: 8
         color: theme.c.surface
         border.width: 1
         border.color: theme.c.border
@@ -1780,7 +1858,7 @@ Window {
                 width: parent.width
                 visible: backend.selfUpdated
                 height: visible ? restartRow.implicitHeight + 28 : 0
-                radius: 16
+                radius: 8
                 color: theme.c.accentSoft
                 border.width: 1
                 border.color: theme.c.accentSoftBorder
@@ -2054,7 +2132,7 @@ Window {
                     }
                     Rectangle {
                         anchors.fill: parent
-                        radius: 22
+                        radius: 8
                         color: theme.c.heroTop
                     }
                     // The screenshot, cut to the round corners of the banner (pack 278), filling it like
@@ -2095,7 +2173,7 @@ Window {
                             var sw = width / scale, sh = height / scale;
                             c.save();
                             c.beginPath();
-                            c.roundedRect(0, 0, width, height, 22, 22);
+                            c.roundedRect(0, 0, width, height, 8, 8);
                             c.clip();
                             c.drawImage(spotShot.src, (iw - sw) / 2, 0, sw, sh, 0, 0, width, height);
                             c.restore();
@@ -2105,7 +2183,7 @@ Window {
                     // The veil: dark on the left and at the bottom, clear on the right.
                     Rectangle {
                         anchors.fill: parent
-                        radius: 22
+                        radius: 8
                         gradient: Gradient {
                             orientation: Gradient.Horizontal
                             GradientStop { position: 0.0; color: "#F20D0A16" }
@@ -2119,7 +2197,7 @@ Window {
                         anchors.right: parent.right
                         anchors.bottom: parent.bottom
                         height: parent.height * 0.45
-                        radius: 22
+                        radius: 8
                         gradient: Gradient {
                             GradientStop { position: 0.0; color: "#000D0A16" }
                             GradientStop { position: 1.0; color: "#B00D0A16" }
@@ -2127,7 +2205,7 @@ Window {
                     }
                     Rectangle {
                         anchors.fill: parent
-                        radius: 22
+                        radius: 8
                         color: "transparent"
                         border.width: 1
                         border.color: theme.c.accentSoftBorder
@@ -2170,7 +2248,7 @@ Window {
                             Rectangle {
                                 width: 76
                                 height: 76
-                                radius: 18
+                                radius: 8
                                 color: "#26FFFFFF"
                                 border.width: 1
                                 border.color: "#40FFFFFF"
@@ -2282,6 +2360,40 @@ Window {
                     }
                 }
 
+                // Pack 321: the categories as chips under the banner.
+                Flow {
+                    width: parent.width
+                    spacing: 8
+                    Repeater {
+                        model: root.navItems.slice(2, 8)
+                        Rectangle {
+                            id: catChip
+                            required property var modelData
+                            width: catText.implicitWidth + 24
+                            height: 32
+                            radius: 4
+                            color: catArea.containsMouse ? theme.c.surfaceHover : theme.c.surface
+                            border.width: 1
+                            border.color: theme.c.border
+                            Text {
+                                id: catText
+                                anchors.centerIn: parent
+                                text: catChip.modelData.title
+                                color: theme.c.text
+                                font.family: "Inter"
+                                font.pixelSize: 13
+                            }
+                            MouseArea {
+                                id: catArea
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: root.go("category", catChip.modelData.category)
+                            }
+                        }
+                    }
+                }
+
                 // Lists of the Flathub website (popular, trending, new), then the picks and
                 // categories of the list on this computer.
                 Repeater {
@@ -2318,17 +2430,18 @@ Window {
                                 }
                             }
                         }
-                        Flow {
+                        ListView {
                             width: parent.width
-                            spacing: 14
-                            Repeater {
-                                model: section.modelData.apps
-                                AppCard {
-                                    required property var modelData
-                                    width: content.cardWidth
-                                    app: modelData
-                                    onOpened: (key) => root.openApp(key)
-                                }
+                            height: 230
+                            orientation: ListView.Horizontal
+                            spacing: 10
+                            clip: true
+                            boundsBehavior: Flickable.StopAtBounds
+                            model: section.modelData.apps
+                            delegate: TileCard {
+                                required property var modelData
+                                app: modelData
+                                onOpened: (key) => root.openApp(key)
                             }
                         }
                     }
@@ -2347,7 +2460,7 @@ Window {
                 Rectangle {
                     width: parent.width
                     height: Math.max(136, appImageHead.implicitHeight + 44)
-                    radius: 22
+                    radius: 8
                     clip: true
                     gradient: Gradient {
                         orientation: Gradient.Horizontal
@@ -2380,7 +2493,7 @@ Window {
                         anchors.verticalCenter: parent.verticalCenter
                         width: 68
                         height: 68
-                        radius: 20
+                        radius: 8
                         color: "#30FFFFFF"
                         border.width: 1
                         border.color: "#50FFFFFF"
@@ -2448,7 +2561,7 @@ Window {
                     width: parent.width
                     visible: root.appImages.length === 0
                     height: 120
-                    radius: 18
+                    radius: 8
                     color: theme.c.surface
                     border.width: 1
                     border.color: theme.c.border
@@ -2579,7 +2692,7 @@ Window {
                     width: parent.width
                     height: 136
                     visible: root.view === "category"
-                    radius: 22
+                    radius: 8
                     clip: true
                     gradient: Gradient {
                         orientation: Gradient.Horizontal
@@ -2612,7 +2725,7 @@ Window {
                         anchors.verticalCenter: parent.verticalCenter
                         width: 68
                         height: 68
-                        radius: 20
+                        radius: 8
                         color: "#30FFFFFF"
                         border.width: 1
                         border.color: "#50FFFFFF"
@@ -2687,7 +2800,7 @@ Window {
                         visible: root.view === "installed"
                         width: Math.min(260, parent.width * 0.3)
                         height: 36
-                        radius: 18
+                        radius: 8
                         color: theme.c.surface
                         border.width: installedInput.activeFocus ? 2 : 1
                         border.color: installedInput.activeFocus ? theme.c.accent : theme.c.border
@@ -2748,7 +2861,7 @@ Window {
                         visible: root.view === "installed"
                         width: filterRow.width + 8
                         height: 36
-                        radius: 18
+                        radius: 8
                         color: theme.c.surface
                         border.width: 1
                         border.color: theme.c.border
@@ -2923,9 +3036,13 @@ Window {
             // Details of one application.
             Column {
                 id: details
-                width: parent.width
                 visible: root.view === "details"
                 spacing: 18
+                // pack 321: a card on the left when the window is wide enough
+                readonly property bool wide: content.width >= 900
+                readonly property int leftWidth: 300
+                x: wide ? leftWidth + 24 : 0
+                width: wide ? parent.width - leftWidth - 24 : parent.width
                 readonly property var variants: root.detail.variants || []
                 readonly property var variant: variants.length > 0 ? variants[Math.min(root.variantIndex, variants.length - 1)] : ({})
                 readonly property bool busy: backend.storeBusy !== "" && backend.storeBusy === (variant.source + ":" + variant.id)
@@ -2943,211 +3060,247 @@ Window {
                 }
                 // The application, like the stores of other systems (pack 226): a large card with the
                 // icon on a plate, the name, the developer, the rating, and Install or Open.
-                Rectangle {
+                // Pack 321: the application as a card on the left (the pictures of the owner); on a narrow
+                // window the card is above the rest. The rest of the page moves to the right of it.
+                Item {
                     id: detailHero
                     width: parent.width
-                    height: Math.max(200, detailInfo.implicitHeight + 60)
-                    radius: 22
-                    gradient: Gradient {
-                        orientation: Gradient.Horizontal
-                        GradientStop { position: 0.0; color: theme.c.heroTop }
-                        GradientStop { position: 1.0; color: theme.c.surface }
-                    }
-                    border.width: 1
-                    border.color: theme.c.accentSoftBorder
+                    height: details.wide ? 0 : heroCard.height
                     Rectangle {
-                        id: detailPlate
-                        x: 28
-                        anchors.verticalCenter: parent.verticalCenter
-                        width: 140
-                        height: 140
-                        radius: 30
-                        color: theme.c.surfaceAlt
+                        id: heroCard
+                        x: details.wide ? -details.leftWidth - 24 : 0
+                        width: details.wide ? details.leftWidth : parent.width
+                        height: heroColumn.implicitHeight + 40
+                        radius: 8
+                        color: theme.c.surface
                         border.width: 1
-                        border.color: theme.c.divider
-                        StoreIcon {
-                            id: detailIcon
-                            anchors.centerIn: parent
-                            size: 108
-                            ringSize: 126
-                            lineWidth: 6
-                            source: root.detail.icon || ""
-                            busy: details.busy
-                            queued: details.queued
-                            value: backend.taskProgress
-                        }
-                    }
-                    Column {
-                        id: detailInfo
-                        anchors.left: detailPlate.right
-                        anchors.leftMargin: 26
-                        anchors.right: detailButtons.left
-                        anchors.rightMargin: 24
-                        anchors.verticalCenter: parent.verticalCenter
-                        spacing: 7
-                        Text {
-                            width: parent.width
-                            text: root.detail.name || ""
-                            color: theme.c.text
-                            font.family: "Inter"
-                            font.pixelSize: 30
-                            font.weight: Font.Bold
-                            elide: Text.ElideRight
-                        }
-                        Developer {
-                            width: parent.width
-                            name: (root.detail.developer || "") !== ""
-                                  ? (details.variant.source === "aur" ? qsTr("Packaged by %1").arg(root.detail.developer) : root.detail.developer)
-                                  : ""
-                            verified: !!root.detail.verified
-                            size: 14
-                        }
-                        // The rating, from the reviews (Flatpak applications).
-                        Row {
-                            visible: reviewsBox.visible && reviewsBox.total > 0
-                            spacing: 8
-                            Text {
-                                text: reviewsBox.average.toFixed(1)
-                                color: theme.c.text
-                                font.family: "Inter"
-                                font.pixelSize: 14
-                                font.weight: Font.Bold
-                            }
-                            Text {
-                                text: reviewsBox.stars(reviewsBox.average)
-                                color: "#F5B83D"
-                                font.family: "Inter"
-                                font.pixelSize: 14
-                            }
-                            Text {
-                                text: qsTr("%n rating(s)", "", reviewsBox.total)
-                                color: theme.c.textMuted
-                                font.family: "Inter"
-                                font.pixelSize: 13
-                            }
-                        }
-                        Text {
-                            width: parent.width
-                            text: root.detail.summary || ""
-                            color: theme.c.textMuted
-                            font.family: "Inter"
-                            font.pixelSize: 14
-                            elide: Text.ElideRight
-                        }
-                        Row {
-                            spacing: 8
-                            SourceLabel { source: details.variant.ref ? "flatpakref" : details.variant.remote === "flatpark" ? "flatpark" : (details.variant.source || "flatpak") }
-                            ChoutesBadge {
-                                visible: !!root.detail.verified
-                                text: qsTr("Verified")
-                                tone: "success"
-                            }
-                            ChoutesBadge {
-                                visible: !!details.variant.installed
-                                text: qsTr("Installed")
-                                tone: "accent"
-                            }
-                            ChoutesBadge {
-                                visible: !!root.detail.outOfDate
-                                text: qsTr("Flagged out of date")
-                                tone: "warning"
-                            }
-                        }
-                        Text {
-                            width: parent.width
-                            visible: text !== ""
-                            text: {
-                                var z = details.sizes || {};
-                                if (details.variant.installed)
-                                    return z.installed ? qsTr("Uses %1 on this computer").arg(z.installed) : "";
-                                var parts = [];
-                                if (z.download)
-                                    parts.push(qsTr("Download %1").arg(z.download));
-                                if (z.installed)
-                                    parts.push(qsTr("Installed %1").arg(z.installed));
-                                if (z.extra)
-                                    parts.push(qsTr("plus %1 of shared parts").arg(z.extra));
-                                if (parts.length === 0 && details.variant.source === "aur")
-                                    return qsTr("Built on this computer; the size is known after it is built");
-                                if (parts.length === 0 && z.loading)
-                                    return qsTr("Checking the size…");
-                                if (parts.length === 0 && z.unknown)
-                                    return qsTr("The size could not be checked right now");
-                                return parts.join("  ·  ");
-                            }
-                            color: theme.c.textMuted
-                            font.family: "Inter"
-                            font.pixelSize: 13
-                            elide: Text.ElideRight
-                        }
-                    }
-                    Column {
-                        id: detailButtons
-                        anchors.right: parent.right
-                        anchors.rightMargin: 28
-                        anchors.verticalCenter: parent.verticalCenter
-                        spacing: 10
-                        ChoutesButton {
-                            id: detailMain
-                            width: Math.max(implicitWidth, 200)
-                            primary: true
-                            visible: !details.variant.installed || details.openable
-                            readonly property bool stoppable: details.busy && backend.canCancel
-                            glyph: detailMain.stoppable ? "close" : details.variant.installed ? "rocket" : details.queued ? "close" : "download"
-                            label: detailMain.stoppable ? qsTr("Cancel")
-                                 : details.busy ? root.workText(backend.taskProgress)
-                                 : details.variant.installed ? qsTr("Open")
-                                 : details.queued ? qsTr("Remove from queue") : backend.task !== "" ? qsTr("Add to queue") : qsTr("Install")
-                            active: detailMain.stoppable || !details.busy
-                            onActivated: {
-                                if (detailMain.stoppable)
-                                    backend.cancelTask();
-                                else if (details.variant.installed)
-                                    backend.storeOpen(details.variant.source, details.variant.id);
-                                else if (details.queued)
-                                    backend.storeUnqueue(details.variant.source + ":" + details.variant.id);
-                                else {
-                                    if (details.variant.source === "flatpak")
-                                        backend.storeChooseRemote(details.variant.id, details.variant.remote || "flathub");
-                                    root.install(details.variant.source, details.variant.id, root.detail.name || "",
-                                                 !!(root.detail.trusted || details.variant.system));
+                        border.color: theme.c.border
+                        Column {
+                            id: heroColumn
+                            x: 20
+                            y: 20
+                            width: parent.width - 40
+                            spacing: 12
+                            Rectangle {
+                                id: detailPlate
+                                width: 132
+                                height: 132
+                                radius: 6
+                                color: theme.c.surfaceAlt
+                                border.width: 1
+                                border.color: theme.c.divider
+                                StoreIcon {
+                                    id: detailIcon
+                                    anchors.centerIn: parent
+                                    size: 104
+                                    ringSize: 122
+                                    lineWidth: 6
+                                    source: root.detail.icon || ""
+                                    busy: details.busy
+                                    queued: details.queued
+                                    value: backend.taskProgress
                                 }
                             }
-                        }
-                        ChoutesButton {
-                            visible: !!details.variant.installed && backend.storeCanRemove(details.variant.source || "", details.variant.id || "")
-                            width: Math.max(implicitWidth, 200)
-                            label: qsTr("Remove")
-                            active: backend.task === ""
-                            onActivated: backend.storeRemove(details.variant.source, details.variant.id, root.detail.name || "")
-                        }
-                        // While it is installed: the state, and what the installation does (pack 276).
-                        Text {
-                            width: Math.max(detailMain.width, 200)
-                            visible: details.busy
-                            horizontalAlignment: Text.AlignHCenter
-                            text: root.workText(backend.taskProgress)
-                            color: theme.c.accentText
-                            font.family: "Inter"
-                            font.pixelSize: 12
-                            font.weight: Font.DemiBold
-                        }
-                        Text {
-                            width: Math.max(detailMain.width, 200)
-                            visible: details.busy
-                            horizontalAlignment: Text.AlignHCenter
-                            text: root.showLog ? qsTr("Hide details") : qsTr("Show details")
-                            color: detailLogArea.containsMouse ? theme.c.text : theme.c.textMuted
-                            font.family: "Inter"
-                            font.pixelSize: 12
-                            font.underline: detailLogArea.containsMouse
-                            MouseArea {
-                                id: detailLogArea
-                                anchors.fill: parent
-                                anchors.margins: -4
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: root.showLog = !root.showLog
+                            Column {
+                                id: detailInfo
+                                width: parent.width
+                                spacing: 7
+                                Text {
+                                    width: parent.width
+                                    text: root.detail.name || ""
+                                    color: theme.c.text
+                                    font.family: "Inter"
+                                    font.pixelSize: 26
+                                    font.weight: Font.DemiBold
+                                    wrapMode: Text.WordWrap
+                                }
+                                Developer {
+                                    width: parent.width
+                                    name: (root.detail.developer || "") !== ""
+                                          ? (details.variant.source === "aur" ? qsTr("Packaged by %1").arg(root.detail.developer) : root.detail.developer)
+                                          : ""
+                                    verified: !!root.detail.verified
+                                    size: 14
+                                }
+                                // The rating, from the reviews (Flatpak applications).
+                                Row {
+                                    visible: reviewsBox.visible && reviewsBox.total > 0
+                                    spacing: 8
+                                    Text {
+                                        text: reviewsBox.average.toFixed(1)
+                                        color: theme.c.text
+                                        font.family: "Inter"
+                                        font.pixelSize: 14
+                                        font.weight: Font.Bold
+                                    }
+                                    Text {
+                                        text: reviewsBox.stars(reviewsBox.average)
+                                        color: "#F5B83D"
+                                        font.family: "Inter"
+                                        font.pixelSize: 14
+                                    }
+                                    Text {
+                                        text: qsTr("%n rating(s)", "", reviewsBox.total)
+                                        color: theme.c.textMuted
+                                        font.family: "Inter"
+                                        font.pixelSize: 13
+                                    }
+                                }
+                                Text {
+                                    width: parent.width
+                                    text: root.detail.summary || ""
+                                    color: theme.c.textMuted
+                                    font.family: "Inter"
+                                    font.pixelSize: 14
+                                    elide: Text.ElideRight
+                                }
+                                Row {
+                                    spacing: 8
+                                    SourceLabel { source: details.variant.ref ? "flatpakref" : details.variant.remote === "flatpark" ? "flatpark" : (details.variant.source || "flatpak") }
+                                    ChoutesBadge {
+                                        visible: !!root.detail.verified
+                                        text: qsTr("Verified")
+                                        tone: "success"
+                                    }
+                                    ChoutesBadge {
+                                        visible: !!details.variant.installed
+                                        text: qsTr("Installed")
+                                        tone: "accent"
+                                    }
+                                    ChoutesBadge {
+                                        visible: !!root.detail.outOfDate
+                                        text: qsTr("Flagged out of date")
+                                        tone: "warning"
+                                    }
+                                }
+                                Text {
+                                    width: parent.width
+                                    visible: text !== ""
+                                    text: {
+                                        var z = details.sizes || {};
+                                        if (details.variant.installed)
+                                            return z.installed ? qsTr("Uses %1 on this computer").arg(z.installed) : "";
+                                        var parts = [];
+                                        if (z.download)
+                                            parts.push(qsTr("Download %1").arg(z.download));
+                                        if (z.installed)
+                                            parts.push(qsTr("Installed %1").arg(z.installed));
+                                        if (z.extra)
+                                            parts.push(qsTr("plus %1 of shared parts").arg(z.extra));
+                                        if (parts.length === 0 && details.variant.source === "aur")
+                                            return qsTr("Built on this computer; the size is known after it is built");
+                                        if (parts.length === 0 && z.loading)
+                                            return qsTr("Checking the size…");
+                                        if (parts.length === 0 && z.unknown)
+                                            return qsTr("The size could not be checked right now");
+                                        return parts.join("  ·  ");
+                                    }
+                                    color: theme.c.textMuted
+                                    font.family: "Inter"
+                                    font.pixelSize: 13
+                                    elide: Text.ElideRight
+                                }
+                            }
+                            Column {
+                                id: detailButtons
+                                width: parent.width
+                                spacing: 10
+                                ChoutesButton {
+                                    id: detailMain
+                                    width: parent.width
+                                    primary: true
+                                    visible: !details.variant.installed || details.openable
+                                    readonly property bool stoppable: details.busy && backend.canCancel
+                                    glyph: detailMain.stoppable ? "close" : details.variant.installed ? "rocket" : details.queued ? "close" : "download"
+                                    label: detailMain.stoppable ? qsTr("Cancel")
+                                         : details.busy ? root.workText(backend.taskProgress)
+                                         : details.variant.installed ? qsTr("Open")
+                                         : details.queued ? qsTr("Remove from queue") : backend.task !== "" ? qsTr("Add to queue") : qsTr("Install")
+                                    active: detailMain.stoppable || !details.busy
+                                    onActivated: {
+                                        if (detailMain.stoppable)
+                                            backend.cancelTask();
+                                        else if (details.variant.installed)
+                                            backend.storeOpen(details.variant.source, details.variant.id);
+                                        else if (details.queued)
+                                            backend.storeUnqueue(details.variant.source + ":" + details.variant.id);
+                                        else {
+                                            if (details.variant.source === "flatpak")
+                                                backend.storeChooseRemote(details.variant.id, details.variant.remote || "flathub");
+                                            root.install(details.variant.source, details.variant.id, root.detail.name || "",
+                                                         !!(root.detail.trusted || details.variant.system));
+                                        }
+                                    }
+                                }
+                                ChoutesButton {
+                                    visible: !!details.variant.installed && backend.storeCanRemove(details.variant.source || "", details.variant.id || "")
+                                    width: parent.width
+                                    label: qsTr("Remove")
+                                    active: backend.task === ""
+                                    onActivated: backend.storeRemove(details.variant.source, details.variant.id, root.detail.name || "")
+                                }
+                                // While it is installed: the state, and what the installation does (pack 276).
+                                Text {
+                                    width: parent.width
+                                    visible: details.busy
+                                    horizontalAlignment: Text.AlignHCenter
+                                    text: root.workText(backend.taskProgress)
+                                    color: theme.c.accentText
+                                    font.family: "Inter"
+                                    font.pixelSize: 12
+                                    font.weight: Font.DemiBold
+                                }
+                                Text {
+                                    width: parent.width
+                                    visible: details.busy
+                                    horizontalAlignment: Text.AlignHCenter
+                                    text: root.showLog ? qsTr("Hide details") : qsTr("Show details")
+                                    color: detailLogArea.containsMouse ? theme.c.text : theme.c.textMuted
+                                    font.family: "Inter"
+                                    font.pixelSize: 12
+                                    font.underline: detailLogArea.containsMouse
+                                    MouseArea {
+                                        id: detailLogArea
+                                        anchors.fill: parent
+                                        anchors.margins: -4
+                                        hoverEnabled: true
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: root.showLog = !root.showLog
+                                    }
+                                }
+                            }
+                            // Where it comes from and how it runs (only what is true for this source).
+                            Rectangle {
+                                width: parent.width
+                                height: originText.implicitHeight + 20
+                                radius: 4
+                                color: theme.c.surfaceAlt
+                                border.width: 1
+                                border.color: theme.c.border
+                                Text {
+                                    id: originText
+                                    x: 10
+                                    y: 10
+                                    width: parent.width - 20
+                                    wrapMode: Text.WordWrap
+                                    color: theme.c.textMuted
+                                    font.family: "Inter"
+                                    font.pixelSize: 12
+                                    textFormat: Text.StyledText
+                                    text: details.variant.source === "aur"
+                                          ? "<b>" + qsTr("From the AUR") + "</b><br>" + qsTr("Built on this computer from the recipe of its packager.")
+                                          : details.variant.source === "pacman"
+                                          ? "<b>" + qsTr("Native app") + "</b><br>" + qsTr("From the ChoutesOS and Arch Linux repositories; updated with the system.")
+                                          : "<b>" + qsTr("Works on ChoutesOS") + "</b><br>" + qsTr("Flatpak from Flathub; it runs in its own sandbox and updates by itself.")
+                                }
+                            }
+                            Text {
+                                width: parent.width
+                                text: qsTr("Free") + "  ·  " + (details.variant.source === "aur" ? qsTr("from the AUR")
+                                      : details.variant.source === "pacman" ? qsTr("from the system repositories") : qsTr("from Flathub"))
+                                color: theme.c.textFaint
+                                font.family: "Inter"
+                                font.pixelSize: 12
                             }
                         }
                     }
@@ -3338,7 +3491,7 @@ Window {
                             anchors.verticalCenter: parent.verticalCenter
                             width: 44
                             height: 44
-                            radius: 22
+                            radius: 8
                             visible: shots.contentWidth > shots.width + 4
                             opacity: arrow.can ? 1 : 0.35
                             color: arrowArea.containsMouse && arrow.can ? theme.c.accent : theme.c.raised
@@ -3579,7 +3732,7 @@ Window {
                                 required property var modelData
                                 width: permRow.implicitWidth + 24
                                 height: 36
-                                radius: 18
+                                radius: 8
                                 color: perm.modelData.warn ? theme.c.warningSoft : theme.c.surface
                                 border.width: 1
                                 border.color: perm.modelData.warn ? theme.c.warningBorder : theme.c.border
@@ -3625,7 +3778,7 @@ Window {
                     width: parent.width
                     visible: backend.releaseUpdate !== "" && !root.done
                     height: releaseRow.implicitHeight + 36
-                    radius: 18
+                    radius: 8
                     color: theme.c.warningSoft
                     border.width: 1
                     border.color: theme.c.warningBorder
@@ -3671,7 +3824,7 @@ Window {
                 Rectangle {
                     width: parent.width
                     height: 112
-                    radius: 20
+                    radius: 8
                     gradient: Gradient {
                         orientation: Gradient.Horizontal
                         GradientStop { position: 0.0; color: theme.c.heroTop }
@@ -3750,7 +3903,7 @@ Window {
                     width: parent.width
                     visible: backend.updateWaiting && backend.task === "" && !(root.done && backend.restartNeeded)
                     height: waitRow.implicitHeight + 32
-                    radius: 16
+                    radius: 8
                     color: theme.c.accentSoft
                     border.width: 1
                     border.color: theme.c.accentSoftBorder
@@ -3810,7 +3963,7 @@ Window {
                     width: parent.width
                     visible: backend.taskResult !== "" && backend.task === ""
                     height: resultRow.implicitHeight + 32
-                    radius: 16
+                    radius: 8
                     color: root.done ? theme.c.successSoft : theme.c.warningSoft
                     border.width: 1
                     border.color: root.done ? theme.c.successBorder : theme.c.warningBorder
@@ -3951,7 +4104,7 @@ Window {
                 Rectangle {
                     width: parent.width
                     height: historyColumn.implicitHeight + 36
-                    radius: 18
+                    radius: 8
                     color: theme.c.surface
                     border.width: 1
                     border.color: theme.c.border
@@ -4195,7 +4348,7 @@ Window {
         y: shown ? taskBar.y - height - 20 : root.height + 8
         width: selectRow.implicitWidth + 36
         height: 64
-        radius: 20
+        radius: 8
         color: theme.c.surface
         border.width: 1
         border.color: theme.c.accentSoftBorder
@@ -4277,7 +4430,7 @@ Window {
             anchors.centerIn: parent
             width: Math.min(parent.width - 80, 500)
             height: confirmColumn.implicitHeight + 56
-            radius: 22
+            radius: 8
             color: theme.c.surface
             border.width: 1
             border.color: theme.c.border
@@ -4380,7 +4533,7 @@ Window {
             anchors.centerIn: parent
             width: Math.min(parent.width - 80, 540)
             height: aurAskColumn.implicitHeight + 56
-            radius: 22
+            radius: 8
             color: theme.c.surface
             border.width: 1
             border.color: theme.c.warningBorder
@@ -4463,7 +4616,7 @@ Window {
             anchors.centerIn: parent
             width: Math.min(parent.width - 80, 540)
             height: appImageAsk.implicitHeight + 56
-            radius: 22
+            radius: 8
             color: theme.c.surface
             border.width: 1
             border.color: theme.c.border
@@ -4481,7 +4634,7 @@ Window {
                         id: askPlate
                         width: 76
                         height: 76
-                        radius: 18
+                        radius: 8
                         color: theme.c.surfaceAlt
                         border.width: 1
                         border.color: theme.c.divider
@@ -4583,7 +4736,7 @@ Window {
             anchors.centerIn: parent
             width: Math.min(parent.width - 80, 500)
             height: editColumn.implicitHeight + 56
-            radius: 22
+            radius: 8
             color: theme.c.surface
             border.width: 1
             border.color: theme.c.border
@@ -4609,7 +4762,7 @@ Window {
                         id: editPlate
                         width: 96
                         height: 96
-                        radius: 22
+                        radius: 8
                         color: theme.c.surfaceAlt
                         border.width: 1
                         border.color: theme.c.divider
@@ -4738,7 +4891,7 @@ Window {
             anchors.centerIn: parent
             width: Math.min(parent.width - 80, 580)
             height: winboatColumn.implicitHeight + 56
-            radius: 22
+            radius: 8
             color: theme.c.surface
             border.width: 1
             border.color: theme.c.border
@@ -4840,7 +4993,7 @@ Window {
             anchors.bottomMargin: 18
             width: Math.min(parent.width - 40, 640)
             height: Math.min(parent.height - 120, jobsColumn.implicitHeight + 44)
-            radius: 26
+            radius: 8
             color: theme.c.surface
             border.width: 1
             border.color: theme.c.border
@@ -4985,7 +5138,7 @@ Window {
         y: root.toastOpen ? root.height - height - 24 : root.height + 8
         width: Math.min(flick.width - 72, toastLabel.implicitWidth + 48)
         height: 46
-        radius: 23
+        radius: 8
         color: toast.good ? theme.c.successSoft : toast.cancelled ? theme.c.raised : theme.c.warningSoft
         border.width: 1
         border.color: toast.good ? theme.c.successBorder : toast.cancelled ? theme.c.borderStrong : theme.c.warningBorder
@@ -5064,7 +5217,7 @@ Window {
                 anchors.verticalCenter: parent.verticalCenter
                 width: 56
                 height: 56
-                radius: 28
+                radius: 8
                 visible: bigArrow.can
                 color: bigArrowArea.containsMouse ? theme.c.accent : "#33FFFFFF"
                 ChoutesGlyph {
@@ -5089,7 +5242,7 @@ Window {
             anchors.margins: 24
             width: 44
             height: 44
-            radius: 22
+            radius: 8
             color: closeArea.containsMouse ? theme.c.danger : "#33FFFFFF"
             ChoutesGlyph {
                 anchors.centerIn: parent

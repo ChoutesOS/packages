@@ -1,0 +1,22 @@
+# ChoutesOS (pack 321, in the ChoutesOS 27 design): Files in the look of the pictures: no menu bar,
+# the toolbar, the places on the left (Home, Desktop, Documents, ..., This PC, Network), the details view with
+# Name, Date modified, Type and Size, and the path as a breadcrumb. Each user may change it.
+[General]
+GlobalViewProps=true
+ShowFullPath=false
+ShowFullPathInTitlebar=false
+EditableUrl=false
+RememberOpenedTabs=false
+ShowZoomSlider=false
+ShowStatusBar=true
+
+[MainWindow]
+MenuBar=Disabled
+ToolBarsMovable=Disabled
+
+[DetailsMode]
+PreviewSize=22
+ExpandableFolders=false
+
+[PlacesPanel]
+IconSize=16

@@ -28,6 +28,8 @@ NAMES = {
 # Pack 320 (directive §35.4.3): disk tools are opened from Settings > Storage, not from the menu.
 MENU_HIDDEN = ("org.gnome.DiskUtility", "btrfs-assistant")
 CHANGED = ("Name", "GenericName", "Icon")
+# Pack 321: the ChoutesOS Task Manager is in the menu; Mission Center (kept on older computers) is not.
+MENU_HIDDEN = MENU_HIDDEN + ("io.missioncenter.MissionCenter",)
 
 
 def rewrite(text, name, generic, icon):

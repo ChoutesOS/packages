@@ -35,7 +35,7 @@ WITHDRAWN = ["choutes-x11-session"]
 # (replaced application, the one that replaces it).
 REPLACED_FLATPAKS = [("org.kde.haruna", "org.gnome.Showtime")]
 # Flatpak applications that are part of Choutes Project: installed again when they are missing.
-KEPT = ["io.missioncenter.MissionCenter"]
+KEPT = []   # pack 321: the ChoutesOS Task Manager replaces Mission Center (not installed again)
 DONE = Path("/var/lib/choutes/default-apps.done")
 ENV = {"PATH": "/usr/bin:/usr/sbin", "LC_ALL": "C", "LANG": "C"}
 FLATHUB = "https://dl.flathub.org/repo/flathub.flatpakrepo"

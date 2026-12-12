@@ -1,0 +1,15 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Authors": [{ "Name": "Choutes Project", "Email": "admin@choutes.com" }],
+        "Category": "Utilities",
+        "Description": "The search box of the ChoutesOS taskbar: apps, settings and files (KRunner)",
+        "Icon": "search",
+        "Id": "org.choutes.searchbox",
+        "License": "GPL-3.0-or-later",
+        "Name": "Search",
+        "Version": "1.0",
+        "Website": "https://choutes.com"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0"
+}

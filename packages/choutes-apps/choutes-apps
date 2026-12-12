@@ -2077,8 +2077,7 @@ def tell(updates):
 # menu; the packages are the ADDED_PACKAGES of system-update.
 ADDED_PARTS = [("pacman", "baobab", "Disk Usage Analyzer"), ("pacman", "fwupd", ""),
                ("pacman", "choutes-wallpapers", "Choutes Project wallpapers"),
-               ("pacman", "choutes-cursors", "Choutes Project cursors"),
-               ("flatpak", "io.missioncenter.MissionCenter", "Mission Center (Task Manager)")]
+               ("pacman", "choutes-cursors", "Choutes Project cursors")]   # Mission Center: no (pack 321)
 ADDED_RETRY = 6 * 3600
 
 
@@ -2388,7 +2387,7 @@ PACKAGE_NAME = re.compile(r"^[a-z0-9@._+-]+$")
 FLATPAK_ID = re.compile(r"^[A-Za-z0-9_.-]+$")
 # Flatpak applications that Software never removes (pack 264): Mission Center is the Task Manager of
 # Choutes Project (Ctrl+Shift+Esc). The browsers can be removed; another one can be chosen.
-KEPT_FLATPAKS = {"io.missioncenter.MissionCenter"}
+KEPT_FLATPAKS = set()   # pack 321: the Task Manager is part of ChoutesOS; Mission Center may be removed
 # The packages of the image (the cursor, the browser, the kernel, the desktop, ...): shown in the
 # Software, never removed there. The list comes with the Choutes Project applications.
 SYSTEM_LIST = Path("/usr/share/choutes/system-packages")
@@ -4230,35 +4229,35 @@ PALETTES = {
     # surfaces, lavender text, cards with soft borders, and the purple of the logo (#9660F8 to
     # #5B18E5) for buttons, selection, and progress; a soft glow behind every window.
     "dark": {
-        "bg": "#15131F", "sidebar": "#120F1B", "surface": "#1A1726", "surfaceAlt": "#1E1A2C",
-        "surfaceHover": "#221D33", "raised": "#262236", "border": "#2E2843", "borderStrong": "#3F3760",
-        "divider": "#241F35", "track": "#2A2440",
-        "text": "#FFFFFF", "textMuted": "#B4AFC8", "textFaint": "#8C86A3", "onAccent": "#FFFFFF",
-        "accent": "#9660F8", "accentHover": "#A97BFF", "accentPressed": "#7C46F3", "accentDeep": "#5B18E5",
-        "accentSoft": "#2A1F4A", "accentSoftBorder": "#4A3A7A", "accentText": "#CDB8FF",
+        "bg": "#1C1B21", "sidebar": "#1C1B21", "surface": "#2A2930", "surfaceAlt": "#26252C",
+        "surfaceHover": "#333239", "raised": "#303037", "border": "#34333B", "borderStrong": "#45444D",
+        "divider": "#2C2B32", "track": "#3A3942",
+        "text": "#FFFFFF", "textMuted": "#B9B7C2", "textFaint": "#8F8D99", "onAccent": "#FFFFFF",
+        "accent": "#8B5CF6", "accentHover": "#9D74F8", "accentPressed": "#7C3AED", "accentDeep": "#6D28D9",
+        "accentSoft": "#2F2547", "accentSoftBorder": "#4B3A78", "accentText": "#C4B5FD",
         "success": "#43C57A", "successSoft": "#142A20", "successBorder": "#24533A", "successText": "#6EE7A1",
         "warning": "#FFC46B", "warningSoft": "#2E2414", "warningBorder": "#5A4628", "warningText": "#FFD38F",
         "danger": "#F0566A", "dangerSoft": "#2E1520", "dangerBorder": "#5E2636", "dangerText": "#FF9AA8",
-        "heroTop": "#221A3D", "glow": "#559660F8", "glowEnd": "#009660F8",
-        "supportStart": "#2A1F4A", "supportEnd": "#1A1726",
-        "codeBg": "#100D18", "codeText": "#C9C3DD",
-        "btnBg": "#221D33", "btnHover": "#2A2440", "btnPressed": "#322B4C", "btnBorder": "#3A3450",
-        "checkBorder": "#6A6385",
+        "heroTop": "#241F33", "glow": "#338B5CF6", "glowEnd": "#008B5CF6",
+        "supportStart": "#2F2547", "supportEnd": "#2A2930",
+        "codeBg": "#141318", "codeText": "#C9C7D1",
+        "btnBg": "#2E2D34", "btnHover": "#38373F", "btnPressed": "#42414A", "btnBorder": "#3E3D45",
+        "checkBorder": "#6C6A76",
     },
     "light": {
-        "bg": "#F6F3FC", "sidebar": "#EFEAF9", "surface": "#FFFFFF", "surfaceAlt": "#FAF8FE",
-        "surfaceHover": "#F3EEFC", "raised": "#EEE8FA", "border": "#E3DCF3", "borderStrong": "#CABFE6",
-        "divider": "#EAE4F6", "track": "#E5DEF5",
-        "text": "#1E1B2A", "textMuted": "#5A5470", "textFaint": "#8A84A0", "onAccent": "#FFFFFF",
-        "accent": "#7C46F3", "accentHover": "#8A5AF6", "accentPressed": "#6A33E0", "accentDeep": "#5B18E5",
-        "accentSoft": "#F0E8FF", "accentSoftBorder": "#D6C6FB", "accentText": "#5B24D6",
+        "bg": "#F3F3F5", "sidebar": "#EEEEF1", "surface": "#FFFFFF", "surfaceAlt": "#FAFAFB",
+        "surfaceHover": "#EAEAEE", "raised": "#F0F0F3", "border": "#E1E1E6", "borderStrong": "#C9C9D1",
+        "divider": "#E6E6EA", "track": "#DCDCE2",
+        "text": "#1B1B1F", "textMuted": "#5C5C66", "textFaint": "#8A8A94", "onAccent": "#FFFFFF",
+        "accent": "#7C3AED", "accentHover": "#8A5AF6", "accentPressed": "#6A33E0", "accentDeep": "#5B18E5",
+        "accentSoft": "#EFE8FD", "accentSoftBorder": "#D5C6FA", "accentText": "#5B24D6",
         "success": "#1F9D5C", "successSoft": "#E6F5EC", "successBorder": "#B7E0C8", "successText": "#16784A",
         "warning": "#C27C0E", "warningSoft": "#FCF3E3", "warningBorder": "#EED5A3", "warningText": "#8F5A06",
         "danger": "#D92D45", "dangerSoft": "#FCECEE", "dangerBorder": "#F3C2CA", "dangerText": "#B4233A",
-        "heroTop": "#EDE4FF", "glow": "#408A5AF6", "glowEnd": "#008A5AF6",
+        "heroTop": "#ECE6FB", "glow": "#408A5AF6", "glowEnd": "#008A5AF6",
         "supportStart": "#F0E8FF", "supportEnd": "#FFFFFF",
         "codeBg": "#F3F0FA", "codeText": "#4A4560",
-        "btnBg": "#FFFFFF", "btnHover": "#F5F1FD", "btnPressed": "#ECE6FA", "btnBorder": "#DCD3F0",
+        "btnBg": "#FFFFFF", "btnHover": "#F4F4F6", "btnPressed": "#EAEAEE", "btnBorder": "#DADADF",
         "checkBorder": "#B3ABCB",
     },
 }
@@ -5039,6 +5038,413 @@ def secureboot_info():
     return info
 
 
+# ===== Pack 321: Settings in the ChoutesOS 27 design ==================================================
+# The left column holds the categories of the pictures: Home, System, Bluetooth & devices, Network & internet,
+# Personalization, Apps, Accounts, Time & language, Gaming, Accessibility, Privacy & security, ChoutesOS Update.
+# Each category is a list of rows: KDE settings modules ("kcm_..."), applications ("app:<launcher ID>"),
+# ChoutesOS pages ("page:<key>", the tools that were in the sidebar before: Drivers, Kernel, Restore points,
+# Cleaner, System health, Windows apps, Android apps, Secure Boot, Storage, About) and actions
+# ("action:<name>", run by /usr/lib/choutes/settings-action). The tool pages stay groups (hidden in the left
+# column) so that links, notifications and the old commands still open them; "parent" makes the left column
+# and the title ("System > Kernel") show where they belong.
+_OLD = {g["key"]: g for g in SETTINGS_GROUPS}
+
+
+def _mods_of(*keys):
+    out = []
+    for key in keys:
+        out += [dict(m) for m in _OLD.get(key, {}).get("modules", [])]
+    return out
+
+
+def _row(ident, title, text, icon):
+    return {"id": ident, "title": title, "text": text, "icon": icon}
+
+
+def _pick(mods, ident, title=None, text=None):
+    for m in mods:
+        if m["id"] == ident:
+            m = dict(m)
+            if title:
+                m["title"] = title
+            if text:
+                m["text"] = text
+            return m
+    return None
+
+
+_all = _mods_of("appearance", "desktop", "display", "sound", "network", "bluetooth", "input", "power",
+                "notifications", "apps", "users", "security", "time", "accessibility", "about", "storage")
+
+
+def _rows(*items):
+    out = []
+    for it in items:
+        if isinstance(it, dict):
+            out.append(it)
+        else:
+            m = _pick(_all, *it) if isinstance(it, tuple) else _pick(_all, it)
+            if m:
+                out.append(m)
+    return out
+
+
+SETTINGS_GROUPS[:] = [
+    {"key": "overview", "title": "Home", "glyph": "home", "keywords": "home about version computer summary"},
+    {"key": "system", "title": "System", "glyph": "monitor",
+     "text": "Display, sound, notifications, power, storage, the kernel, drivers and recovery.",
+     "keywords": "system display sound notifications power storage kernel drivers recovery about troubleshoot",
+     "modules": _rows(("kcm_kscreen", "Display", "Monitors, brightness, night light, display profile"),
+                      ("kcm_pulseaudio", "Sound", "Volume levels, output, input, sound devices"),
+                      ("kcm_notifications", "Notifications", "Alerts from apps and the system, do not disturb"),
+                      ("kcm_powerdevilprofilesconfig", "Power", "Sleep, screen off, energy saver"),
+                      _row("page:storage", "Storage", "Storage space, drives, disks and Btrfs", "drive-harddisk"),
+                      ("kcm_kwin_virtualdesktops", "Multitasking", "Virtual desktops and windows side by side"),
+                      _row("page:kernel", "Kernel", "ChoutesOS Modern or ChoutesOS LTS, chosen for this processor", "preferences-system"),
+                      _row("page:drivers", "Hardware and drivers", "Graphics, Wi-Fi, printers and other drivers", "preferences-desktop-display"),
+                      _row("page:maintenance", "Cleaner", "Caches, unused packages and old files", "edit-clear"),
+                      _row("page:health", "Troubleshoot", "Problems, logs and a report for help", "help-hint"),
+                      _row("page:restore", "Recovery", "Restore points: go back to before an update", "document-revert"),
+                      _row("page:about", "About", "Device specifications, the version of ChoutesOS", "help-about"))},
+    {"key": "bluetooth", "title": "Bluetooth & devices", "glyph": "bluetooth",
+     "text": "Bluetooth, printers, mouse, keyboard, touchpad, controllers and removable drives.",
+     "keywords": "bluetooth printer scanner mouse keyboard touchpad gamepad tablet usb autoplay",
+     "modules": _rows(("kcm_bluetooth", "Bluetooth", "Pair and connect Bluetooth devices"),
+                      ("kcm_printer_manager", "Printers & scanners", "Preferences, troubleshoot"),
+                      ("kcm_mouse", "Mouse", "Buttons, mouse pointer speed, scrolling"),
+                      ("kcm_touchpad", "Touchpad", "Taps, gestures, scrolling, zooming"),
+                      ("kcm_keyboard", "Keyboard", "Layouts, repeat and Num Lock"),
+                      ("kcm_tablet", "Pen & tablet", "Drawing tablets and pens"),
+                      ("kcm_gamecontroller", "Game controllers", "Test and set up gamepads"),
+                      ("kcm_device_automounter", "AutoPlay", "Defaults for removable drives and memory cards"))},
+    {"key": "network", "title": "Network & internet", "glyph": "wifi",
+     "text": "Wi-Fi, Ethernet, VPN and proxy.",
+     "keywords": "wifi wi-fi ethernet vpn proxy internet connection hotspot",
+     "modules": _rows(("kcm_networkmanagement", "Wi-Fi, Ethernet and VPN", "Connections, passwords, VPN and hotspot"),
+                      ("kcm_proxy", "Proxy", "A proxy server for the internet"))},
+    {"key": "personalization", "title": "Personalization", "glyph": "sparkles",
+     "text": "Themes, the taskbar, colours, background, lock screen, fonts and sounds.",
+     "keywords": "theme dark light accent wallpaper background colors icons cursor font taskbar start lock screen sounds desktop style",
+     "modules": _rows(_row("action:taskbar-win11", "Desktop style: Windows 11 style", "The Start button and apps in the middle of the taskbar", "preferences-desktop"),
+                      _row("action:taskbar-win10", "Desktop style: Windows 10 style", "The Start button, search and apps on the left", "preferences-desktop"),
+                      ("kcm_lookandfeel", "Themes", "ChoutesOS Night, ChoutesOS Day"),
+                      ("kcm_wallpaper", "Background", "Background picture, colour, slideshow"),
+                      ("kcm_colors", "Colors", "Accent colour, dark or light"),
+                      ("kcm_screenlocker", "Lock screen", "Lock screen picture, screen timeout"),
+                      ("kcm_icons", "Icons", "The icon theme and icon sizes"),
+                      ("kcm_cursortheme", "Mouse pointer", "The ChoutesOS cursors and their size"),
+                      ("kcm_fonts", "Fonts", "Install, manage"),
+                      ("kcm_kwindecoration", "Window frames", "Title bars and window buttons"),
+                      ("kcm_kwin_effects", "Effects", "Transparency, animations and window effects"))},
+    {"key": "apps", "title": "Apps", "glyph": "apps",
+     "text": "Installed apps, default apps, startup, Windows apps and Android apps.",
+     "keywords": "apps installed default startup autostart file types flatpak windows wine android",
+     "modules": _rows(("kcm_componentchooser", "Default apps", "Defaults for files and links"),
+                      ("kcm_filetypes", "File types", "Which app opens which file"),
+                      ("kcm_autostart", "Startup", "Apps that start when you sign in"),
+                      ("kcm_flatpak", "App permissions", "What each Flatpak app may use"),
+                      _row("page:windows", "Windows apps", "Install and run Windows programs", "wine"),
+                      _row("page:android", "Android apps", "Run Android apps with Waydroid", "choutesos-android"))},
+    {"key": "accounts", "title": "Accounts", "glyph": "users",
+     "text": "Your info, sign-in options and other users of this PC. Local accounts only.",
+     "keywords": "accounts users password picture login sign-in autologin sddm",
+     "modules": _rows(("kcm_users", "Your info", "Your picture, your name and your password"),
+                      ("kcm_sddm", "Sign-in options", "The sign-in screen and automatic sign-in"),
+                      ("kcm_users", "Other users", "Add and remove people on this PC"))},
+    {"key": "time", "title": "Time & language", "glyph": "globe",
+     "text": "Date and time, language and region, typing.",
+     "keywords": "date time clock timezone language region formats spelling typing",
+     "modules": _rows(("kcm_clock", "Date & time", "Time zone, clock, set the time"),
+                      ("kcm_regionandlang", "Language & region", "Display language, region, formats"),
+                      ("kcmspellchecking", "Typing", "Spell checking and dictionaries"))},
+    {"key": "gaming", "title": "Gaming", "glyph": "gamepad",
+     "text": "Graphics drivers, game controllers and Windows games.",
+     "keywords": "gaming games steam proton controller gamepad graphics nvidia",
+     "modules": _rows(_row("page:drivers", "Graphics drivers", "The best driver for your graphics card", "preferences-desktop-display"),
+                      ("kcm_gamecontroller", "Game controllers", "Test and set up gamepads"),
+                      _row("page:windows", "Windows programs", "See and remove the Windows programs", "wine"))},
+    {"key": "accessibility", "title": "Accessibility", "glyph": "heart",
+     "text": "Text size, visual effects, mouse pointer, screen reader, keyboard and mouse help.",
+     "keywords": "accessibility screen reader sticky keys bell zoom magnifier contrast",
+     "modules": _rows(("kcm_access", "Accessibility", "Bell, modifier keys, keyboard filters, screen reader"),
+                      ("kcm_fonts", "Text size", "Make text bigger everywhere"),
+                      ("kcm_kwin_effects", "Visual effects", "Transparency, animations, magnifier"),
+                      ("kcm_cursortheme", "Mouse pointer and touch", "Pointer style and size"))},
+    {"key": "security", "title": "Privacy & security", "glyph": "shield",
+     "text": "Device security, the firewall, passwords of apps, recent files and file search.",
+     "keywords": "privacy security secure boot tpm firewall wallet passwords recent files history search",
+     "modules": _rows(_row("page:secureboot", "Device security", "Secure Boot, encryption, firewall", "security-high"),
+                      ("kcm_firewall", "Firewall", "Which connections are allowed"),
+                      ("kcm_kwallet5", "Passwords of apps", "The wallet of passwords"),
+                      ("kcm_recentFiles", "Activity history", "Whether the desktop remembers opened files"),
+                      ("kcm_baloofile", "Searching your files", "The index of file search"))},
+    {"key": "updates", "title": "ChoutesOS Update", "glyph": "download",
+     "keywords": "update upgrade kernel restart history pause optional"},
+]
+for _key, _parent, _title in (("drivers", "system", "Hardware and drivers"), ("kernel", "system", "Kernel"),
+                              ("restore", "system", "Recovery"), ("maintenance", "system", "Cleaner"),
+                              ("health", "system", "Troubleshoot"), ("windows", "apps", "Windows apps"),
+                              ("android", "apps", "Android apps"), ("secureboot", "security", "Device security")):
+    SETTINGS_GROUPS.append(dict(_OLD.get(_key, {"key": _key, "glyph": "settings"}), key=_key, title=_title,
+                                parent=_parent, hidden=True))
+for _key, _title, _text, _src in (("storage", "Storage", "Disks, partitions, drive health and the Btrfs file system.", "storage"),
+                                  ("about", "About", "The specifications of this PC and of ChoutesOS.", "about")):
+    _g = dict(_OLD.get(_src, {}))
+    _g.update({"key": _key, "title": _title, "text": _text, "parent": "system", "hidden": True,
+               "glyph": _g.get("glyph", "info"), "modules": _g.get("modules", [])})
+    SETTINGS_GROUPS.append(_g)
+SETTINGS_KEYS[:] = [g["key"] for g in SETTINGS_GROUPS]
+SETTINGS_TOOL_PAGES.update({"appearance": "personalization", "desktop": "personalization", "display": "system",
+                            "sound": "system", "power": "system", "notifications": "system", "input": "bluetooth",
+                            "users": "accounts", "cleaner": "maintenance"})
+SETTINGS_ACTION = "/usr/lib/choutes/settings-action"
+
+
+def settings_user():
+    """The local user of this session for the top of the left column (directive §39: local accounts only)."""
+    import pwd
+    import grp
+    try:
+        pw = pwd.getpwuid(os.getuid())
+    except KeyError:
+        return {"name": "", "login": "", "admin": False}
+    name = (pw.pw_gecos or "").split(",")[0].strip() or pw.pw_name
+    try:
+        admin = pw.pw_name in grp.getgrnam("wheel").gr_mem
+    except KeyError:
+        admin = False
+    face = ""
+    for path in (Path(pw.pw_dir) / ".face.icon", Path(pw.pw_dir) / ".face", Path(f"/var/lib/AccountsService/icons/{pw.pw_name}")):
+        if path.is_file():
+            face = "file://" + str(path)
+            break
+    return {"name": name, "login": pw.pw_name, "admin": admin, "face": face}
+
+
+# The rows "page:<key>" and "action:<name>" are always shown (they need no KDE module); the check of the
+# applications ("app:", pack 320) stays as it was.
+_app_launcher_320 = _app_launcher
+
+
+def _app_launcher(module):
+    if module.startswith(("page:", "action:")):
+        return module
+    return _app_launcher_320(module)
+
+
+# ===== Pack 321: ChoutesOS Task Manager (in the ChoutesOS 27 design) ==================================
+# Processes, Performance, Startup apps, Users, Details and Services, from the kernel's own files (/proc, /sys)
+# and systemd. Nothing is invented: a value the system does not give is shown as unavailable (directive §7.6,
+# §30.10). Ending a process works for the user's own processes (SIGTERM, or SIGKILL when asked); other
+# processes are refused by the kernel and the window says so.
+APPS_QML["taskmanager"] = "TaskManager.qml"
+_TM = {"cpu": None, "procs": {}, "disk": None, "net": None, "time": 0.0,
+       "history": {"cpu": [], "mem": [], "disk": [], "net": [], "gpu": []}}
+_TM_PAGE = os.sysconf("SC_PAGE_SIZE") if hasattr(os, "sysconf") else 4096
+_TM_HZ = os.sysconf("SC_CLK_TCK") if hasattr(os, "sysconf") else 100
+
+
+def _tm_read(path, default=""):
+    try:
+        return Path(path).read_text(errors="replace")
+    except OSError:
+        return default
+
+
+def _tm_desktop_names():
+    """Executable name -> (app name, icon), from the launchers of the menu, read once."""
+    if "names" in _TM:
+        return _TM["names"]
+    names = {}
+    for folder in ("/usr/share/applications", "/var/lib/flatpak/exports/share/applications",
+                   str(Path.home() / ".local/share/applications"), "/var/lib/choutes/app-names/applications"):
+        for f in sorted(Path(folder).glob("*.desktop")) if Path(folder).is_dir() else []:
+            name = icon = exe = ""
+            try:
+                for line in f.read_text(errors="replace").splitlines():
+                    if line.startswith("[") and line.strip() != "[Desktop Entry]":
+                        break
+                    if line.startswith("Name="):
+                        name = line[5:].strip()
+                    elif line.startswith("Icon="):
+                        icon = line[5:].strip()
+                    elif line.startswith("Exec="):
+                        parts = line[5:].split()
+                        exe = Path(parts[0]).name if parts else ""
+                        if exe in ("flatpak", "env") and len(parts) > 1:
+                            exe = next((Path(p).name for p in parts[1:] if not p.startswith("-") and "=" not in p and p != "run"), exe)
+            except OSError:
+                continue
+            if exe and name:
+                names[exe] = (name, icon)
+    _TM["names"] = names
+    return names
+
+
+def _tm_cpu_total():
+    line = _tm_read("/proc/stat").splitlines()[0].split()
+    vals = [int(x) for x in line[1:9]]
+    idle = vals[3] + vals[4]
+    return sum(vals), idle
+
+
+def tm_sample():
+    """One measurement of the whole system: processes, CPU, memory, disk, network and graphics."""
+    now = time.time()
+    total, idle = _tm_cpu_total()
+    prev = _TM["cpu"]
+    dt_total = (total - prev[0]) if prev else 0
+    cpu = 100.0 * (1 - (idle - prev[1]) / dt_total) if prev and dt_total > 0 else 0.0
+    _TM["cpu"] = (total, idle)
+    ncpu = os.cpu_count() or 1
+    mem = {}
+    for line in _tm_read("/proc/meminfo").splitlines():
+        k, _, v = line.partition(":")
+        mem[k] = int(v.split()[0]) * 1024 if v.split() else 0
+    mem_total = mem.get("MemTotal", 1)
+    mem_used = mem_total - mem.get("MemAvailable", 0)
+    swap_total = mem.get("SwapTotal", 0)
+    swap_used = swap_total - mem.get("SwapFree", 0)
+    uid_names = {}
+    names = _tm_desktop_names()
+    procs, seen = [], {}
+    myuid = os.getuid()
+    for d in os.listdir("/proc"):
+        if not d.isdigit():
+            continue
+        pid = int(d)
+        stat = _tm_read(f"/proc/{pid}/stat")
+        if not stat:
+            continue
+        try:
+            comm = stat[stat.index("(") + 1:stat.rindex(")")]
+            rest = stat[stat.rindex(")") + 2:].split()
+            state, ppid = rest[0], int(rest[1])
+            jiff = int(rest[11]) + int(rest[12])
+            threads = int(rest[17])
+        except (ValueError, IndexError):
+            continue
+        statm = _tm_read(f"/proc/{pid}/statm").split()
+        rss = int(statm[1]) * _TM_PAGE if len(statm) > 1 else 0
+        try:
+            uid = os.stat(f"/proc/{pid}").st_uid
+        except OSError:
+            continue
+        if uid not in uid_names:
+            try:
+                import pwd
+                uid_names[uid] = pwd.getpwuid(uid).pw_name
+            except (KeyError, ImportError):
+                uid_names[uid] = str(uid)
+        old = _TM["procs"].get(pid)
+        pcpu = 100.0 * (jiff - old) / dt_total if old is not None and dt_total > 0 and jiff >= old else 0.0
+        seen[pid] = jiff
+        cmd = _tm_read(f"/proc/{pid}/cmdline").replace("\0", " ").strip()
+        exe = Path(cmd.split(" ")[0]).name if cmd else comm
+        app = names.get(exe) or names.get(comm)
+        procs.append({"pid": pid, "ppid": ppid, "name": app[0] if app else comm, "comm": comm,
+                      "icon": app[1] if app else "", "app": bool(app) and uid == myuid and bool(cmd),
+                      "user": uid_names[uid], "mine": uid == myuid, "state": state, "threads": threads,
+                      "cpu": round(pcpu, 1), "mem": rss, "cmd": cmd[:300] or f"[{comm}]"})
+    _TM["procs"] = seen
+    # Disk: bytes read and written per second over all whole disks.
+    sectors = 0
+    for line in _tm_read("/proc/diskstats").splitlines():
+        f = line.split()
+        if len(f) > 9 and re.fullmatch(r"(sd[a-z]+|nvme\d+n\d+|vd[a-z]+|mmcblk\d+)", f[2]):
+            sectors += int(f[5]) + int(f[9])
+    dt = now - _TM["time"] if _TM["time"] else 0
+    disk_rate = (sectors - _TM["disk"]) * 512 / dt if _TM["disk"] is not None and dt > 0 else 0
+    _TM["disk"] = sectors
+    rx = tx = 0
+    for line in _tm_read("/proc/net/dev").splitlines()[2:]:
+        name, _, data = line.partition(":")
+        if name.strip() == "lo" or not data.split():
+            continue
+        v = data.split()
+        rx += int(v[0])
+        tx += int(v[8])
+    net_prev = _TM["net"]
+    net_rx = (rx - net_prev[0]) / dt if net_prev and dt > 0 else 0
+    net_tx = (tx - net_prev[1]) / dt if net_prev and dt > 0 else 0
+    _TM["net"] = (rx, tx)
+    _TM["time"] = now
+    gpu = None
+    for card in sorted(Path("/sys/class/drm").glob("card*/device/gpu_busy_percent")):
+        try:
+            gpu = int(card.read_text().strip())
+            break
+        except (OSError, ValueError):
+            pass
+    h = _TM["history"]
+    for key, value in (("cpu", cpu), ("mem", 100.0 * mem_used / mem_total), ("disk", disk_rate),
+                       ("net", net_rx + net_tx), ("gpu", gpu if gpu is not None else 0)):
+        h[key] = (h[key] + [round(value, 1)])[-60:]
+    speed = 0.0
+    for line in _tm_read("/proc/cpuinfo").splitlines():
+        if line.startswith("cpu MHz"):
+            try:
+                speed = max(speed, float(line.split(":")[1]))
+            except ValueError:
+                pass
+    model = next((l.split(":", 1)[1].strip() for l in _tm_read("/proc/cpuinfo").splitlines() if l.startswith("model name")), "")
+    gpu_name = next((short_name(d["name"]) for d in pci_devices() if d["class"] in ("0300", "0302", "0380")), "") if "gpu_name" not in _TM else _TM["gpu_name"]
+    _TM["gpu_name"] = gpu_name
+    uptime = float((_tm_read("/proc/uptime").split() or ["0"])[0])
+    return {"cpu": round(cpu, 1), "ncpu": ncpu, "cpuModel": model, "speed": round(speed / 1000, 2),
+            "memTotal": mem_total, "memUsed": mem_used, "swapTotal": swap_total, "swapUsed": swap_used,
+            "disk": disk_rate, "netRx": net_rx, "netTx": net_tx, "gpu": gpu, "gpuName": gpu_name,
+            "uptime": int(uptime), "processes": len(procs), "threads": sum(p["threads"] for p in procs),
+            "history": h, "procs": procs}
+
+
+def tm_startup():
+    """The apps that start when the user signs in: the system's (/etc/xdg/autostart) and the user's own; a
+    switched-off app has Hidden=true in the user's copy."""
+    user = Path(os.environ.get("XDG_CONFIG_HOME", str(Path.home() / ".config"))) / "autostart"
+    entries = {}
+    for folder in (Path("/etc/xdg/autostart"), user):
+        for f in sorted(folder.glob("*.desktop")) if folder.is_dir() else []:
+            text = _tm_read(str(f))
+            def key(k):
+                m = re.search(rf"^{k}=(.*)$", text, re.M)
+                return m.group(1).strip() if m else ""
+            if key("NoDisplay") == "true" and folder != user:
+                continue
+            only = key("OnlyShowIn")
+            if only and "KDE" not in only:
+                continue
+            e = entries.get(f.name, {"file": f.name, "name": key("Name") or f.stem, "icon": key("Icon"), "system": folder != user})
+            e["enabled"] = key("Hidden") != "true" and key("X-KDE-autostart-condition").lower() != "false"
+            entries[f.name] = e
+    return sorted(entries.values(), key=lambda e: e["name"].lower())
+
+
+def tm_set_startup(name, enabled):
+    if not re.fullmatch(r"[A-Za-z0-9._@-]+\.desktop", name or ""):
+        return False
+    user = Path(os.environ.get("XDG_CONFIG_HOME", str(Path.home() / ".config"))) / "autostart"
+    user.mkdir(parents=True, exist_ok=True)
+    target = user / name
+    text = _tm_read(str(target)) or _tm_read(f"/etc/xdg/autostart/{name}")
+    if not text:
+        return False
+    text = re.sub(r"^Hidden=.*\n?", "", text, flags=re.M)
+    if not enabled:
+        text = text.replace("[Desktop Entry]\n", "[Desktop Entry]\nHidden=true\n", 1)
+    target.write_text(text)
+    return True
+
+
+def tm_services():
+    out = []
+    for line in run(["systemctl", "list-units", "--type=service", "--all", "--no-pager", "--plain", "--no-legend"], timeout=10).splitlines():
+        f = line.split(None, 4)
+        if len(f) >= 4 and f[0].endswith(".service"):
+            out.append({"name": f[0][:-8], "load": f[1], "active": f[2], "sub": f[3], "text": f[4] if len(f) > 4 else ""})
+    return out
+
+
 def main():
     parser = argparse.ArgumentParser(description="Choutes Project desktop tools")
     parser.add_argument("--app", choices=list(APPS_QML) + ["update"], default="welcome")
@@ -5717,6 +6123,69 @@ def main():
         def prepareSecureBoot(self):
             self._start("secureboot", "pkexec", [SECUREBOOT_HELPER, "prepare"], restart=True, after=self.refreshSecureBoot,
                         done="Done. Restart, then follow the steps on the blue screen.")
+
+        # ===== Pack 321: Settings in the ChoutesOS 27 design =====
+        @pyqtProperty(str, constant=True)
+        def settingsUser(self):
+            try:
+                return json.dumps(settings_user())
+            except Exception as error:      # the left column shows "User", never stops
+                log_problem("settings user", error)
+                return "{}"
+
+        @pyqtSlot(str, result=bool)
+        def runAction(self, name):
+            """A row "action:<name>" of Settings: the theme or the taskbar style (settings-action)."""
+            if name.startswith("action:"):
+                name = name[7:]
+            if name not in ("theme-dark", "theme-light", "taskbar-win11", "taskbar-win10"):
+                return False
+            ok = QProcess.startDetached(SETTINGS_ACTION, [name])
+            return bool(ok[0] if isinstance(ok, tuple) else ok)
+
+        # ===== Pack 321: ChoutesOS Task Manager =====
+        tmChanged = pyqtSignal()
+
+        @pyqtProperty(str, notify=tmChanged)
+        def tmData(self):
+            return getattr(self, "_tm", "{}")
+
+        @pyqtSlot()
+        def tmRefresh(self):
+            try:
+                self._tm = json.dumps(tm_sample())
+            except Exception as error:      # the window keeps the last values, never stops
+                log_problem("task manager", error)
+            self.tmChanged.emit()
+
+        @pyqtSlot(int, bool, result=str)
+        def tmEnd(self, pid, force):
+            if pid <= 1 or pid == os.getpid():
+                return "This process cannot be ended here."
+            try:
+                os.kill(pid, signal.SIGKILL if force else signal.SIGTERM)
+                return ""
+            except ProcessLookupError:
+                return "The process has already ended."
+            except PermissionError:
+                return "This process belongs to the system or another user; it cannot be ended from here."
+
+        @pyqtSlot(result=str)
+        def tmStartup(self):
+            return json.dumps(tm_startup())
+
+        @pyqtSlot(str, bool, result=bool)
+        def tmSetStartup(self, name, enabled):
+            return tm_set_startup(name, enabled)
+
+        @pyqtSlot(result=str)
+        def tmServices(self):
+            return json.dumps(tm_services())
+
+        @pyqtSlot()
+        def tmRunTask(self):
+            subprocess.Popen(["krunner"], start_new_session=True, stdin=subprocess.DEVNULL,
+                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
         # ===== ChoutesOS Settings (pack 310) =====
         overviewChanged = pyqtSignal()
@@ -8518,7 +8987,7 @@ def main():
     titles = {"welcome": "Welcome to Choutes Project", "drivers": "Drivers", "store": "Software",
               "cleaner": "Cleaner", "reset": "Reset System", "whatsnew": "What's New",
               "setup": "Choutes Project Setup", "kernel": "Kernel Manager", "games": "Game Center",
-              "restore": "Restore Points", "health": "System Health", "windows": "Windows App Support", "settings": "Settings", "android": "Android Apps"}
+              "restore": "Restore Points", "health": "System Health", "windows": "Windows App Support", "settings": "Settings", "android": "Android Apps", "taskmanager": "Task Manager"}
     app = QGuiApplication(sys.argv)
     app.setApplicationName(f"choutes-{app_name}")
     app.setApplicationDisplayName(titles[app_name])
@@ -8528,13 +8997,13 @@ def main():
                             "whatsnew": "choutes-whats-new", "setup": "choutes-setup",
                             "kernel": "choutes-kernel-manager", "games": "choutes-game-center",
                             "restore": "choutes-restore-points", "health": "choutes-system-health",
-                            "windows": "choutes-windows-apps", "settings": "choutesos-settings", "android": "choutesos-android"}[app_name])
+                            "windows": "choutes-windows-apps", "settings": "choutesos-settings", "android": "choutesos-android", "taskmanager": "choutes-task-manager"}[app_name])
     app.setWindowIcon(QIcon.fromTheme({"store": "choutes-store", "drivers": "choutes-drivers",
                                        "cleaner": "choutes-cleaner", "reset": "choutes-reset",
                                        "whatsnew": "choutes", "setup": "choutes-profile-both",
                                        "kernel": "choutes-kernel-manager", "games": "choutes-game-center",
                                        "restore": "choutes-restore-points", "health": "choutes-system-health",
-                                       "windows": "choutes-windows-apps", "settings": "choutesos-settings", "android": "choutesos-android"}.get(app_name, "choutes")))
+                                       "windows": "choutes-windows-apps", "settings": "choutesos-settings", "android": "choutesos-android", "taskmanager": "choutesos-task-manager"}.get(app_name, "choutes")))
 
     theme = Theme(app)
 
@@ -8644,6 +9113,10 @@ def main():
                 backend._extraLoaded("android", json.dumps({"binder": True, "wayland": True, "nvidiaOnly": False,
                                                              "installed": True, "version": "1.6.3-1", "initialized": True,
                                                              "running": True, "apps": [{"name": "F-Droid", "id": "org.fdroid.fdroid"}]}))
+            if name == "taskmanager":
+                backend.tmRefresh()      # two measurements: the processor load needs a difference
+                time.sleep(0.5)
+                backend.tmRefresh()
             if name == "restore":
                 backend._extraLoaded("restore", json.dumps({"points": [
                     {"number": 12, "date": "2026-11-20 09:12:01", "description": "pacman -Syu", "kind": "pre", "pre": 0, "user": False, "cleanup": "number"},
@@ -8700,7 +9173,7 @@ def main():
                     window.setProperty("page", 0)
                     continue
                 draw(window, f"{mode}/{name}.png")
-                if name not in ("store", "reset", "whatsnew", "setup"):
+                if name not in ("store", "reset", "whatsnew", "setup", "taskmanager"):
                     def find_named(item, wanted):
                         for child in item.childItems():
                             if child.objectName() == wanted:
@@ -8717,7 +9190,7 @@ def main():
                         button.setProperty("sheetOpen", True)
                         draw(window, f"{mode}/{name}-settings.png")
                         button.setProperty("sheetOpen", False)
-                if name != "setup":     # one screen, no scrolling page
+                if name not in ("setup", "taskmanager"):     # one screen, no scrolling page
                     check_scroll(window, f"{mode}/{name}.png")
                 if name == "cleaner":
                     # Cleaning, the result with a problem, and a clean computer.

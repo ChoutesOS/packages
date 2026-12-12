@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=ChoutesOS theme of the first sign-in
+Exec=/usr/lib/choutes/setup-theme
+OnlyShowIn=KDE;
+NoDisplay=true
+X-KDE-autostart-phase=1

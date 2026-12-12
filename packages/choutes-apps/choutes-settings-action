@@ -1,0 +1,22 @@
+#!/usr/bin/bash
+# ChoutesOS Settings actions (pack 321): what a row of Settings does when it is not a KDE settings module.
+#   theme-dark | theme-light      the ChoutesOS Night or Day global theme (the layout of the desktop is kept)
+#   taskbar-win11 | taskbar-win10 the taskbar style: Start button and apps in the middle, or on the left
+# Runs as the user of the session. SPDX-License-Identifier: GPL-3.0-or-later
+set -u
+conf="${XDG_CONFIG_HOME:-${HOME}/.config}/choutesrc"
+case "${1:-}" in
+  theme-dark)
+    plasma-apply-lookandfeel -a org.choutes.desktop >/dev/null 2>&1
+    kwriteconfig6 --file "${conf}" --group Setup --key Theme dark ;;
+  theme-light)
+    plasma-apply-lookandfeel -a org.choutes.light.desktop >/dev/null 2>&1
+    kwriteconfig6 --file "${conf}" --group Setup --key Theme light ;;
+  taskbar-win11|taskbar-win10)
+    style="${1#taskbar-}"
+    kwriteconfig6 --file "${conf}" --group Setup --key TaskbarStyle "${style}"
+    exec /usr/lib/choutes/taskbar-style "${style}" ;;
+  *)
+    echo "usage: settings-action theme-dark|theme-light|taskbar-win11|taskbar-win10" >&2
+    exit 2 ;;
+esac

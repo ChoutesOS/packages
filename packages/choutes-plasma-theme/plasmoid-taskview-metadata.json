@@ -1,0 +1,15 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Authors": [{ "Name": "Choutes Project", "Email": "admin@choutes.com" }],
+        "Category": "Windows and Tasks",
+        "Description": "Task view of the ChoutesOS taskbar: every window and desktop at a glance (KWin Overview)",
+        "Icon": "view-grid",
+        "Id": "org.choutes.taskview",
+        "License": "GPL-3.0-or-later",
+        "Name": "Task view",
+        "Version": "1.0",
+        "Website": "https://choutes.com"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0"
+}

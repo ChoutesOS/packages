@@ -257,6 +257,22 @@ Item {
         if (root.active)
             password.forceActiveFocus();
     }
+    // pack 321: lock picture first: the sign-in shows after a key or a click, and hides again after 30 s untouched.
+    property bool signIn: false
+    function showSignIn() {
+        root.signIn = true;
+        idle.restart();
+    }
+    Timer {
+        id: idle
+        interval: 30000
+        onTriggered: {
+            if (password.text === "" && !root.busy && !root.responded)
+                root.signIn = false;
+            else
+                idle.restart();
+        }
+    }
     Timer {
         id: refocus
         interval: 120
@@ -314,6 +330,13 @@ Item {
         }
     }
 
+    Rectangle {
+        anchors.fill: parent
+        color: "#000000"
+        opacity: root.signIn ? 0.5 : 0
+        Behavior on opacity { NumberAnimation { duration: 250 } }
+    }
+
     // Clicks never reach the hidden lock screen of Plasma; they put the keyboard into the
     // password field.
     MouseArea {
@@ -322,7 +345,7 @@ Item {
         acceptedButtons: Qt.AllButtons
         cursorShape: Qt.ArrowCursor
         onPositionChanged: root.wake()
-        onPressed: { root.wake(); root.focusPassword(); }
+        onPressed: { root.wake(); root.showSignIn(); root.focusPassword(); }
         onWheel: function (wheel) { wheel.accepted = true; }
     }
 
@@ -336,6 +359,9 @@ Item {
             id: clock
             anchors.horizontalCenter: parent.horizontalCenter
             y: Math.round(parent.height * 0.1)
+            opacity: root.signIn ? 0 : 1
+            visible: opacity > 0
+            Behavior on opacity { NumberAnimation { duration: 200 } }
             spacing: root.px(2)
             property date now: new Date()
             Timer {
@@ -352,9 +378,8 @@ Item {
                     text: root.clockText(clock.now)
                     color: root.text
                     font.family: "Inter"
-                    font.pixelSize: root.px(104)
-                    font.weight: Font.Light
-                    font.letterSpacing: -root.px(2)
+                    font.pixelSize: root.px(120)
+                    font.weight: Font.DemiBold
                 }
                 Text {
                     anchors.baseline: time.baseline
@@ -371,16 +396,28 @@ Item {
                 text: clock.now.toLocaleDateString(root.timeLocale, "dddd, d MMMM yyyy")
                 color: root.textMuted
                 font.family: "Inter"
-                font.pixelSize: root.px(19)
-                font.letterSpacing: 0.3
+                font.pixelSize: root.px(22)
             }
+        }
+        Text {
+            anchors.horizontalCenter: parent.horizontalCenter
+            anchors.bottom: parent.bottom
+            anchors.bottomMargin: root.px(56)
+            visible: !root.signIn
+            text: qsTr("Press a key or click to sign in")
+            color: root.textMuted
+            font.family: "Inter"
+            font.pixelSize: root.px(15)
         }
 
         // --- Card --------------------------------------------------------------------------
         Item {
             id: card
             anchors.horizontalCenter: parent.horizontalCenter
-            y: Math.round(clock.y + clock.height + Math.max(root.px(28), parent.height * 0.045))
+            y: Math.round((parent.height - height) / 2 - root.px(30))
+            opacity: root.signIn ? 1 : 0
+            visible: opacity > 0
+            Behavior on opacity { NumberAnimation { duration: 220 } }
             width: Math.min(root.px(430), parent.width - 2 * root.margin)
             height: cardColumn.implicitHeight + root.px(64)
             transform: Translate { id: shakeShift }
@@ -390,6 +427,7 @@ Item {
             Canvas {
                 id: glass
                 anchors.fill: parent
+                visible: false      // pack 321: no glass card, as in the pictures
                 readonly property string picture: root.light ? "@SDDM@background-light-blur.jpg" : "@SDDM@background-blur.jpg"
                 readonly property var source: root.light ? blurLight : blurDark
                 readonly property real corner: root.px(26)
@@ -437,6 +475,7 @@ Item {
             Rectangle {
                 anchors.fill: parent
                 radius: glass.corner
+                visible: false
                 color: "transparent"
                 border.width: 1
                 border.color: root.failed ? Qt.rgba(root.danger.r, root.danger.g, root.danger.b, 0.5) : root.line
@@ -461,7 +500,7 @@ Item {
 
                 Avatar {
                     anchors.horizontalCenter: parent.horizontalCenter
-                    size: root.px(104)
+                    size: root.px(150)
                     name: root.displayName
                     picture: root.picture
                     accent: root.accent
@@ -481,6 +520,7 @@ Item {
                             return h < 5 ? qsTr("Good night") : h < 12 ? qsTr("Good morning")
                                  : h < 18 ? qsTr("Good afternoon") : qsTr("Good evening");
                         }
+                        visible: false      // pack 321: only the name, as in the pictures
                         color: root.accentText
                         font.family: "Inter"
                         font.pixelSize: root.px(13)
@@ -494,7 +534,7 @@ Item {
                         text: root.displayName
                         color: root.text
                         font.family: "Inter"
-                        font.pixelSize: root.px(25)
+                        font.pixelSize: root.px(30)
                         font.weight: Font.DemiBold
                         elide: Text.ElideRight
                     }
@@ -504,8 +544,8 @@ Item {
                 Rectangle {
                     id: field
                     width: parent.width
-                    height: root.px(52)
-                    radius: root.px(14)
+                    height: root.px(44)
+                    radius: root.px(4)
                     color: password.activeFocus ? root.fieldFocus : root.field
                     border.width: password.activeFocus || root.failed ? 2 : 1
                     border.color: root.failed ? root.danger : password.activeFocus ? root.accent : root.line
@@ -544,7 +584,7 @@ Item {
                             readOnly: root.busy
                             onTextChanged: if (text !== "") { root.failed = false; root.message = ""; }
                             onActiveFocusChanged: if (!activeFocus && root.active) refocus.restart()
-                            Keys.onPressed: function (event) { root.wake(); event.accepted = false; }
+                            Keys.onPressed: function (event) { root.wake(); root.showSignIn(); event.accepted = false; }
                             Keys.onReturnPressed: root.submit()
                             Keys.onEnterPressed: root.submit()
                             Keys.onEscapePressed: function (event) {
@@ -613,9 +653,9 @@ Item {
                         anchors.right: parent.right
                         anchors.rightMargin: root.px(6)
                         anchors.verticalCenter: parent.verticalCenter
-                        width: root.px(40)
+                        width: root.px(34)
                         height: width
-                        radius: root.px(11)
+                        radius: root.px(3)
                         color: goArea.pressed ? root.accentPressed : goArea.containsMouse ? root.accentHover : root.accent
                         scale: goArea.pressed ? 0.92 : 1
                         Behavior on color { ColorAnimation { duration: 120 } }

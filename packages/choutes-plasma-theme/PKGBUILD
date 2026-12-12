@@ -63,7 +63,17 @@ source=('choutesos-folders.py'
         'choutes-plasma-theme-overlay-0.18.0.tar.gz'
         'choutes-rounded-corners.kwinrc'
         'choutes-plasma-style-1.0.0.tar.gz'
-        'choutesos-rename.py')
+        'choutesos-rename.py'
+        'choutes-taskbar.js'
+        'choutes-taskbar-style'
+        'choutes-setup-theme'
+        'choutes-setup-theme.desktop'
+        'plasmoid-searchbox-metadata.json'
+        'plasmoid-searchbox-main.qml'
+        'plasmoid-taskview-metadata.json'
+        'plasmoid-taskview-main.qml'
+        'choutes-dolphinrc'
+        'choutes-dolphin-view.directory')
 sha256sums=('1c590544ddc2c865abefe9ea2ed232d26e049942505c80cdde41abcaba6a97a0'
             '2c19ecceb4aea41e04b73b09dc7ea76207ebe11cfb813d81c196757d3a4ae94e'
             '9e97e11e572ed24700ad47779405c19c89c9447e52538553a5c9fdaab5c1b27e'
@@ -77,7 +87,7 @@ sha256sums=('1c590544ddc2c865abefe9ea2ed232d26e049942505c80cdde41abcaba6a97a0'
             '1c0e906ca29f2ed65d28326f09a409ed63de349ed901a5624a4798f62fd7ebe9'
             'c8b7c7338c2d00fcd12d64849461088da7c30b83bd54b55ff1c889c26962fea6'
             'cdac93a895528a4828f472e3d79057df25cfb9a75483f2503528ee5aa1eb4505'
-            'f7d449900895a390fcf682400602411249abeacf38e1fc2128aad18d50df737a'
+            '963c922c95ba65fba1987ec48447e374dabd6ddac72ac47329f68c5e7a5da517'
             '76c1837ad8ce49836ca53b71024866015750d9391ab1ae1975967555a7dfd446'
             'a8d049837dceb4a96cc6e3028a3235c2935307a052b133b994cc98402f5809ad'
             'f0cd4f37317a66bbfdf2c4f78f7582cc9ae9a81c9615d70ab03a8b12041271bf'
@@ -89,10 +99,10 @@ sha256sums=('1c590544ddc2c865abefe9ea2ed232d26e049942505c80cdde41abcaba6a97a0'
             '35a76f021ea306983980328e0ff4eae4a386653fb55fc2fd02ecf69dc7680f4f'
             '0227a79e2cb68a6d5f041bdc6d8c0f37e45fbf986072774a7465705421aca22b'
             '311557f07c91310d2c636d96ed057ed5f7050c6c7564d395d86d0ab40570ca58'
-            '8d40035a417b1e0ea44851f61da262fbf30eed71533f52c5c39fd13eaf68d328'
+            'e29ba9f633414a012c8d00151d42345463301aaed08d00b64f51841409004063'
             '60cb2c7c2fedad97a895fde4d2c4208e2d8c091491bfb309f905b4cda0d22a8d'
             '0c936afd5889b44022126ef24e61390b923a8a993bd68559f472ece3cff47162'
-            '7ffb495e91eb7836f47e5601d194c6c89177ec20a4c98cd6cdc5b29da1ec2962'
+            'c86daad6c577fbb802949f212e648509de38f5a705f8eb9f71f3955238a8825d'
             '75497b368b55fdd8d2adadfac1e6e54441e6be92bc21513489d07286d4351950'
             'b1770d27082e0eceb9a9d198e057077dae07e163d350beef0116417f58491c82'
             '2cfad7d61ebc026ac4a4d78cd6e958735b6de21957d4878ee03a99ddd2d94a1c'
@@ -108,7 +118,17 @@ sha256sums=('1c590544ddc2c865abefe9ea2ed232d26e049942505c80cdde41abcaba6a97a0'
             'bbe5925c3f1d5a7f2ae6727f20fad441757a24a8ed2ef7b0ab7bf58a2e004eb8'
             'fd7cd3d2142dd981c9207feb0c06df198b34e5c173a1f4b9a9e229819de9ff2b'
             '77d4fa3783ce23c1d7287f9d8cb9522b9499cec5c8792f22b358a50c50e51719'
-            '0edbbada29f587c74271f5bf72542f5c92c22127d6f3aafb5991c7923d28fe73')
+            '0edbbada29f587c74271f5bf72542f5c92c22127d6f3aafb5991c7923d28fe73'
+            'f039ff63a665413d4d51f677dc1adb96b94976abb4123d30a344aeebbe2ac0e8'
+            'c333792f520c2eb408890a0aca2c38b369360af6df227c1fc3db81ff2153dba4'
+            '99bcde197a0547fb9ee13f84adeb91652f830a0a658ce4b83fea5d46fc32af44'
+            'cebc0116cd730c1829255c842abc9705ca2e8ea61a68ae77bb28f08a11b91a35'
+            '3d00f35377b234b40cb2284b08da52d564091547d1757fc9d0344b0b1c8c57a3'
+            '4ffd992354e98e9070fd6a0198cf157f599c2d45cf3b094f15952924cd0e8425'
+            '65401a326b5b3c26378fbcbc4d448c00ce4c5c7639a41b632398267986eafe6f'
+            '40c0790ab1cfca837042a1a72598f590c03f57504577eaae76f7def9f68a9532'
+            'a56a8ae08d9f593106278485a00a555297bba80bec9aced36ef6c5b71e63dbf7'
+            'a0bb25fa98f830e0c0d23bac3f37e9e2734123e9d2cf7889e4428b7cc98c005d')
 
 package() {
   # 0.18.0: window decoration (1 pixel border), start splash, sounds, launcher icon, Projects place icon, login and lock screen backgrounds (install-overlay.sh, at the end)
@@ -148,12 +168,24 @@ PY
   grep -qx 'Image=file:///usr/share/sddm/themes/choutes/background.jpg' "${pkgdir}/etc/xdg/kscreenlockerrc" \
     || { echo "the lock screen has not the background of the login screen" >&2; return 1; }
   install -m644 "${srcdir}/layout.js" "${lnf_dark}/contents/layouts/org.kde.plasma.desktop-layout.js"
-  # ChoutesOS design v1 (pack 309): the three islands with the Menu label; the update scripts of the
-  # earlier layouts are not installed (they would change the new layout).
-  grep -q '"menuLabel", "Menu"' "${lnf_dark}/contents/layouts/org.kde.plasma.desktop-layout.js" \
-    || { echo "the layout has no Menu label" >&2; return 1; }
-  [[ $(grep -c 'island("' "${lnf_dark}/contents/layouts/org.kde.plasma.desktop-layout.js") -eq 3 ]] \
-    || { echo "the layout has not three islands" >&2; return 1; }
+  # Pack 321 (the ChoutesOS 27 design): one taskbar over the whole width, Windows 11 style (Start button
+  # and apps in the middle) or Windows 10 style (on the left), with the search box and Task view; the update
+  # scripts of the earlier layouts are not installed (they would change the new layout).
+  grep -q 'choutesTaskbar(choutesStyle(), choutesPins())' "${lnf_dark}/contents/layouts/org.kde.plasma.desktop-layout.js" \
+    || { echo "the layout does not build the ChoutesOS taskbar" >&2; return 1; }
+  grep -q 'org.choutes.searchbox' "${lnf_dark}/contents/layouts/org.kde.plasma.desktop-layout.js" || { echo "the taskbar has no search box" >&2; return 1; }
+  install -Dm644 "${srcdir}/choutes-taskbar.js" "${pkgdir}/usr/share/choutes/taskbar.js"
+  install -Dm755 "${srcdir}/choutes-taskbar-style" "${pkgdir}/usr/lib/choutes/taskbar-style"
+  install -Dm755 "${srcdir}/choutes-setup-theme" "${pkgdir}/usr/lib/choutes/setup-theme"
+  install -Dm644 "${srcdir}/choutes-setup-theme.desktop" "${pkgdir}/etc/xdg/autostart/choutes-setup-theme.desktop"
+  local _w
+  for _w in searchbox taskview; do
+    install -Dm644 "${srcdir}/plasmoid-${_w}-metadata.json" "${pkgdir}/usr/share/plasma/plasmoids/org.choutes.${_w}/metadata.json"
+    install -Dm644 "${srcdir}/plasmoid-${_w}-main.qml" "${pkgdir}/usr/share/plasma/plasmoids/org.choutes.${_w}/contents/ui/main.qml"
+  done
+  # Files (Dolphin) as in the pictures: no menu bar, details view (Name, Date modified, Type, Size).
+  install -Dm644 "${srcdir}/choutes-dolphinrc" "${pkgdir}/etc/xdg/dolphinrc"
+  install -Dm644 "${srcdir}/choutes-dolphin-view.directory" "${pkgdir}/etc/skel/.local/share/dolphin/view_properties/global/.directory"
 
   # Lock screen: the screen of the Choutes Project login screen, laid over the lock screen of the
   # installed Plasma, which still checks the password (lockscreen-build, run by

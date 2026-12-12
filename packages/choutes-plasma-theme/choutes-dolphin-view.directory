@@ -1,0 +1,5 @@
+[Dolphin]
+ViewMode=1
+VisibleRoles=Details_text,Details_modificationtime,Details_type,Details_size
+SortRole=text
+Version=4

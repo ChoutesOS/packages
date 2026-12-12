@@ -1,0 +1,14 @@
+#!/usr/bin/bash
+# ChoutesOS (pack 321): the theme chosen in ChoutesOS Setup (Desktop stage, /etc/xdg/choutesrc), applied once
+# for each user at the first sign-in. Later choices in Settings are kept in ~/.config/choutesrc.
+# SPDX-License-Identifier: GPL-3.0-or-later
+set -u
+mine="${XDG_CONFIG_HOME:-${HOME}/.config}/choutesrc"
+grep -qs '^Theme=' "${mine}" && exit 0
+theme="$(sed -n 's/^Theme=//p' /etc/xdg/choutesrc 2>/dev/null | tail -n 1)"
+if [[ "${theme}" == light ]]; then
+  plasma-apply-lookandfeel -a org.choutes.light.desktop >/dev/null 2>&1 || true
+else
+  theme=dark
+fi
+kwriteconfig6 --file "${mine}" --group Setup --key Theme "${theme}"
