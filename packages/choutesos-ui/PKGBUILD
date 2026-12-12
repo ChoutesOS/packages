@@ -19,7 +19,7 @@ optdepends=('power-profiles-daemon: power modes in Settings > Power'
             'orca: the screen reader'
             'vulkan-tools: graphics details in Settings > Gaming')
 source=("choutesos-ui-${pkgver}.tar.gz" 'choutesos-rename.py')
-sha256sums=('143a1c311c252f51e3854c16e2a7e2522cc9070f1303f092f52e155d86b60c24'
+sha256sums=('85e5882e8b23c89f00019bce6bb7e9cb2c8d1d448b37e30d64c5c23ce2e1b694'
             '676da01aa00cc02dfaa33840bb053a06f58d301c32e28c99e82a82555d627e9e')
 
 package() {
