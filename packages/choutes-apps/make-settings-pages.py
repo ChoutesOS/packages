@@ -116,10 +116,12 @@ def updates_page():
     if missing:
         fail("Store.qml: the Updates part needs " + ", ".join(sorted(missing)))
     body = re.sub(r'^    property string view: .*$', '    property string view: "updates"', body, count=1, flags=re.M)
+    # Pack 326: Settings > ChoutesOS Update shows and installs the system update only (the apps are in Software).
+    body = re.sub(r'^    property string updateScope: .*$', '    property string updateScope: "system"', body, count=1, flags=re.M)
     if 'property string view: "updates"' not in body:
         fail("Store.qml: no view property")
     imports = text[:m.start()].replace("import QtQuick.Window\n", "")
-    return (imports + page_head(m.group(1), "Store.qml").replace('qsTr("Software")', 'qsTr("System Updates")') + body + "\n"
+    return (imports + page_head(m.group(1), "Store.qml").replace('qsTr("Software")', 'qsTr("ChoutesOS Update")') + body + "\n"
             "    Flickable {\n"
             "        id: flick\n"
             "        objectName: \"page\"\n"
@@ -140,8 +142,8 @@ def updates_page():
             "                Column {\n"
             "                    anchors.verticalCenter: parent.verticalCenter\n"
             "                    spacing: 4\n"
-            "                    Text { text: qsTr(\"System Updates\"); color: theme.c.text; font.family: \"Inter\"; font.pixelSize: 28; font.weight: Font.Bold }\n"
-            "                    Text { text: qsTr(\"ChoutesOS, its kernel, and your applications: checked, signed, and installed together.\"); color: theme.c.textMuted; font.family: \"Inter\"; font.pixelSize: 14 }\n"
+            "                    Text { text: qsTr(\"ChoutesOS Update\"); color: theme.c.text; font.family: \"Poppins\"; font.pixelSize: 28; font.weight: Font.DemiBold }\n"
+            "                    Text { text: qsTr(\"ChoutesOS, its kernel, drivers and desktop: checked, signed and installed together. Your apps are updated in Software.\"); color: theme.c.textMuted; font.family: \"Inter\"; font.pixelSize: 14 }\n"
             "                }\n"
             "            }\n"
             + "\n".join(updates) + "\n"
