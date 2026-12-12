@@ -48,7 +48,7 @@ sha256sums=('37bdf3401d9d1bcc1cbf7f4db8893bc8762fa0ccd9e680e3b89d1abecd761ac8'
             '2ae2dde947c91d50fea066651e3106be55da7f2113002cc285a7307342e8489b'
             '6e9acc986e38a32160b6e8d18ca3a7d513766242a1a1a49c92b5732effee1ba1'
             'c74522544ad6157c89778ca186a24cfb19676812db1d5c9a4669f0729a6320be'
-            '7d264dbc36ca7d861f4ba94dd68523a6e62c42f615a6d6a6ead5f0fc492586ea')
+            '676da01aa00cc02dfaa33840bb053a06f58d301c32e28c99e82a82555d627e9e')
 
 # The boot screen of 4 December 2026 (v10, by the maintainer, dark and light) with its recovery
 # screens, as it is; two changes for Choutes Project, checked here:

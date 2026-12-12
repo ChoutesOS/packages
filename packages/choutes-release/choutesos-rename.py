@@ -2,7 +2,7 @@
 """ChoutesOS rename, run at the end of package() on the files of a package: "Choutes Project" becomes
 "ChoutesOS" everywhere (titles, labels, messages, descriptions, metadata, authors, copyright lines), except in the
 technical identities: the signing key and the commit address.
-Only text files are changed (QML, JS, JSON, desktop entries, config, Python, shell, Markdown, plain text);
+Every text file is changed (any extension: QML, SVG, CSS, config, scripts, ...);
 pictures, binaries, and symbolic links are left alone. Prints what it changed.
 choutesos-rename.py PKGDIR"""
 import os
@@ -16,22 +16,22 @@ TEXT_EXT = {".qml", ".js", ".json", ".desktop", ".conf", ".rc", ".py", ".sh", ".
             ".fish", ".metainfo", ".profile", ".colorscheme", ".desc", ".qss", ".yaml", ".yml", ""}
 # Pack 327 (the owner, 12 Dec 2026): "Choutes Project" is nowhere to be seen; only the technical identities keep it:
 # the signing key and the commit address (admin@choutes.com, users.noreply.github.com, "Choutes Project <...>").
-KEEP = re.compile(r"Choutes Project <|users\.noreply\.github\.com|SPDX-FileCopyrightText")
+KEEP = re.compile(r"Choutes Project <|users\.noreply\.github\.com")
 SKIP_DIRS = set()
 
 
 def is_text(p: Path) -> bool:
-    if p.suffix.lower() not in TEXT_EXT:
-        return False
+    """Pack 329: every text file, whatever its extension (SVG, CSS, patches, rc files, ...): no NUL byte and valid UTF-8."""
     try:
-        head = p.read_bytes()[:4096]
+        data = p.read_bytes()
     except OSError:
         return False
-    if b"\0" in head:
+    if b"\0" in data[:8192]:
         return False
-    if p.suffix == "":
-        # files without an extension: only scripts (#!) and config-like text
-        return head.startswith(b"#!") or head.startswith(b"[") or head.startswith(b"#")
+    try:
+        data.decode("utf-8")
+    except UnicodeDecodeError:
+        return False
     return True
 
 

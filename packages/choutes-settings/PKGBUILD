@@ -154,7 +154,7 @@ sha256sums=('f1f1d95de050d16d503db8e6db14fe313fd11d557e1856640cea7464e9a0093c'
             'bff8ffccfcbc5b5a0d85fbbbf3efda722f7832914aae29d4d9dcbbe846674987'
             'add9c740437ee5868b1d8e56ea0cb2b9753b0013153221511f34ea1a827121d7'
             'e843300b8ae4b6e6bc7c73cd918a84e038a44b637fc10a49062e831a7436c967'
-            '7d264dbc36ca7d861f4ba94dd68523a6e62c42f615a6d6a6ead5f0fc492586ea')
+            '676da01aa00cc02dfaa33840bb053a06f58d301c32e28c99e82a82555d627e9e')
 
 package() {
   install -Dm644 org.choutes.helium-newtab.policy "${pkgdir}/usr/share/polkit-1/actions/org.choutes.helium-newtab.policy"

@@ -13,8 +13,9 @@ license=('CC-BY-SA-4.0')
 makedepends=('imagemagick')
 conflicts=('choutesos-wallpapers')
 replaces=('choutesos-wallpapers')
-source=("choutes-wallpapers-${pkgver}.tar.gz")
-sha256sums=('344be5dd687e30c0ddf66b38a5c7e2ecff02aadc0ccbf0bce141778ef7179578')
+source=("choutes-wallpapers-${pkgver}.tar.gz" 'choutesos-rename.py')
+sha256sums=('344be5dd687e30c0ddf66b38a5c7e2ecff02aadc0ccbf0bce141778ef7179578'
+            '676da01aa00cc02dfaa33840bb053a06f58d301c32e28c99e82a82555d627e9e')
 
 package() {
   cd "choutes-wallpapers-${pkgver}"
@@ -57,4 +58,5 @@ package() {
   install -d "${pkgdir}/usr/share/licenses/${pkgname}"
   printf 'CC-BY-SA-4.0 (https://creativecommons.org/licenses/by-sa/4.0/). Choutes Night, Stack and Trace are adapted from the Raye set by techoraye (credited in their metadata.json); the others are made by Choutes Project.\n' \
     > "${pkgdir}/usr/share/licenses/${pkgname}/LICENSE"
+  python3 -I "${srcdir}/choutesos-rename.py" "${pkgdir}"   # pack 329: the old name nowhere
 }

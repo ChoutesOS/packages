@@ -15,7 +15,7 @@ backup=('etc/calamares/settings.conf')
 source=("${pkgname}::git+${CHOUTES_CALAMARES_CONFIG_URL:-https://github.com/Choutes-Project/choutes-calamares-config.git}#commit=${_commit}"
         'choutesos-rename.py')
 sha256sums=('SKIP'
-            '7d264dbc36ca7d861f4ba94dd68523a6e62c42f615a6d6a6ead5f0fc492586ea')
+            '676da01aa00cc02dfaa33840bb053a06f58d301c32e28c99e82a82555d627e9e')
 
 package() {
   cd "${srcdir}/${pkgname}"

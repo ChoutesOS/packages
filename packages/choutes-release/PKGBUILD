@@ -33,7 +33,7 @@ sha256sums=('e76da7fc66968009a293c56826b10496877b57f08bab235ee21795920db3778e'
             '5210a73685b2e7c36e922e89223b244ee01227ae3fdc78674744f200d9f8210b'
             '857bef2a0b755828e3cda601fa0aae525a7d5ea9c3876e7c163589461e43ee37'
             '782904d1f09fece4bfddbbf689f68ff945619bfdeb34fec12c87506233f6a055'
-            '7d264dbc36ca7d861f4ba94dd68523a6e62c42f615a6d6a6ead5f0fc492586ea')
+            '676da01aa00cc02dfaa33840bb053a06f58d301c32e28c99e82a82555d627e9e')
 
 # The version of this package is the version of ChoutesOS (27, 27.1, ...: never a date, directive v12
 # §1.4). Epoch 1: newer than the date versions (2026.12.05) of the computers installed before.

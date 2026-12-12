@@ -20,7 +20,7 @@ optdepends=('power-profiles-daemon: power modes in Settings > Power'
             'vulkan-tools: graphics details in Settings > Gaming')
 source=("choutesos-ui-${pkgver}.tar.gz" 'choutesos-rename.py')
 sha256sums=('143a1c311c252f51e3854c16e2a7e2522cc9070f1303f092f52e155d86b60c24'
-            '7d264dbc36ca7d861f4ba94dd68523a6e62c42f615a6d6a6ead5f0fc492586ea')
+            '676da01aa00cc02dfaa33840bb053a06f58d301c32e28c99e82a82555d627e9e')
 
 package() {
   cd "choutesos-ui-${pkgver}"
