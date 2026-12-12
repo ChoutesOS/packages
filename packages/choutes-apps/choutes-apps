@@ -84,7 +84,7 @@ DISCORD = "https://discord.gg/nYdsKv7Fra"
 # The version of Choutes Project (YYYY.MM.DD, the date of the release) comes with this package; a
 # newer version of it in the Choutes Project repository means that a new Choutes Project release is out.
 RELEASE_PACKAGE = "choutes-release"
-RELEASE_VERSION = re.compile(r"^(\d{4}\.\d{2}\.\d{2}|\d+\.\d+)$")
+RELEASE_VERSION = re.compile(r"^(\d{4}\.\d{2}\.\d{2}|\d+(\.\d+)?)$")   # 27, 27.1 (pack 320); old dates
 
 DAY = 24 * 3600
 CHECK_COOLDOWN = 120          # seconds between two checks with Check Now
@@ -4776,6 +4776,12 @@ SETTINGS_GROUPS = [
      "keywords": "clean cleaner cache space storage disk free maintenance trash"},
     {"key": "health", "section": "Hardware and maintenance", "title": "System Health", "glyph": "bolt",
      "keywords": "health diagnostics problems logs startup errors disk smart report"},
+    {"key": "storage", "section": "Hardware and maintenance", "title": "Storage", "glyph": "layers",
+     "text": "Disks, partitions, drive health and the Btrfs file system of ChoutesOS.",
+     "keywords": "storage disk disks drive partition format usb smart health btrfs balance scrub subvolume",
+     "modules": _mods(("app:org.gnome.DiskUtility", "Disks", "Drives, partitions, drive health (SMART) and disk images.", "org.gnome.DiskUtility"),
+                      ("app:btrfs-assistant", "Btrfs Assistant", "Subvolumes, balance, scrub and the restore point settings of Btrfs.", "btrfs-assistant"),
+                      ("kcm_device_automounter", "Removable storage", "What happens when a drive is connected.", "drive-removable-media"))},
     {"key": "about", "section": "Hardware and maintenance", "title": "About this computer", "glyph": "info",
      "text": "The details of the hardware and of ChoutesOS, as KDE Info Center shows them.",
      "keywords": "about system information hardware details",
@@ -4798,13 +4804,25 @@ def installed_modules():
     return _KCM_CACHE
 
 
+def _app_launcher(module):
+    """Settings entries "app:<launcher ID>" open an application (pack 320: Disks and Btrfs Assistant in
+    Settings > Storage). The path of its launcher file, or "" when it is not installed."""
+    if not module.startswith("app:"):
+        return ""
+    for folder in ("/usr/share/applications", "/var/lib/flatpak/exports/share/applications"):
+        path = Path(folder) / (module[4:] + ".desktop")
+        if path.is_file():
+            return str(path)
+    return ""
+
+
 def settings_groups():
     mods = installed_modules()
     groups = []
     for group in SETTINGS_GROUPS:
         entry = dict(group)
         if "modules" in group:
-            entry["modules"] = [m for m in group["modules"] if m["id"] in mods]
+            entry["modules"] = [m for m in group["modules"] if m["id"] in mods or _app_launcher(m["id"])]
             entry["page"] = "modules"
         groups.append(entry)
     return groups
@@ -5735,7 +5753,12 @@ def main():
 
         @pyqtSlot(str, result=bool)
         def openModule(self, module):
-            """A KDE settings module of a Settings category, in its own window."""
+            """A KDE settings module of a Settings category, in its own window (or an application,
+            "app:<launcher ID>", pack 320)."""
+            app = _app_launcher(module)
+            if app:
+                ok = QProcess.startDetached("gio", ["launch", app])
+                return bool(ok[0] if isinstance(ok, tuple) else ok)
             if module not in installed_modules():
                 return False
             ok = QProcess.startDetached("kcmshell6", [module])

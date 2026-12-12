@@ -1,8 +1,9 @@
 # Maintainer: Choutes Project <admin@choutes.com>
 pkgname=choutes-release
-pkgver=2026.12.05
-pkgrel=3
-pkgdesc='Choutes Project system identity and version (os-release), package mirror list and os-release hook'
+epoch=1
+pkgver=27
+pkgrel=1
+pkgdesc='ChoutesOS system identity and version (os-release), package mirror list and os-release hook'
 arch=('any')
 url='https://choutes.com'
 license=('GPL-3.0-or-later')
@@ -23,7 +24,7 @@ source=('os-release'
         'choutes-snapshot-server.hook'
         'choutes-release.install'
         'choutesos-rename.py')
-sha256sums=('a833ae7a6fa5720f4c28b2eedf358b197e27fbd677f56e47758138cfa63bfa31'
+sha256sums=('e76da7fc66968009a293c56826b10496877b57f08bab235ee21795920db3778e'
             'e65f510d886b7154f43fb0a644fbb8c2c8ca1bfb6e07a85467e96700fdf4c58a'
             '840dfae3afb61ab05592e1a937fd8522096363f6366e5e58d423fc1b5d209ae5'
             '9e95111a010d78af9fb34bbea24c57a2478639e28d7a92bd7fd3cce62e108c15'
@@ -34,7 +35,8 @@ sha256sums=('a833ae7a6fa5720f4c28b2eedf358b197e27fbd677f56e47758138cfa63bfa31'
             '782904d1f09fece4bfddbbf689f68ff945619bfdeb34fec12c87506233f6a055'
             '0edbbada29f587c74271f5bf72542f5c92c22127d6f3aafb5991c7923d28fe73')
 
-# The version of this package is the version of Choutes Project (YYYY.MM.DD, the date of the release).
+# The version of this package is the version of ChoutesOS (27, 27.1, ...: never a date, directive v12
+# §1.4). Epoch 1: newer than the date versions (2026.12.05) of the computers installed before.
 # A new Choutes Project release updates it on every installed system: the App Store then tells the
 # users of older versions that a new version is available.
 package() {

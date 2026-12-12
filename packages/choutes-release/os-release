@@ -1,10 +1,9 @@
 NAME="ChoutesOS"
-PRETTY_NAME="ChoutesOS 2026.12.05"
+PRETTY_NAME="ChoutesOS 27"
 ID=choutes
 ID_LIKE=arch
-VERSION="2026.12.05"
-VERSION_ID=2026.12.05
-BUILD_ID=stable
+VERSION="27"
+VERSION_ID=27
 ANSI_COLOR="38;2;106;45;235"
 HOME_URL="https://choutes.com"
 DOCUMENTATION_URL="https://help.choutes.com"
