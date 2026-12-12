@@ -16,6 +16,10 @@ import shutil
 import subprocess
 from pathlib import Path
 
+# Pack 327: the ChoutesOS icons give the folders the accent colour by themselves (they follow the colour
+# scheme); the folder themes of earlier versions are not switched any more.
+raise SystemExit(0)
+
 CONFIG = Path(os.environ.get("XDG_CONFIG_HOME", str(Path.home() / ".config"))) / "kdeglobals"
 SYSTEM = Path("/etc/xdg/kdeglobals")
 ICONS = Path("/usr/share/icons")

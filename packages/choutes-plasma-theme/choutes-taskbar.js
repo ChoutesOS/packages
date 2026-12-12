@@ -10,7 +10,8 @@ function choutesIsland(align, height) {
     p.location = "bottom";
     p.height = height;
     try { p.floating = true; } catch (error) {}
-    p.hiding = "none";
+    // Pack 327: an island hides when a window covers it and comes back when the pointer reaches the bottom edge under it.
+    p.hiding = "dodgewindows";
     try { p.alignment = align; } catch (error) { print("ChoutesOS: alignment " + error); }
     try { p.lengthMode = "fit"; } catch (error) {
         print("ChoutesOS: lengthMode " + error);

@@ -2,7 +2,7 @@
 pkgname=choutes-keyring
 pkgver=20261205
 pkgrel=1
-pkgdesc='Choutes Project package signing keyring'
+pkgdesc='ChoutesOS package signing keyring'
 arch=('any')
 url='https://choutes.com'
 license=('GPL-3.0-or-later')

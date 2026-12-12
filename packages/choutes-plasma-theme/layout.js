@@ -1,6 +1,6 @@
-// ChoutesOS default desktop (pack 321, in the ChoutesOS 27 design): the wallpaper Choutes-Day
+// ChoutesOS default desktop (pack 327): the wallpaper "Choutes" (Choutes Night with the dark theme, Choutes Day with the light one)
 // (directive §35.3.1) and the ChoutesOS taskbar (taskbar.js, below).
-var wallpaper = "file:///usr/share/wallpapers/Choutes-Day/";
+var wallpaper = "file:///usr/share/wallpapers/Choutes/";
 var desktopsArray = desktopsForActivity(currentActivity());
 for (var i = 0; i < desktopsArray.length; i++) {
     var desktop = desktopsArray[i];
@@ -22,7 +22,8 @@ function choutesIsland(align, height) {
     p.location = "bottom";
     p.height = height;
     try { p.floating = true; } catch (error) {}
-    p.hiding = "none";
+    // Pack 327: an island hides when a window covers it and comes back when the pointer reaches the bottom edge under it.
+    p.hiding = "dodgewindows";
     try { p.alignment = align; } catch (error) { print("ChoutesOS: alignment " + error); }
     try { p.lengthMode = "fit"; } catch (error) {
         print("ChoutesOS: lengthMode " + error);

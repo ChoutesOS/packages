@@ -48,7 +48,7 @@ sha256sums=('37bdf3401d9d1bcc1cbf7f4db8893bc8762fa0ccd9e680e3b89d1abecd761ac8'
             '2ae2dde947c91d50fea066651e3106be55da7f2113002cc285a7307342e8489b'
             '6e9acc986e38a32160b6e8d18ca3a7d513766242a1a1a49c92b5732effee1ba1'
             'c74522544ad6157c89778ca186a24cfb19676812db1d5c9a4669f0729a6320be'
-            '0edbbada29f587c74271f5bf72542f5c92c22127d6f3aafb5991c7923d28fe73')
+            '7d264dbc36ca7d861f4ba94dd68523a6e62c42f615a6d6a6ead5f0fc492586ea')
 
 # The boot screen of 4 December 2026 (v10, by the maintainer, dark and light) with its recovery
 # screens, as it is; two changes for Choutes Project, checked here:
@@ -177,6 +177,11 @@ package() {
     install -Dm644 "${v8}/hicolor/${v8size}x${v8size}/choutes.png" "${pkgdir}/usr/share/icons/hicolor/${v8size}x${v8size}/apps/choutes.png"
   done
   install -Dm644 "${v8}/hicolor/scalable/choutes.svg" "${pkgdir}/usr/share/icons/hicolor/scalable/apps/choutes.svg"
+  # Pack 327: the same logo under the name "choutesos" (the Menu, the dialogs and the widgets ask for it).
+  for v8size in 16 22 24 32 48 64 96 128 256 512; do
+    install -Dm644 "${v8}/hicolor/${v8size}x${v8size}/choutes.png" "${pkgdir}/usr/share/icons/hicolor/${v8size}x${v8size}/apps/choutesos.png"
+  done
+  install -Dm644 "${v8}/hicolor/scalable/choutes.svg" "${pkgdir}/usr/share/icons/hicolor/scalable/apps/choutesos.svg"
   install -Dm644 "${v8}/hicolor/256x256/choutes.png" "${pkgdir}/usr/share/pixmaps/choutes.png"
   install -Dm644 "${v8}/hicolor/scalable/choutes.svg" "${pkgdir}/usr/share/pixmaps/choutes.svg"
   install -m644 "${v8}"/logo/* "${pkgdir}/usr/share/choutes/logo/"

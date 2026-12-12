@@ -115,7 +115,7 @@ PlasmoidItem {
                 anchors.centerIn: parent
                 width: Math.round(parent.height * 0.62)
                 height: width
-                source: "choutesos"
+                source: Qt.resolvedUrl("logo.svg")   // pack 327: the logo comes with the widget
             }
             MouseArea {
                 id: buttonArea

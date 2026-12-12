@@ -180,7 +180,7 @@ sha256sums=('d2a673c2909d1763549e9860f66c42a3293c8276bf78dee44cacd05d010f5de0'
             'aa0104b378ffc33917ffe3ef30e9f73c1a8fda97b86c455b733c1152e97b1ebc'
             '31e5b7e8e6cd1ec54e1de983280691423e6b460a1356c84935b3ed7369f32f70'
             '7a0b9bb1e59f0a5cfa8229e1f240970c450387e8e3d1fc7ba8e55be67169a2c4'
-            'fba50effa4cab4073f692c57228412b5fa2228fb7355b00e796d3b3224a517d0'
+            'd4762f4c91948a93370b40ab6386a1ec4065217525357cbc8367691674b213e6'
             '8c49bfa039155acff9e2732320882b3e3dc85081e253fa1233588ab7bbf61490'
             'e97907f591b3c35379f8b15221f40296ba7ea0ca947099d6a524ce09520ad6ce'
             '590a71d361920b7b871975603087a4642a9b6aea47f3787d64c8842475680684'
@@ -284,7 +284,7 @@ sha256sums=('d2a673c2909d1763549e9860f66c42a3293c8276bf78dee44cacd05d010f5de0'
             '9b6ee14ea0776500ac7d3de9df5a8fa6111e02aeeb9f786d4e40a24e4fe71c35'
             'd64b08c854bc11005e7be66df4816f84eb86b692e45853ae717d3e0966bb4363'
             '80a511a2117fdfaaa9babc673550782b2673712023bcd9d300f18542eba38c2b'
-            '0edbbada29f587c74271f5bf72542f5c92c22127d6f3aafb5991c7923d28fe73')
+            '7d264dbc36ca7d861f4ba94dd68523a6e62c42f615a6d6a6ead5f0fc492586ea')
 
 _share=usr/share/choutes/apps
 
@@ -394,7 +394,7 @@ package_choutes-app-base() {
   # Earlier name of this package; computers that have it get this one instead.
   conflicts=('choutesos-app-base')
   replaces=('choutesos-app-base')
-  pkgdesc='Shared parts of the Choutes Project applications: the program, window parts, and system helpers'
+  pkgdesc='Shared parts of the ChoutesOS applications: the program, window parts, and system helpers'
   depends=('choutes-branding'
            'fakeroot'
            'glib2'
@@ -457,6 +457,12 @@ package_choutes-app-base() {
   # Pack 212: Reset System is no longer an application (Task Manager takes its place in Welcome);
   # its helper stays for a reset that was already prepared.
   rm -f "${pkgdir}/usr/bin/choutes-reset" "${pkgdir}/usr/share/applications/choutes-reset.desktop"
+  # Pack 327: the separate tools are pages of Settings now; their launchers stay for old links but are not shown.
+  local _hidden
+  for _hidden in choutes-system-health choutes-restore-points choutes-game-center choutes-kernel-manager choutesos-android; do
+    [[ -f "${pkgdir}/usr/share/applications/${_hidden}.desktop" ]] && \
+      sed -i '/^NoDisplay=/d; /^\[Desktop Entry\]/a NoDisplay=true' "${pkgdir}/usr/share/applications/${_hidden}.desktop"
+  done
   python3 -I "${srcdir}/choutesos-rename.py" "${pkgdir}"   # ChoutesOS is the system, Choutes Project the developer (§40)
 }
 
@@ -464,7 +470,7 @@ package_choutes-store() {
   # Earlier name of this package; computers that have it get this one instead.
   conflicts=('choutesos-store')
   replaces=('choutesos-store')
-  pkgdesc='Software: applications and games from Flathub and the AUR, and the updates of Choutes Project'
+  pkgdesc='Software: applications and games from Flathub and the AUR, and the updates of ChoutesOS'
   # fuse2 starts AppImages, squashfs-tools reads their name and icon (pack 267).
   depends=("choutes-app-base=${pkgver}-${pkgrel}" 'archlinux-appstream-data' 'flatpak' 'fuse2' 'squashfs-tools')
   optdepends=('waydroid: Android apps'
@@ -550,7 +556,7 @@ package_choutes-welcome() {
   # Earlier name of this package; computers that have it get this one instead.
   conflicts=('choutesos-welcome' 'choutesos-about')
   replaces=('choutesos-welcome' 'choutesos-about')
-  pkgdesc='Welcome to Choutes Project: the first steps after the installation'
+  pkgdesc='Welcome to ChoutesOS: the first steps after the installation'
   # Welcome opens the other applications.
   depends=("choutes-app-base=${pkgver}-${pkgrel}" "choutes-store=${pkgver}-${pkgrel}"
            "choutes-driver-manager=${pkgver}-${pkgrel}" "choutes-cleaner=${pkgver}-${pkgrel}")
@@ -562,5 +568,7 @@ package_choutes-welcome() {
   # Autostart), which runs it in the background: it checks for updates of Choutes Project and the
   # applications at every start and tells about them with a notification.
   install -Dm644 choutes-welcome-autostart.desktop "${pkgdir}/etc/xdg/autostart/choutes-welcome.desktop"
+  # Pack 327: there is no Welcome window any more (the autostart only puts Software in the background).
+  sed -i '/^\[Desktop Entry\]/a NoDisplay=true' "${pkgdir}/usr/share/applications/choutes-welcome.desktop"
   python3 -I "${srcdir}/choutesos-rename.py" "${pkgdir}"   # ChoutesOS is the system, Choutes Project the developer (§40)
 }

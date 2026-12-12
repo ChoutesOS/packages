@@ -2,7 +2,7 @@
 pkgname=choutes-first-start
 pkgver=6.0.0
 pkgrel=1
-pkgdesc='First start of Choutes Project: the account, the administrator password, and a check of the system files'
+pkgdesc='First start of ChoutesOS: the account, the administrator password, and a check of the system files'
 arch=('any')
 url='https://choutes.com'
 license=('custom')
@@ -22,7 +22,7 @@ sha256sums=('4cdf62642b50a249795068bdda02c4109c579f70b030b226276cd7f92e7060ee'
             'edf374b6c42aeaa1687938113d4724e5d2819b8739b937a22b7db042647fa715'
             'de8aa8c75b5c2cf79a351c1fcc686fc54d43288e6b381477c0c89f1d50fc5cc7'
             '80c5e9bc7462a700ba427ff326f06b2e8b4078be3ead8ec0dfc9f910073e7c6a'
-            '0edbbada29f587c74271f5bf72542f5c92c22127d6f3aafb5991c7923d28fe73')
+            '7d264dbc36ca7d861f4ba94dd68523a6e62c42f615a6d6a6ead5f0fc492586ea')
 
 package() {
   local lib="${pkgdir}/usr/lib/choutes/first-start"

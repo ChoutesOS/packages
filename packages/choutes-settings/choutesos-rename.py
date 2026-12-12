@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
-"""ChoutesOS rename (directive v12 §40), run at the end of package() on the files of a package:
-"Choutes Project" becomes "ChoutesOS" where it names the operating system (titles, labels, messages,
-descriptions, metadata), and stays where it names the developer, the maintainer, the copyright holder, the
-signing key, a repository, or a web address (§40.4, §40.5).
+"""ChoutesOS rename, run at the end of package() on the files of a package: "Choutes Project" becomes
+"ChoutesOS" everywhere (titles, labels, messages, descriptions, metadata, authors, copyright lines), except in the
+technical identities: the signing key and the commit address.
 Only text files are changed (QML, JS, JSON, desktop entries, config, Python, shell, Markdown, plain text);
 pictures, binaries, and symbolic links are left alone. Prints what it changed.
 choutesos-rename.py PKGDIR"""
@@ -15,11 +14,10 @@ ROOT = Path(sys.argv[1])
 TEXT_EXT = {".qml", ".js", ".json", ".desktop", ".conf", ".rc", ".py", ".sh", ".md", ".txt", ".theme", ".colors",
             ".notifyrc", ".service", ".timer", ".path", ".hook", ".jsonc", ".ini", ".xml", ".policy", ".rules", ".html",
             ".fish", ".metainfo", ".profile", ".colorscheme", ".desc", ".qss", ".yaml", ".yml", ""}
-# Lines that name the developer, the owner, or a technical identity keep "Choutes Project".
-KEEP = re.compile(r"[Dd]eveloper|admin@choutes\.com|users\.noreply\.github\.com|Copyright|\(c\)|©|[Dd]eveloped (and maintained )?by|"
-                  r"[Mm]aintained by|[Mm]aintainer|Packager|github\.com/Choutes-Project|sourceforge\.net/projects/choutes-project|"
-                  r"trademark|[Ss]igning key|Choutes Project <|SPDX|License|Licence|LICENSE|Authors|\"Name\": \"Choutes Project\"\s*$")
-SKIP_DIRS = {"licenses"}
+# Pack 327 (the owner, 12 Dec 2026): "Choutes Project" is nowhere to be seen; only the technical identities keep it:
+# the signing key and the commit address (admin@choutes.com, users.noreply.github.com, "Choutes Project <...>").
+KEEP = re.compile(r"Choutes Project <|users\.noreply\.github\.com|SPDX-FileCopyrightText")
+SKIP_DIRS = set()
 
 
 def is_text(p: Path) -> bool:

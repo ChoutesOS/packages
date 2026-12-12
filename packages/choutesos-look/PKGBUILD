@@ -1,8 +1,9 @@
 # Maintainer: Choutes Project <admin@choutes.com>
-# The look of ChoutesOS (design v1, 11 December 2026): cursors, window frame, colour schemes. Private branch
+# The look of ChoutesOS 2.0 (pack 327): new cursors (thin outline, violet-black fill, the turning ring of the logo) and a
+# new window frame (40 px title bar in the colour of the window, round buttons, seamless soft shadow), dark and light. Private branch
 # choutesos-next: for the private test ISO only, not for the public repository before the owner's approval.
 pkgname=choutesos-look
-pkgver=1.1.0
+pkgver=2.0.0
 pkgrel=1
 pkgdesc='The look of ChoutesOS: cursors, window frame and colour schemes, dark and light'
 arch=('any')
@@ -15,7 +16,7 @@ provides=('choutes-cursors')
 conflicts=('choutes-cursors')
 replaces=('choutes-cursors')
 source=("choutesos-look-${pkgver}.tar.gz")
-sha256sums=('5ba6ee5454f600284abe89c8b9c54722ded27c171ec8eaa1880d0dca8e2ff773')
+sha256sums=('f4e4c19e7d0481de09e43de07706f56de60127c676c5d696b48cfb0ff82beabb')
 
 package() {
   cd "choutesos-look-${pkgver}"
@@ -28,5 +29,5 @@ package() {
   install -m644 color-schemes/*.colors "${pkgdir}/usr/share/color-schemes/"
   install -m644 README "${pkgdir}/usr/share/doc/${pkgname}/README"
   cp -a src "${pkgdir}/usr/share/doc/${pkgname}/"
-  printf 'CC-BY-SA-4.0. Drawn for ChoutesOS by Choutes Project.\n' > "${pkgdir}/usr/share/licenses/${pkgname}/LICENSE"
+  printf 'CC-BY-SA-4.0. Drawn for ChoutesOS.\n' > "${pkgdir}/usr/share/licenses/${pkgname}/LICENSE"
 }

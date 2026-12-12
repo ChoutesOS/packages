@@ -5517,6 +5517,33 @@ def main():
         # The Welcome window: not in the first start wizard, and only while wanted.
         if not show_at_login():
             return 0
+    # ===== Pack 327: one ChoutesOS app =====
+    # Settings, Software and Task Manager are the ChoutesOS app (choutesos-ui, the design of choutes.com); the
+    # separate windows of earlier versions (Welcome, Driver Manager, Cleaner, Kernel, Game Center, Restore
+    # points, System health, Android apps) are pages of Settings now. Welcome is gone: at login only Software
+    # is put into the background (above). The self-test still draws the old windows for the build checks.
+    if args.autostart:
+        return 0
+    if not args.selftest and Path("/usr/lib/choutes/ui/choutesos-ui").exists():
+        settings_pages = {"overview": "home", "welcome": "home", "maintenance": "storage", "cleaner": "storage",
+                          "personalization": "personal", "appearance": "personal", "desktop": "personal",
+                          "android": "androidapps", "windows": "winapps", "updates": "update",
+                          "accessibility": "access", "display": "display"}
+        target = {"settings": "settings", "store": "software", "taskmanager": "taskmgr"}.get(args.app, "settings")
+        page = args.page
+        if args.app == "settings":
+            page = settings_pages.get(page, page)
+        elif args.app == "store":
+            page = "app/" + args.show if args.show else ("library" if page == "updates" else "")
+        elif args.app == "taskmanager":
+            page = ""
+        else:
+            page = {"drivers": "drivers", "cleaner": "storage", "kernel": "kernel", "games": "gaming",
+                    "restore": "restore", "health": "health", "android": "androidapps", "windows": "winapps",
+                    "reset": "recovery", "welcome": "home", "whatsnew": "update", "setup": "home"}.get(args.app, "home")
+        os.execv("/usr/lib/choutes/ui/choutesos-ui",
+                 ["/usr/lib/choutes/ui/choutesos-ui", target] + ([page] if page else []))
+    # ===== end of pack 327 =====
     if args.selftest:
         os.environ["QT_QPA_PLATFORM"] = "offscreen"
         os.environ["QT_QUICK_BACKEND"] = "software"

@@ -8,10 +8,10 @@ OnFailure=plasma-polkit-agent.service
 
 [Service]
 ExecStart=/usr/lib/choutes/choutes-polkit-agent
-Restart=on-abnormal
+Restart=on-failure
 RestartSec=2
 Slice=background.slice
 TimeoutStopSec=5sec
 
 [Install]
-WantedBy=plasma-core.target
+WantedBy=plasma-workspace.target

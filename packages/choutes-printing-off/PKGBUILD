@@ -5,7 +5,7 @@
 pkgname=choutes-printing-off
 pkgver=1.0.0
 pkgrel=1
-pkgdesc='Choutes Project without printing and scanning (the Gaming profile)'
+pkgdesc='ChoutesOS without printing and scanning (the Gaming profile)'
 arch=('any')
 url='https://choutes.com'
 license=('GPL-3.0-or-later')

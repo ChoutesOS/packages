@@ -5,7 +5,7 @@
 pkgname=choutes-printing
 pkgver=1.0.0
 pkgrel=1
-pkgdesc='Choutes Project printing and scanning: print server, drivers, network printers, and Print to PDF'
+pkgdesc='ChoutesOS printing and scanning: print server, drivers, network printers, and Print to PDF'
 arch=('any')
 url='https://choutes.com'
 license=('GPL-3.0-or-later')
