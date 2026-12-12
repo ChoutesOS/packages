@@ -1,0 +1,15 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Authors": [{ "Name": "Choutes Project", "Email": "admin@choutes.com" }],
+        "Category": "Date and Time",
+        "Description": "The clock of the ChoutesOS taskbar with the notifications, the calendar and the Focus timer",
+        "Icon": "preferences-system-time",
+        "Id": "org.choutes.clock",
+        "License": "GPL-3.0-or-later",
+        "Name": "Clock and notifications",
+        "Version": "1.0",
+        "Website": "https://choutes.com"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0"
+}

@@ -1,0 +1,16 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Authors": [{ "Name": "Choutes Project", "Email": "admin@choutes.com" }],
+        "Category": "Application Launchers",
+        "Description": "The Start button and the search box of the ChoutesOS taskbar: pinned apps, all apps, recent files and search",
+        "Icon": "choutesos",
+        "Id": "org.choutes.start",
+        "License": "GPL-3.0-or-later",
+        "Name": "Start",
+        "Version": "1.0",
+        "Website": "https://choutes.com"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0",
+    "X-Plasma-Provides": ["org.kde.plasma.launchermenu"]
+}

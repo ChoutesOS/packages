@@ -1,9 +1,14 @@
 // ChoutesOS taskbar (pack 321, in the ChoutesOS 27 design). One bar over the whole width at the
-// bottom: the ChoutesOS Start button, the search box, Task view, the pinned and running apps, then the
-// system tray, the clock with the date, and Show desktop. "win11": the Start button and the apps in the
-// middle; "win10": on the left. Needs: var style ("win11" or "win10") and var pins (the launchers, or "").
+// bottom: the ChoutesOS Start button with the search box, Task view, the pinned and running apps, then the
+// system tray, Quick Settings, and the clock with the notifications. "win11": the Start button and the apps in the
+// middle; "win10": on the left. style: "win11" or "win10"; pins: the launchers; keep: true to keep every launcher of
+// pins on the taskbar (taskbar-style keeps the user's own), otherwise only Files, the browser, Software and Settings
+// are on the taskbar and every everyday app is pinned in Start.
 // Used by the desktop layout of the ChoutesOS themes and by /usr/lib/choutes/taskbar-style.
-function choutesTaskbar(style, pins) {
+function choutesTaskbar(style, pins, keep) {
+    var taskPins = keep ? pins : pins.split(",").filter(function (p) {
+        return /(org\.kde\.dolphin|helium|choutes-store|choutesos-settings)\.desktop$/.test(p);
+    }).join(",");
     var screenHeight = 1080;
     try { screenHeight = screenGeometry(0).height; } catch (error) { print("ChoutesOS: " + error); }
     var p = new Panel;
@@ -19,20 +24,15 @@ function choutesTaskbar(style, pins) {
         lead.currentConfigGroup = ["General"];
         lead.writeConfig("expanding", true);
     }
-    var start = p.addWidget("org.kde.plasma.kickoff");
+    // Start and the search box (org.choutes.start: Pinned, All apps, Recommended, search; tiles in the win10 style).
+    var start = p.addWidget("org.choutes.start");
     start.currentConfigGroup = ["General"];
-    start.writeConfig("icon", "choutesos");
-    start.writeConfig("menuLabel", "");
-    start.writeConfig("favoritesDisplay", 0);          // pinned apps as a grid
-    start.writeConfig("applicationsDisplay", 1);       // all apps as a list
-    start.writeConfig("primaryActions", 0);
-    start.writeConfig("showActionButtonCaptions", true);
-    start.writeConfig("favorites", pins.replace(/applications:/g, ""));
-    p.addWidget("org.choutes.searchbox");
+    start.writeConfig("style", style === "win10" ? "win10" : "win11");
+    start.writeConfig("favorites", choutesPins().replace(/applications:/g, "").split(","));
     p.addWidget("org.choutes.taskview");
     var tasks = p.addWidget("org.kde.plasma.icontasks");
     tasks.currentConfigGroup = ["General"];
-    tasks.writeConfig("launchers", pins);
+    tasks.writeConfig("launchers", taskPins);
     tasks.writeConfig("showOnlyCurrentDesktop", false);
     tasks.writeConfig("groupingStrategy", 1);
     tasks.writeConfig("iconSpacing", 1);
@@ -40,14 +40,20 @@ function choutesTaskbar(style, pins) {
     var trail = p.addWidget("org.kde.plasma.panelspacer");
     trail.currentConfigGroup = ["General"];
     trail.writeConfig("expanding", true);
-    p.addWidget("org.kde.plasma.systemtray");
-    var clock = p.addWidget("org.kde.plasma.digitalclock");
-    clock.currentConfigGroup = ["Appearance"];
-    clock.writeConfig("showDate", "true");
-    clock.writeConfig("dateDisplayFormat", "BelowTime");
-    clock.writeConfig("dateFormat", "shortDate");
-    clock.writeConfig("use24hFormat", 2);
-    p.addWidget("org.kde.plasma.showdesktop");
+    // The tray keeps the small icons (removable drives, ^); network, volume and notifications are in Quick
+    // Settings and the clock, so their tray icons are hidden (they keep working, also the notification popups).
+    var tray = p.addWidget("org.kde.plasma.systemtray");
+    try {
+        var trayId = tray.readConfig("SystrayContainmentId");
+        var trayBox = desktopById(trayId);
+        if (trayBox) {
+            trayBox.currentConfigGroup = ["General"];
+            trayBox.writeConfig("hiddenItems", ["org.kde.plasma.networkmanagement", "org.kde.plasma.volume",
+                                                "org.kde.plasma.notifications", "org.kde.plasma.clipboard"]);
+        }
+    } catch (error) { print("ChoutesOS: " + error); }
+    p.addWidget("org.choutes.quicksettings");
+    p.addWidget("org.choutes.clock");
     return p;
 }
 

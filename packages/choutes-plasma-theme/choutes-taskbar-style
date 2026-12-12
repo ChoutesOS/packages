@@ -22,7 +22,7 @@ for (var i = 0; i < bars.length; i++) {
     bars[i].remove();
 }
 if (pins === \"\") pins = choutesPins();
-choutesTaskbar(\"${style}\", pins);"
+choutesTaskbar(\"${style}\", pins, true);"
 for q in qdbus6 qdbus; do
   if command -v "${q}" >/dev/null; then
     exec "${q}" org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript "${script}"

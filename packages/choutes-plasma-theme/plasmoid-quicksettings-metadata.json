@@ -1,0 +1,15 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Authors": [{ "Name": "Choutes Project", "Email": "admin@choutes.com" }],
+        "Category": "System Information",
+        "Description": "Quick Settings of the ChoutesOS taskbar: network, night light, accessibility, project, do not disturb, volume and brightness",
+        "Icon": "preferences-system",
+        "Id": "org.choutes.quicksettings",
+        "License": "GPL-3.0-or-later",
+        "Name": "Quick Settings",
+        "Version": "1.0",
+        "Website": "https://choutes.com"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0"
+}

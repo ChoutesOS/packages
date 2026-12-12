@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<kcfg xmlns="http://www.kde.org/standards/kcfg/1.0"
+      xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:schemaLocation="http://www.kde.org/standards/kcfg/1.0 http://www.kde.org/standards/kcfg/1.0/kcfg.xsd">
+  <kcfgfile name=""/>
+  <group name="General">
+    <!-- win11: Start button and apps in the middle, Pinned and Recommended; win10: on the left, list and tiles -->
+    <entry name="style" type="String"><default>win11</default></entry>
+    <!-- The pinned apps before they are kept by the activity manager (as in Kickoff) -->
+    <entry name="favorites" type="StringList"><default></default></entry>
+    <entry name="favoritesPortedToKAstats" type="Bool"><default>false</default></entry>
+    <!-- All apps: category, grid or list -->
+    <entry name="allAppsView" type="String"><default>category</default></entry>
+    <!-- The last searches typed in Start (shown as Recent searches; cleared from Start) -->
+    <entry name="recentSearches" type="StringList"><default></default></entry>
+  </group>
+</kcfg>
