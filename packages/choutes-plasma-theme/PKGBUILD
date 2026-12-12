@@ -19,6 +19,8 @@ backup=('etc/xdg/kdeglobals' 'etc/xdg/kcminputrc' 'etc/xdg/kscreenlockerrc'
         'etc/xdg/ksplashrc' 'etc/xdg/konsolerc' 'etc/xdg/plasmarc' 'etc/xdg/breezerc'
         'etc/xdg/plasma_workspace.notifyrc' 'etc/sddm.conf.d/10-choutes.conf' 'etc/sddm.conf.d/20-choutes-sessions.conf')
 _whitesur_commit=73d8040da51a9ed74e47c7366e7e9ff437601a5c  # WhiteSur-icon-theme 2026-09-10
+# Pack 324: Settings shows the KDE settings modules inside its window (org.choutes.kcmhost).
+depends+=('choutes-kcmhost')
 source=('choutesos-folders.py'
         "${pkgname}-assets-${_assets}.tar.gz"
         "${pkgname}-extras-${_extras}.tar.gz"
@@ -67,6 +69,11 @@ source=('choutesos-folders.py'
         'choutes-dolphinui.rc'
         'choutes-trash.desktop'
         'choutesos-rename.py'
+        'Poppins-Regular.ttf'
+        'Poppins-Medium.ttf'
+        'Poppins-Bold.ttf'
+        'Poppins-Light.ttf'
+        'OFL-Poppins.txt'
         'plasmoid-start-metadata.json'
         'plasmoid-start-main.qml'
         'plasmoid-start-StartPopup.qml'
@@ -113,7 +120,7 @@ sha256sums=('1c590544ddc2c865abefe9ea2ed232d26e049942505c80cdde41abcaba6a97a0'
             '987efa07930c3a27d5b3944794ebdf8143cdb6e2c052d28370c0f890cc138907'
             '60cb2c7c2fedad97a895fde4d2c4208e2d8c091491bfb309f905b4cda0d22a8d'
             '0c936afd5889b44022126ef24e61390b923a8a993bd68559f472ece3cff47162'
-            'c86daad6c577fbb802949f212e648509de38f5a705f8eb9f71f3955238a8825d'
+            'df4b76a552ea90ddf4ceae83cbb31a74f635c576cb5204ab220ee8dec89e1ea2'
             '75497b368b55fdd8d2adadfac1e6e54441e6be92bc21513489d07286d4351950'
             'b1770d27082e0eceb9a9d198e057077dae07e163d350beef0116417f58491c82'
             '2cfad7d61ebc026ac4a4d78cd6e958735b6de21957d4878ee03a99ddd2d94a1c'
@@ -133,6 +140,11 @@ sha256sums=('1c590544ddc2c865abefe9ea2ed232d26e049942505c80cdde41abcaba6a97a0'
             '627dde1a003d98b6625c1b87404df900a26e0ad3d11c705e6d26b17d78e9b6a4'
             'c1c9f4e46483e1bf014ca3bb54137a25742c5f9b328237265cc9ead061508803'
             '0edbbada29f587c74271f5bf72542f5c92c22127d6f3aafb5991c7923d28fe73'
+            '7e65201e9b79159e2300267cc885e16c8dcef2424cdfa09a29bfb0980a94a7ba'
+            '90373e7d838d32468438fc3e152dca0bdb12edcab99ea639f158790b1ba1fd05'
+            '983676516167748b74de6f4771fb384c664fd913acb8b471122ecacf5da5ea6c'
+            '650ba57fa99d12ec40c31ccfb680be656be4497fbe14164617d67e32ffe9cd46'
+            'd5e228bc32a30f75bab10c2d6e30511655d3e167a7709f0c93f1c2100c59dd2c'
             'e6031db4bb8439214ab16a7fae95c938ba9451db37b993bf7dbd76c9514b2e73'
             '5422c16d2ddb987306e82f7635b25e10fa2fadad6a434cf838d3c42e87128ec9'
             '66de4bf9d3d00b4690081af75db5c831fe0083d6db9961c94c357aef26a6055d'
@@ -227,6 +239,13 @@ PY
   install -Dm644 "${srcdir}/choutes-lockscreen.hook" "${pkgdir}/usr/share/libalpm/hooks/choutes-lockscreen.hook"
   install -Dm644 "${srcdir}/choutes-lockscreen-remove.hook" "${pkgdir}/usr/share/libalpm/hooks/choutes-lockscreen-remove.hook"
   grep -q '@INFO@' "${pkgdir}/usr/share/choutes/lockscreen/ChoutesLock.qml" || { echo "the lock screen has no place for its settings" >&2; return 1; }
+  # Pack 324: Poppins, the heading font of choutes.com (SIL Open Font License), for Setup, Settings, Start and the
+  # login screen.
+  local _font
+  for _font in Poppins-Regular Poppins-Medium Poppins-Bold Poppins-Light; do
+    install -Dm644 "${srcdir}/${_font}.ttf" "${pkgdir}/usr/share/fonts/choutes/${_font}.ttf"
+  done
+  install -Dm644 "${srcdir}/OFL-Poppins.txt" "${pkgdir}/usr/share/licenses/${pkgname}/OFL-Poppins.txt"
   # Once for every user, before Plasma starts: the favourites of the menu name Helium and
   # Dolphin by their own launchers instead of "preferred://", which showed Helium twice.
   install -Dm755 "${srcdir}/choutes-favorites-fix" "${pkgdir}/usr/lib/choutes/favorites-fix"

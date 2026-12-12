@@ -417,7 +417,7 @@ Window {
         readonly property bool removable: card.selectable && !!card.variant.id
                                           && backend.storeCanRemove(card.variant.source || "", card.variant.id || "")
         height: 142
-        radius: 8
+        radius: 12
         opacity: card.selectable && !card.removable ? 0.45 : 1
         color: card.picked ? theme.c.accentSoft : cardArea.containsMouse ? theme.c.surfaceHover : theme.c.surface
         border.width: card.picked ? 2 : 1
@@ -858,7 +858,7 @@ Window {
         width: parent ? parent.width : 0
         visible: group.items.length > 0
         height: group.items.length > 0 ? groupHead.height + groupList.height + 8 : 0
-        radius: 8
+        radius: 12
         color: theme.c.surface
         border.width: 1
         border.color: theme.c.border
@@ -973,7 +973,7 @@ Window {
         default property alias rows: sectionRows.data
         width: parent ? parent.width : 400
         height: sectionRows.implicitHeight + 72
-        radius: 8
+        radius: 12
         color: theme.c.surface
         border.width: 1
         border.color: theme.c.border
@@ -1106,7 +1106,7 @@ Window {
         property int choice: 7
         width: parent ? parent.width : 400
         height: pauseColumn.implicitHeight + 40
-        radius: 8
+        radius: 12
         color: pauseBox.paused ? theme.c.warningSoft : theme.c.surface
         border.width: 1
         border.color: pauseBox.paused ? theme.c.warningBorder : theme.c.border
@@ -1248,7 +1248,7 @@ Window {
         signal activated()
         signal opened()
         height: Math.max(150, featureText.implicitHeight + 40)
-        radius: 8
+        radius: 12
         color: featureArea.containsMouse ? theme.c.surfaceHover : theme.c.surface
         border.width: 1
         border.color: featureArea.containsMouse ? theme.c.accentSoftBorder : theme.c.border
@@ -1266,7 +1266,7 @@ Window {
             y: 20
             width: 76
             height: 76
-            radius: 8
+            radius: 12
             color: theme.c.surfaceAlt
             border.width: 1
             border.color: theme.c.divider
@@ -1550,7 +1550,7 @@ Window {
                 height: 40
                 Rectangle {
                     anchors.fill: parent
-                    radius: 8
+                    radius: 12
                     color: jobsArea.containsMouse || root.jobsOpen ? theme.c.surfaceHover : theme.c.surface
                     border.width: 1
                     border.color: theme.c.border
@@ -1636,7 +1636,7 @@ Window {
             width: Math.min(680, parent.width - 2 * (Math.max(brand.x + brand.width, quick.visible ? quick.width + 24 : 0) + 24))
             anchors.verticalCenter: parent.verticalCenter
             height: 42
-            radius: 8
+            radius: 12
             color: theme.c.surface
             border.width: searchInput.activeFocus ? 2 : 1
             border.color: searchInput.activeFocus ? theme.c.accent : theme.c.border
@@ -1732,7 +1732,7 @@ Window {
         y: topBar.y + searchBox.y + searchBox.height + 6
         width: searchBox.width
         height: suggestColumn.implicitHeight + 12
-        radius: 8
+        radius: 12
         color: theme.c.surface
         border.width: 1
         border.color: theme.c.border
@@ -1858,7 +1858,7 @@ Window {
                 width: parent.width
                 visible: backend.selfUpdated
                 height: visible ? restartRow.implicitHeight + 28 : 0
-                radius: 8
+                radius: 12
                 color: theme.c.accentSoft
                 border.width: 1
                 border.color: theme.c.accentSoftBorder
@@ -2132,7 +2132,7 @@ Window {
                     }
                     Rectangle {
                         anchors.fill: parent
-                        radius: 8
+                        radius: 12
                         color: theme.c.heroTop
                     }
                     // The screenshot, cut to the round corners of the banner (pack 278), filling it like
@@ -2183,7 +2183,7 @@ Window {
                     // The veil: dark on the left and at the bottom, clear on the right.
                     Rectangle {
                         anchors.fill: parent
-                        radius: 8
+                        radius: 12
                         gradient: Gradient {
                             orientation: Gradient.Horizontal
                             GradientStop { position: 0.0; color: "#F20D0A16" }
@@ -2197,7 +2197,7 @@ Window {
                         anchors.right: parent.right
                         anchors.bottom: parent.bottom
                         height: parent.height * 0.45
-                        radius: 8
+                        radius: 12
                         gradient: Gradient {
                             GradientStop { position: 0.0; color: "#000D0A16" }
                             GradientStop { position: 1.0; color: "#B00D0A16" }
@@ -2205,7 +2205,7 @@ Window {
                     }
                     Rectangle {
                         anchors.fill: parent
-                        radius: 8
+                        radius: 12
                         color: "transparent"
                         border.width: 1
                         border.color: theme.c.accentSoftBorder
@@ -2248,7 +2248,7 @@ Window {
                             Rectangle {
                                 width: 76
                                 height: 76
-                                radius: 8
+                                radius: 12
                                 color: "#26FFFFFF"
                                 border.width: 1
                                 border.color: "#40FFFFFF"
@@ -2460,7 +2460,7 @@ Window {
                 Rectangle {
                     width: parent.width
                     height: Math.max(136, appImageHead.implicitHeight + 44)
-                    radius: 8
+                    radius: 12
                     clip: true
                     gradient: Gradient {
                         orientation: Gradient.Horizontal
@@ -2493,7 +2493,7 @@ Window {
                         anchors.verticalCenter: parent.verticalCenter
                         width: 68
                         height: 68
-                        radius: 8
+                        radius: 12
                         color: "#30FFFFFF"
                         border.width: 1
                         border.color: "#50FFFFFF"
@@ -2561,7 +2561,7 @@ Window {
                     width: parent.width
                     visible: root.appImages.length === 0
                     height: 120
-                    radius: 8
+                    radius: 12
                     color: theme.c.surface
                     border.width: 1
                     border.color: theme.c.border
@@ -2692,12 +2692,12 @@ Window {
                     width: parent.width
                     height: 136
                     visible: root.view === "category"
-                    radius: 8
+                    radius: 12
                     clip: true
                     gradient: Gradient {
                         orientation: Gradient.Horizontal
-                        GradientStop { position: 0.0; color: banner.nav.c2 }
-                        GradientStop { position: 1.0; color: banner.nav.c1 }
+                        GradientStop { position: 0.0; color: "#24164A" }
+                        GradientStop { position: 1.0; color: "#152056" }
                     }
                     ChoutesGlyph {
                         anchors.right: parent.right
@@ -2725,7 +2725,7 @@ Window {
                         anchors.verticalCenter: parent.verticalCenter
                         width: 68
                         height: 68
-                        radius: 8
+                        radius: 12
                         color: "#30FFFFFF"
                         border.width: 1
                         border.color: "#50FFFFFF"
@@ -2800,7 +2800,7 @@ Window {
                         visible: root.view === "installed"
                         width: Math.min(260, parent.width * 0.3)
                         height: 36
-                        radius: 8
+                        radius: 12
                         color: theme.c.surface
                         border.width: installedInput.activeFocus ? 2 : 1
                         border.color: installedInput.activeFocus ? theme.c.accent : theme.c.border
@@ -2861,7 +2861,7 @@ Window {
                         visible: root.view === "installed"
                         width: filterRow.width + 8
                         height: 36
-                        radius: 8
+                        radius: 12
                         color: theme.c.surface
                         border.width: 1
                         border.color: theme.c.border
@@ -3034,15 +3034,14 @@ Window {
             }
 
             // Details of one application.
-            Column {
+            // pack 324: application page: an Item with the card and a column (the card did not show in pack 321).
+            Item {
                 id: details
                 visible: root.view === "details"
-                spacing: 18
-                // pack 321: a card on the left when the window is wide enough
+                width: parent.width
+                height: visible ? Math.max(detailsCol.height, details.wide ? heroCard.height : 0) : 0
                 readonly property bool wide: content.width >= 900
                 readonly property int leftWidth: 300
-                x: wide ? leftWidth + 24 : 0
-                width: wide ? parent.width - leftWidth - 24 : parent.width
                 readonly property var variants: root.detail.variants || []
                 readonly property var variant: variants.length > 0 ? variants[Math.min(root.variantIndex, variants.length - 1)] : ({})
                 readonly property bool busy: backend.storeBusy !== "" && backend.storeBusy === (variant.source + ":" + variant.id)
@@ -3052,718 +3051,726 @@ Window {
                 readonly property var sizes: root.rev >= 0 && !!variant.id && !variant.ref
                                              ? JSON.parse(backend.storeSizes(variant.remote === "flatpark" ? "flatpark" : (variant.source || ""), variant.id || "")) : ({})
 
-                ChoutesButton {
-                    compact: true
-                    label: qsTr("Back")
-                    glyph: "home"
-                    onActivated: root.go(root.backView)
-                }
-                // The application, like the stores of other systems (pack 226): a large card with the
-                // icon on a plate, the name, the developer, the rating, and Install or Open.
-                // Pack 321: the application as a card on the left (the pictures of the owner); on a narrow
-                // window the card is above the rest. The rest of the page moves to the right of it.
-                Item {
-                    id: detailHero
-                    width: parent.width
-                    height: details.wide ? 0 : heroCard.height
-                    Rectangle {
-                        id: heroCard
-                        x: details.wide ? -details.leftWidth - 24 : 0
-                        width: details.wide ? details.leftWidth : parent.width
-                        height: heroColumn.implicitHeight + 40
-                        radius: 8
-                        color: theme.c.surface
-                        border.width: 1
-                        border.color: theme.c.border
-                        Column {
-                            id: heroColumn
-                            x: 20
-                            y: 20
-                            width: parent.width - 40
-                            spacing: 12
-                            Rectangle {
-                                id: detailPlate
-                                width: 132
-                                height: 132
-                                radius: 6
-                                color: theme.c.surfaceAlt
-                                border.width: 1
-                                border.color: theme.c.divider
-                                StoreIcon {
-                                    id: detailIcon
-                                    anchors.centerIn: parent
-                                    size: 104
-                                    ringSize: 122
-                                    lineWidth: 6
-                                    source: root.detail.icon || ""
-                                    busy: details.busy
-                                    queued: details.queued
-                                    value: backend.taskProgress
-                                }
-                            }
+                Column {
+                    id: detailsCol
+                    x: details.wide ? details.leftWidth + 24 : 0
+                    width: details.wide ? parent.width - details.leftWidth - 24 : parent.width
+                    spacing: 18
+                    ChoutesButton {
+                        compact: true
+                        label: qsTr("Back")
+                        glyph: "home"
+                        onActivated: root.go(root.backView)
+                    }
+                    // The application, like the stores of other systems (pack 226): a large card with the
+                    // icon on a plate, the name, the developer, the rating, and Install or Open.
+                    // Pack 321: the application as a card on the left (the pictures of the owner); on a narrow
+                    // window the card is above the rest. The rest of the page moves to the right of it.
+                    Item {
+                        id: detailHero
+                        width: parent.width
+                        height: details.wide ? 0 : heroCard.height
+                        Rectangle {
+                            id: heroCard
+                            parent: details.wide ? details : detailHero
+                            x: 0
+                            y: 0
+                            width: details.wide ? details.leftWidth : parent.width
+                            height: heroColumn.implicitHeight + 40
+                            radius: 16
+                            color: theme.c.surface
+                            border.width: 1
+                            border.color: theme.c.border
                             Column {
-                                id: detailInfo
-                                width: parent.width
-                                spacing: 7
-                                Text {
-                                    width: parent.width
-                                    text: root.detail.name || ""
-                                    color: theme.c.text
-                                    font.family: "Inter"
-                                    font.pixelSize: 26
-                                    font.weight: Font.DemiBold
-                                    wrapMode: Text.WordWrap
+                                id: heroColumn
+                                x: 20
+                                y: 20
+                                width: parent.width - 40
+                                spacing: 12
+                                Rectangle {
+                                    id: detailPlate
+                                    width: 132
+                                    height: 132
+                                    radius: 6
+                                    color: theme.c.surfaceAlt
+                                    border.width: 1
+                                    border.color: theme.c.divider
+                                    StoreIcon {
+                                        id: detailIcon
+                                        anchors.centerIn: parent
+                                        size: 104
+                                        ringSize: 122
+                                        lineWidth: 6
+                                        source: root.detail.icon || ""
+                                        busy: details.busy
+                                        queued: details.queued
+                                        value: backend.taskProgress
+                                    }
                                 }
-                                Developer {
+                                Column {
+                                    id: detailInfo
                                     width: parent.width
-                                    name: (root.detail.developer || "") !== ""
-                                          ? (details.variant.source === "aur" ? qsTr("Packaged by %1").arg(root.detail.developer) : root.detail.developer)
-                                          : ""
-                                    verified: !!root.detail.verified
-                                    size: 14
-                                }
-                                // The rating, from the reviews (Flatpak applications).
-                                Row {
-                                    visible: reviewsBox.visible && reviewsBox.total > 0
-                                    spacing: 8
+                                    spacing: 7
                                     Text {
-                                        text: reviewsBox.average.toFixed(1)
+                                        width: parent.width
+                                        text: root.detail.name || ""
                                         color: theme.c.text
                                         font.family: "Inter"
-                                        font.pixelSize: 14
-                                        font.weight: Font.Bold
+                                        font.pixelSize: 26
+                                        font.weight: Font.DemiBold
+                                        wrapMode: Text.WordWrap
+                                    }
+                                    Developer {
+                                        width: parent.width
+                                        name: (root.detail.developer || "") !== ""
+                                              ? (details.variant.source === "aur" ? qsTr("Packaged by %1").arg(root.detail.developer) : root.detail.developer)
+                                              : ""
+                                        verified: !!root.detail.verified
+                                        size: 14
+                                    }
+                                    // The rating, from the reviews (Flatpak applications).
+                                    Row {
+                                        visible: reviewsBox.visible && reviewsBox.total > 0
+                                        spacing: 8
+                                        Text {
+                                            text: reviewsBox.average.toFixed(1)
+                                            color: theme.c.text
+                                            font.family: "Inter"
+                                            font.pixelSize: 14
+                                            font.weight: Font.Bold
+                                        }
+                                        Text {
+                                            text: reviewsBox.stars(reviewsBox.average)
+                                            color: "#F5B83D"
+                                            font.family: "Inter"
+                                            font.pixelSize: 14
+                                        }
+                                        Text {
+                                            text: qsTr("%n rating(s)", "", reviewsBox.total)
+                                            color: theme.c.textMuted
+                                            font.family: "Inter"
+                                            font.pixelSize: 13
+                                        }
                                     }
                                     Text {
-                                        text: reviewsBox.stars(reviewsBox.average)
-                                        color: "#F5B83D"
+                                        width: parent.width
+                                        text: root.detail.summary || ""
+                                        color: theme.c.textMuted
                                         font.family: "Inter"
                                         font.pixelSize: 14
+                                        elide: Text.ElideRight
+                                    }
+                                    Row {
+                                        spacing: 8
+                                        SourceLabel { source: details.variant.ref ? "flatpakref" : details.variant.remote === "flatpark" ? "flatpark" : (details.variant.source || "flatpak") }
+                                        ChoutesBadge {
+                                            visible: !!root.detail.verified
+                                            text: qsTr("Verified")
+                                            tone: "success"
+                                        }
+                                        ChoutesBadge {
+                                            visible: !!details.variant.installed
+                                            text: qsTr("Installed")
+                                            tone: "accent"
+                                        }
+                                        ChoutesBadge {
+                                            visible: !!root.detail.outOfDate
+                                            text: qsTr("Flagged out of date")
+                                            tone: "warning"
+                                        }
                                     }
                                     Text {
-                                        text: qsTr("%n rating(s)", "", reviewsBox.total)
+                                        width: parent.width
+                                        visible: text !== ""
+                                        text: {
+                                            var z = details.sizes || {};
+                                            if (details.variant.installed)
+                                                return z.installed ? qsTr("Uses %1 on this computer").arg(z.installed) : "";
+                                            var parts = [];
+                                            if (z.download)
+                                                parts.push(qsTr("Download %1").arg(z.download));
+                                            if (z.installed)
+                                                parts.push(qsTr("Installed %1").arg(z.installed));
+                                            if (z.extra)
+                                                parts.push(qsTr("plus %1 of shared parts").arg(z.extra));
+                                            if (parts.length === 0 && details.variant.source === "aur")
+                                                return qsTr("Built on this computer; the size is known after it is built");
+                                            if (parts.length === 0 && z.loading)
+                                                return qsTr("Checking the size…");
+                                            if (parts.length === 0 && z.unknown)
+                                                return qsTr("The size could not be checked right now");
+                                            return parts.join("  ·  ");
+                                        }
                                         color: theme.c.textMuted
                                         font.family: "Inter"
                                         font.pixelSize: 13
+                                        elide: Text.ElideRight
                                     }
                                 }
-                                Text {
+                                Column {
+                                    id: detailButtons
                                     width: parent.width
-                                    text: root.detail.summary || ""
-                                    color: theme.c.textMuted
-                                    font.family: "Inter"
-                                    font.pixelSize: 14
-                                    elide: Text.ElideRight
-                                }
-                                Row {
-                                    spacing: 8
-                                    SourceLabel { source: details.variant.ref ? "flatpakref" : details.variant.remote === "flatpark" ? "flatpark" : (details.variant.source || "flatpak") }
-                                    ChoutesBadge {
-                                        visible: !!root.detail.verified
-                                        text: qsTr("Verified")
-                                        tone: "success"
+                                    spacing: 10
+                                    ChoutesButton {
+                                        id: detailMain
+                                        width: parent.width
+                                        primary: true
+                                        visible: !details.variant.installed || details.openable
+                                        readonly property bool stoppable: details.busy && backend.canCancel
+                                        glyph: detailMain.stoppable ? "close" : details.variant.installed ? "rocket" : details.queued ? "close" : "download"
+                                        label: detailMain.stoppable ? qsTr("Cancel")
+                                             : details.busy ? root.workText(backend.taskProgress)
+                                             : details.variant.installed ? qsTr("Open")
+                                             : details.queued ? qsTr("Remove from queue") : backend.task !== "" ? qsTr("Add to queue") : qsTr("Install")
+                                        active: detailMain.stoppable || !details.busy
+                                        onActivated: {
+                                            if (detailMain.stoppable)
+                                                backend.cancelTask();
+                                            else if (details.variant.installed)
+                                                backend.storeOpen(details.variant.source, details.variant.id);
+                                            else if (details.queued)
+                                                backend.storeUnqueue(details.variant.source + ":" + details.variant.id);
+                                            else {
+                                                if (details.variant.source === "flatpak")
+                                                    backend.storeChooseRemote(details.variant.id, details.variant.remote || "flathub");
+                                                root.install(details.variant.source, details.variant.id, root.detail.name || "",
+                                                             !!(root.detail.trusted || details.variant.system));
+                                            }
+                                        }
                                     }
-                                    ChoutesBadge {
-                                        visible: !!details.variant.installed
-                                        text: qsTr("Installed")
-                                        tone: "accent"
+                                    ChoutesButton {
+                                        visible: !!details.variant.installed && backend.storeCanRemove(details.variant.source || "", details.variant.id || "")
+                                        width: parent.width
+                                        label: qsTr("Remove")
+                                        active: backend.task === ""
+                                        onActivated: backend.storeRemove(details.variant.source, details.variant.id, root.detail.name || "")
                                     }
-                                    ChoutesBadge {
-                                        visible: !!root.detail.outOfDate
-                                        text: qsTr("Flagged out of date")
-                                        tone: "warning"
+                                    // While it is installed: the state, and what the installation does (pack 276).
+                                    Text {
+                                        width: parent.width
+                                        visible: details.busy
+                                        horizontalAlignment: Text.AlignHCenter
+                                        text: root.workText(backend.taskProgress)
+                                        color: theme.c.accentText
+                                        font.family: "Inter"
+                                        font.pixelSize: 12
+                                        font.weight: Font.DemiBold
                                     }
-                                }
-                                Text {
-                                    width: parent.width
-                                    visible: text !== ""
-                                    text: {
-                                        var z = details.sizes || {};
-                                        if (details.variant.installed)
-                                            return z.installed ? qsTr("Uses %1 on this computer").arg(z.installed) : "";
-                                        var parts = [];
-                                        if (z.download)
-                                            parts.push(qsTr("Download %1").arg(z.download));
-                                        if (z.installed)
-                                            parts.push(qsTr("Installed %1").arg(z.installed));
-                                        if (z.extra)
-                                            parts.push(qsTr("plus %1 of shared parts").arg(z.extra));
-                                        if (parts.length === 0 && details.variant.source === "aur")
-                                            return qsTr("Built on this computer; the size is known after it is built");
-                                        if (parts.length === 0 && z.loading)
-                                            return qsTr("Checking the size…");
-                                        if (parts.length === 0 && z.unknown)
-                                            return qsTr("The size could not be checked right now");
-                                        return parts.join("  ·  ");
-                                    }
-                                    color: theme.c.textMuted
-                                    font.family: "Inter"
-                                    font.pixelSize: 13
-                                    elide: Text.ElideRight
-                                }
-                            }
-                            Column {
-                                id: detailButtons
-                                width: parent.width
-                                spacing: 10
-                                ChoutesButton {
-                                    id: detailMain
-                                    width: parent.width
-                                    primary: true
-                                    visible: !details.variant.installed || details.openable
-                                    readonly property bool stoppable: details.busy && backend.canCancel
-                                    glyph: detailMain.stoppable ? "close" : details.variant.installed ? "rocket" : details.queued ? "close" : "download"
-                                    label: detailMain.stoppable ? qsTr("Cancel")
-                                         : details.busy ? root.workText(backend.taskProgress)
-                                         : details.variant.installed ? qsTr("Open")
-                                         : details.queued ? qsTr("Remove from queue") : backend.task !== "" ? qsTr("Add to queue") : qsTr("Install")
-                                    active: detailMain.stoppable || !details.busy
-                                    onActivated: {
-                                        if (detailMain.stoppable)
-                                            backend.cancelTask();
-                                        else if (details.variant.installed)
-                                            backend.storeOpen(details.variant.source, details.variant.id);
-                                        else if (details.queued)
-                                            backend.storeUnqueue(details.variant.source + ":" + details.variant.id);
-                                        else {
-                                            if (details.variant.source === "flatpak")
-                                                backend.storeChooseRemote(details.variant.id, details.variant.remote || "flathub");
-                                            root.install(details.variant.source, details.variant.id, root.detail.name || "",
-                                                         !!(root.detail.trusted || details.variant.system));
+                                    Text {
+                                        width: parent.width
+                                        visible: details.busy
+                                        horizontalAlignment: Text.AlignHCenter
+                                        text: root.showLog ? qsTr("Hide details") : qsTr("Show details")
+                                        color: detailLogArea.containsMouse ? theme.c.text : theme.c.textMuted
+                                        font.family: "Inter"
+                                        font.pixelSize: 12
+                                        font.underline: detailLogArea.containsMouse
+                                        MouseArea {
+                                            id: detailLogArea
+                                            anchors.fill: parent
+                                            anchors.margins: -4
+                                            hoverEnabled: true
+                                            cursorShape: Qt.PointingHandCursor
+                                            onClicked: root.showLog = !root.showLog
                                         }
                                     }
                                 }
-                                ChoutesButton {
-                                    visible: !!details.variant.installed && backend.storeCanRemove(details.variant.source || "", details.variant.id || "")
+                                // Where it comes from and how it runs (only what is true for this source).
+                                Rectangle {
                                     width: parent.width
-                                    label: qsTr("Remove")
-                                    active: backend.task === ""
-                                    onActivated: backend.storeRemove(details.variant.source, details.variant.id, root.detail.name || "")
+                                    height: originText.implicitHeight + 20
+                                    radius: 4
+                                    color: theme.c.surfaceAlt
+                                    border.width: 1
+                                    border.color: theme.c.border
+                                    Text {
+                                        id: originText
+                                        x: 10
+                                        y: 10
+                                        width: parent.width - 20
+                                        wrapMode: Text.WordWrap
+                                        color: theme.c.textMuted
+                                        font.family: "Inter"
+                                        font.pixelSize: 12
+                                        textFormat: Text.StyledText
+                                        text: details.variant.source === "aur"
+                                              ? "<b>" + qsTr("From the AUR") + "</b><br>" + qsTr("Built on this computer from the recipe of its packager.")
+                                              : details.variant.source === "pacman"
+                                              ? "<b>" + qsTr("Native app") + "</b><br>" + qsTr("From the ChoutesOS and Arch Linux repositories; updated with the system.")
+                                              : "<b>" + qsTr("Works on ChoutesOS") + "</b><br>" + qsTr("Flatpak from Flathub; it runs in its own sandbox and updates by itself.")
+                                    }
                                 }
-                                // While it is installed: the state, and what the installation does (pack 276).
                                 Text {
                                     width: parent.width
-                                    visible: details.busy
-                                    horizontalAlignment: Text.AlignHCenter
-                                    text: root.workText(backend.taskProgress)
-                                    color: theme.c.accentText
+                                    text: qsTr("Free") + "  ·  " + (details.variant.source === "aur" ? qsTr("from the AUR")
+                                          : details.variant.source === "pacman" ? qsTr("from the system repositories") : qsTr("from Flathub"))
+                                    color: theme.c.textFaint
+                                    font.family: "Inter"
+                                    font.pixelSize: 12
+                                }
+                            }
+                        }
+                    }
+                    Rectangle {
+                        width: parent.width
+                        visible: details.busy && root.showLog
+                        height: Math.min(180, detailLogText.implicitHeight + 24)
+                        radius: 12
+                        color: theme.c.codeBg
+                        clip: true
+                        Text {
+                            id: detailLogText
+                            x: 12
+                            y: 12
+                            width: parent.width - 24
+                            text: backend.taskStatus + (backend.taskLog !== "" ? "\n" + backend.taskLog : "")
+                            color: theme.c.codeText
+                            font.family: "JetBrains Mono"
+                            font.pixelSize: 11
+                            wrapMode: Text.WrapAnywhere
+                        }
+                    }
+                    // Sources: the same application from Flathub and the system.
+                    Row {
+                        spacing: 8
+                        visible: details.variants.length > 1
+                        Text {
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: qsTr("Sources")
+                            color: theme.c.textFaint
+                            font.family: "Inter"
+                            font.pixelSize: 12
+                            font.weight: Font.DemiBold
+                        }
+                        Repeater {
+                            model: details.variants
+                            Rectangle {
+                                id: chip
+                                required property var modelData
+                                required property int index
+                                readonly property bool current: index === Math.min(root.variantIndex, details.variants.length - 1)
+                                width: chipText.implicitWidth + 24
+                                height: 30
+                                radius: 15
+                                color: current ? theme.c.accentSoft : chipArea.containsMouse ? theme.c.surfaceHover : theme.c.surface
+                                border.width: 1
+                                border.color: current ? theme.c.accentSoftBorder : theme.c.border
+                                Text {
+                                    id: chipText
+                                    anchors.centerIn: parent
+                                    text: root.sourceName(chip.modelData.ref ? "flatpakref" : chip.modelData.remote === "flatpark" ? "flatpark" : chip.modelData.source) + (chip.modelData.installed && (!chip.modelData.origin || chip.modelData.source !== "flatpak"
+                                           || (chip.modelData.remote || "flathub") === chip.modelData.origin) ? " ✓" : "")
+                                    color: chip.current ? theme.c.accentText : theme.c.textMuted
                                     font.family: "Inter"
                                     font.pixelSize: 12
                                     font.weight: Font.DemiBold
                                 }
-                                Text {
-                                    width: parent.width
-                                    visible: details.busy
-                                    horizontalAlignment: Text.AlignHCenter
-                                    text: root.showLog ? qsTr("Hide details") : qsTr("Show details")
-                                    color: detailLogArea.containsMouse ? theme.c.text : theme.c.textMuted
-                                    font.family: "Inter"
-                                    font.pixelSize: 12
-                                    font.underline: detailLogArea.containsMouse
-                                    MouseArea {
-                                        id: detailLogArea
-                                        anchors.fill: parent
-                                        anchors.margins: -4
-                                        hoverEnabled: true
-                                        cursorShape: Qt.PointingHandCursor
-                                        onClicked: root.showLog = !root.showLog
-                                    }
+                                MouseArea {
+                                    id: chipArea
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: root.variantIndex = chip.index
                                 }
                             }
-                            // Where it comes from and how it runs (only what is true for this source).
-                            Rectangle {
-                                width: parent.width
-                                height: originText.implicitHeight + 20
-                                radius: 4
-                                color: theme.c.surfaceAlt
-                                border.width: 1
-                                border.color: theme.c.border
-                                Text {
-                                    id: originText
-                                    x: 10
-                                    y: 10
-                                    width: parent.width - 20
-                                    wrapMode: Text.WordWrap
-                                    color: theme.c.textMuted
-                                    font.family: "Inter"
-                                    font.pixelSize: 12
-                                    textFormat: Text.StyledText
-                                    text: details.variant.source === "aur"
-                                          ? "<b>" + qsTr("From the AUR") + "</b><br>" + qsTr("Built on this computer from the recipe of its packager.")
-                                          : details.variant.source === "pacman"
-                                          ? "<b>" + qsTr("Native app") + "</b><br>" + qsTr("From the ChoutesOS and Arch Linux repositories; updated with the system.")
-                                          : "<b>" + qsTr("Works on ChoutesOS") + "</b><br>" + qsTr("Flatpak from Flathub; it runs in its own sandbox and updates by itself.")
-                                }
+                        }
+                    }
+                    // A part of the system: shown, but never removed here.
+                    Rectangle {
+                        width: parent.width
+                        visible: !!details.variant.system
+                        height: systemNote.implicitHeight + 24
+                        radius: 12
+                        color: theme.c.warningSoft
+                        border.width: 1
+                        border.color: theme.c.warningBorder
+                        Row {
+                            id: systemNote
+                            x: 16
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: parent.width - 32
+                            spacing: 10
+                            ChoutesGlyph {
+                                size: 16
+                                name: "shield"
+                                color: theme.c.warningText
                             }
                             Text {
-                                width: parent.width
-                                text: qsTr("Free") + "  ·  " + (details.variant.source === "aur" ? qsTr("from the AUR")
-                                      : details.variant.source === "pacman" ? qsTr("from the system repositories") : qsTr("from Flathub"))
-                                color: theme.c.textFaint
+                                width: parent.width - 26
+                                text: qsTr("This is a system package of Choutes Project. It is part of the system, so it cannot be removed. It is kept up to date with the system updates.")
+                                color: theme.c.warningText
                                 font.family: "Inter"
                                 font.pixelSize: 12
+                                wrapMode: Text.WordWrap
                             }
                         }
                     }
-                }
-                Rectangle {
-                    width: parent.width
-                    visible: details.busy && root.showLog
-                    height: Math.min(180, detailLogText.implicitHeight + 24)
-                    radius: 12
-                    color: theme.c.codeBg
-                    clip: true
-                    Text {
-                        id: detailLogText
-                        x: 12
-                        y: 12
-                        width: parent.width - 24
-                        text: backend.taskStatus + (backend.taskLog !== "" ? "\n" + backend.taskLog : "")
-                        color: theme.c.codeText
-                        font.family: "JetBrains Mono"
-                        font.pixelSize: 11
-                        wrapMode: Text.WrapAnywhere
-                    }
-                }
-                // Sources: the same application from Flathub and the system.
-                Row {
-                    spacing: 8
-                    visible: details.variants.length > 1
-                    Text {
-                        anchors.verticalCenter: parent.verticalCenter
-                        text: qsTr("Sources")
-                        color: theme.c.textFaint
-                        font.family: "Inter"
-                        font.pixelSize: 12
-                        font.weight: Font.DemiBold
-                    }
-                    Repeater {
-                        model: details.variants
-                        Rectangle {
-                            id: chip
-                            required property var modelData
-                            required property int index
-                            readonly property bool current: index === Math.min(root.variantIndex, details.variants.length - 1)
-                            width: chipText.implicitWidth + 24
-                            height: 30
-                            radius: 15
-                            color: current ? theme.c.accentSoft : chipArea.containsMouse ? theme.c.surfaceHover : theme.c.surface
-                            border.width: 1
-                            border.color: current ? theme.c.accentSoftBorder : theme.c.border
-                            Text {
-                                id: chipText
-                                anchors.centerIn: parent
-                                text: root.sourceName(chip.modelData.ref ? "flatpakref" : chip.modelData.remote === "flatpark" ? "flatpark" : chip.modelData.source) + (chip.modelData.installed && (!chip.modelData.origin || chip.modelData.source !== "flatpak"
-                                       || (chip.modelData.remote || "flathub") === chip.modelData.origin) ? " ✓" : "")
-                                color: chip.current ? theme.c.accentText : theme.c.textMuted
-                                font.family: "Inter"
-                                font.pixelSize: 12
-                                font.weight: Font.DemiBold
-                            }
-                            MouseArea {
-                                id: chipArea
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: root.variantIndex = chip.index
-                            }
-                        }
-                    }
-                }
-                // A part of the system: shown, but never removed here.
-                Rectangle {
-                    width: parent.width
-                    visible: !!details.variant.system
-                    height: systemNote.implicitHeight + 24
-                    radius: 12
-                    color: theme.c.warningSoft
-                    border.width: 1
-                    border.color: theme.c.warningBorder
-                    Row {
-                        id: systemNote
-                        x: 16
-                        anchors.verticalCenter: parent.verticalCenter
-                        width: parent.width - 32
-                        spacing: 10
-                        ChoutesGlyph {
-                            size: 16
-                            name: "shield"
-                            color: theme.c.warningText
-                        }
+                    // AUR packages (not part of the system): trusted ones get a note, new or
+                    // little-used ones a warning.
+                    Rectangle {
+                        width: parent.width
+                        visible: details.variant.source === "aur" && !details.variant.system
+                        height: aurNote.implicitHeight + 24
+                        radius: 12
+                        color: root.detail.trusted ? theme.c.surfaceAlt : theme.c.warningSoft
+                        border.width: 1
+                        border.color: root.detail.trusted ? theme.c.border : theme.c.warningBorder
                         Text {
-                            width: parent.width - 26
-                            text: qsTr("This is a system package of Choutes Project. It is part of the system, so it cannot be removed. It is kept up to date with the system updates.")
-                            color: theme.c.warningText
+                            id: aurNote
+                            x: 16
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: parent.width - 32
+                            text: root.detail.trusted
+                                  ? qsTr("This package comes from the AUR. It has been used by many people for a long time and has a maintainer. It is built on this computer, which takes a few minutes.")
+                                  : qsTr("Be careful: this AUR package is new, used by few people, or has no maintainer. Harmful packages have appeared in the AUR this way. Install it only if you know and trust it; it is built on this computer.")
+                            color: root.detail.trusted ? theme.c.textMuted : theme.c.warningText
                             font.family: "Inter"
                             font.pixelSize: 12
                             wrapMode: Text.WordWrap
                         }
                     }
-                }
-                // AUR packages (not part of the system): trusted ones get a note, new or
-                // little-used ones a warning.
-                Rectangle {
-                    width: parent.width
-                    visible: details.variant.source === "aur" && !details.variant.system
-                    height: aurNote.implicitHeight + 24
-                    radius: 12
-                    color: root.detail.trusted ? theme.c.surfaceAlt : theme.c.warningSoft
-                    border.width: 1
-                    border.color: root.detail.trusted ? theme.c.border : theme.c.warningBorder
-                    Text {
-                        id: aurNote
-                        x: 16
-                        anchors.verticalCenter: parent.verticalCenter
-                        width: parent.width - 32
-                        text: root.detail.trusted
-                              ? qsTr("This package comes from the AUR. It has been used by many people for a long time and has a maintainer. It is built on this computer, which takes a few minutes.")
-                              : qsTr("Be careful: this AUR package is new, used by few people, or has no maintainer. Harmful packages have appeared in the AUR this way. Install it only if you know and trust it; it is built on this computer.")
-                        color: root.detail.trusted ? theme.c.textMuted : theme.c.warningText
-                        font.family: "Inter"
-                        font.pixelSize: 12
-                        wrapMode: Text.WordWrap
-                    }
-                }
-                // Screenshots.
-                Item {
-                    id: shotsBox
-                    width: parent.width
-                    height: (root.detail.screenshots || []).length > 0 ? 340 : 0
-                    visible: height > 0
-                    ListView {
-                        id: shots
-                        anchors.fill: parent
-                        orientation: ListView.Horizontal
-                        spacing: 14
-                        clip: true
-                        boundsBehavior: Flickable.StopAtBounds
-                        highlightMoveDuration: 250
-                        model: root.detail.screenshots || []
-                        delegate: Rectangle {
-                            id: shot
-                            required property string modelData
-                            required property int index
-                            width: 560
-                            height: shots.height
-                            radius: 14
-                            color: theme.c.surfaceAlt
-                            border.width: 1
-                            border.color: shotArea.containsMouse ? theme.c.accentSoftBorder : theme.c.border
-                            clip: true
-                            Image {
-                                id: shotImage
-                                anchors.fill: parent
-                                anchors.margins: 1
-                                source: shot.modelData
-                                fillMode: Image.PreserveAspectFit
-                                asynchronous: true
-                                smooth: true
-                                mipmap: true
-                                sourceSize.width: 1120
-                            }
-                            Text {
-                                anchors.centerIn: parent
-                                visible: shotImage.status !== Image.Ready
-                                text: shotImage.status === Image.Loading ? qsTr("Loading…") : qsTr("No picture")
-                                color: theme.c.textFaint
-                                font.family: "Inter"
-                                font.pixelSize: 12
-                            }
-                            MouseArea {
-                                id: shotArea
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: {
-                                    root.shotList = root.detail.screenshots || [];
-                                    root.shotIndex = shot.index;
-                                }
-                            }
-                        }
-                    }
-                    // Arrows: one screenshot to the left or the right.
-                    Repeater {
-                        model: [-1, 1]
-                        Rectangle {
-                            id: arrow
-                            required property int modelData
-                            readonly property bool can: arrow.modelData < 0 ? !shots.atXBeginning : !shots.atXEnd
-                            x: arrow.modelData < 0 ? 12 : shotsBox.width - width - 12
-                            anchors.verticalCenter: parent.verticalCenter
-                            width: 44
-                            height: 44
-                            radius: 8
-                            visible: shots.contentWidth > shots.width + 4
-                            opacity: arrow.can ? 1 : 0.35
-                            color: arrowArea.containsMouse && arrow.can ? theme.c.accent : theme.c.raised
-                            border.width: 1
-                            border.color: theme.c.border
-                            ChoutesGlyph {
-                                anchors.centerIn: parent
-                                name: "chevronRight"
-                                size: 20
-                                rotation: arrow.modelData < 0 ? 180 : 0
-                                color: arrowArea.containsMouse && arrow.can ? "#FFFFFF" : theme.c.text
-                            }
-                            MouseArea {
-                                id: arrowArea
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                cursorShape: arrow.can ? Qt.PointingHandCursor : Qt.ArrowCursor
-                                onClicked: {
-                                    if (!arrow.can)
-                                        return;
-                                    var step = 574 * arrow.modelData;
-                                    shots.contentX = Math.max(0, Math.min(shots.contentWidth - shots.width, shots.contentX + step));
-                                }
-                            }
-                        }
-                    }
-                }
-                SectionTitle {
-                    visible: (root.detail.description || "") !== ""
-                    text: qsTr("About")
-                }
-                Text {
-                    width: parent.width
-                    visible: text !== ""
-                    text: root.detail.description || ""
-                    textFormat: Text.PlainText
-                    color: theme.c.textMuted
-                    font.family: "Inter"
-                    font.pixelSize: 14
-                    lineHeight: 1.3
-                    wrapMode: Text.WordWrap
-                }
-                // Ratings and reviews (pack 220): from the Open Desktop Ratings Service, the reviews
-                // of GNOME Software and KDE Discover; Flatpak applications only.
-                Column {
-                    id: reviewsBox
-                    readonly property string appId: details.variant.source === "flatpak" ? (details.variant.id || "") : ""
-                    readonly property var info: JSON.parse(backend.reviewsInfo || "{}")
-                    readonly property bool mine: reviewsBox.info.id === reviewsBox.appId
-                    readonly property var ratings: reviewsBox.mine ? (reviewsBox.info.ratings || {}) : {}
-                    readonly property int total: reviewsBox.ratings.total || 0
-                    readonly property real average: {
-                        var sum = 0, n = 0;
-                        for (var s = 1; s <= 5; s++) {
-                            var c = reviewsBox.ratings["star" + s] || 0;
-                            sum += s * c;
-                            n += c;
-                        }
-                        return n > 0 ? sum / n : 0;
-                    }
-                    readonly property var entries: reviewsBox.mine ? (reviewsBox.info.reviews || []) : []
-                    function stars(value) {
-                        var full = Math.round(value), out = "";
-                        for (var i = 1; i <= 5; i++) out += i <= full ? "★" : "☆";
-                        return out;
-                    }
-                    width: parent.width
-                    visible: reviewsBox.appId !== ""
-                    spacing: 10
-                    onAppIdChanged: if (reviewsBox.appId !== "") backend.loadReviews(reviewsBox.appId)
-                    Component.onCompleted: if (reviewsBox.appId !== "") backend.loadReviews(reviewsBox.appId)
-                    SectionTitle { text: qsTr("Ratings and reviews") }
-                    Text {
-                        visible: !reviewsBox.mine || reviewsBox.info.loading === true
-                        text: qsTr("Reading the reviews…")
-                        color: theme.c.textMuted
-                        font.family: "Inter"
-                        font.pixelSize: 13
-                    }
-                    Text {
-                        visible: reviewsBox.mine && reviewsBox.info.loading !== true && reviewsBox.total === 0 && reviewsBox.entries.length === 0
+                    // Screenshots.
+                    Item {
+                        id: shotsBox
                         width: parent.width
-                        text: (reviewsBox.info.error || "") !== "" ? reviewsBox.info.error : qsTr("No reviews yet.")
-                        color: theme.c.textMuted
-                        font.family: "Inter"
-                        font.pixelSize: 13
-                        wrapMode: Text.WordWrap
-                    }
-                    Row {
-                        visible: reviewsBox.total > 0
-                        spacing: 18
-                        Column {
-                            spacing: 2
-                            Text {
-                                text: reviewsBox.average.toFixed(1)
-                                color: theme.c.text
-                                font.family: "Inter"
-                                font.pixelSize: 40
-                                font.weight: Font.Bold
-                            }
-                            Text {
-                                text: reviewsBox.stars(reviewsBox.average)
-                                color: theme.c.accent
-                                font.pixelSize: 16
-                            }
-                            Text {
-                                text: qsTr("%n rating(s)", "", reviewsBox.total)
-                                color: theme.c.textMuted
-                                font.family: "Inter"
-                                font.pixelSize: 12
+                        height: (root.detail.screenshots || []).length > 0 ? 340 : 0
+                        visible: height > 0
+                        ListView {
+                            id: shots
+                            anchors.fill: parent
+                            orientation: ListView.Horizontal
+                            spacing: 14
+                            clip: true
+                            boundsBehavior: Flickable.StopAtBounds
+                            highlightMoveDuration: 250
+                            model: root.detail.screenshots || []
+                            delegate: Rectangle {
+                                id: shot
+                                required property string modelData
+                                required property int index
+                                width: 560
+                                height: shots.height
+                                radius: 14
+                                color: theme.c.surfaceAlt
+                                border.width: 1
+                                border.color: shotArea.containsMouse ? theme.c.accentSoftBorder : theme.c.border
+                                clip: true
+                                Image {
+                                    id: shotImage
+                                    anchors.fill: parent
+                                    anchors.margins: 1
+                                    source: shot.modelData
+                                    fillMode: Image.PreserveAspectFit
+                                    asynchronous: true
+                                    smooth: true
+                                    mipmap: true
+                                    sourceSize.width: 1120
+                                }
+                                Text {
+                                    anchors.centerIn: parent
+                                    visible: shotImage.status !== Image.Ready
+                                    text: shotImage.status === Image.Loading ? qsTr("Loading…") : qsTr("No picture")
+                                    color: theme.c.textFaint
+                                    font.family: "Inter"
+                                    font.pixelSize: 12
+                                }
+                                MouseArea {
+                                    id: shotArea
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: {
+                                        root.shotList = root.detail.screenshots || [];
+                                        root.shotIndex = shot.index;
+                                    }
+                                }
                             }
                         }
-                        Column {
-                            anchors.verticalCenter: parent.verticalCenter
-                            spacing: 4
-                            Repeater {
-                                model: [5, 4, 3, 2, 1]
-                                delegate: Row {
-                                    required property int modelData
-                                    spacing: 8
+                        // Arrows: one screenshot to the left or the right.
+                        Repeater {
+                            model: [-1, 1]
+                            Rectangle {
+                                id: arrow
+                                required property int modelData
+                                readonly property bool can: arrow.modelData < 0 ? !shots.atXBeginning : !shots.atXEnd
+                                x: arrow.modelData < 0 ? 12 : shotsBox.width - width - 12
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: 44
+                                height: 44
+                                radius: 12
+                                visible: shots.contentWidth > shots.width + 4
+                                opacity: arrow.can ? 1 : 0.35
+                                color: arrowArea.containsMouse && arrow.can ? theme.c.accent : theme.c.raised
+                                border.width: 1
+                                border.color: theme.c.border
+                                ChoutesGlyph {
+                                    anchors.centerIn: parent
+                                    name: "chevronRight"
+                                    size: 20
+                                    rotation: arrow.modelData < 0 ? 180 : 0
+                                    color: arrowArea.containsMouse && arrow.can ? "#FFFFFF" : theme.c.text
+                                }
+                                MouseArea {
+                                    id: arrowArea
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: arrow.can ? Qt.PointingHandCursor : Qt.ArrowCursor
+                                    onClicked: {
+                                        if (!arrow.can)
+                                            return;
+                                        var step = 574 * arrow.modelData;
+                                        shots.contentX = Math.max(0, Math.min(shots.contentWidth - shots.width, shots.contentX + step));
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    SectionTitle {
+                        visible: (root.detail.description || "") !== ""
+                        text: qsTr("About")
+                    }
+                    Text {
+                        width: parent.width
+                        visible: text !== ""
+                        text: root.detail.description || ""
+                        textFormat: Text.PlainText
+                        color: theme.c.textMuted
+                        font.family: "Inter"
+                        font.pixelSize: 14
+                        lineHeight: 1.3
+                        wrapMode: Text.WordWrap
+                    }
+                    // Ratings and reviews (pack 220): from the Open Desktop Ratings Service, the reviews
+                    // of GNOME Software and KDE Discover; Flatpak applications only.
+                    Column {
+                        id: reviewsBox
+                        readonly property string appId: details.variant.source === "flatpak" ? (details.variant.id || "") : ""
+                        readonly property var info: JSON.parse(backend.reviewsInfo || "{}")
+                        readonly property bool mine: reviewsBox.info.id === reviewsBox.appId
+                        readonly property var ratings: reviewsBox.mine ? (reviewsBox.info.ratings || {}) : {}
+                        readonly property int total: reviewsBox.ratings.total || 0
+                        readonly property real average: {
+                            var sum = 0, n = 0;
+                            for (var s = 1; s <= 5; s++) {
+                                var c = reviewsBox.ratings["star" + s] || 0;
+                                sum += s * c;
+                                n += c;
+                            }
+                            return n > 0 ? sum / n : 0;
+                        }
+                        readonly property var entries: reviewsBox.mine ? (reviewsBox.info.reviews || []) : []
+                        function stars(value) {
+                            var full = Math.round(value), out = "";
+                            for (var i = 1; i <= 5; i++) out += i <= full ? "★" : "☆";
+                            return out;
+                        }
+                        width: parent.width
+                        visible: reviewsBox.appId !== ""
+                        spacing: 10
+                        onAppIdChanged: if (reviewsBox.appId !== "") backend.loadReviews(reviewsBox.appId)
+                        Component.onCompleted: if (reviewsBox.appId !== "") backend.loadReviews(reviewsBox.appId)
+                        SectionTitle { text: qsTr("Ratings and reviews") }
+                        Text {
+                            visible: !reviewsBox.mine || reviewsBox.info.loading === true
+                            text: qsTr("Reading the reviews…")
+                            color: theme.c.textMuted
+                            font.family: "Inter"
+                            font.pixelSize: 13
+                        }
+                        Text {
+                            visible: reviewsBox.mine && reviewsBox.info.loading !== true && reviewsBox.total === 0 && reviewsBox.entries.length === 0
+                            width: parent.width
+                            text: (reviewsBox.info.error || "") !== "" ? reviewsBox.info.error : qsTr("No reviews yet.")
+                            color: theme.c.textMuted
+                            font.family: "Inter"
+                            font.pixelSize: 13
+                            wrapMode: Text.WordWrap
+                        }
+                        Row {
+                            visible: reviewsBox.total > 0
+                            spacing: 18
+                            Column {
+                                spacing: 2
+                                Text {
+                                    text: reviewsBox.average.toFixed(1)
+                                    color: theme.c.text
+                                    font.family: "Inter"
+                                    font.pixelSize: 40
+                                    font.weight: Font.Bold
+                                }
+                                Text {
+                                    text: reviewsBox.stars(reviewsBox.average)
+                                    color: theme.c.accent
+                                    font.pixelSize: 16
+                                }
+                                Text {
+                                    text: qsTr("%n rating(s)", "", reviewsBox.total)
+                                    color: theme.c.textMuted
+                                    font.family: "Inter"
+                                    font.pixelSize: 12
+                                }
+                            }
+                            Column {
+                                anchors.verticalCenter: parent.verticalCenter
+                                spacing: 4
+                                Repeater {
+                                    model: [5, 4, 3, 2, 1]
+                                    delegate: Row {
+                                        required property int modelData
+                                        spacing: 8
+                                        Text {
+                                            width: 14
+                                            text: String(modelData)
+                                            color: theme.c.textMuted
+                                            font.family: "Inter"
+                                            font.pixelSize: 11
+                                        }
+                                        Rectangle {
+                                            anchors.verticalCenter: parent.verticalCenter
+                                            width: 180
+                                            height: 6
+                                            radius: 3
+                                            color: theme.c.border
+                                            Rectangle {
+                                                width: reviewsBox.total > 0 ? parent.width * (reviewsBox.ratings["star" + modelData] || 0) / reviewsBox.total : 0
+                                                height: parent.height
+                                                radius: 3
+                                                color: theme.c.accent
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        Repeater {
+                            model: reviewsBox.entries
+                            delegate: Rectangle {
+                                id: review
+                                required property var modelData
+                                width: reviewsBox.width
+                                height: reviewCol.implicitHeight + 28
+                                radius: 14
+                                color: theme.c.surface
+                                border.width: 1
+                                border.color: theme.c.border
+                                Column {
+                                    id: reviewCol
+                                    x: 16
+                                    y: 14
+                                    width: parent.width - 32
+                                    spacing: 4
                                     Text {
-                                        width: 14
-                                        text: String(modelData)
+                                        text: reviewsBox.stars((review.modelData.rating || 0) / 20)
+                                        color: theme.c.accent
+                                        font.pixelSize: 13
+                                    }
+                                    Text {
+                                        width: parent.width
+                                        text: review.modelData.summary || ""
+                                        textFormat: Text.PlainText
+                                        color: theme.c.text
+                                        font.family: "Inter"
+                                        font.pixelSize: 14
+                                        font.weight: Font.DemiBold
+                                        wrapMode: Text.WordWrap
+                                    }
+                                    Text {
+                                        width: parent.width
+                                        visible: text !== ""
+                                        text: review.modelData.description || ""
+                                        textFormat: Text.PlainText
                                         color: theme.c.textMuted
+                                        font.family: "Inter"
+                                        font.pixelSize: 13
+                                        lineHeight: 1.2
+                                        wrapMode: Text.WordWrap
+                                    }
+                                    Text {
+                                        text: [review.modelData.user, review.modelData.date, review.modelData.version ? qsTr("version %1").arg(review.modelData.version) : ""]
+                                              .filter(function (x) { return x; }).join("  ·  ")
+                                        color: theme.c.textFaint
                                         font.family: "Inter"
                                         font.pixelSize: 11
                                     }
-                                    Rectangle {
-                                        anchors.verticalCenter: parent.verticalCenter
-                                        width: 180
-                                        height: 6
-                                        radius: 3
-                                        color: theme.c.border
-                                        Rectangle {
-                                            width: reviewsBox.total > 0 ? parent.width * (reviewsBox.ratings["star" + modelData] || 0) / reviewsBox.total : 0
-                                            height: parent.height
-                                            radius: 3
-                                            color: theme.c.accent
+                                }
+                            }
+                        }
+                    }
+                    SectionTitle { text: qsTr("Information") }
+                    Flow {
+                        width: parent.width
+                        spacing: 12
+                        Fact { maxWidth: content.width; label: qsTr("Developer"); value: details.variant.source === "aur" ? "" : (root.detail.developer || "") }
+                        Fact { maxWidth: content.width; label: qsTr("Maintainer"); value: details.variant.source === "aur" ? (root.detail.developer || "") : "" }
+                        Fact { maxWidth: content.width; label: qsTr("Version"); value: details.variant.version || root.detail.version || "" }
+                        Fact { maxWidth: content.width; label: qsTr("Source"); value: details.variant.source ? (details.variant.ref ? qsTr("Flatpak repository of the developer")
+                                                                                                             : details.variant.source === "winboat" ? qsTr("AppImage of its developers (GitHub)")
+                                                                                                             : root.sourceName(details.variant.source)) : "" }
+                        Fact { maxWidth: content.width; label: qsTr("Package"); value: details.variant.id || "" }
+                        Fact { maxWidth: content.width; label: qsTr("License"); value: (root.detail.license || "").replace("LicenseRef-proprietary", qsTr("Proprietary")) }
+                        Fact { maxWidth: content.width; label: qsTr("Votes"); value: details.variant.source === "aur" && root.detail.votes ? String(root.detail.votes) : "" }
+                        Fact { maxWidth: content.width; label: qsTr("Last updated"); value: details.variant.source === "aur" ? (root.detail.updated || "") : "" }
+                    }
+                    // What the application may use (installed Flatpak applications).
+                    Column {
+                        id: permissions
+                        readonly property var list: details.variant.source === "flatpak" && !!details.variant.installed && !!details.variant.id
+                                                    ? JSON.parse(backend.storePermissions(details.variant.id)) : []
+                        width: parent.width
+                        visible: permissions.list.length > 0
+                        spacing: 10
+                        SectionTitle { text: qsTr("Permissions") }
+                        Text {
+                            width: parent.width
+                            text: qsTr("What this application may use on your computer. Orange ones reach further than most applications need.")
+                            color: theme.c.textMuted
+                            font.family: "Inter"
+                            font.pixelSize: 12
+                            wrapMode: Text.WordWrap
+                        }
+                        Flow {
+                            width: parent.width
+                            spacing: 8
+                            Repeater {
+                                model: permissions.list
+                                Rectangle {
+                                    id: perm
+                                    required property var modelData
+                                    width: permRow.implicitWidth + 24
+                                    height: 36
+                                    radius: 12
+                                    color: perm.modelData.warn ? theme.c.warningSoft : theme.c.surface
+                                    border.width: 1
+                                    border.color: perm.modelData.warn ? theme.c.warningBorder : theme.c.border
+                                    Row {
+                                        id: permRow
+                                        anchors.centerIn: parent
+                                        spacing: 8
+                                        ChoutesGlyph {
+                                            anchors.verticalCenter: parent.verticalCenter
+                                            name: perm.modelData.glyph
+                                            size: 15
+                                            color: perm.modelData.warn ? theme.c.warningText : theme.c.accentText
+                                        }
+                                        Text {
+                                            anchors.verticalCenter: parent.verticalCenter
+                                            text: perm.modelData.text
+                                            color: perm.modelData.warn ? theme.c.warningText : theme.c.text
+                                            font.family: "Inter"
+                                            font.pixelSize: 12
+                                            font.weight: Font.Medium
                                         }
                                     }
                                 }
                             }
                         }
                     }
-                    Repeater {
-                        model: reviewsBox.entries
-                        delegate: Rectangle {
-                            id: review
-                            required property var modelData
-                            width: reviewsBox.width
-                            height: reviewCol.implicitHeight + 28
-                            radius: 14
-                            color: theme.c.surface
-                            border.width: 1
-                            border.color: theme.c.border
-                            Column {
-                                id: reviewCol
-                                x: 16
-                                y: 14
-                                width: parent.width - 32
-                                spacing: 4
-                                Text {
-                                    text: reviewsBox.stars((review.modelData.rating || 0) / 20)
-                                    color: theme.c.accent
-                                    font.pixelSize: 13
-                                }
-                                Text {
-                                    width: parent.width
-                                    text: review.modelData.summary || ""
-                                    textFormat: Text.PlainText
-                                    color: theme.c.text
-                                    font.family: "Inter"
-                                    font.pixelSize: 14
-                                    font.weight: Font.DemiBold
-                                    wrapMode: Text.WordWrap
-                                }
-                                Text {
-                                    width: parent.width
-                                    visible: text !== ""
-                                    text: review.modelData.description || ""
-                                    textFormat: Text.PlainText
-                                    color: theme.c.textMuted
-                                    font.family: "Inter"
-                                    font.pixelSize: 13
-                                    lineHeight: 1.2
-                                    wrapMode: Text.WordWrap
-                                }
-                                Text {
-                                    text: [review.modelData.user, review.modelData.date, review.modelData.version ? qsTr("version %1").arg(review.modelData.version) : ""]
-                                          .filter(function (x) { return x; }).join("  ·  ")
-                                    color: theme.c.textFaint
-                                    font.family: "Inter"
-                                    font.pixelSize: 11
-                                }
-                            }
-                        }
+                    ChoutesButton {
+                        visible: (root.detail.homepage || "") !== ""
+                        label: qsTr("Website")
+                        glyph: "globe"
+                        onActivated: backend.openUrl(root.detail.homepage)
                     }
-                }
-                SectionTitle { text: qsTr("Information") }
-                Flow {
-                    width: parent.width
-                    spacing: 12
-                    Fact { maxWidth: content.width; label: qsTr("Developer"); value: details.variant.source === "aur" ? "" : (root.detail.developer || "") }
-                    Fact { maxWidth: content.width; label: qsTr("Maintainer"); value: details.variant.source === "aur" ? (root.detail.developer || "") : "" }
-                    Fact { maxWidth: content.width; label: qsTr("Version"); value: details.variant.version || root.detail.version || "" }
-                    Fact { maxWidth: content.width; label: qsTr("Source"); value: details.variant.source ? (details.variant.ref ? qsTr("Flatpak repository of the developer")
-                                                                                                         : details.variant.source === "winboat" ? qsTr("AppImage of its developers (GitHub)")
-                                                                                                         : root.sourceName(details.variant.source)) : "" }
-                    Fact { maxWidth: content.width; label: qsTr("Package"); value: details.variant.id || "" }
-                    Fact { maxWidth: content.width; label: qsTr("License"); value: (root.detail.license || "").replace("LicenseRef-proprietary", qsTr("Proprietary")) }
-                    Fact { maxWidth: content.width; label: qsTr("Votes"); value: details.variant.source === "aur" && root.detail.votes ? String(root.detail.votes) : "" }
-                    Fact { maxWidth: content.width; label: qsTr("Last updated"); value: details.variant.source === "aur" ? (root.detail.updated || "") : "" }
-                }
-                // What the application may use (installed Flatpak applications).
-                Column {
-                    id: permissions
-                    readonly property var list: details.variant.source === "flatpak" && !!details.variant.installed && !!details.variant.id
-                                                ? JSON.parse(backend.storePermissions(details.variant.id)) : []
-                    width: parent.width
-                    visible: permissions.list.length > 0
-                    spacing: 10
-                    SectionTitle { text: qsTr("Permissions") }
-                    Text {
-                        width: parent.width
-                        text: qsTr("What this application may use on your computer. Orange ones reach further than most applications need.")
-                        color: theme.c.textMuted
-                        font.family: "Inter"
-                        font.pixelSize: 12
-                        wrapMode: Text.WordWrap
-                    }
-                    Flow {
-                        width: parent.width
-                        spacing: 8
-                        Repeater {
-                            model: permissions.list
-                            Rectangle {
-                                id: perm
-                                required property var modelData
-                                width: permRow.implicitWidth + 24
-                                height: 36
-                                radius: 8
-                                color: perm.modelData.warn ? theme.c.warningSoft : theme.c.surface
-                                border.width: 1
-                                border.color: perm.modelData.warn ? theme.c.warningBorder : theme.c.border
-                                Row {
-                                    id: permRow
-                                    anchors.centerIn: parent
-                                    spacing: 8
-                                    ChoutesGlyph {
-                                        anchors.verticalCenter: parent.verticalCenter
-                                        name: perm.modelData.glyph
-                                        size: 15
-                                        color: perm.modelData.warn ? theme.c.warningText : theme.c.accentText
-                                    }
-                                    Text {
-                                        anchors.verticalCenter: parent.verticalCenter
-                                        text: perm.modelData.text
-                                        color: perm.modelData.warn ? theme.c.warningText : theme.c.text
-                                        font.family: "Inter"
-                                        font.pixelSize: 12
-                                        font.weight: Font.Medium
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-                ChoutesButton {
-                    visible: (root.detail.homepage || "") !== ""
-                    label: qsTr("Website")
-                    glyph: "globe"
-                    onActivated: backend.openUrl(root.detail.homepage)
                 }
             }
 
@@ -3778,7 +3785,7 @@ Window {
                     width: parent.width
                     visible: backend.releaseUpdate !== "" && !root.done
                     height: releaseRow.implicitHeight + 36
-                    radius: 8
+                    radius: 12
                     color: theme.c.warningSoft
                     border.width: 1
                     border.color: theme.c.warningBorder
@@ -3824,7 +3831,7 @@ Window {
                 Rectangle {
                     width: parent.width
                     height: 112
-                    radius: 8
+                    radius: 12
                     gradient: Gradient {
                         orientation: Gradient.Horizontal
                         GradientStop { position: 0.0; color: theme.c.heroTop }
@@ -3903,7 +3910,7 @@ Window {
                     width: parent.width
                     visible: backend.updateWaiting && backend.task === "" && !(root.done && backend.restartNeeded)
                     height: waitRow.implicitHeight + 32
-                    radius: 8
+                    radius: 12
                     color: theme.c.accentSoft
                     border.width: 1
                     border.color: theme.c.accentSoftBorder
@@ -3963,7 +3970,7 @@ Window {
                     width: parent.width
                     visible: backend.taskResult !== "" && backend.task === ""
                     height: resultRow.implicitHeight + 32
-                    radius: 8
+                    radius: 12
                     color: root.done ? theme.c.successSoft : theme.c.warningSoft
                     border.width: 1
                     border.color: root.done ? theme.c.successBorder : theme.c.warningBorder
@@ -4104,7 +4111,7 @@ Window {
                 Rectangle {
                     width: parent.width
                     height: historyColumn.implicitHeight + 36
-                    radius: 8
+                    radius: 12
                     color: theme.c.surface
                     border.width: 1
                     border.color: theme.c.border
@@ -4348,7 +4355,7 @@ Window {
         y: shown ? taskBar.y - height - 20 : root.height + 8
         width: selectRow.implicitWidth + 36
         height: 64
-        radius: 8
+        radius: 12
         color: theme.c.surface
         border.width: 1
         border.color: theme.c.accentSoftBorder
@@ -4430,7 +4437,7 @@ Window {
             anchors.centerIn: parent
             width: Math.min(parent.width - 80, 500)
             height: confirmColumn.implicitHeight + 56
-            radius: 8
+            radius: 12
             color: theme.c.surface
             border.width: 1
             border.color: theme.c.border
@@ -4533,7 +4540,7 @@ Window {
             anchors.centerIn: parent
             width: Math.min(parent.width - 80, 540)
             height: aurAskColumn.implicitHeight + 56
-            radius: 8
+            radius: 12
             color: theme.c.surface
             border.width: 1
             border.color: theme.c.warningBorder
@@ -4616,7 +4623,7 @@ Window {
             anchors.centerIn: parent
             width: Math.min(parent.width - 80, 540)
             height: appImageAsk.implicitHeight + 56
-            radius: 8
+            radius: 12
             color: theme.c.surface
             border.width: 1
             border.color: theme.c.border
@@ -4634,7 +4641,7 @@ Window {
                         id: askPlate
                         width: 76
                         height: 76
-                        radius: 8
+                        radius: 12
                         color: theme.c.surfaceAlt
                         border.width: 1
                         border.color: theme.c.divider
@@ -4736,7 +4743,7 @@ Window {
             anchors.centerIn: parent
             width: Math.min(parent.width - 80, 500)
             height: editColumn.implicitHeight + 56
-            radius: 8
+            radius: 12
             color: theme.c.surface
             border.width: 1
             border.color: theme.c.border
@@ -4762,7 +4769,7 @@ Window {
                         id: editPlate
                         width: 96
                         height: 96
-                        radius: 8
+                        radius: 12
                         color: theme.c.surfaceAlt
                         border.width: 1
                         border.color: theme.c.divider
@@ -4891,7 +4898,7 @@ Window {
             anchors.centerIn: parent
             width: Math.min(parent.width - 80, 580)
             height: winboatColumn.implicitHeight + 56
-            radius: 8
+            radius: 12
             color: theme.c.surface
             border.width: 1
             border.color: theme.c.border
@@ -4993,7 +5000,7 @@ Window {
             anchors.bottomMargin: 18
             width: Math.min(parent.width - 40, 640)
             height: Math.min(parent.height - 120, jobsColumn.implicitHeight + 44)
-            radius: 8
+            radius: 12
             color: theme.c.surface
             border.width: 1
             border.color: theme.c.border
@@ -5138,7 +5145,7 @@ Window {
         y: root.toastOpen ? root.height - height - 24 : root.height + 8
         width: Math.min(flick.width - 72, toastLabel.implicitWidth + 48)
         height: 46
-        radius: 8
+        radius: 12
         color: toast.good ? theme.c.successSoft : toast.cancelled ? theme.c.raised : theme.c.warningSoft
         border.width: 1
         border.color: toast.good ? theme.c.successBorder : toast.cancelled ? theme.c.borderStrong : theme.c.warningBorder
@@ -5217,7 +5224,7 @@ Window {
                 anchors.verticalCenter: parent.verticalCenter
                 width: 56
                 height: 56
-                radius: 8
+                radius: 12
                 visible: bigArrow.can
                 color: bigArrowArea.containsMouse ? theme.c.accent : "#33FFFFFF"
                 ChoutesGlyph {
@@ -5242,7 +5249,7 @@ Window {
             anchors.margins: 24
             width: 44
             height: 44
-            radius: 8
+            radius: 12
             color: closeArea.containsMouse ? theme.c.danger : "#33FFFFFF"
             ChoutesGlyph {
                 anchors.centerIn: parent

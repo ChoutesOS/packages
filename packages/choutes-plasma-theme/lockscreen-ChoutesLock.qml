@@ -377,7 +377,7 @@ Item {
                     id: time
                     text: root.clockText(clock.now)
                     color: root.text
-                    font.family: "Inter"
+                    font.family: "Poppins"     // pack 324: lock screen fonts
                     font.pixelSize: root.px(120)
                     font.weight: Font.DemiBold
                 }
@@ -545,7 +545,7 @@ Item {
                     id: field
                     width: parent.width
                     height: root.px(44)
-                    radius: root.px(4)
+                    radius: root.px(12)
                     color: password.activeFocus ? root.fieldFocus : root.field
                     border.width: password.activeFocus || root.failed ? 2 : 1
                     border.color: root.failed ? root.danger : password.activeFocus ? root.accent : root.line

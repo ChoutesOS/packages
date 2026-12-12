@@ -116,12 +116,12 @@ Window {
             Rectangle {
                 width: parent.width
                 height: 150
-                radius: 24
+                radius: 20
                 clip: true
                 gradient: Gradient {
                     orientation: Gradient.Horizontal
-                    GradientStop { position: 0.0; color: "#0F5132" }
-                    GradientStop { position: 1.0; color: "#1FA463" }
+                    GradientStop { position: 0.0; color: "#24164A" }
+                    GradientStop { position: 1.0; color: "#152056" }
                 }
                 Rectangle {
                     x: parent.width - 200

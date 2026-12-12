@@ -202,13 +202,13 @@ Window {
         anchors.rightMargin: 24
         anchors.topMargin: 12
         height: 184
-        radius: 24
+        radius: 20
         clip: true
         // A blue banner (Drivers), with white text in the dark and in the light colours.
         gradient: Gradient {
             orientation: Gradient.Horizontal
-            GradientStop { position: 0.0; color: "#0F2E73" }
-            GradientStop { position: 1.0; color: "#2F6FE4" }
+            GradientStop { position: 0.0; color: "#24164A" }
+            GradientStop { position: 1.0; color: "#152056" }
         }
 
         // Ring: turns while the hardware and the repositories are checked, then shows the result.

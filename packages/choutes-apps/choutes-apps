@@ -5260,10 +5260,14 @@ def _tm_desktop_names():
                    str(Path.home() / ".local/share/applications"), "/var/lib/choutes/app-names/applications"):
         for f in sorted(Path(folder).glob("*.desktop")) if Path(folder).is_dir() else []:
             name = icon = exe = ""
+            hidden = False
             try:
                 for line in f.read_text(errors="replace").splitlines():
                     if line.startswith("[") and line.strip() != "[Desktop Entry]":
                         break
+                    # Services with a launcher only for the system (portals, wallet, location agents) are not apps.
+                    if line.strip() in ("NoDisplay=true", "Hidden=true") or line.startswith("X-KDE-Wayland-Interfaces="):
+                        hidden = True
                     if line.startswith("Name="):
                         name = line[5:].strip()
                     elif line.startswith("Icon="):
@@ -5275,8 +5279,8 @@ def _tm_desktop_names():
                             exe = next((Path(p).name for p in parts[1:] if not p.startswith("-") and "=" not in p and p != "run"), exe)
             except OSError:
                 continue
-            if exe and name:
-                names[exe] = (name, icon)
+            if exe and name and not hidden:
+                names.setdefault(exe, (name, icon))
     _TM["names"] = names
     return names
 
@@ -5347,6 +5351,22 @@ def tm_sample():
                       "user": uid_names[uid], "mine": uid == myuid, "state": state, "threads": threads,
                       "cpu": round(pcpu, 1), "mem": rss, "cmd": cmd[:300] or f"[{comm}]"})
     _TM["procs"] = seen
+    # One row per app (its processes added up); the background processes stay one row each.
+    groups, rest = {}, []
+    for p in procs:
+        if p["app"]:
+            g = groups.get(p["name"])
+            if g is None:
+                g = groups[p["name"]] = dict(p, pids=[], count=0, cpu=0.0, mem=0, threads=0)
+            g["pids"].append(p["pid"])
+            g["count"] += 1
+            g["cpu"] = round(g["cpu"] + p["cpu"], 1)
+            g["mem"] += p["mem"]
+            g["threads"] += p["threads"]
+            g["pid"] = min(g["pid"], p["pid"])
+        else:
+            rest.append(p)
+    grouped = list(groups.values()) + rest
     # Disk: bytes read and written per second over all whole disks.
     sectors = 0
     for line in _tm_read("/proc/diskstats").splitlines():
@@ -5395,7 +5415,7 @@ def tm_sample():
             "memTotal": mem_total, "memUsed": mem_used, "swapTotal": swap_total, "swapUsed": swap_used,
             "disk": disk_rate, "netRx": net_rx, "netTx": net_tx, "gpu": gpu, "gpuName": gpu_name,
             "uptime": int(uptime), "processes": len(procs), "threads": sum(p["threads"] for p in procs),
-            "history": h, "procs": procs}
+            "history": h, "procs": grouped, "all": procs}
 
 
 def tm_startup():
@@ -6186,6 +6206,16 @@ def main():
         def tmRunTask(self):
             subprocess.Popen(["krunner"], start_new_session=True, stdin=subprocess.DEVNULL,
                              stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+        @pyqtSlot(str, bool, result=str)
+        def tmEndMany(self, pids, force):
+            """End task on an app: every process of it (the list of its process numbers, JSON)."""
+            try:
+                numbers = [int(x) for x in json.loads(pids)]
+            except (ValueError, TypeError):
+                return "Nothing to end."
+            problems = [m for m in (self.tmEnd(n, force) for n in numbers) if m and "already ended" not in m]
+            return problems[0] if problems else ""
 
         # ===== ChoutesOS Settings (pack 310) =====
         overviewChanged = pyqtSignal()
@@ -8988,7 +9018,8 @@ def main():
               "cleaner": "Cleaner", "reset": "Reset System", "whatsnew": "What's New",
               "setup": "Choutes Project Setup", "kernel": "Kernel Manager", "games": "Game Center",
               "restore": "Restore Points", "health": "System Health", "windows": "Windows App Support", "settings": "Settings", "android": "Android Apps", "taskmanager": "Task Manager"}
-    app = QGuiApplication(sys.argv)
+    from PyQt6.QtWidgets import QApplication   # pack 324: the KDE settings modules inside Settings need it
+    app = QApplication(sys.argv)
     app.setApplicationName(f"choutes-{app_name}")
     app.setApplicationDisplayName(titles[app_name])
     app.setDesktopFileName({"welcome": "choutes-welcome", "drivers": "choutes-drivers",

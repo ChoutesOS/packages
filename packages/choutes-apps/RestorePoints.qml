@@ -82,12 +82,12 @@ Window {
             Rectangle {
                 width: parent.width
                 height: 170
-                radius: 24
+                radius: 20
                 clip: true
                 gradient: Gradient {
                     orientation: Gradient.Horizontal
-                    GradientStop { position: 0.0; color: "#0B5E4A" }
-                    GradientStop { position: 1.0; color: "#14B8A6" }
+                    GradientStop { position: 0.0; color: "#24164A" }
+                    GradientStop { position: 1.0; color: "#152056" }
                 }
                 Rectangle { x: parent.width - 220; y: -90; width: 300; height: 300; radius: 150; color: "#FFFFFF"; opacity: 0.06 }
                 // The stick figure keeps the system safe.

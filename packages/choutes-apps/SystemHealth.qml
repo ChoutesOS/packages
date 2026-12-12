@@ -248,12 +248,12 @@ Window {
             Rectangle {
                 width: parent.width
                 height: 184
-                radius: 24
+                radius: 20
                 clip: true
                 gradient: Gradient {
                     orientation: Gradient.Horizontal
-                    GradientStop { position: 0.0; color: "#0F5132" }
-                    GradientStop { position: 1.0; color: "#14866D" }
+                    GradientStop { position: 0.0; color: "#24164A" }
+                    GradientStop { position: 1.0; color: "#152056" }
                 }
                 Rectangle { x: parent.width - 240; y: -110; width: 320; height: 320; radius: 160; color: "#FFFFFF"; opacity: 0.06 }
                 // The stick figure: happy when all is well, at work when something needs care.

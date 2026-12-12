@@ -314,9 +314,9 @@ Window {
                 clip: true
                 gradient: Gradient {
                     orientation: Gradient.Horizontal
-                    GradientStop { position: 0.0; color: "#3B0FA0" }
-                    GradientStop { position: 0.55; color: "#5B18E5" }
-                    GradientStop { position: 1.0; color: "#9660F8" }
+                    GradientStop { position: 0.0; color: "#24164A" }
+                    GradientStop { position: 0.55; color: "#1C1A4E" }
+                    GradientStop { position: 1.0; color: "#152056" }
                 }
                 // Big rings of the mark, flat (no blur).
                 Rectangle {
