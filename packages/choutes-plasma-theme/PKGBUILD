@@ -62,7 +62,7 @@ source=('choutesos-folders.py'
         'choutes-scheme-refresh'
         'choutes-plasma-theme-overlay-0.18.0.tar.gz'
         'choutes-rounded-corners.kwinrc'
-        'choutes-plasma-style-2.0.0.tar.gz'
+        'choutes-plasma-style-2.1.0.tar.gz'
         'ChoutesDark.colors'
         'choutes-dolphinui.rc'
         'choutes-trash.desktop'
@@ -128,8 +128,8 @@ sha256sums=('1c590544ddc2c865abefe9ea2ed232d26e049942505c80cdde41abcaba6a97a0'
             '30d7b2edf36a0f9c536f5fe428e246557d8949f51b6a3877dab99b1c768ae264'
             'bbe5925c3f1d5a7f2ae6727f20fad441757a24a8ed2ef7b0ab7bf58a2e004eb8'
             'fd7cd3d2142dd981c9207feb0c06df198b34e5c173a1f4b9a9e229819de9ff2b'
-            '5f94dcfc8a8ff59ff8b59df19a83f2665fde4018d921665c1ce79bfefcc048ac'
-            'e93d9c894d207a956e42b2a04e4aae7644c7c78bfff703f8f81c17e2191999f6'
+            'e57487d1d47490a57493165f7c1152c9c58abef7849179cd362db3b5d72a18d5'
+            'e7fd4589b67841d0ff99b801556f5b0528915a659de590baf1fe4a8a11c30d68'
             '627dde1a003d98b6625c1b87404df900a26e0ad3d11c705e6d26b17d78e9b6a4'
             'c1c9f4e46483e1bf014ca3bb54137a25742c5f9b328237265cc9ead061508803'
             '0edbbada29f587c74271f5bf72542f5c92c22127d6f3aafb5991c7923d28fe73'
@@ -703,7 +703,7 @@ PY
 
   # ===== ChoutesOS design v1 (pack 309, directive v12 §44): own window frame and cursors (choutesos-look),
   # the glass Plasma style (choutes, choutes-light), rounded corners of 12 pixels like the frame.
-  local style="${srcdir}/choutes-plasma-style-2.0.0" dt="${pkgdir}/usr/share/plasma/desktoptheme"
+  local style="${srcdir}/choutes-plasma-style-2.1.0" dt="${pkgdir}/usr/share/plasma/desktoptheme"
   cp -a "${style}/choutes/." "${dt}/choutes/"
   install -d "${dt}/choutes-light"
   cp -a "${style}/choutes-light/." "${dt}/choutes-light/"

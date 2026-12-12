@@ -42,10 +42,10 @@ Window {
         id: card
         width: win.width
         height: column.implicitHeight + 32 + buttons.height
-        radius: 8
-        color: "#1E1D24"
+        radius: 16
+        color: "#121219"
         border.width: 1
-        border.color: "#3A3946"
+        border.color: "#2A2A35"
         clip: true
 
         Column {
@@ -57,14 +57,15 @@ Window {
             Row {
                 spacing: 8
                 Kirigami.Icon { width: 16; height: 16; source: "choutesos" }
-                Text { text: qsTr("Administrator access needed"); color: "#C9C7D1"; font.pixelSize: 12; anchors.verticalCenter: parent.verticalCenter }
+                Text { text: qsTr("Administrator access needed"); color: "#C9C9D6"; font.pixelSize: 12; anchors.verticalCenter: parent.verticalCenter }
             }
             Text {
                 width: parent.width
                 text: qsTr("Do you want to allow this app to make changes to your device?")
                 wrapMode: Text.WordWrap
                 color: "#FFFFFF"
-                font.pixelSize: 18
+                font.family: "Poppins"
+                font.pixelSize: 19
                 font.weight: Font.DemiBold
             }
             Row {
@@ -81,8 +82,8 @@ Window {
                     width: parent.width - 44
                     spacing: 2
                     Text { width: parent.width; text: auth.appName; wrapMode: Text.WordWrap; color: "#FFFFFF"; font.pixelSize: 13; font.weight: Font.DemiBold }
-                    Text { width: parent.width; visible: auth.publisher !== ""; text: qsTr("Publisher: %1").arg(auth.publisher); elide: Text.ElideRight; color: "#B9B7C2"; font.pixelSize: 12 }
-                    Text { width: parent.width; text: qsTr("File origin: This computer"); color: "#B9B7C2"; font.pixelSize: 12 }
+                    Text { width: parent.width; visible: auth.publisher !== ""; text: qsTr("Publisher: %1").arg(auth.publisher); elide: Text.ElideRight; color: "#A2A2B3"; font.pixelSize: 12 }
+                    Text { width: parent.width; text: qsTr("File origin: This computer"); color: "#A2A2B3"; font.pixelSize: 12 }
                 }
             }
             Text {
@@ -96,22 +97,22 @@ Window {
                 visible: win.details
                 width: parent.width
                 height: detailText.implicitHeight + 16
-                radius: 4
-                color: "#141318"
+                radius: 10
+                color: "#0B0B10"
                 Text {
                     id: detailText
                     x: 8
                     y: 8
                     width: parent.width - 16
                     wrapMode: Text.WrapAnywhere
-                    color: "#C9C7D1"
+                    color: "#C9C9D6"
                     font.family: "monospace"
                     font.pixelSize: 11
                     text: qsTr("Action: %1").arg(auth.actionId) + "\n" + auth.message
                           + (auth.program !== "" ? "\n" + qsTr("Program: %1").arg(auth.program) : "")
                 }
             }
-            Rectangle { width: parent.width; height: 1; color: "#34333B" }
+            Rectangle { width: parent.width; height: 1; color: "#22222C" }
             Text {
                 width: parent.width
                 text: auth.prompt !== "" && auth.prompt.toLowerCase().indexOf("password") < 0 ? auth.prompt : qsTr("Enter your password to continue.")
@@ -125,7 +126,7 @@ Window {
                     width: 36
                     height: 36
                     radius: 18
-                    color: "#3A2A6B"
+                    color: "#2B2150"
                     clip: true
                     Text {
                         anchors.centerIn: parent
@@ -145,16 +146,16 @@ Window {
                 Column {
                     anchors.verticalCenter: parent.verticalCenter
                     Text { text: auth.userName; color: "#FFFFFF"; font.pixelSize: 13; font.weight: Font.DemiBold }
-                    Text { text: auth.userLogin; color: "#B9B7C2"; font.pixelSize: 12 }
+                    Text { text: auth.userLogin; color: "#A2A2B3"; font.pixelSize: 12 }
                 }
             }
             Rectangle {
                 width: parent.width
                 height: 36
-                radius: 4
-                color: "#141318"
+                radius: 10
+                color: "#0B0B10"
                 border.width: 1
-                border.color: password.activeFocus ? "#8B5CF6" : "#45444D"
+                border.color: password.activeFocus ? "#8B5CF6" : "#2E2E3A"
                 TextInput {
                     id: password
                     anchors.fill: parent
@@ -174,7 +175,7 @@ Window {
                     anchors.verticalCenter: parent.verticalCenter
                     visible: password.text === ""
                     text: qsTr("Password")
-                    color: "#8F8D99"
+                    color: "#8A8AA0"
                     font.pixelSize: 14
                 }
             }
@@ -192,14 +193,14 @@ Window {
             anchors.bottom: parent.bottom
             width: parent.width
             height: 64
-            color: "#17161C"
+            color: "#0D0D13"
             Row {
                 anchors.centerIn: parent
                 spacing: 8
                 Rectangle {
                     width: (card.width - 32 - 8) / 2
                     height: 32
-                    radius: 4
+                    radius: 10
                     opacity: auth.waiting ? 1 : 0.6
                     color: yesArea.containsMouse ? "#7C3AED" : "#8B5CF6"
                     Text { anchors.centerIn: parent; text: qsTr("Yes"); color: "#FFFFFF"; font.pixelSize: 13; font.weight: Font.DemiBold }
@@ -208,8 +209,8 @@ Window {
                 Rectangle {
                     width: (card.width - 32 - 8) / 2
                     height: 32
-                    radius: 4
-                    color: noArea.containsMouse ? "#3A3846" : "#2D2B38"
+                    radius: 10
+                    color: noArea.containsMouse ? "#262632" : "#1C1C26"
                     Text { anchors.centerIn: parent; text: qsTr("No"); color: "#FFFFFF"; font.pixelSize: 13 }
                     MouseArea { id: noArea; anchors.fill: parent; hoverEnabled: true; onClicked: auth.cancel() }
                 }
