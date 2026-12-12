@@ -139,6 +139,67 @@ Rectangle {
                 wrapMode: Text.WordWrap
             }
 
+            // Network & internet: the connection in use, as the first card (pack 326).
+            Rectangle {
+                id: netCard
+                visible: root.groupKey === "network"
+                width: content.width
+                height: visible ? 96 : 0
+                radius: 16
+                color: theme.c.surface
+                border.width: 1
+                border.color: theme.c.border
+                property var net: ({})
+                function refresh() {
+                    try { netCard.net = JSON.parse(backend.networkStatus()); } catch (e) { netCard.net = {}; }
+                }
+                Timer { interval: 5000; repeat: true; running: netCard.visible && root.visible; triggeredOnStart: true; onTriggered: netCard.refresh() }
+                Rectangle {
+                    id: netIcon
+                    x: 20
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: 56
+                    height: 56
+                    radius: 28
+                    color: netCard.net.state === "connected" ? theme.c.accent : theme.c.surfaceHover
+                    Kirigami.Icon {
+                        anchors.centerIn: parent
+                        width: 26
+                        height: 26
+                        source: netCard.net.type === "wifi" ? "network-wireless" : netCard.net.state === "connected" ? "network-wired" : "network-disconnect"
+                        color: "#FFFFFF"
+                        isMask: true
+                    }
+                }
+                Column {
+                    anchors.left: netIcon.right
+                    anchors.leftMargin: 18
+                    anchors.right: parent.right
+                    anchors.rightMargin: 20
+                    anchors.verticalCenter: parent.verticalCenter
+                    spacing: 3
+                    Text {
+                        width: parent.width
+                        text: netCard.net.state === "connected" ? (netCard.net.name || qsTr("Connected")) : qsTr("Not connected")
+                        elide: Text.ElideRight
+                        color: theme.c.text
+                        font.family: "Poppins"
+                        font.pixelSize: 18
+                        font.weight: Font.DemiBold
+                    }
+                    Text {
+                        width: parent.width
+                        text: netCard.net.state === "connected"
+                              ? qsTr("Connected") + (netCard.net.type === "wifi" ? "  ·  Wi-Fi" : "  ·  Ethernet") + (netCard.net.ip ? "  ·  IPv4 " + netCard.net.ip : "")
+                              : qsTr("Plug in a cable or choose a Wi-Fi network from the network icon on the taskbar.")
+                        elide: Text.ElideRight
+                        color: theme.c.textMuted
+                        font.family: "Inter"
+                        font.pixelSize: 13
+                    }
+                }
+            }
+
             Repeater {
                 model: root.modules
                 delegate: Rectangle {

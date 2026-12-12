@@ -1,10 +1,9 @@
 #!/usr/bin/bash
-# ChoutesOS taskbar style (pack 321): rebuilds the taskbar of this session in the style "win11" (Start button
-# and apps in the middle) or "win10" (on the left), keeping the apps that are pinned now.
-# Usage: taskbar-style win11|win10. Runs as the user of the session. SPDX-License-Identifier: GPL-3.0-or-later
+# ChoutesOS taskbar (pack 326): rebuilds the taskbar of this session as the three floating islands of ChoutesOS
+# (the Menu and the search box, the apps, the tray and the clock), keeping the apps that are pinned now.
+# Usage: taskbar-style [reset]. Runs as the user of the session. SPDX-License-Identifier: GPL-3.0-or-later
 set -u
-style="${1:-}"
-[[ "${style}" == win11 || "${style}" == win10 ]] || { echo "usage: taskbar-style win11|win10" >&2; exit 2; }
+style="islands"
 builder=/usr/share/choutes/taskbar.js
 [[ -r "${builder}" ]] || { echo "taskbar-style: ${builder} is missing" >&2; exit 1; }
 script="$(cat "${builder}")

@@ -1,63 +1,70 @@
-// ChoutesOS taskbar (pack 321, in the ChoutesOS 27 design). One bar over the whole width at the
-// bottom: the ChoutesOS Start button with the search box, Task view, the pinned and running apps, then the
-// system tray, Quick Settings, and the clock with the notifications. "win11": the Start button and the apps in the
-// middle; "win10": on the left. style: "win11" or "win10"; pins: the launchers; keep: true to keep every launcher of
-// pins on the taskbar (taskbar-style keeps the user's own), otherwise only Files, the browser, Software and Settings
-// are on the taskbar and every everyday app is pinned in Start.
-// Used by the desktop layout of the ChoutesOS themes and by /usr/lib/choutes/taskbar-style.
-function choutesTaskbar(style, pins, keep) {
-    var taskPins = keep ? pins : pins.split(",").filter(function (p) {
-        return /(org\.kde\.dolphin|helium|choutes-store|choutesos-settings)\.desktop$/.test(p);
-    }).join(",");
-    var screenHeight = 1080;
-    try { screenHeight = screenGeometry(0).height; } catch (error) { print("ChoutesOS: " + error); }
+// ChoutesOS taskbar (pack 326, the owner's design): three floating islands at the bottom, the only layout.
+//   left    the Menu (the ChoutesOS logo) and the search box (org.choutes.start);
+//   centre  the pinned and running apps;
+//   right   the tray (^ and the icons of apps), Quick Settings (Wi-Fi, sound, battery) and the clock with the bell.
+// Each island is a real Plasma panel that fits its content. Used by the desktop layout of the ChoutesOS themes
+// and by /usr/lib/choutes/taskbar-style (which only rebuilds it). The arguments style and keep stay for older
+// callers; pins: the launchers of the centre island.
+function choutesIsland(align, height) {
     var p = new Panel;
     p.location = "bottom";
-    p.height = screenHeight <= 800 ? 40 : 46;
-    try { p.floating = false; } catch (error) {}
+    p.height = height;
+    try { p.floating = true; } catch (error) {}
     p.hiding = "none";
-    try { p.lengthMode = "fill"; } catch (error) {}
-    try { p.opacity = "opaque"; } catch (error) {}
-
-    if (style !== "win10") {
-        var lead = p.addWidget("org.kde.plasma.panelspacer");
-        lead.currentConfigGroup = ["General"];
-        lead.writeConfig("expanding", true);
+    try { p.alignment = align; } catch (error) { print("ChoutesOS: alignment " + error); }
+    try { p.lengthMode = "fit"; } catch (error) {
+        print("ChoutesOS: lengthMode " + error);
+        try { p.minimumLength = 1; } catch (e2) {}
     }
-    // Start and the search box (org.choutes.start: Pinned, All apps, Recommended, search; tiles in the win10 style).
-    var start = p.addWidget("org.choutes.start");
+    try { p.opacity = "adaptive"; } catch (error) {}
+    return p;
+}
+
+function choutesTaskbar(style, pins, keep) {
+    var screenHeight = 1080;
+    try { screenHeight = screenGeometry(0).height; } catch (error) { print("ChoutesOS: " + error); }
+    var height = screenHeight <= 800 ? 48 : 54;
+    var taskPins = keep ? pins : pins.split(",").filter(function (p) {
+        return /(org\.kde\.dolphin|helium|choutes-store|choutesos-settings|org\.kde\.konsole|org\.kde\.kate|org\.kde\.gwenview|choutes-task-manager)\.desktop$/.test(p);
+    }).join(",");
+
+    // Left island: the Menu (logo only) and the search box.
+    var left = choutesIsland("left", height);
+    var start = left.addWidget("org.choutes.start");
     start.currentConfigGroup = ["General"];
-    start.writeConfig("style", style === "win10" ? "win10" : "win11");
     start.writeConfig("favorites", choutesPins().replace(/applications:/g, "").split(","));
-    p.addWidget("org.choutes.taskview");
-    var tasks = p.addWidget("org.kde.plasma.icontasks");
+    // The Meta key opens the Menu (Plasma sends it to the launcher that has a shortcut, as for Kickoff).
+    start.currentConfigGroup = ["Shortcuts"];
+    start.writeConfig("global", "Alt+F1");
+
+    // Centre island: the apps.
+    var centre = choutesIsland("center", height);
+    var tasks = centre.addWidget("org.kde.plasma.icontasks");
     tasks.currentConfigGroup = ["General"];
     tasks.writeConfig("launchers", taskPins);
     tasks.writeConfig("showOnlyCurrentDesktop", false);
     tasks.writeConfig("groupingStrategy", 1);
-    tasks.writeConfig("iconSpacing", 1);
+    tasks.writeConfig("iconSpacing", 2);
     tasks.writeConfig("maxStripes", 1);
-    var trail = p.addWidget("org.kde.plasma.panelspacer");
-    trail.currentConfigGroup = ["General"];
-    trail.writeConfig("expanding", true);
-    // The tray keeps the small icons (removable drives, ^); network, volume and notifications are in Quick
-    // Settings and the clock, so their tray icons are hidden (they keep working, also the notification popups).
-    var tray = p.addWidget("org.kde.plasma.systemtray");
+
+    // Right island: the tray, Quick Settings and the clock with the notifications.
+    var right = choutesIsland("right", height);
+    var tray = right.addWidget("org.kde.plasma.systemtray");
     try {
-        var trayId = tray.readConfig("SystrayContainmentId");
-        var trayBox = desktopById(trayId);
+        var trayBox = desktopById(tray.readConfig("SystrayContainmentId"));
         if (trayBox) {
             trayBox.currentConfigGroup = ["General"];
             trayBox.writeConfig("hiddenItems", ["org.kde.plasma.networkmanagement", "org.kde.plasma.volume",
-                                                "org.kde.plasma.notifications", "org.kde.plasma.clipboard"]);
+                                                "org.kde.plasma.notifications", "org.kde.plasma.clipboard",
+                                                "org.kde.plasma.battery", "org.kde.plasma.brightness"]);
         }
     } catch (error) { print("ChoutesOS: " + error); }
-    p.addWidget("org.choutes.quicksettings");
-    p.addWidget("org.choutes.clock");
-    return p;
+    right.addWidget("org.choutes.quicksettings");
+    right.addWidget("org.choutes.clock");
+    return centre;
 }
 
-// The everyday apps (directive §34.1, §35.5; Helium §42.4), pinned when installed.
+// The everyday apps (directive §34.1, §35.5; Helium §42.4): pinned in the Menu when installed.
 function choutesPins() {
     var everyday = ["org.kde.dolphin.desktop", "helium.desktop", "choutes-store.desktop", "choutesos-settings.desktop",
                     "org.kde.konsole.desktop", "org.kde.kate.desktop", "org.kde.kcalc.desktop", "org.kde.gwenview.desktop",
@@ -71,14 +78,7 @@ function choutesPins() {
     return pinned.join(",");
 }
 
-// The style chosen in ChoutesOS Setup (/etc/xdg/choutesrc) or later in Settings (~/.config/choutesrc).
+// One layout only since pack 326 (the owner's design); kept for the layout script and taskbar-style.
 function choutesStyle() {
-    var style = "win11";
-    try {
-        var cfg = ConfigFile("choutesrc");
-        cfg.group = "Setup";
-        var value = String(cfg.readEntry("TaskbarStyle"));
-        if (value === "win10" || value === "win11") style = value;
-    } catch (error) { print("ChoutesOS: " + error); }
-    return style;
+    return "islands";
 }

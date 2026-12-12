@@ -34,6 +34,8 @@ PlasmoidItem {
     property int brightness: -1
     property int brightnessMax: 0
     property bool nightLight: false
+    property int battery: -1            // percent; -1: no battery (a desktop PC)
+    property bool charging: false
     property date now: new Date()
     readonly property bool dnd: notificationSettings.notificationsInhibitedUntil > qs.now
 
@@ -66,6 +68,10 @@ PlasmoidItem {
                 }
             } else if (source.indexOf("nmcli networking") === 0 && source.indexOf(" on") < 0 && source.indexOf(" off") < 0) {
                 qs.netOn = out.trim() !== "disabled";
+            } else if (source.indexOf("power_supply") >= 0) {
+                var b = out.trim().split("\n");
+                qs.battery = b.length > 0 && b[0] !== "" ? parseInt(b[0]) : -1;
+                qs.charging = out.indexOf("Charging") >= 0 || out.indexOf("Full") >= 0;
             } else if (source.indexOf("brightnessMax") >= 0) {
                 qs.brightnessMax = parseInt(out.trim()) || 0;
             } else if (source.indexOf(".brightness") >= 0 && source.indexOf("setBrightness") < 0) {
@@ -83,6 +89,7 @@ PlasmoidItem {
         shell.run("nmcli networking");
         shell.run(qs.brightnessCall + ".brightnessMax");
         shell.run(qs.brightnessCall + ".brightness");
+        shell.run("cat /sys/class/power_supply/BAT*/capacity /sys/class/power_supply/BAT*/status 2>/dev/null");
     }
     Timer {
         interval: 5000
@@ -119,6 +126,14 @@ PlasmoidItem {
             spacing: 8
             Kirigami.Icon { width: 18; height: 18; source: qs.netIcon; color: qs.text; isMask: true }
             Kirigami.Icon { width: 18; height: 18; source: qs.volumeIcon; color: qs.text; isMask: true; visible: qs.volume >= 0 }
+            Kirigami.Icon {
+                width: 18
+                height: 18
+                visible: qs.battery >= 0
+                source: "battery-" + (qs.battery >= 90 ? "100" : qs.battery >= 70 ? "080" : qs.battery >= 50 ? "060" : qs.battery >= 30 ? "040" : qs.battery >= 10 ? "020" : "000") + (qs.charging ? "-charging" : "")
+                color: qs.text
+                isMask: true
+            }
         }
         MouseArea {
             id: area

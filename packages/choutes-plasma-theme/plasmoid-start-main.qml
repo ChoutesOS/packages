@@ -1,10 +1,8 @@
 /*
-    ChoutesOS Start (pack 322, ChoutesOS 27 design). On the taskbar: the ChoutesOS Start button and the search box
-    ("Search" in the Windows 11 style, "Type here to search" in the Windows 10 style). The Start button opens Start:
-    Windows 11 style: a search field, Pinned (with All apps), Recommended (the recent files and apps of this user),
-    and the user with Settings, Files and Power at the bottom; Windows 10 style: the alphabetical list of all apps
-    on the left and the pinned apps as tiles (Productivity, Explore). The search box opens the search: Top apps and
-    Recent searches, then the results of KRunner while typing (apps, settings, files). Every list comes from
+    ChoutesOS Menu (pack 326, the owner's design). On the left island of the taskbar: the ChoutesOS logo (no text) and
+    the search box "Search apps, files, settings". The logo opens the Menu: the category rail (Pinned, All apps, Games,
+    Work, Recent, System), the local account with the power button, the pinned apps (drag to reorder), the recent
+    files and the search field at the bottom. The search box opens the Menu ready to type. Every list comes from
     Plasma's own launcher models (the same as Kickoff): installed apps, pinned apps, recent files, power actions.
     SPDX-License-Identifier: GPL-3.0-or-later
 */
@@ -18,26 +16,28 @@ import org.kde.plasma.private.kicker as Kicker
 PlasmoidItem {
     id: start
 
-    readonly property bool win10: Plasmoid.configuration.style === "win10"
-    // "home" (Pinned/Recommended or the tiles), "all" (All apps), "search"
-    property string page: "home"
+    // "pinned", "all", "games", "work", "recent", "system"; the search shows while text is typed
+    property string page: "pinned"
     property string query: ""
+    property bool searchFirst: false
 
     Plasmoid.icon: "choutesos"
     Plasmoid.backgroundHints: PlasmaCore.Types.NoBackground
     preferredRepresentation: compactRepresentation
     activationTogglesExpanded: true
-    toolTipMainText: i18n("Start")
+    toolTipMainText: i18n("Menu")
     toolTipSubText: ""
 
     onExpandedChanged: {
         if (!expanded) {
             start.query = "";
-            start.page = "home";
+            start.page = "pinned";
+            start.searchFirst = false;
         }
     }
-    function openAt(which) {
-        start.page = which;
+    function openMenu(withSearch) {
+        start.searchFirst = withSearch;
+        start.page = "pinned";
         start.expanded = true;
     }
     function remember(text) {
@@ -82,31 +82,38 @@ PlasmoidItem {
     property Kicker.RecentUsageModel recentModel: Kicker.RecentUsageModel {
         favoritesModel: start.rootModel.favoritesModel
     }
+    property Kicker.RecentUsageModel recentDocsModel: Kicker.RecentUsageModel {
+        shownItems: Kicker.RecentUsageModel.OnlyDocs
+        favoritesModel: start.rootModel.favoritesModel
+    }
     property Kicker.SystemModel systemModel: Kicker.SystemModel {
         favoritesModel: start.rootModel.favoritesModel
     }
 
-    // ---- On the taskbar --------------------------------------------------------------------------------------
+    // ---- On the taskbar: the logo and the search box ----------------------------------------------------------
     compactRepresentation: Item {
         id: compact
-        readonly property real boxWidth: start.win10 ? Kirigami.Units.gridUnit * 18 : Kirigami.Units.gridUnit * 13
-        Layout.minimumWidth: button.width + 6 + boxWidth
+        readonly property real boxWidth: Kirigami.Units.gridUnit * 12
+        Layout.minimumWidth: button.width + 8 + boxWidth + 4
         Layout.preferredWidth: Layout.minimumWidth
         Layout.maximumWidth: Layout.minimumWidth
         Layout.fillHeight: true
 
         Rectangle {
             id: button
-            anchors.left: parent.left
+            x: 2
             anchors.verticalCenter: parent.verticalCenter
-            width: start.win10 ? parent.height : Math.min(parent.height - 4, 40)
-            height: start.win10 ? parent.height : width
-            radius: start.win10 ? 0 : 10
-            color: buttonArea.containsMouse || (start.expanded && start.page !== "search")
-                   ? Qt.rgba(1, 1, 1, 0.10) : "transparent"
+            width: Math.min(parent.height - 8, 40)
+            height: width
+            radius: 12
+            color: buttonArea.containsMouse || (start.expanded && !start.searchFirst)
+                   ? Qt.rgba(139 / 255, 92 / 255, 246 / 255, 0.28) : Qt.rgba(139 / 255, 92 / 255, 246 / 255, 0.16)
+            border.width: 1
+            border.color: Qt.rgba(139 / 255, 92 / 255, 246 / 255, 0.35)
+            Behavior on color { ColorAnimation { duration: 120 } }
             Kirigami.Icon {
                 anchors.centerIn: parent
-                width: Math.round(parent.height * 0.68)
+                width: Math.round(parent.height * 0.62)
                 height: width
                 source: "choutesos"
             }
@@ -115,42 +122,46 @@ PlasmoidItem {
                 anchors.fill: parent
                 hoverEnabled: true
                 onClicked: {
-                    if (start.expanded && start.page !== "search")
+                    if (start.expanded)
                         start.expanded = false;
                     else
-                        start.openAt("home");
+                        start.openMenu(false);
                 }
             }
         }
         Rectangle {
             id: box
             anchors.left: button.right
-            anchors.leftMargin: 6
+            anchors.leftMargin: 8
             anchors.verticalCenter: parent.verticalCenter
             width: compact.boxWidth
-            height: start.win10 ? parent.height : Math.min(parent.height - 8, 32)
-            radius: start.win10 ? 0 : height / 2
-            color: boxArea.containsMouse ? Qt.rgba(1, 1, 1, 0.13) : Qt.rgba(1, 1, 1, 0.08)
-            border.width: start.win10 ? 0 : 1
-            border.color: Qt.rgba(1, 1, 1, 0.10)
+            height: Math.min(parent.height - 8, 36)
+            radius: 12
+            color: boxArea.containsMouse ? Qt.rgba(1, 1, 1, 0.10) : Qt.rgba(1, 1, 1, 0.06)
+            border.width: 1
+            border.color: Qt.rgba(1, 1, 1, 0.09)
             Kirigami.Icon {
                 id: glass
                 anchors.left: parent.left
                 anchors.leftMargin: 12
                 anchors.verticalCenter: parent.verticalCenter
-                width: 16
-                height: 16
+                width: 15
+                height: 15
                 source: "search"
                 color: Kirigami.Theme.textColor
                 isMask: true
+                opacity: 0.8
             }
             Text {
                 anchors.left: glass.right
                 anchors.leftMargin: 9
+                anchors.right: parent.right
+                anchors.rightMargin: 10
                 anchors.verticalCenter: parent.verticalCenter
-                text: start.win10 ? i18n("Type here to search") : i18n("Search")
+                text: i18n("Search apps, files, settings")
+                elide: Text.ElideRight
                 color: Kirigami.Theme.textColor
-                opacity: 0.75
+                opacity: 0.7
                 font.pixelSize: 13
             }
             MouseArea {
@@ -158,10 +169,10 @@ PlasmoidItem {
                 anchors.fill: parent
                 hoverEnabled: true
                 onClicked: {
-                    if (start.expanded && start.page === "search")
+                    if (start.expanded && start.searchFirst)
                         start.expanded = false;
                     else
-                        start.openAt("search");
+                        start.openMenu(true);
                 }
             }
         }
