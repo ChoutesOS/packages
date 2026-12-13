@@ -6,7 +6,7 @@
 # control plugins keep loading.
 pkgname=choutesos-files
 pkgver=25.12.3.r27e9325
-pkgrel=1
+pkgrel=2
 pkgdesc='ChoutesOS Files, the file manager'
 arch=('x86_64')
 url='https://choutes.com'
@@ -22,14 +22,17 @@ optdepends=('dolphin-plugins: version control and other extra plugins' 'ffmpegth
 provides=("dolphin=${pkgver%%.r*}")
 conflicts=('dolphin')
 _commit=27e93252996c9935f8497315db56665e157b43a3
-source=("files::git+https://github.com/Raye-Linux/files.git#commit=${_commit}" 'choutesos-port.py' 'files-vcs.py')
+source=("files::git+https://github.com/Raye-Linux/files.git#commit=${_commit}" 'choutesos-port.py' 'files-vcs.py' 'choutesos-own-look.py')
 sha256sums=('SKIP'
             'ad9f76fb1bf13b1bf1e0055406528c7ae119cf471ce077e9cd3fbc5ffa432a64'
-            'bf3684f2607f7f9eac2e393f48f85f7dd431583925c05f25d2b218008dd059a0')
+            'bf3684f2607f7f9eac2e393f48f85f7dd431583925c05f25d2b218008dd059a0'
+            '89c3a6f6e344a85e8a6e8075964ac4883d7048cd9de6a76e8caf4799535e83dd')
 
 prepare() {
   python3 -I "${srcdir}/choutesos-port.py" "${srcdir}/files"
   python3 -I "${srcdir}/files-vcs.py" "${srcdir}/files"
+  # The title bar of Files in the ChoutesOS version of the window frame.
+  python3 -I "${srcdir}/choutesos-own-look.py" "${srcdir}/files"
 }
 
 build() {

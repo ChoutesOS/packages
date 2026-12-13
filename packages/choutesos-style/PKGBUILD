@@ -6,7 +6,7 @@
 # commit; every name becomes ChoutesOS (choutesos-port.py).
 pkgname=choutesos-style
 pkgver=6.6.5.rf6c089d
-pkgrel=1
+pkgrel=2
 pkgdesc='ChoutesOS widget style, window decoration and QML building blocks'
 arch=('x86_64')
 url='https://choutes.com'
@@ -15,13 +15,16 @@ depends=('frameworkintegration' 'kcmutils' 'kcolorscheme' 'kconfig' 'kcoreaddons
          'kiconthemes' 'kirigami' 'kwindowsystem' 'qt6-base' 'qt6-declarative' 'qt6-svg')
 makedepends=('cmake' 'extra-cmake-modules' 'git' 'python')
 _commit=f6c089d08ded87a12f1f8a320fb337bf7ef53aab
-source=("theme::git+https://github.com/Raye-Linux/theme.git#commit=${_commit}" 'choutesos-port.py')
+source=("theme::git+https://github.com/Raye-Linux/theme.git#commit=${_commit}" 'choutesos-port.py' 'choutesos-own-look.py')
 sha256sums=('SKIP'
-            '81166645a15e20170fa5fd2d30f5100ad23cc9c545378059d07b889b2df0fb3e')
+            '81166645a15e20170fa5fd2d30f5100ad23cc9c545378059d07b889b2df0fb3e'
+            '89c3a6f6e344a85e8a6e8075964ac4883d7048cd9de6a76e8caf4799535e83dd')
 
 prepare() {
   python3 -I "${srcdir}/choutesos-port.py" "${srcdir}/theme/style"
   python3 -I "${srcdir}/choutesos-port.py" "${srcdir}/theme/qml"
+  # The ChoutesOS version of the window frame (round chips, violet, rose close, 12 px corners, centred title).
+  python3 -I "${srcdir}/choutesos-own-look.py" "${srcdir}/theme"
 }
 
 build() {
