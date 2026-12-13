@@ -226,7 +226,7 @@ PY
   # Pack 327: restart, shut down and sign out happen at once, without the confirmation screen of Plasma.
   printf '[General]\nconfirmLogout=false\n' > "${pkgdir}/etc/xdg/ksmserverrc"
   # Files (Dolphin) as in the pictures: no menu bar, details view (Name, Date modified, Type, Size).
-  install -Dm644 "${srcdir}/choutes-dolphinrc" "${pkgdir}/etc/xdg/dolphinrc"
+  # Pack 335: /etc/xdg/dolphinrc comes with Files (choutesos-files), the defaults of its Explorer design.
   install -Dm644 "${srcdir}/choutes-dolphin-view.directory" "${pkgdir}/etc/skel/.local/share/dolphin/view_properties/global/.directory"
 
   # Pack 322 (the ChoutesOS 27 design): Files with the two toolbars of the pictures; the Recycle Bin on the

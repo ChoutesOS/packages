@@ -5188,10 +5188,10 @@ for _key, _parent, _title in (("drivers", "system", "Hardware and drivers"), ("k
                               ("android", "apps", "Android apps"), ("secureboot", "security", "Device security")):
     SETTINGS_GROUPS.append(dict(_OLD.get(_key, {"key": _key, "glyph": "settings"}), key=_key, title=_title,
                                 parent=_parent, hidden=True))
-for _key, _title, _text, _src in (("storage", "Storage", "Disks, partitions, drive health and the Btrfs file system.", "storage"),
+for _key, _title, _blurb, _src in (("storage", "Storage", "Disks, partitions, drive health and the Btrfs file system.", "storage"),
                                   ("about", "About", "The specifications of this PC and of ChoutesOS.", "about")):
     _g = dict(_OLD.get(_src, {}))
-    _g.update({"key": _key, "title": _title, "text": _text, "parent": "system", "hidden": True,
+    _g.update({"key": _key, "title": _title, "text": _blurb, "parent": "system", "hidden": True,
                "glyph": _g.get("glyph", "info"), "modules": _g.get("modules", [])})
     SETTINGS_GROUPS.append(_g)
 SETTINGS_KEYS[:] = [g["key"] for g in SETTINGS_GROUPS]
