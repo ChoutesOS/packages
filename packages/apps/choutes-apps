@@ -126,7 +126,7 @@ DRIVER_PACKAGE = re.compile(r"^(mesa|lib32-mesa|vulkan-.*|lib32-vulkan-.*|linux-
 # kernel runs.
 # Updates that nobody can leave out or pause (pack 280): the kernels of Choutes Project (with their
 # NVIDIA drivers, which need exactly their kernel), the signing keys, and the version of Choutes Project.
-REQUIRED_UPDATE = re.compile(r"^(choutesos-(modern|lts)(-headers)?|choutesos-(modern|lts)-nvidia-.*|choutes-keyring|choutesos-keyring|choutes-release|choutesos-release)$")
+REQUIRED_UPDATE = re.compile(r"^(choutesos-(modern|lts)(-headers)?|(choutesos-(modern|lts)|linux-choutes)-nvidia-.*|choutes-keyring|choutesos-keyring|choutes-release|choutesos-release)$")
 
 
 def own_stamp():
@@ -4929,7 +4929,7 @@ def nvidia_packages(series, kernel):
     return [module, f"nvidia-{series}xx-utils-tkg", f"lib32-nvidia-{series}xx-utils-tkg", f"nvidia-{series}xx-settings-tkg"]
 
 
-NVIDIA_TKG = re.compile(r"(lib32-)?(opencl-|flatpak-)?nvidia-\d+xx-[a-z0-9-]*tkg|choutesos-(modern|lts)-nvidia-\d+xx(-open)?-tkg")
+NVIDIA_TKG = re.compile(r"(lib32-)?(opencl-|flatpak-)?nvidia-\d+xx-[a-z0-9-]*tkg|(choutesos-(modern|lts)|linux-choutes)-nvidia-\d+xx(-open)?-tkg")
 
 
 def nvidia_options(device_id, have):

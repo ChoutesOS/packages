@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Files (Rust preview)
+Comment=Browse, open, copy, move and trash files
+Exec=/usr/bin/choutesos-files-next %U
+Icon=system-file-manager
+Terminal=false
+Categories=System;FileManager;
+Keywords=files;folders;explorer;

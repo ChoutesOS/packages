@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Task Manager (Rust preview)
+Comment=Apps and processes that run now, performance and startup apps
+Exec=/usr/bin/choutesos-tasks-next
+Icon=choutesos-task-manager
+Terminal=false
+Categories=System;Monitor;
+Keywords=processes;tasks;performance;startup;

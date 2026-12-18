@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Driver Manager (Rust preview)
+Comment=The right driver for graphics, Wi-Fi, printers and other devices
+Exec=/usr/bin/choutesos-drivers-next
+Icon=choutes-drivers
+Terminal=false
+Categories=System;Settings;HardwareSettings;
+Keywords=drivers;nvidia;graphics;wifi;

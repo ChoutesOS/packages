@@ -1,24 +1,30 @@
 # Maintainer: Choutes Project <admin@choutes.com>
-# The Rust applications of ChoutesOS on rust-glass (github.com/ChoutesOS/desktop): for now ChoutesOS Settings in
-# Rust (`choutesos-settings-next`) and ChoutesOS Software in Rust (`choutesos-software-next`), installed next to the
-# current apps, which stay the default until the Rust ones have every part (ChoutesOS 27 master package: the legacy app is retired only after its replacement passes).
+# The Rust applications of ChoutesOS on rust-glass (github.com/ChoutesOS/desktop): Settings, Software, Files,
+# Driver Manager and Task Manager in Rust (`choutesos-*-next`), installed next to the current apps, which stay the default until the Rust ones have every part (ChoutesOS 27 master package: the legacy app is retired only after its replacement passes).
 pkgname=choutesos-desktop
-pkgver=0.4.0
+pkgver=0.5.0
 pkgrel=1
-pkgdesc='ChoutesOS applications in Rust (rust-glass): Settings and Software'
+pkgdesc='ChoutesOS applications in Rust (rust-glass): Settings, Software, Files, Driver Manager, Task Manager'
 arch=('x86_64')
 url='https://github.com/ChoutesOS/desktop'
 license=('GPL-3.0-or-later' 'MIT OR Apache-2.0')
 depends=('gcc-libs' 'glibc' 'vulkan-icd-loader' 'libxkbcommon' 'wayland' 'fontconfig' 'choutes-system-manager')
 optdepends=('vulkan-swrast: drawing without a 3D graphics card (virtual machines)'
             'flatpak: Flathub apps in Software'
-            'glib2: opening apps from the Library of Software')
+            'glib2: opening apps and files, and the Trash of Files (gio)'
+            'pciutils: the devices of Driver Manager (lspci)')
 makedepends=('rust')
 options=('!lto' '!debug')
 source=("choutesos-desktop-${pkgver}.tar.gz"
         'choutesos-settings-next.desktop'
-        'choutesos-software-next.desktop')
+        'choutesos-software-next.desktop'
+        'choutesos-files-next.desktop'
+        'choutesos-drivers-next.desktop'
+        'choutesos-tasks-next.desktop')
 sha256sums=('SKIP'
+            'SKIP'
+            'SKIP'
+            'SKIP'
             'SKIP'
             'SKIP')
 
@@ -46,6 +52,11 @@ package() {
   install -Dm644 "${srcdir}/choutesos-settings-next.desktop" "${pkgdir}/usr/share/applications/choutesos-settings-next.desktop"
   install -Dm755 target/release/choutesos-software "${pkgdir}/usr/bin/choutesos-software-next"
   install -Dm644 "${srcdir}/choutesos-software-next.desktop" "${pkgdir}/usr/share/applications/choutesos-software-next.desktop"
+  local app
+  for app in files drivers tasks; do
+    install -Dm755 "target/release/choutesos-${app}" "${pkgdir}/usr/bin/choutesos-${app}-next"
+    install -Dm644 "${srcdir}/choutesos-${app}-next.desktop" "${pkgdir}/usr/share/applications/choutesos-${app}-next.desktop"
+  done
   install -Dm644 README.md "${pkgdir}/usr/share/doc/choutesos-desktop/README.md"
   install -Dm644 LICENSE "${pkgdir}/usr/share/licenses/choutesos-desktop/LICENSE"
 }

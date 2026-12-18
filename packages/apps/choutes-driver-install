@@ -29,7 +29,7 @@ in_list() {
 # /usr/lib/choutes/choutes-apps): graphics, Wi-Fi, printers, scanners, controllers, firmware.
 DRIVER_NAME='^(lib32-)?((nvidia|vulkan|xf86-video|xf86-input|libva|intel-media|intel-compute|vpl-gpu|level-zero|opencl|rocm|amdvlk|broadcom-wl|rtl8|rtw8|r8168|r8125|r8152|8812|88x2|sof-|alsa-firmware|openrazer|xpadneo|xone|hplip|gutenprint|foomatic|splix|brlaser|epson-|brother-|cnijfilter|canon-|sane|ipp-usb|bluez-firmware|v4l2loopback)[a-z0-9@._+-]*|[a-z0-9@._+-]*(-dkms|-firmware|-ucode|-driver|-drivers)|mesa|wacomtablet|fprintd|solaar|piper|libratbag|nvidia-prime|game-devices-udev)$'
 # The NVIDIA driver of ChoutesOS (pack 311): modules built for one ChoutesOS kernel, and its programs.
-NVIDIA_TKG='^((lib32-)?(opencl-)?nvidia-[0-9]+xx-[a-z0-9-]*tkg|choutesos-(modern|lts)-nvidia-[0-9]+xx(-open)?-tkg)$'
+NVIDIA_TKG='^((lib32-)?(opencl-)?nvidia-[0-9]+xx-[a-z0-9-]*tkg|(choutesos-(modern|lts)|linux-choutes)-nvidia-[0-9]+xx(-open)?-tkg)$'
 allowed() {
   [[ "$1" =~ ^linux-firmware(-[a-z0-9]+)*$ ]] || in_list "$1" "${ALLOWED[@]}" || [[ "$1" =~ ${DRIVER_NAME} ]] || [[ "$1" =~ ${NVIDIA_TKG} ]]
 }
