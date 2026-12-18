@@ -1,21 +1,25 @@
 # Maintainer: Choutes Project <admin@choutes.com>
 # The Rust applications of ChoutesOS on rust-glass (github.com/ChoutesOS/desktop): for now ChoutesOS Settings in
-# Rust (`choutesos-settings-next`), installed next to the current Settings, which stays the default until the Rust
-# one has every page (ChoutesOS 27 master package: the legacy app is retired only after its replacement passes).
+# Rust (`choutesos-settings-next`) and ChoutesOS Software in Rust (`choutesos-software-next`), installed next to the
+# current apps, which stay the default until the Rust ones have every part (ChoutesOS 27 master package: the legacy app is retired only after its replacement passes).
 pkgname=choutesos-desktop
-pkgver=0.3.0
+pkgver=0.4.0
 pkgrel=1
-pkgdesc='ChoutesOS applications in Rust (rust-glass): Settings'
+pkgdesc='ChoutesOS applications in Rust (rust-glass): Settings and Software'
 arch=('x86_64')
 url='https://github.com/ChoutesOS/desktop'
 license=('GPL-3.0-or-later' 'MIT OR Apache-2.0')
 depends=('gcc-libs' 'glibc' 'vulkan-icd-loader' 'libxkbcommon' 'wayland' 'fontconfig' 'choutes-system-manager')
-optdepends=('vulkan-swrast: drawing without a 3D graphics card (virtual machines)')
+optdepends=('vulkan-swrast: drawing without a 3D graphics card (virtual machines)'
+            'flatpak: Flathub apps in Software'
+            'glib2: opening apps from the Library of Software')
 makedepends=('rust')
 options=('!lto' '!debug')
 source=("choutesos-desktop-${pkgver}.tar.gz"
-        'choutesos-settings-next.desktop')
+        'choutesos-settings-next.desktop'
+        'choutesos-software-next.desktop')
 sha256sums=('SKIP'
+            'SKIP'
             'SKIP')
 
 prepare() {
@@ -40,6 +44,8 @@ package() {
   cd "choutesos-desktop-${pkgver}"
   install -Dm755 target/release/choutesos-settings "${pkgdir}/usr/bin/choutesos-settings-next"
   install -Dm644 "${srcdir}/choutesos-settings-next.desktop" "${pkgdir}/usr/share/applications/choutesos-settings-next.desktop"
+  install -Dm755 target/release/choutesos-software "${pkgdir}/usr/bin/choutesos-software-next"
+  install -Dm644 "${srcdir}/choutesos-software-next.desktop" "${pkgdir}/usr/share/applications/choutesos-software-next.desktop"
   install -Dm644 README.md "${pkgdir}/usr/share/doc/choutesos-desktop/README.md"
   install -Dm644 LICENSE "${pkgdir}/usr/share/licenses/choutesos-desktop/LICENSE"
 }

@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Software (Rust preview)
+Comment=Find, install and remove apps: Flathub and the package repositories of ChoutesOS
+Exec=/usr/bin/choutesos-software-next %U
+Icon=choutes-store
+Terminal=false
+Categories=System;PackageManager;
+Keywords=apps;install;flatpak;store;
