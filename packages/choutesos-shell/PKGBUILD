@@ -1,0 +1,50 @@
+# Maintainer: Choutes Project <admin@choutes.com>
+# The ChoutesOS desktop in Rust (github.com/ChoutesOS/shell): a Wayland compositor on Smithay and the panel,
+# dock, launcher and Quick Settings as layer-shell clients. The login screen offers it as an experimental session;
+# Plasma stays the ChoutesOS desktop until this session passes (ChoutesOS 27 master package, migration rule). Not in
+# the image yet.
+pkgname=choutesos-shell
+pkgver=0.1.0
+pkgrel=1
+pkgdesc='ChoutesOS desktop in Rust (experimental session): compositor, panel, dock, launcher, Quick Settings'
+arch=('x86_64')
+url='https://github.com/ChoutesOS/shell'
+license=('GPL-3.0-or-later' 'MIT')
+depends=('gcc-libs' 'glibc' 'libinput' 'seatd' 'mesa' 'libdrm' 'libxkbcommon' 'wayland' 'systemd-libs' 'fontconfig')
+optdepends=('xwayland-satellite: X11 apps'
+            'networkmanager: Wi-Fi in Quick Settings'
+            'bluez-utils: Bluetooth in Quick Settings'
+            'wireplumber: volume in Quick Settings'
+            'brightnessctl: brightness in Quick Settings')
+makedepends=('rust')
+options=('!lto' '!debug')
+source=("choutesos-shell-${pkgver}.tar.gz")
+sha256sums=('SKIP')
+
+prepare() {
+  cd "choutesos-shell-${pkgver}"
+  export CARGO_HOME="${srcdir}/cargo-home"
+  cargo fetch --locked --target "$(rustc -vV | sed -n 's/^host: //p')"
+}
+
+build() {
+  cd "choutesos-shell-${pkgver}"
+  export CARGO_HOME="${srcdir}/cargo-home" CARGO_TARGET_DIR=target
+  cargo build --release --frozen
+}
+
+check() {
+  cd "choutesos-shell-${pkgver}"
+  export CARGO_HOME="${srcdir}/cargo-home" CARGO_TARGET_DIR=target
+  cargo test --release --frozen
+}
+
+package() {
+  cd "choutesos-shell-${pkgver}"
+  install -Dm755 target/release/choutesos-compositor "${pkgdir}/usr/bin/choutesos-compositor"
+  install -Dm755 target/release/choutesos-panel "${pkgdir}/usr/bin/choutesos-panel"
+  install -Dm755 session/choutesos-rust-session "${pkgdir}/usr/bin/choutesos-rust-session"
+  install -Dm644 session/choutesos-rust.desktop "${pkgdir}/usr/share/wayland-sessions/choutesos-rust.desktop"
+  install -Dm644 README.md "${pkgdir}/usr/share/doc/choutesos-shell/README.md"
+  install -Dm644 LICENSE "${pkgdir}/usr/share/licenses/choutesos-shell/LICENSE"
+}
