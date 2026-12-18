@@ -1,7 +1,7 @@
 {
     "KPackageStructure": "KDE/PlasmaSetup",
     "KPlugin": {
-        "Authors": [ { "Name": "Choutes Project" } ],
+        "Authors": [ { "Name": "ChoutesOS" } ],
         "Description": "Choose a dark or light look and an accent colour.",
         "Id": "org.choutes.plasmasetup.appearance",
         "License": "LGPL-2.1-or-later",

@@ -3,7 +3,7 @@
 # in front of the same back end (settings.conf and the shellprocess scripts of installer-config). This version only
 # does a dry run and changes nothing on any disk; Calamares stays the installer of the image (not in applications.yaml).
 pkgname=choutesos-installer-next
-pkgver=0.1.0
+pkgver=0.1.1
 pkgrel=1
 pkgdesc='ChoutesOS installer in Rust (preview, dry run only)'
 arch=('x86_64')

@@ -15,7 +15,7 @@ depends=('branding' 'theme' 'inter-font' 'pacman' 'plymouth' 'pyside6' 'python' 
 source=('first-start' 'FirstStart.qml' 'session' 'check-system' 'autologin-once'
         'choutes-first-start.service' 'choutes-check-system.service' 'choutes-autologin-once.service'
         'choutesos-rename.py')
-sha256sums=('4cdf62642b50a249795068bdda02c4109c579f70b030b226276cd7f92e7060ee'
+sha256sums=('791ca8c9e0a40ab97ea2c933df02d9bed6ab6933e2e1ab7eea8605c3b2839430'
             '2d7e1b77d6deaa905f3ff2c173c230cfcea14b3d74c64b9326cfe305a5a0dee4'
             '007e7d57c005b56a40202598f5b3152b71abc66871f91d4881133eee2da4576f'
             '6e57f2a83422ccdf4c56a2c1214d3fa7002aefcbc710f6266d4ce11670b4732d'

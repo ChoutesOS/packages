@@ -41,11 +41,11 @@ source=("${pkgname}::git+https://invent.kde.org/plasma/plasma-setup.git#commit=$
         'choutes-restyle.py'
         'choutes-setup-extra.tar.gz')
 sha256sums=('SKIP'
-            '37346784a66a3d541e48654d8c1bc4e99a7c8d8bbcf3e99e5981c9c5342a5f20'
-            '418df9e86496078fc3f8b6aa616247ebda2e91b038468d1f9ddac3bf0127872b'
-            '8bd6f4c7f03d4eecfe1d70d3aed846bfbab247d282743b087a0544690c3e930e'
+            '9dd619976796593e695df60ac3c9510e7245dce806bb18d341aa035ca9196cf2'
+            '9a2f2a582c1874fe92d9d46a417b26b0a8e8fbb65cdd45a9993a27ec8a76a512'
+            '13479a476a52ff2e5c5fe1bf200199d812f3098efabb7ed41dd17aeb2a855368'
             '795a44ba91b03cef79f886fa8f2d03004d8d314152b4da7ead4d10948a507215'
-            '9f943572faa3bcb13ad0f9dc921d745d29da177d1bf1eccee3c61615bba1757a'
+            '31412bb20cc5f7dce886093b7a111265a7ca18778c3078888aaf57f0d8bf9b35'
             '34d2b13c80b4a59b6b2f8207c1d6b7d51274b8cb7c451d4707fd689cc0a8b5ab')
 
 prepare() {
