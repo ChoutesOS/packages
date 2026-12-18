@@ -1,23 +1,27 @@
 # Maintainer: Choutes Project <admin@choutes.com>
-# The ChoutesOS desktop in Rust (github.com/ChoutesOS/shell): a Wayland compositor on Smithay and the panel,
-# dock, launcher and Quick Settings as layer-shell clients. The login screen offers it as an experimental session;
+# The ChoutesOS desktop in Rust (github.com/ChoutesOS/shell): a Wayland compositor on Smithay (workspaces, screen
+# hot-plug, scale, ext-session-lock) and the panel, dock, launcher, Quick Settings, Networks, Disks, notifications and
+# lock screen as layer-shell and session-lock clients. The login screen offers it as an experimental session;
 # Plasma stays the ChoutesOS desktop until this session passes (ChoutesOS 27 master package, migration rule). Not in
 # the image yet.
 pkgname=choutesos-shell
-pkgver=0.1.0
+pkgver=0.2.0
 pkgrel=1
-pkgdesc='ChoutesOS desktop in Rust (experimental session): compositor, panel, dock, launcher, Quick Settings'
+pkgdesc='ChoutesOS desktop in Rust (experimental session): compositor, panel, launcher, Quick Settings, lock screen'
 arch=('x86_64')
 url='https://github.com/ChoutesOS/shell'
 license=('GPL-3.0-or-later' 'MIT')
-depends=('gcc-libs' 'glibc' 'libinput' 'seatd' 'mesa' 'libdrm' 'libxkbcommon' 'wayland' 'systemd-libs' 'fontconfig')
+depends=('gcc-libs' 'glibc' 'libinput' 'seatd' 'mesa' 'libdrm' 'libxkbcommon' 'wayland' 'systemd-libs' 'fontconfig' 'pam'
+         'dbus' 'util-linux')
 optdepends=('xwayland-satellite: X11 apps'
-            'networkmanager: Wi-Fi in Quick Settings'
+            'networkmanager: Wi-Fi in Quick Settings and Networks'
+            'udisks2: mount and eject in Disks'
             'bluez-utils: Bluetooth in Quick Settings'
             'wireplumber: volume in Quick Settings'
             'brightnessctl: brightness in Quick Settings')
 makedepends=('rust')
 options=('!lto' '!debug')
+backup=('etc/pam.d/choutesos-lock')
 source=("choutesos-shell-${pkgver}.tar.gz")
 sha256sums=('SKIP')
 
@@ -45,6 +49,7 @@ package() {
   install -Dm755 target/release/choutesos-panel "${pkgdir}/usr/bin/choutesos-panel"
   install -Dm755 session/choutesos-rust-session "${pkgdir}/usr/bin/choutesos-rust-session"
   install -Dm644 session/choutesos-rust.desktop "${pkgdir}/usr/share/wayland-sessions/choutesos-rust.desktop"
+  install -Dm644 session/choutesos-lock.pam "${pkgdir}/etc/pam.d/choutesos-lock"
   install -Dm644 README.md "${pkgdir}/usr/share/doc/choutesos-shell/README.md"
   install -Dm644 LICENSE "${pkgdir}/usr/share/licenses/choutesos-shell/LICENSE"
 }
