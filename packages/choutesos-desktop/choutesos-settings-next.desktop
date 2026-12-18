@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Settings (Rust preview)
+Comment=The new ChoutesOS Settings, written in Rust; the current Settings stays the default until this one has every page
+Exec=/usr/bin/choutesos-settings-next
+Icon=choutesos-settings
+Terminal=false
+Categories=Settings;
+NoDisplay=true

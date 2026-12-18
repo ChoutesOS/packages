@@ -1,0 +1,45 @@
+# Maintainer: Choutes Project <admin@choutes.com>
+# The Rust applications of ChoutesOS on rust-glass (github.com/ChoutesOS/desktop): for now ChoutesOS Settings in
+# Rust (`choutesos-settings-next`), installed next to the current Settings, which stays the default until the Rust
+# one has every page (ChoutesOS 27 master package: the legacy app is retired only after its replacement passes).
+pkgname=choutesos-desktop
+pkgver=0.1.0
+pkgrel=1
+pkgdesc='ChoutesOS applications in Rust (rust-glass): Settings'
+arch=('x86_64')
+url='https://github.com/ChoutesOS/desktop'
+license=('GPL-3.0-or-later' 'MIT OR Apache-2.0')
+depends=('gcc-libs' 'glibc' 'vulkan-icd-loader' 'libxkbcommon' 'wayland' 'fontconfig' 'choutes-system-manager')
+optdepends=('vulkan-swrast: drawing without a 3D graphics card (virtual machines)')
+makedepends=('rust')
+options=('!lto' '!debug')
+source=("choutesos-desktop-${pkgver}.tar.gz"
+        'choutesos-settings-next.desktop')
+sha256sums=('SKIP'
+            'SKIP')
+
+prepare() {
+  cd "choutesos-desktop-${pkgver}"
+  export CARGO_HOME="${srcdir}/cargo-home"
+  cargo fetch --locked --target "$(rustc -vV | sed -n 's/^host: //p')"
+}
+
+build() {
+  cd "choutesos-desktop-${pkgver}"
+  export CARGO_HOME="${srcdir}/cargo-home" CARGO_TARGET_DIR=target
+  cargo build --release --frozen
+}
+
+check() {
+  cd "choutesos-desktop-${pkgver}"
+  export CARGO_HOME="${srcdir}/cargo-home" CARGO_TARGET_DIR=target
+  cargo test --release --frozen
+}
+
+package() {
+  cd "choutesos-desktop-${pkgver}"
+  install -Dm755 target/release/choutesos-settings "${pkgdir}/usr/bin/choutesos-settings-next"
+  install -Dm644 "${srcdir}/choutesos-settings-next.desktop" "${pkgdir}/usr/share/applications/choutesos-settings-next.desktop"
+  install -Dm644 README.md "${pkgdir}/usr/share/doc/choutesos-desktop/README.md"
+  install -Dm644 LICENSE "${pkgdir}/usr/share/licenses/choutesos-desktop/LICENSE"
+}
