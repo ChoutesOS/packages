@@ -3,7 +3,7 @@
 # Rust (`choutesos-settings-next`), installed next to the current Settings, which stays the default until the Rust
 # one has every page (ChoutesOS 27 master package: the legacy app is retired only after its replacement passes).
 pkgname=choutesos-desktop
-pkgver=0.2.0
+pkgver=0.3.0
 pkgrel=1
 pkgdesc='ChoutesOS applications in Rust (rust-glass): Settings'
 arch=('x86_64')
