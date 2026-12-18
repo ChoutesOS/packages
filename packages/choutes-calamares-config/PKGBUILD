@@ -2,7 +2,7 @@
 pkgname=choutes-calamares-config
 pkgver=6.0.0
 pkgrel=1
-_commit=1660aabae6b57526de57073aadba21841cecdec9
+_commit=d419321f6406c54bc0aebe4e33489926abcd6511
 pkgdesc='ChoutesOS configuration, branding, and slideshow for the Calamares installer'
 arch=('any')
 url='https://github.com/Choutes-Project/choutes-calamares-config'

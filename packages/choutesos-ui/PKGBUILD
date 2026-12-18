@@ -19,7 +19,7 @@ optdepends=('power-profiles-daemon: power modes in Settings > Power'
             'orca: the screen reader'
             'vulkan-tools: graphics details in Settings > Gaming')
 source=("choutesos-ui-${pkgver}.tar.gz" 'choutesos-rename.py')
-sha256sums=('86c5c0972baf28111b2080aa205c46f5f9133746e309230962699fb6cffb2e23'
+sha256sums=('85c271b4b10e98ce1ae6bd23675e063b1dfab177bf660773aefe00495a71261b'
             '676da01aa00cc02dfaa33840bb053a06f58d301c32e28c99e82a82555d627e9e')
 
 package() {
@@ -32,6 +32,10 @@ package() {
   install -Dm644 backend/org.choutes.ui.policy "${pkgdir}/usr/share/polkit-1/actions/org.choutes.ui.policy"
   install -Dm644 ui/fonts/OFL-Poppins.txt "${pkgdir}/usr/share/licenses/${pkgname}/OFL-Poppins.txt"
   install -Dm644 ui/fonts/OFL-Inter.txt "${pkgdir}/usr/share/licenses/${pkgname}/OFL-Inter.txt"
+  # B58: at every login the effects follow the computer (Auto profile of Settings > Performance & effects).
+  install -d "${pkgdir}/etc/xdg/autostart"
+  printf '[Desktop Entry]\nType=Application\nName=ChoutesOS effects\nExec=/usr/lib/choutes/ui/choutesos-ui --perf-login\nOnlyShowIn=KDE;\nNoDisplay=true\nX-KDE-autostart-phase=1\n' \
+    > "${pkgdir}/etc/xdg/autostart/choutesos-perf-login.desktop"
   python3 -I "${srcdir}/choutesos-rename.py" "${pkgdir}"
   # Every part of the backend loads, and every method the pages call exists.
   CHOUTES_UI_LIB="${pkgdir}/usr/lib/choutes/ui" python3 -I "${pkgdir}/usr/lib/choutes/ui/choutesos-ui" --check >/dev/null \
