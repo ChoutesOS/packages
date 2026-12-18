@@ -1,0 +1,16 @@
+# ChoutesOS System Manager (B58): the effects of the desktop follow the computer; while Auto is chosen they are
+# lowered when the computer is under sustained pressure. Runs as the user; changes effect settings only.
+[Unit]
+Description=ChoutesOS System Manager (desktop effects)
+PartOf=graphical-session.target
+After=graphical-session.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/choutes-system-manager watch 30
+Restart=on-failure
+RestartSec=30
+Nice=10
+
+[Install]
+WantedBy=graphical-session.target

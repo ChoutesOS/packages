@@ -44,7 +44,8 @@ ACTIONS = [
 # Shortcuts of applications (entry "shortcuts" in [services][desktop file]): (desktop file, key, Choutes, KDE)
 SERVICES = [
     ("org.kde.krunner.desktop", "_launch", f"Meta+S{T}Meta+R{T}Meta+Q{T}Alt+F2{T}Search", f"Alt+Space{T}Alt+F2{T}Search"),
-    ("systemsettings.desktop", "_launch", "Meta+I", ""),
+    ("systemsettings.desktop", "_launch", "", "Meta+I"),
+    ("choutesos-settings.desktop", "_launch", "Meta+I", ""),   # B22: Meta+I opens ChoutesOS Settings
     ("org.kde.spectacle.desktop", "RectangularRegionScreenShot", f"Meta+Shift+S{T}Meta+Shift+Print", "Meta+Shift+Print"),
     ("org.kde.spectacle.desktop", "ActiveWindowScreenShot", "Alt+Print", "Meta+Print"),
     ("org.kde.spectacle.desktop", "FullScreenScreenShot", f"Meta+Print{T}Shift+Print", "Shift+Print"),

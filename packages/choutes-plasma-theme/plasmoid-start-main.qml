@@ -12,6 +12,7 @@ import org.kde.plasma.plasmoid
 import org.kde.plasma.core as PlasmaCore
 import org.kde.kirigami as Kirigami
 import org.kde.plasma.private.kicker as Kicker
+import org.kde.plasma.plasma5support as P5Support
 
 PlasmoidItem {
     id: start
@@ -20,6 +21,27 @@ PlasmoidItem {
     property string page: "pinned"
     property string query: ""
     property bool searchFirst: false
+    // Pack 339: commands of the right-click menu and the power menu.
+    P5Support.DataSource {
+        id: shell
+        engine: "executable"
+        connectedSources: []
+        onNewData: (source, data) => disconnectSource(source)
+        function run(command) { connectSource(command) }
+    }
+    function run(command) { start.expanded = false; shell.run(command); }
+    // B18/B36: right-click on the ChoutesOS logo: the ChoutesOS menu (the generic Plasma entries are hidden for
+    // locked panels, pack 338).
+    Plasmoid.contextualActions: [
+        PlasmaCore.Action { text: i18n("Settings"); icon.name: "configure"; onTriggered: start.run("choutesos-settings") },
+        PlasmaCore.Action { text: i18n("Task Manager"); icon.name: "choutesos-task-manager"; onTriggered: start.run("choutesos-taskmanager") },
+        PlasmaCore.Action { text: i18n("Files"); icon.name: "choutesos-files"; onTriggered: start.run("dolphin") },
+        PlasmaCore.Action { text: i18n("Terminal"); icon.name: "choutesos-terminal"; onTriggered: start.run("konsole") },
+        PlasmaCore.Action { text: i18n("Lock"); icon.name: "system-lock-screen"; onTriggered: start.run("loginctl lock-session") },
+        PlasmaCore.Action { text: i18n("Sign out"); icon.name: "system-log-out"; onTriggered: start.run("/usr/lib/choutes/transition logout") },
+        PlasmaCore.Action { text: i18n("Restart"); icon.name: "system-reboot"; onTriggered: start.run("/usr/lib/choutes/transition reboot") },
+        PlasmaCore.Action { text: i18n("Shut down"); icon.name: "system-shutdown"; onTriggered: start.run("/usr/lib/choutes/transition shutdown") }
+    ]
 
     Plasmoid.icon: "choutesos"
     Plasmoid.backgroundHints: PlasmaCore.Types.NoBackground
@@ -151,6 +173,11 @@ PlasmoidItem {
                 color: Kirigami.Theme.textColor
                 isMask: true
                 opacity: 0.8
+                // B17/B50: the magnifier answers the pointer.
+                scale: boxArea.pressed ? 0.86 : boxArea.containsMouse ? 1.14 : 1
+                rotation: boxArea.containsMouse ? -12 : 0
+                Behavior on scale { NumberAnimation { duration: 180; easing.type: Easing.OutBack } }
+                Behavior on rotation { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
             }
             Text {
                 anchors.left: glass.right

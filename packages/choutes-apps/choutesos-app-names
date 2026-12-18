@@ -30,6 +30,9 @@ MENU_HIDDEN = ("org.gnome.DiskUtility", "btrfs-assistant")
 CHANGED = ("Name", "GenericName", "Icon")
 # Pack 321: the ChoutesOS Task Manager is in the menu; Mission Center (kept on older computers) is not.
 MENU_HIDDEN = MENU_HIDDEN + ("io.missioncenter.MissionCenter",)
+# ChoutesOS 27 (B22): one Settings. KDE System Settings and Info Center stay installed (Settings opens their
+# pages inside its own window) but are not shown or found as separate applications.
+MENU_HIDDEN = MENU_HIDDEN + ("systemsettings", "kdesystemsettings", "org.kde.kinfocenter")
 
 
 def rewrite(text, name, generic, icon):

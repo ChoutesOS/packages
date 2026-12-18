@@ -2379,7 +2379,7 @@ def store_extras():
         out.append(dict(extra, icon=("file://" + str(icon)) if icon.is_file() else ""))
     return out
 # Packages that Software never removes: Choutes Project itself needs them.
-PROTECTED_PACKAGES = re.compile(r"^(base|base-devel|linux-firmware.*|linux-api-headers|choutesos-(modern|lts).*|linux-choutesproject.*|systemd.*|glibc|pacman.*|plasma.*|kwin.*|sddm.*|choutes-.*|"
+PROTECTED_PACKAGES = re.compile(r"^(base|base-devel|linux-firmware.*|linux-api-headers|linux-choutes.*|choutesos-(modern|lts).*|linux-choutesproject.*|systemd.*|glibc|pacman.*|plasma.*|kwin.*|sddm.*|choutes-.*|"
                                 r"grub|mkinitcpio.*|networkmanager.*|pipewire.*|wireplumber|sudo|polkit.*|dolphin|"
                                 r"konsole|systemsettings|flatpak|xdg-desktop-portal.*|mesa|lib32-mesa|nvidia.*|"
                                 r"calamares.*|kio.*|breeze.*|qt6-.*|kf6-.*|python.*|paru.*|gwenview)$")
@@ -2499,10 +2499,10 @@ def kernel_status():
     installed = {}
     for line in run(["pacman", "-Q"], timeout=20).splitlines():
         bits = line.split()
-        if len(bits) == 2 and re.fullmatch(r"linux(-lts|-zen|-hardened|-rt|-rt-lts|-xanmod.*|-cachyos.*|-choutesproject|-choutesproject-lts)?|choutesos-(modern|lts)", bits[0]):
+        if len(bits) == 2 and re.fullmatch(r"linux(-lts|-zen|-hardened|-rt|-rt-lts|-xanmod.*|-cachyos.*|-choutesproject|-choutesproject-lts|-choutes)?|choutesos-(modern|lts)", bits[0]):
             installed[bits[0]] = bits[1]
     available = {}
-    for name in ("choutesos-modern", "choutesos-lts"):
+    for name in ("linux-choutes",):
         for line in run(["pacman", "-Si", name], timeout=20).splitlines():
             if line.startswith("Version"):
                 available[name] = line.split(":", 1)[1].strip()
@@ -2513,10 +2513,10 @@ def kernel_status():
         pkgbase = Path(f"/usr/lib/modules/{running}/pkgbase").read_text().strip()
     except OSError:
         pass
-    current = "choutes" if pkgbase == "choutesos-modern" else "lts" if pkgbase == "choutesos-lts" else "other"
+    current = "choutes" if pkgbase == "linux-choutes" else "other"
     if os.environ.get("QT_QPA_PLATFORM") == "offscreen":
         installed = installed or {"linux-xanmod-lts": "6.12.40-1"}
-        available = available or {"choutesos-modern": "7.3.7-1", "choutesos-lts": "6.18.66-1"}
+        available = available or {"linux-choutes": "7.3.8-2"}
     return {"running": running, "pkgbase": pkgbase, "current": current, "v3": v3, "secureBoot": secure,
             "installed": [{"name": k, "version": v} for k, v in sorted(installed.items())],
             "available": available, "catalog": kernel_catalog(installed, pkgbase)}
@@ -4840,7 +4840,7 @@ def overview_info():
         pkgbase = Path(f"/usr/lib/modules/{release}/pkgbase").read_text().strip()
     except OSError:
         pass
-    names = {"choutesos-modern": "ChoutesOS Modern", "choutesos-lts": "ChoutesOS LTS"}
+    names = {"linux-choutes": "ChoutesOS kernel", "choutesos-modern": "ChoutesOS Modern", "choutesos-lts": "ChoutesOS LTS"}
     cpu, threads = "", 0
     try:
         for line in Path("/proc/cpuinfo").read_text().splitlines():
@@ -4914,12 +4914,12 @@ SETTINGS_TOOL_PAGES["android"] = "android"
 
 
 def choutes_kernel():
-    """choutesos-modern or choutesos-lts when one of them runs now, else an empty string."""
+    """linux-choutes (or an earlier ChoutesOS kernel) when it runs now, else an empty string."""
     try:
         base = Path(f"/usr/lib/modules/{os.uname().release}/pkgbase").read_text().strip()
     except OSError:
         return ""
-    return base if base in ("choutesos-modern", "choutesos-lts") else ""
+    return base if base in ("linux-choutes", "choutesos-modern", "choutesos-lts") else ""
 
 
 def nvidia_packages(series, kernel):
@@ -6525,7 +6525,7 @@ def main():
 
         @pyqtSlot(str)
         def removeKernel(self, name):
-            if not re.fullmatch(r"linux(-[a-z0-9]+)*", name or "") or name.startswith(("linux-choutesproject", "choutesos-")):
+            if not re.fullmatch(r"linux(-[a-z0-9]+)*", name or "") or name.startswith(("linux-choutes", "choutesos-")):
                 return
             self._start("kernel", "pkexec", [UPDATE_HELPER, "kernel", "remove", name], restart=False,
                         after=self.refreshKernel, done=f"Done. {name} is removed.")

@@ -307,12 +307,12 @@ Rectangle {
             TextInput {
                 id: password
                 anchors.left: parent.left
-                anchors.right: go.left
+                anchors.right: reveal.left
                 anchors.top: parent.top
                 anchors.bottom: parent.bottom
                 anchors.leftMargin: root.px(12)
                 verticalAlignment: TextInput.AlignVCenter
-                echoMode: TextInput.Password
+                echoMode: reveal.shown ? TextInput.Normal : TextInput.Password
                 passwordCharacter: "•"
                 color: "#FFFFFF"
                 font.family: "Inter"
@@ -330,6 +330,18 @@ Rectangle {
                 color: "#9A96A8"
                 font.family: "Inter"
                 font.pixelSize: root.px(15)
+            }
+            Item {
+                id: reveal
+                property bool shown: false
+                anchors.right: go.left
+                anchors.verticalCenter: parent.verticalCenter
+                width: root.px(32)
+                height: width
+                visible: password.text !== ""
+                // B29: show/hide of the password on the login screen.
+                Glyph { anchors.centerIn: parent; size: root.px(18); name: reveal.shown ? "eyeOff" : "eye"; color: revealMouse.containsMouse ? "#FFFFFF" : "#9A96A8" }
+                MouseArea { id: revealMouse; anchors.fill: parent; hoverEnabled: true; onClicked: { reveal.shown = !reveal.shown; password.forceActiveFocus(); } }
             }
             Rectangle {
                 id: go

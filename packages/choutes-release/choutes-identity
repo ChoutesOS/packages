@@ -1,0 +1,15 @@
+#!/usr/bin/bash
+# ChoutesOS identity (B65/B66): the name that programs and the text console show is ChoutesOS, not Arch Linux.
+# Runs after every install or upgrade of filesystem, lsb-release or choutes-release (pacman hook).
+#   /usr/lib/os-release   ChoutesOS (ID_LIKE=arch stays: it tells programs that Arch packages work here)
+#   /etc/issue            the greeting of the text console
+#   /etc/lsb-release      lsb_release -a (only when the lsb-release package is installed)
+# /etc/arch-release (an empty file of the filesystem package) stays: pacman and tools read it, nobody sees it.
+set -u
+install -Dm644 /usr/share/choutes/os-release /usr/lib/os-release
+printf 'ChoutesOS \\r (\\l)\n\n' > /etc/issue
+if [[ -f /etc/lsb-release ]]; then
+  ver="$(sed -n 's/^VERSION_ID=//p' /usr/share/choutes/os-release | tr -d '"')"
+  printf 'DISTRIB_ID="ChoutesOS"\nDISTRIB_RELEASE="%s"\nDISTRIB_DESCRIPTION="ChoutesOS %s"\n' "${ver}" "${ver}" > /etc/lsb-release
+fi
+exit 0

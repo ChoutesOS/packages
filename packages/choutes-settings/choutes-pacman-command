@@ -87,6 +87,20 @@ if (( sync && (refresh || upgrade) && ! other_db )) && ! allowed; then
   Installing a new application stays possible, for example: choutes install name
 
 TEXT
+  # B45 (ChoutesOS 27): an administrator at a terminal may still go on, after a clear warning (recovery).
+  if [[ "$(id -u)" == 0 && -t 0 && -t 2 && -r /usr/lib/choutes/pacman-token.sh ]]; then
+    printf '  Administrators only: type yes to update with pacman anyway (a Btrfs snapshot is not made): ' >&2
+    answer=""
+    read -r answer || answer=""
+    if [[ "${answer}" == yes ]]; then
+      # shellcheck source=/dev/null
+      . /usr/lib/choutes/pacman-token.sh
+      choutes_pacman_token
+      "${REAL}" "$@"
+      exit $?
+    fi
+    echo "  Nothing was changed." >&2
+  fi
   exit 1
 fi
 exec "${REAL}" "$@"

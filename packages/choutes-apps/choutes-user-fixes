@@ -224,19 +224,20 @@ def horizon_off():
     kwrite("kdeglobals", "General", "ColorScheme", "ChoutesLight" if light else "ChoutesDark")
     kwrite("kdeglobals", "KDE", "DefaultDarkLookAndFeel", "org.choutes.desktop")
     kwrite("kdeglobals", "KDE", "DefaultLightLookAndFeel", "org.choutes.light.desktop")
-    kwrite("kwinrc", "Plugins", "magiclampEnabled", "false")
-    kwrite("kwinrc", "Plugins", "squashEnabled", "true")
+    kwrite("kwinrc", "Plugins", "magiclampEnabled", "true")   # B46: Magic Lamp
+    kwrite("kwinrc", "Plugins", "squashEnabled", "false")
 
 
 def no_splash():
     """Pack 264: no KDE Plasma splash screen after login (the maintainer's choice). Accounts that set
     a splash themselves (or got the Choutes Project splash from keep_look) have it turned off."""
     path = CONFIG / "ksplashrc"
-    if own_value(path, "KSplash", "Engine") == "none" and own_value(path, "KSplash", "Theme") == "None":
+    # B31/B34 (ChoutesOS 27): the ChoutesOS splash with "Welcome!" is on for every account.
+    if own_value(path, "KSplash", "Engine") == "KSplashQML" and own_value(path, "KSplash", "Theme") == "org.choutes.desktop":
         return
-    kwrite("ksplashrc", "KSplash", "Engine", "none")
-    kwrite("ksplashrc", "KSplash", "Theme", "None")
-    log("splash screen off")
+    kwrite("ksplashrc", "KSplash", "Engine", "KSplashQML")
+    kwrite("ksplashrc", "KSplash", "Theme", "org.choutes.desktop")
+    log("ChoutesOS splash on")
 
 
 WALLPAPER = "file:///usr/share/wallpapers/Choutes/"

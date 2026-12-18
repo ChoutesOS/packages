@@ -42,12 +42,12 @@ if [ -f "${grub}" ]; then
   # kernels by name, and linux-lts came before linux-choutesproject-lts (pack 238). The installer
   # wrote linux-lts when the Choutes Project kernel was not there yet; a kernel chosen by the user stays.
   top=""
-  for k in choutesos-modern choutesos-lts; do
+  for k in linux-choutes choutesos-modern choutesos-lts; do
     if [ -s "/boot/vmlinuz-${k}" ]; then top="/boot/vmlinuz-${k}"; break; fi
   done
   cur="$(sed -n 's/^GRUB_TOP_LEVEL=//p' "${grub}" | tail -n 1 | tr -d "'\"")"
   case "${cur}" in
-    ""|/boot/vmlinuz-choutesos-modern|/boot/vmlinuz-choutesos-lts|/boot/vmlinuz-linux-choutesproject|/boot/vmlinuz-linux-choutesproject-lts|/boot/vmlinuz-linux-lts)
+    ""|/boot/vmlinuz-choutesos-modern|/boot/vmlinuz-linux-choutes-previous|/boot/vmlinuz-choutesos-lts|/boot/vmlinuz-linux-choutesproject|/boot/vmlinuz-linux-choutesproject-lts|/boot/vmlinuz-linux-lts)
       if [ -n "${top}" ] && [ "${cur}" != "${top}" ]; then
         if grep -q '^GRUB_TOP_LEVEL=' "${grub}"; then
           sed -i -E "s|^GRUB_TOP_LEVEL=.*|GRUB_TOP_LEVEL='${top}'|" "${grub}"

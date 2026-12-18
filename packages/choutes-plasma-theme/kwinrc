@@ -3,8 +3,8 @@
 # acceleration (for example a virtual machine without 3D).
 [Plugins]
 scaleEnabled=true
-squashEnabled=true
-magiclampEnabled=false
+squashEnabled=false
+magiclampEnabled=true
 slidingpopupsEnabled=true
 maximizeEnabled=true
 fadingpopupsEnabled=true

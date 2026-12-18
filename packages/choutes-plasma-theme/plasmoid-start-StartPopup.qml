@@ -116,20 +116,13 @@ Item {
     }
     Controls.Menu {
         id: powerMenu
-        Instantiator {
-            model: popup.startApplet.systemModel
-            delegate: Controls.MenuItem {
-                required property int index
-                required property var model
-                text: model.display || ""
-                onTriggered: {
-                    popup.startApplet.systemModel.trigger(index, "", null);
-                    popup.startApplet.expanded = false;
-                }
-            }
-            onObjectAdded: (index, object) => powerMenu.insertItem(index, object)
-            onObjectRemoved: (index, object) => powerMenu.removeItem(object)
-        }
+        // B42: the ChoutesOS power menu (not Plasma's list); sign out, restart and shut down show their screen.
+        Controls.MenuItem { text: i18n("Lock"); icon.name: "system-lock-screen"; onTriggered: popup.startApplet.run("loginctl lock-session") }
+        Controls.MenuItem { text: i18n("Sleep"); icon.name: "system-suspend"; onTriggered: popup.startApplet.run("systemctl suspend") }
+        Controls.MenuSeparator { }
+        Controls.MenuItem { text: i18n("Sign out"); icon.name: "system-log-out"; onTriggered: popup.startApplet.run("/usr/lib/choutes/transition logout") }
+        Controls.MenuItem { text: i18n("Restart"); icon.name: "system-reboot"; onTriggered: popup.startApplet.run("/usr/lib/choutes/transition reboot") }
+        Controls.MenuItem { text: i18n("Shut down"); icon.name: "system-shutdown"; onTriggered: popup.startApplet.run("/usr/lib/choutes/transition shutdown") }
     }
 
     // ---- parts ------------------------------------------------------------------------------------------------

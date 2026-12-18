@@ -1,0 +1,39 @@
+# Maintainer: Choutes Project <admin@choutes.com>
+# ChoutesOS System Manager (B57, B58, B71-B76): hardware detection and the performance profile of the desktop
+# effects, in Rust (github.com/ChoutesOS/system-manager). Settings > System > Performance & effects uses it.
+pkgname=choutes-system-manager
+pkgver=1.0.0
+pkgrel=1
+pkgdesc='ChoutesOS System Manager: hardware detection and the performance profile of the desktop effects'
+arch=('x86_64')
+url='https://github.com/ChoutesOS/system-manager'
+license=('GPL-3.0-or-later')
+depends=('gcc-libs' 'glibc' 'kconfig' 'systemd')
+makedepends=('rust')
+options=('!lto' '!debug')
+source=("choutes-system-manager-${pkgver}.tar.gz"
+        'choutes-system-manager.service')
+sha256sums=('SKIP'
+            'SKIP')
+
+build() {
+  cd "choutes-system-manager-${pkgver}"
+  export CARGO_TARGET_DIR=target CARGO_HOME="${srcdir}/cargo-home"
+  cargo build --release --locked --offline
+}
+
+check() {
+  cd "choutes-system-manager-${pkgver}"
+  export CARGO_TARGET_DIR=target CARGO_HOME="${srcdir}/cargo-home"
+  cargo test --release --locked --offline
+}
+
+package() {
+  cd "choutes-system-manager-${pkgver}"
+  install -Dm755 target/release/choutes-system-manager "${pkgdir}/usr/bin/choutes-system-manager"
+  install -Dm644 "${srcdir}/choutes-system-manager.service" "${pkgdir}/usr/lib/systemd/user/choutes-system-manager.service"
+  install -d "${pkgdir}/usr/lib/systemd/user/graphical-session.target.wants"
+  ln -s ../choutes-system-manager.service "${pkgdir}/usr/lib/systemd/user/graphical-session.target.wants/choutes-system-manager.service"
+  install -Dm644 README.md "${pkgdir}/usr/share/doc/choutes-system-manager/README.md"
+  install -Dm644 LICENSE "${pkgdir}/usr/share/licenses/choutes-system-manager/LICENSE"
+}

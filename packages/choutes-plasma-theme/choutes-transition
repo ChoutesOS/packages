@@ -1,0 +1,103 @@
+#!/usr/bin/python3 -I
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""ChoutesOS transition screen (B32, B33, B35): "Signing out", "Restarting" or "Shutting down" over the whole screen,
+then the action itself through the session manager of Plasma (fallback: systemd).
+Usage: choutes-transition logout|reboot|shutdown"""
+import os
+import shutil
+import subprocess
+import sys
+
+ACTIONS = {
+    "logout": ("Signing out", "logout", ["loginctl", "terminate-session", os.environ.get("XDG_SESSION_ID", "")]),
+    "reboot": ("Restarting", "logoutAndReboot", ["systemctl", "reboot"]),
+    "shutdown": ("Shutting down", "logoutAndShutdown", ["systemctl", "poweroff"]),
+}
+LOGO = "/usr/share/plasma/plasmoids/org.choutes.start/contents/ui/logo.svg"
+QML = """
+import QtQuick
+import QtQuick.Window
+Window {
+    id: w
+    visibility: Window.FullScreen
+    flags: Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint
+    color: "#0b0a12"
+    Item {
+        id: content
+        anchors.fill: parent
+        opacity: 0
+        NumberAnimation on opacity { from: 0; to: 1; duration: 260; easing.type: Easing.OutCubic; running: true }
+        Image {
+            id: logo
+            anchors.horizontalCenter: parent.horizontalCenter
+            anchors.bottom: label.top
+            anchors.bottomMargin: Math.round(w.height * 0.04)
+            width: Math.round(Math.min(w.width, w.height) * 0.11)
+            height: width
+            sourceSize: Qt.size(width * 2, height * 2)
+            source: "file://LOGO"
+            fillMode: Image.PreserveAspectFit
+            SequentialAnimation on scale { loops: Animation.Infinite; NumberAnimation { to: 1.05; duration: 900; easing.type: Easing.InOutSine } NumberAnimation { to: 1.0; duration: 900; easing.type: Easing.InOutSine } }
+        }
+        Text {
+            id: label
+            anchors.centerIn: parent
+            text: "LABEL"
+            color: "#F3F3F7"
+            font.family: "Poppins"
+            font.pixelSize: Math.round(Math.min(w.width, w.height) * 0.035)
+            font.weight: Font.DemiBold
+        }
+        Row {
+            anchors.horizontalCenter: parent.horizontalCenter
+            anchors.top: label.bottom
+            anchors.topMargin: Math.round(w.height * 0.03)
+            spacing: 10
+            Repeater {
+                model: 3
+                Rectangle {
+                    required property int index
+                    width: 8; height: 8; radius: 4; color: "#8B5CF6"
+                    SequentialAnimation on opacity { loops: Animation.Infinite; PauseAnimation { duration: index * 160 } NumberAnimation { to: 0.25; duration: 420 } NumberAnimation { to: 1; duration: 420 } }
+                }
+            }
+        }
+    }
+}
+"""
+
+
+def act(method, fallback):
+    for q in ("qdbus6", "qdbus"):
+        if shutil.which(q) and subprocess.run([q, "org.kde.Shutdown", "/Shutdown", f"org.kde.Shutdown.{method}"],
+                                              stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode == 0:
+            return
+    if all(fallback):
+        subprocess.run(fallback, check=False)
+
+
+def main():
+    if len(sys.argv) != 2 or sys.argv[1] not in ACTIONS:
+        sys.exit(__doc__)
+    label, method, fallback = ACTIONS[sys.argv[1]]
+    try:
+        from PyQt6.QtCore import QTimer
+        from PyQt6.QtGui import QGuiApplication
+        from PyQt6.QtQml import QQmlApplicationEngine
+    except ImportError:
+        act(method, fallback)
+        return 0
+    app = QGuiApplication(sys.argv[:1])
+    engine = QQmlApplicationEngine()
+    engine.loadData(QML.replace("LOGO", LOGO).replace("LABEL", label).encode())
+    if not engine.rootObjects():
+        act(method, fallback)
+        return 0
+    # The screen shows for a moment, then the session manager takes over (it closes this window with the session).
+    QTimer.singleShot(1100, lambda: act(method, fallback))
+    QTimer.singleShot(30000, app.quit)
+    return app.exec()
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -8,3 +8,6 @@ Type=oneshot
 ExecStart=/usr/lib/choutes/boot-setup
 Nice=10
 IOSchedulingClass=idle
+# B28: at shutdown the boot images are finished first (no SIGTERM in the middle of writing them).
+KillSignal=SIGCONT
+TimeoutStopSec=600

@@ -148,11 +148,24 @@ state="$(cat "${CONF}" "${GPU}" /usr/share/plymouth/themes/choutes-splash/.stamp
 (( changed || force )) || exit 0
 ls /usr/lib/modules/*/vmlinuz >/dev/null 2>&1 || exit 0
 echo "boot-setup: making the boot images again"
+# B28: the images of now are kept until the new ones are checked.
+for f in /boot/initramfs-*.img; do [[ -f "${f}" ]] && cp -p "${f}" "${f}.choutes-bak"; done
 if command -v systemd-inhibit >/dev/null 2>&1 && [[ -d /run/systemd/system ]] && ! systemd-detect-virt --chroot --quiet 2>/dev/null; then
   systemd-inhibit --what=shutdown:sleep --who="Choutes Project" --why="Updating the boot screen" --mode=block /usr/bin/mkinitcpio -P
 else
   /usr/bin/mkinitcpio -P
 fi
 rc=$?
+for f in /boot/initramfs-*.img; do
+  [[ -f "${f}" ]] || continue
+  magic="$(od -An -tx1 -N4 "${f}" | tr -d ' \n')"
+  case "${magic}" in 28b52ffd|1f8b*|fd377a58|02214c18|04224d18|30373037) continue ;; esac
+  if [[ -f "${f}.choutes-bak" ]]; then
+    cp -p "${f}.choutes-bak" "${f}"
+    echo "boot-setup: ${f} was not whole; the earlier image is back"
+  fi
+  rc=1
+done
+rm -f /boot/initramfs-*.img.choutes-bak
 (( rc == 0 )) && echo "${state}" > "${stampfile}"
 exit "${rc}"

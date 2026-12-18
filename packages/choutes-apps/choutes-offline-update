@@ -99,7 +99,7 @@ PY
   exit 0
 }
 kernel_versions() {   # the installed kernel packages and their versions
-  pacman -Q 2>/dev/null | awk '$1 ~ /^(linux|linux-lts|linux-zen|linux-hardened|linux-xanmod.*|linux-choutesproject.*|choutesos-modern|choutesos-lts)$/ {print $1" "$2}' \
+  pacman -Q 2>/dev/null | awk '$1 ~ /^(linux|linux-lts|linux-zen|linux-hardened|linux-xanmod.*|linux-choutesproject.*|choutesos-modern|choutesos-lts|linux-choutes)$/ {print $1" "$2}' \
     | tr '\n' ',' | sed 's/,$//'
 }
 
@@ -220,9 +220,8 @@ if [[ -f "${DIR}/kernel" && -x /usr/lib/choutes/kernel ]]; then
   fi
 fi
 
-# 4. Pack 264: only the chosen Choutes Project kernel stays, with the kernels the user added
-#    (the installer of 2026.11.28 left linux-lts or a second kernel). The computer restarts next,
-#    so the kernel that runs now may go too.
+# 4. Only the ChoutesOS kernel (linux-choutes) stays (B70). The computer restarts next, so the kernel that
+#    runs now may go too.
 if [[ "$(cat "${DIR}/kind" 2>/dev/null)" != drivers && -x /usr/lib/choutes/kernel ]]; then
   if ! CHOUTES_KERNEL_RESTART=1 "${inhibit[@]}" /usr/lib/choutes/kernel tidy >> "${OFFLINE_LINES}" 2>&1; then
     say "The other kernels stay for now."

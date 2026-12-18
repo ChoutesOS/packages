@@ -94,11 +94,13 @@ source=('choutesos-folders.py'
         'choutes-dolphinrc'
         'choutes-dolphin-view.directory'
         'make-qs-glyphs.py'
-        'choutes-desktop-fix')
+        'choutes-desktop-fix'
+        'choutes-transition'
+        'splash-Welcome.qml')
 sha256sums=('1c590544ddc2c865abefe9ea2ed232d26e049942505c80cdde41abcaba6a97a0'
             '2c19ecceb4aea41e04b73b09dc7ea76207ebe11cfb813d81c196757d3a4ae94e'
             '9e97e11e572ed24700ad47779405c19c89c9447e52538553a5c9fdaab5c1b27e'
-            'f020dc2e9204077fbfcabdb49fa25ce48b7fbd48fbebac9447cda299addae339'
+            '9f04b12c5d8bae4e8b3ba8c99b463dc68a34697730dad7032130341fe28882c7'
             'SKIP'
             'ce240e7b66d01aa0a16a649f138ea6ae5d6089cef554b6da0d04fef88fd857e3'
             '55de9f52fe9dedf89d215451954a8b00385f7d120e5f3e91331113380b478f62'
@@ -108,10 +110,10 @@ sha256sums=('1c590544ddc2c865abefe9ea2ed232d26e049942505c80cdde41abcaba6a97a0'
             '1c0e906ca29f2ed65d28326f09a409ed63de349ed901a5624a4798f62fd7ebe9'
             '53f0b8c6664f359b3c6d13322f98c21da138514cd77e01d8170d04d51d134a9d'
             'fa6ca314de76837909eaf7678c23d353dc0565abb642f4e733fe20814ff917e0'
-            '482b28e8f00a766d95a251940955464b840656b26daf17043d9df29392cf9d14'
+            '3e3187542c19aca6a04ed8d140696186310441e22ba49f3b6400c48af9603035'
             '06b66d9736ac638b811924e4a0a351541f2485428259621bd6a8674d5b2ad7f7'
             'a8d049837dceb4a96cc6e3028a3235c2935307a052b133b994cc98402f5809ad'
-            'f0cd4f37317a66bbfdf2c4f78f7582cc9ae9a81c9615d70ab03a8b12041271bf'
+            '38f24696e6b964dae10e585683799b97d18fc0dc6d02a457efa3732a49e405ef'
             'fae6619fadc10ae104515dd38aaea1f8815bbff8310df057df9e5374a140874f'
             '4fa92b6a6c3afc78b875f02f64537b4dd05ade57296d54bfa264fe2079fb885e'
             '2f3821f2e3d5c678dabd6fce597c1fba53efdc75f540f830217689435e1c92a8'
@@ -123,7 +125,7 @@ sha256sums=('1c590544ddc2c865abefe9ea2ed232d26e049942505c80cdde41abcaba6a97a0'
             '6c0c029d3b18beffc9652cbae0c3fb5ce2914bfa95d17faf712886c7a9370c96'
             '60cb2c7c2fedad97a895fde4d2c4208e2d8c091491bfb309f905b4cda0d22a8d'
             '0c936afd5889b44022126ef24e61390b923a8a993bd68559f472ece3cff47162'
-            '4f17543357ca0f1f383bb2ab86d9953259c52b84da8c5a47c556a6522f33c305'
+            '66a27956bf74aa5649205bc7b227965183b2385e2e8f6a04924b7536b3b9536e'
             '75497b368b55fdd8d2adadfac1e6e54441e6be92bc21513489d07286d4351950'
             'b1770d27082e0eceb9a9d198e057077dae07e163d350beef0116417f58491c82'
             '2cfad7d61ebc026ac4a4d78cd6e958735b6de21957d4878ee03a99ddd2d94a1c'
@@ -149,8 +151,8 @@ sha256sums=('1c590544ddc2c865abefe9ea2ed232d26e049942505c80cdde41abcaba6a97a0'
             '650ba57fa99d12ec40c31ccfb680be656be4497fbe14164617d67e32ffe9cd46'
             'd5e228bc32a30f75bab10c2d6e30511655d3e167a7709f0c93f1c2100c59dd2c'
             'e6031db4bb8439214ab16a7fae95c938ba9451db37b993bf7dbd76c9514b2e73'
-            '3eb8e9250c502450c0c43d4e70bb33d6cae5d18bbadd92791ee096916517ea82'
-            'dfc49b7a62e0a7c427276748311b8facf00ace65b9eae8a9bbb67fa7121a6a57'
+            '4f85b176014e6ea756c714a351e513360e3b90fc2efb5a1ff3edacddb5c2a2a6'
+            '675322c93929f30d8f678a9c4815fa8f2e44d64e4e22192845e802a2535715ff'
             '16942b21ac2a656d8362972dc1941a56809bb7e06652597ac8ffce8b070c18b6'
             '1c0e906ca29f2ed65d28326f09a409ed63de349ed901a5624a4798f62fd7ebe9'
             '59e5394f0577572f1b90d6a9667820e65d59489cb174a325045a544d5ef77a29'
@@ -168,7 +170,9 @@ sha256sums=('1c590544ddc2c865abefe9ea2ed232d26e049942505c80cdde41abcaba6a97a0'
             'a56a8ae08d9f593106278485a00a555297bba80bec9aced36ef6c5b71e63dbf7'
             'a0bb25fa98f830e0c0d23bac3f37e9e2734123e9d2cf7889e4428b7cc98c005d'
             'c974150cec037fffa565d151a01c7168e189c2f658935177ef3adb7b98958ab6'
-            '632830fb493dd2be01b3e6971c109286e73a6cbc92d3fd549198793cd50c0e7f')
+            '632830fb493dd2be01b3e6971c109286e73a6cbc92d3fd549198793cd50c0e7f'
+            '17afb365b3f84504aa2f45622da88f4c365e1392cd1d2939c28ee4ed7a8f91ad'
+            '675e5740868fd1e19eab0b92fdb5ab79d7873c2cb880350b649a84dd35cd198a')
 
 package() {
   # 0.18.0: window decoration (1 pixel border), start splash, sounds, launcher icon, Projects place icon, login and lock screen backgrounds (install-overlay.sh, at the end)
@@ -710,8 +714,16 @@ PY
     grep -q '^\[ksplashrc\]' "${_l}/contents/defaults" && { echo "${_l##*/} still sets a splash" >&2; return 1; }
     [[ -e "${_l}/contents/splash" ]] && { echo "${_l##*/} still has a splash" >&2; return 1; }
   done
-  printf '[KSplash]\nEngine=none\nTheme=None\n' > "${pkgdir}/etc/xdg/ksplashrc"
-  grep -qx 'Engine=none' "${pkgdir}/etc/xdg/ksplashrc" || { echo "the splash is not turned off" >&2; return 1; }
+  # B31/B34 (ChoutesOS 27 master package): the ChoutesOS login splash, the mark and "Welcome!", light or dark from
+  # the colours of the account; it replaces the splash of the packs before 264, which is not installed.
+  for _l in "${pkgdir}"/usr/share/plasma/look-and-feel/org.choutes*.desktop; do
+    install -Dm644 "${srcdir}/splash-Welcome.qml" "${_l}/contents/splash/Splash.qml"
+  done
+  printf '[KSplash]\nEngine=KSplashQML\nTheme=org.choutes.desktop\n' > "${pkgdir}/etc/xdg/ksplashrc"
+  grep -q 'Welcome!' "${pkgdir}/usr/share/plasma/look-and-feel/org.choutes.desktop/contents/splash/Splash.qml" \
+    || { echo "the login splash has no Welcome" >&2; return 1; }
+  # B32/B33/B35: the screen of Signing out, Restarting and Shutting down.
+  install -Dm755 "${srcdir}/choutes-transition" "${pkgdir}/usr/lib/choutes/transition"
   # The new backgrounds of the login and lock screens (pack 264); install-overlay.sh above put the
   # backgrounds of 0.18.0 there, so they are installed again after it.
   local _bg
