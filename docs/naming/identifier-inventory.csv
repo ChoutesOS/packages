@@ -1,0 +1,110 @@
+current name,namespace,component,user-visible,new canonical name,collision check,migration,status
+choutes-app-base,pacman package,apps,"yes (Software, pacman)",app-base,CI step 3b: not an Arch package; AUR reported,replaces/conflicts/provides,done
+choutes-store,pacman package,apps,"yes (Software, pacman)",software,CI step 3b: not an Arch package; AUR reported,replaces/conflicts/provides,done
+choutes-driver-manager,pacman package,apps,"yes (Software, pacman)",drivers,CI step 3b: not an Arch package; AUR reported,replaces/conflicts/provides,done
+choutes-cleaner,pacman package,apps,"yes (Software, pacman)",cleaner,CI step 3b: not an Arch package; AUR reported,replaces/conflicts/provides,done
+choutes-welcome,pacman package,apps,"yes (Software, pacman)",welcome,CI step 3b: not an Arch package; AUR reported,replaces/conflicts/provides,done
+choutes-branding,pacman package,branding,"yes (Software, pacman)",branding,CI step 3b: not an Arch package; AUR reported,replaces/conflicts/provides,done
+choutes-calamares-config,pacman package,installer-config,"yes (Software, pacman)",installer-config,CI step 3b: not an Arch package; AUR reported,replaces/conflicts/provides,done
+choutes-first-start,pacman package,first-start,"yes (Software, pacman)",first-start,CI step 3b: not an Arch package; AUR reported,replaces/conflicts/provides,done
+choutes-kcmhost,pacman package,kcmhost,"yes (Software, pacman)",kcmhost,CI step 3b: not an Arch package; AUR reported,replaces/conflicts/provides,done
+choutes-keyring,pacman package,choutesos-keyring,"yes (Software, pacman)",choutesos-keyring,CI step 3b: not an Arch package; AUR reported,replaces/conflicts/provides,done
+choutes-plasma-theme,pacman package,theme,"yes (Software, pacman)",theme,CI step 3b: not an Arch package; AUR reported,replaces/conflicts/provides,done
+choutes-polkit-agent,pacman package,polkit-agent,"yes (Software, pacman)",polkit-agent,CI step 3b: not an Arch package; AUR reported,replaces/conflicts/provides,done
+choutes-printing-off,pacman package,printing-off,"yes (Software, pacman)",printing-off,CI step 3b: not an Arch package; AUR reported,replaces/conflicts/provides,done
+choutes-printing,pacman package,printing-off,"yes (Software, pacman)",printing,CI step 3b: not an Arch package; AUR reported,replaces/conflicts/provides,done
+choutes-release,pacman package,choutesos-release,"yes (Software, pacman)",choutesos-release,CI step 3b: not an Arch package; AUR reported,replaces/conflicts/provides,done
+choutes-rounded-corners,pacman package,rounded-corners,"yes (Software, pacman)",rounded-corners,CI step 3b: not an Arch package; AUR reported,replaces/conflicts/provides,done
+choutes-settings,pacman package,settings,"yes (Software, pacman)",settings,CI step 3b: not an Arch package; AUR reported,replaces/conflicts/provides,done
+choutes-system-manager,pacman package,system-manager,"yes (Software, pacman)",system-manager,CI step 3b: not an Arch package; AUR reported,replaces/conflicts/provides,done
+choutes-wallpapers,pacman package,wallpapers,"yes (Software, pacman)",wallpapers,CI step 3b: not an Arch package; AUR reported,replaces/conflicts/provides,done
+choutesos-archive,pacman package,archive,"yes (Software, pacman)",archive,CI step 3b: not an Arch package; AUR reported,replaces/conflicts/provides,done
+choutesos-files,pacman package,files,"yes (Software, pacman)",files,CI step 3b: not an Arch package; AUR reported,replaces/conflicts/provides,done
+choutesos-icons,pacman package,icons,"yes (Software, pacman)",icons,CI step 3b: not an Arch package; AUR reported,replaces/conflicts/provides,done
+choutesos-look,pacman package,look,"yes (Software, pacman)",look,CI step 3b: not an Arch package; AUR reported,replaces/conflicts/provides,done
+choutesos-style,pacman package,style,"yes (Software, pacman)",style,CI step 3b: not an Arch package; AUR reported,replaces/conflicts/provides,done
+choutesos-taskmanager,pacman package,task-manager,"yes (Software, pacman)",task-manager,CI step 3b: not an Arch package; AUR reported,replaces/conflicts/provides,done
+choutesos-ui,pacman package,ui,"yes (Software, pacman)",ui,CI step 3b: not an Arch package; AUR reported,replaces/conflicts/provides,done
+choutes-cleaner,command,apps,no,,,keep old name as alias for one release,planned (later phase)
+choutes-driver-manager,command,apps,no,,,keep old name as alias for one release,planned (later phase)
+choutes-game-center,command,apps,no,,,keep old name as alias for one release,planned (later phase)
+choutes-kernel-manager,command,apps,no,,,keep old name as alias for one release,planned (later phase)
+choutes-reset,command,apps,no,,,keep old name as alias for one release,planned (later phase)
+choutes-restore-points,command,apps,no,,,keep old name as alias for one release,planned (later phase)
+choutes-store,command,apps,no,,,keep old name as alias for one release,planned (later phase)
+choutes-system-health,command,apps,no,,,keep old name as alias for one release,planned (later phase)
+choutes-welcome,command,apps,no,,,keep old name as alias for one release,planned (later phase)
+choutesos-settings,command,apps,no,,,keep old name as alias for one release,planned (later phase)
+choutes-cleaner,desktop ID,apps,yes,,,keep old name as alias for one release,planned (later phase)
+choutes-drivers,desktop ID,apps,yes,,,keep old name as alias for one release,planned (later phase)
+choutes-game-center,desktop ID,apps,yes,,,keep old name as alias for one release,planned (later phase)
+choutes-kernel-manager,desktop ID,apps,yes,,,keep old name as alias for one release,planned (later phase)
+choutes-reset,desktop ID,apps,yes,,,keep old name as alias for one release,planned (later phase)
+choutes-restore-points,desktop ID,apps,yes,,,keep old name as alias for one release,planned (later phase)
+choutes-store,desktop ID,apps,yes,,,keep old name as alias for one release,planned (later phase)
+choutes-system-health,desktop ID,apps,yes,,,keep old name as alias for one release,planned (later phase)
+choutes-task-manager,desktop ID,apps,yes,,,keep old name as alias for one release,planned (later phase)
+choutes-welcome,desktop ID,apps,yes,,,keep old name as alias for one release,planned (later phase)
+choutesos-android,desktop ID,apps,yes,,,keep old name as alias for one release,planned (later phase)
+choutesos-settings,desktop ID,apps,yes,,,keep old name as alias for one release,planned (later phase)
+choutes-cleaner.service,systemd unit,apps,no,,,keep old name as alias for one release,planned (later phase)
+choutes-cleaner.timer,systemd unit,apps,no,,,keep old name as alias for one release,planned (later phase)
+choutes-gpu-check.service,systemd unit,apps,no,,,keep old name as alias for one release,planned (later phase)
+choutes-offline-update.service,systemd unit,apps,no,,,keep old name as alias for one release,planned (later phase)
+choutes-reset-cleanup.service,systemd unit,apps,no,,,keep old name as alias for one release,planned (later phase)
+choutesos-app-names.path,systemd unit,apps,no,,,keep old name as alias for one release,planned (later phase)
+choutesos-app-names.service,systemd unit,apps,no,,,keep old name as alias for one release,planned (later phase)
+org.choutes.cleaner,polkit action file,apps,no,,,keep old name as alias for one release,planned (later phase)
+org.choutes.extra,polkit action file,apps,no,,,keep old name as alias for one release,planned (later phase)
+org.choutes.profile,polkit action file,apps,no,,,keep old name as alias for one release,planned (later phase)
+org.choutes.tools,polkit action file,apps,no,,,keep old name as alias for one release,planned (later phase)
+choutes-cleaner,icon name,apps,yes,,,keep old name as alias for one release,planned (later phase)
+choutes-drivers,icon name,apps,yes,,,keep old name as alias for one release,planned (later phase)
+choutes-game-center,icon name,apps,yes,,,keep old name as alias for one release,planned (later phase)
+choutes-kernel-manager,icon name,apps,yes,,,keep old name as alias for one release,planned (later phase)
+choutes-profile-both,icon name,apps,yes,,,keep old name as alias for one release,planned (later phase)
+choutes-profile-daily,icon name,apps,yes,,,keep old name as alias for one release,planned (later phase)
+choutes-profile-gaming,icon name,apps,yes,,,keep old name as alias for one release,planned (later phase)
+choutes-reset,icon name,apps,yes,,,keep old name as alias for one release,planned (later phase)
+choutes-restore-points,icon name,apps,yes,,,keep old name as alias for one release,planned (later phase)
+choutes-store,icon name,apps,yes,,,keep old name as alias for one release,planned (later phase)
+choutes-system-health,icon name,apps,yes,,,keep old name as alias for one release,planned (later phase)
+choutes-welcome,icon name,apps,yes,,,keep old name as alias for one release,planned (later phase)
+choutesos-android,icon name,apps,yes,,,keep old name as alias for one release,planned (later phase)
+choutes-boot-splash.service,systemd unit,branding,no,,,keep old name as alias for one release,planned (later phase)
+choutes,icon name,branding,yes,,,keep old name as alias for one release,planned (later phase)
+choutesos,icon name,branding,yes,,,keep old name as alias for one release,planned (later phase)
+choutesos-settings-next,command,choutesos-desktop,no,,,keep old name as alias for one release,planned (later phase)
+choutesos-settings-next,desktop ID,choutesos-desktop,yes,,,keep old name as alias for one release,planned (later phase)
+dolphin,command,files,no,,,keep old name as alias for one release,planned (later phase)
+plasma-setup.service,systemd unit,plasma-setup,no,,,keep old name as alias for one release,planned (later phase)
+choutes-polkit-agent.service,systemd unit,polkit-agent,no,,,keep old name as alias for one release,planned (later phase)
+choutes,command,settings,no,,,keep old name as alias for one release,planned (later phase)
+choutes-diag,command,settings,no,,,keep old name as alias for one release,planned (later phase)
+choutes-update,command,settings,no,,,keep old name as alias for one release,planned (later phase)
+choutes-update,desktop ID,settings,yes,,,keep old name as alias for one release,planned (later phase)
+choutes-windows-apps,desktop ID,settings,yes,,,keep old name as alias for one release,planned (later phase)
+choutes-windows-games,desktop ID,settings,yes,,,keep old name as alias for one release,planned (later phase)
+choutes-crash-check.service,systemd unit,settings,no,,,keep old name as alias for one release,planned (later phase)
+choutes-default-apps.service,systemd unit,settings,no,,,keep old name as alias for one release,planned (later phase)
+choutes-default-apps.timer,systemd unit,settings,no,,,keep old name as alias for one release,planned (later phase)
+choutes-game-mode.service,systemd unit,settings,no,,,keep old name as alias for one release,planned (later phase)
+choutes-kernel-cleanup.service,systemd unit,settings,no,,,keep old name as alias for one release,planned (later phase)
+choutes-kernel-cleanup.timer,systemd unit,settings,no,,,keep old name as alias for one release,planned (later phase)
+choutes-rename-migrate.service,systemd unit,settings,no,,,keep old name as alias for one release,planned (later phase)
+choutes-restore-point-cleanup.service,systemd unit,settings,no,,,keep old name as alias for one release,planned (later phase)
+choutes-restore-point-cleanup.timer,systemd unit,settings,no,,,keep old name as alias for one release,planned (later phase)
+choutes-setup-preview.path,systemd unit,settings,no,,,keep old name as alias for one release,planned (later phase)
+choutes-setup-preview.service,systemd unit,settings,no,,,keep old name as alias for one release,planned (later phase)
+org.choutes.helium-newtab,polkit action file,settings,no,,,keep old name as alias for one release,planned (later phase)
+choutes-windows-apps,icon name,settings,yes,,,keep old name as alias for one release,planned (later phase)
+choutes-system-manager,command,system-manager,no,,,keep old name as alias for one release,planned (later phase)
+choutes-system-manager.service,systemd unit,system-manager,no,,,keep old name as alias for one release,planned (later phase)
+choutesos-taskmanager,command,task-manager,no,,,keep old name as alias for one release,planned (later phase)
+org.choutesos.taskmanager,desktop ID,task-manager,yes,,,keep old name as alias for one release,planned (later phase)
+choutes-greeter-notify.path,systemd unit,theme,no,,,keep old name as alias for one release,planned (later phase)
+choutes-greeter-notify.service,systemd unit,theme,no,,,keep old name as alias for one release,planned (later phase)
+choutes-greeter-sync.path,systemd unit,theme,no,,,keep old name as alias for one release,planned (later phase)
+choutes-greeter-sync.service,systemd unit,theme,no,,,keep old name as alias for one release,planned (later phase)
+choutes-menu,icon name,theme,yes,,,keep old name as alias for one release,planned (later phase)
+org.choutes.ui,polkit action file,ui,no,,,keep old name as alias for one release,planned (later phase)

@@ -1,0 +1,38 @@
+# Maintainer: Choutes Project <admin@choutes.com>
+pkgname=polkit-agent
+pkgver=1.0.0
+pkgrel=2
+pkgdesc='ChoutesOS authentication dialog: the window that asks for the password when an app needs the administrator (polkit agent)'
+arch=('x86_64')
+url='https://choutes.com'
+license=('GPL-3.0-or-later')
+provides=("choutes-polkit-agent=${pkgver}")
+conflicts=('choutes-polkit-agent')
+replaces=('choutes-polkit-agent')
+depends=('polkit' 'polkit-qt6' 'qt6-base' 'qt6-declarative' 'kirigami' 'systemd')
+makedepends=('cmake')
+source=('CMakeLists.txt' 'main.cpp' 'listener.cpp' 'listener.h' 'Dialog.qml'
+        'choutes-polkit-agent.service' 'plasma-polkit-agent-choutes.conf')
+sha256sums=('6c8f63e9a23b639a4e138ea09d23a7b115fcda03f554c64537c335e90cc5c627'
+            '561254fbd33655b13820ad0d460010548abcf7c33712d9ce9048dc21f660d368'
+            'efc34cd490f5638eb5ef3df9806bed565c550c3bfd7245f1ca394ba1d6664cea'
+            'bef91613f47173eb921c8244fc383dde7276678daa5522b61d69951db09fd038'
+            '9ffae5a35a11feb9f1a70d1a5898f884ac7d5a74a66128fecb542e457f8a1cf2'
+            '6f2e27bbbe176f9c389044c6ce1445ad6d10459d0f55419f775008188364def8'
+            '1fc7cea8dbffbda0be6d2cb98fc64569487d841fb8ccc96b0940c0ca6df0846d')
+
+build() {
+  cmake -B build -S "${srcdir}" -DCMAKE_INSTALL_PREFIX=/usr -DCMAKE_BUILD_TYPE=Release
+  cmake --build build
+}
+
+package() {
+  DESTDIR="${pkgdir}" cmake --install build
+  install -Dm644 choutes-polkit-agent.service "${pkgdir}/usr/lib/systemd/user/choutes-polkit-agent.service"
+  # Pack 327: wanted by plasma-workspace.target (it starts after plasma-core.target; wanted by plasma-core.target it
+  # made an ordering cycle, systemd dropped it and KDE's own dialog came instead).
+  install -d "${pkgdir}/usr/lib/systemd/user/plasma-workspace.target.wants"
+  ln -s ../choutes-polkit-agent.service "${pkgdir}/usr/lib/systemd/user/plasma-workspace.target.wants/choutes-polkit-agent.service"
+  install -Dm644 plasma-polkit-agent-choutes.conf "${pkgdir}/usr/lib/systemd/user/plasma-polkit-agent.service.d/choutes.conf"
+  [[ -x "${pkgdir}/usr/lib/choutes/choutes-polkit-agent" ]] || { echo "the agent was not built" >&2; return 1; }
+}

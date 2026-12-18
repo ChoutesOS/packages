@@ -14,7 +14,7 @@ Package sources and tooling for the signed Choutes Project pacman repository.
 
 ## Status
 
-Choutes Project systems use the published repository automatically: the `[choutes]` entry in `pacman.conf` reads its mirror list from `choutes-release`. It is meant for Choutes Project only and should not be added to other Arch-based systems.
+Choutes Project systems use the published repository automatically: the `[choutes]` entry in `pacman.conf` reads its mirror list from `choutesos-release`. It is meant for Choutes Project only and should not be added to other Arch-based systems.
 
 ## Repository layout
 
@@ -28,12 +28,12 @@ Choutes Project systems use the published repository automatically: the `[choute
 
 | Package | Description |
 | --- | --- |
-| `choutes-keyring` | Choutes Project package signing keys for pacman |
-| `choutes-release` | Choutes Project identity (`os-release`), repository mirror list, and the hook that applies the identity |
-| `choutes-branding` | Choutes Project logos, application icon, and boot splash |
-| `choutes-wallpapers` | Choutes Project wallpaper collection |
-| `choutes-settings` | Kernel and gaming tuning, zram, I/O scheduler, ntsync for Wine and Proton, default applications, and the system update helper |
-| `choutes-welcome` | Choutes Project desktop tools: the Welcome window, the Choutes Project Store (Flathub and the AUR, and the updates of the system, checked in the background with notifications), Driver Manager (finds missing and outdated drivers, including NVIDIA), and About Choutes Project |
+| `choutesos-keyring` | Choutes Project package signing keys for pacman |
+| `choutesos-release` | Choutes Project identity (`os-release`), repository mirror list, and the hook that applies the identity |
+| `branding` | Choutes Project logos, application icon, and boot splash |
+| `wallpapers` | Choutes Project wallpaper collection |
+| `settings` | Kernel and gaming tuning, zram, I/O scheduler, ntsync for Wine and Proton, default applications, and the system update helper |
+| `welcome` | Choutes Project desktop tools: the Welcome window, the Choutes Project Store (Flathub and the AUR, and the updates of the system, checked in the background with notifications), Driver Manager (finds missing and outdated drivers, including NVIDIA), and About Choutes Project |
 | `plasma-setup` | The KDE first start wizard that creates the first user account, built from the KDE release that matches the Plasma version of Choutes Project (Arch Linux does not package it) |
 
 Repository packages are signed with GPG using a dedicated signing subkey. Private keys are never stored in this repository.

@@ -1,0 +1,207 @@
+# Maintainer: Choutes Project <admin@choutes.com>
+pkgname=branding
+pkgver=6.0.0
+pkgrel=1
+_assetver=5.0.3
+pkgdesc='ChoutesOS logo, icons, boot screen (v12.1), and recovery screens'
+arch=('any')
+url='https://choutes.com'
+license=("custom:Choutes-Project-Artwork")
+provides=("choutes-branding=${pkgver}")
+install=choutes-branding.install
+# Earlier name of this package; computers that have it get this one instead.
+conflicts=('choutesos-branding' 'choutes-branding')
+replaces=('choutesos-branding' 'choutes-branding')
+depends=('plymouth' 'btrfs-progs' 'snapper')
+backup=('etc/choutes-recovery.conf')
+source=("choutes-branding-assets-${_assetver}.tar.gz"
+        'choutesos-plymouth-v12.1-dark.tar.xz'
+        'choutesos-plymouth-v12.1-light.tar.xz'
+        'choutes-boot-splash'
+        'choutes-boot-setup'
+        'choutes-boot-setup.hook'
+        'choutes-boot-splash.service'
+        'plymouth-quit-delay.conf'
+        'setup-background.jpg'
+        'mascot-stand.svg'
+        'mascot-wave.svg'
+        'mascot-celebrate.svg'
+        'mascot-wave-frames.png'
+        'mascot-celebrate-frames.png'
+        'mascot-walk-frames.png'
+        'choutesos-logo-v9.tar.gz'
+        'choutes-grub-theme.tar.gz'
+        'choutesos-rename.py')
+sha256sums=('37bdf3401d9d1bcc1cbf7f4db8893bc8762fa0ccd9e680e3b89d1abecd761ac8'
+            '5ca936dd41da573ed8a051913bcb22db6f86323f25da33a7a3feed6a871814e8'
+            '9a38774fa1b6d76590d850c8fa33a1d82a858a8bd54fa8f0f28ec969f93dfb80'
+            '5ac5859117e79ebd9acfbe518c4a94fcd195658d12fb9f1b173e8b23f326040c'
+            '1225ad3694006232ac23f015225eb85d791b6311632f0b4a4205d73fd94beb20'
+            'f4f1e41520732e3873c3c7c08099f93e2771652930591c49cc53e94550c30750'
+            '50ef97d2b94779c1260243270eba81c67a102f3dedae7dab339ed390bfe813bb'
+            '3015ba3830dd28de479b0efcca6a9c1765f5868469840b481125d293223bb823'
+            '943478f0d9e93bb44752df04a7940f03a00fb28b0914bce384d7ee2e3a134dcf'
+            '6b307ce4d01393babcb85f231ce7a74b5c052f2d4e064ef75fa9bee721e17da0'
+            '0bda97d6d0357d7cb6ffc807347ebae9d53f1359e1b2360c24f1e9f834e74192'
+            '407faf0a524fe20205974c37e7c996fa13b12dc292b4a5e1f0c9697aa71133e8'
+            'a31d29087e4b07d04811bde4f2e76bf170e2e50005f7ad743cbd8a61f953d123'
+            '401bfc24b5a9582e6d9a9e47a29c18c7d16bd956525f2123f572515e5cc73c05'
+            '2ae2dde947c91d50fea066651e3106be55da7f2113002cc285a7307342e8489b'
+            '6e9acc986e38a32160b6e8d18ca3a7d513766242a1a1a49c92b5732effee1ba1'
+            'c74522544ad6157c89778ca186a24cfb19676812db1d5c9a4669f0729a6320be'
+            '676da01aa00cc02dfaa33840bb053a06f58d301c32e28c99e82a82555d627e9e')
+
+# The boot screen of 4 December 2026 (v10, by the maintainer, dark and light) with its recovery
+# screens, as it is; two changes for Choutes Project, checked here:
+#   - the check of free space and battery before an update does not run in a chroot (the
+#     installer updates the new system from the installation medium, whose battery does not matter);
+#   - going back to a restore point also checks the kernel modules when the boot images live on the
+#     EFI partition (systemd-boot), as it already does with a separate /boot.
+prepare() {
+  # Pack 309: the boot screen v12.1 of the owner (ChoutesOS, dark and light, the same recovery files),
+  # installed under its own theme names (choutesos, choutesos-light; pack 313). Two checked changes, as with v10:
+  #   - the check of free space and battery before an update does not run in a chroot (the installer);
+  #   - going back to a restore point also checks the kernel modules when the boot images live on the
+  #     EFI partition. v12.1 already listens to every key in a loop, so recovery-keys.patch is not needed.
+  local dark="${srcdir}/choutesos-plymouth-v12.1-dark" light="${srcdir}/choutesos-plymouth-v12.1-light"
+  diff -r "${dark}/recovery" "${light}/recovery" >/dev/null || { echo "the recovery files of the two archives differ" >&2; return 1; }
+  rm -rf "${srcdir}/plymouth-v10"; mkdir -p "${srcdir}/plymouth-v10"
+  local from to
+  for pair in "${dark}/choutesos:choutesos" "${light}/choutesos-light:choutesos-light"; do
+    from="${pair%%:*}"; to="${pair##*:}"
+    [[ -f "${from}/${from##*/}.script" && -f "${from}/${from##*/}.plymouth" ]] || { echo "${from##*/}: theme incomplete" >&2; return 1; }
+    cp -a "${from}" "${srcdir}/plymouth-v10/${to}"
+    if [[ "${from##*/}" != "${to}" ]]; then
+      mv "${srcdir}/plymouth-v10/${to}/${from##*/}.script" "${srcdir}/plymouth-v10/${to}/${to}.script"
+      mv "${srcdir}/plymouth-v10/${to}/${from##*/}.plymouth" "${srcdir}/plymouth-v10/${to}/${to}.plymouth"
+    fi
+    sed -i -e "s#/usr/share/plymouth/themes/${from##*/}/${from##*/}.script#/usr/share/plymouth/themes/${to}/${to}.script#" \
+           -e "s#/usr/share/plymouth/themes/${from##*/}\$#/usr/share/plymouth/themes/${to}#" \
+           -e "s#^ImageDir=/usr/share/plymouth/themes/${from##*/}#ImageDir=/usr/share/plymouth/themes/${to}#" \
+      "${srcdir}/plymouth-v10/${to}/${to}.plymouth"
+    grep -qx "ScriptFile=/usr/share/plymouth/themes/${to}/${to}.script" "${srcdir}/plymouth-v10/${to}/${to}.plymouth" \
+      || { echo "${to}: the script path is not set" >&2; return 1; }
+    grep -qx "ImageDir=/usr/share/plymouth/themes/${to}" "${srcdir}/plymouth-v10/${to}/${to}.plymouth" \
+      || { echo "${to}: the image folder is not set" >&2; return 1; }
+  done
+  cp -a "${dark}/recovery" "${srcdir}/plymouth-v10/"
+  local r="${srcdir}/plymouth-v10/recovery"
+  grep -q '^    preflight)$' "${r}/bin/choutes-recovery-ctl" || { echo "choutes-recovery-ctl changed" >&2; return 1; }
+  sed -i '/^    preflight)$/a\        if command -v systemd-detect-virt >/dev/null 2>&1 \&\& systemd-detect-virt --chroot --quiet 2>/dev/null; then exit 0; fi' \
+    "${r}/bin/choutes-recovery-ctl"
+  grep -q 'systemd-detect-virt --chroot' "${r}/bin/choutes-recovery-ctl" || { echo "preflight change failed" >&2; return 1; }
+  local old="    if grep -qE '^[^#]*[[:space:]]/boot[[:space:]]' \"\$CR_ROOT/etc/fstab\" 2>/dev/null; then"
+  grep -qxF "${old}" "${r}/lib/lib.sh" || { echo "lib.sh changed" >&2; return 1; }
+  sed -i "s#^    if grep -qE '^\[^\#\]\*\[\[:space:\]\]/boot\[\[:space:\]\]' \"\$CR_ROOT/etc/fstab\" 2>/dev/null; then#    if grep -qE '^[^\#]*[[:space:]]/boot[[:space:]]' \"\$CR_ROOT/etc/fstab\" 2>/dev/null || grep -qsx systemd-boot \"\$CR_ROOT/etc/choutes/bootloader\"; then#" "${r}/lib/lib.sh"
+  grep -q 'grep -qsx systemd-boot "$CR_ROOT/etc/choutes/bootloader"; then' "${r}/lib/lib.sh" || { echo "lib.sh change failed" >&2; return 1; }
+  # Every command the boot screen and the recovery screens use at boot must be in the boot image (the
+  # incident of 5.1.0-3: date and tr were missing). The install hook of v12.1 lists them; check it.
+  # The commands of the recovery screens also as programs in the boot image (busybox has most of them;
+  # these make sure, the lesson of 5.1.0-3 when date and tr were missing).
+  grep -q '^    add_binary cp$' "${r}/initcpio/install/choutes-recovery" || { echo "the install hook changed" >&2; return 1; }
+  sed -i 's/^    add_binary cp$/    add_binary cp\n    add_binary date\n    add_binary tr\n    add_binary sed\n    add_binary cut\n    add_binary head\n    add_binary sleep/' \
+    "${r}/initcpio/install/choutes-recovery"
+  grep -q '^    add_binary tr$' "${r}/initcpio/install/choutes-recovery" || { echo "date and tr are not added to the boot image" >&2; return 1; }
+  sh -n "${r}/lib/lib.sh" && sh -n "${r}/bin/choutes-recovery-ctl" && bash -n "${r}/initcpio/install/choutes-recovery"
+}
+
+package() {
+  cd "${srcdir}/assets"
+
+  local size
+  for size in 16 22 24 32 48 64 96 128 256 512; do
+    install -Dm644 "hicolor/${size}x${size}/apps/choutes.png" \
+      "${pkgdir}/usr/share/icons/hicolor/${size}x${size}/apps/choutes.png"
+  done
+  install -Dm644 hicolor/scalable/apps/choutes.svg \
+    "${pkgdir}/usr/share/icons/hicolor/scalable/apps/choutes.svg"
+  install -Dm644 hicolor/256x256/apps/choutes.png "${pkgdir}/usr/share/pixmaps/choutes.png"
+  install -Dm644 hicolor/scalable/apps/choutes.svg "${pkgdir}/usr/share/pixmaps/choutes.svg"
+
+  install -d "${pkgdir}/usr/share/choutes/logo"
+  install -m644 logo/* "${pkgdir}/usr/share/choutes/logo/"
+  # Background of the first start (Plasma Setup): the contour lines without the logo.
+  install -Dm644 "${srcdir}/setup-background.jpg" "${pkgdir}/usr/share/choutes/setup-background.jpg"
+  # The Choutes Project mascot, the figure of the boot splash: standing, waving, and celebrating.
+  local pose
+  for pose in stand wave celebrate; do
+    install -Dm644 "${srcdir}/mascot-${pose}.svg" "${pkgdir}/usr/share/choutes/mascot/${pose}.svg"
+  done
+  # The mascot in motion: sprite sheets of 220 x 340 pixels per frame (wave: 24 frames,
+  # celebrate: 26, walk: 16), for AnimatedSprite in the Choutes Project applications.
+  for pose in wave celebrate walk; do
+    install -Dm644 "${srcdir}/mascot-${pose}-frames.png" "${pkgdir}/usr/share/choutes/mascot/${pose}-frames.png"
+  done
+
+  # Boot screen (v12.1): dark (choutesos) and light (choutesos-light), every size of the
+  # logo; /usr/lib/choutes/boot-splash makes the copy for the screens of the computer (choutes-splash)
+  # that goes into the boot images, and follows Choutes Project Light or Dark of the login screen.
+  local theme v10="${srcdir}/plymouth-v10"
+  for theme in choutesos choutesos-light; do
+    install -d "${pkgdir}/usr/share/plymouth/themes/${theme}"
+    install -m644 "${v10}/${theme}"/* "${pkgdir}/usr/share/plymouth/themes/${theme}/"
+    [[ -f "${pkgdir}/usr/share/plymouth/themes/${theme}/${theme}.script" ]] || { echo "${theme} has no script" >&2; return 1; }
+    grep -q '^have\[1\] = 1;' "${pkgdir}/usr/share/plymouth/themes/${theme}/${theme}.script" || { echo "${theme}: sizes not found" >&2; return 1; }
+    grep -q 'CR-OFF' "${pkgdir}/usr/share/plymouth/themes/${theme}/${theme}.script" || { echo "${theme} has no recovery screens" >&2; return 1; }
+  done
+  install -Dm755 "${srcdir}/choutes-boot-splash" "${pkgdir}/usr/lib/choutes/boot-splash"
+  install -Dm755 "${srcdir}/choutes-boot-setup" "${pkgdir}/usr/lib/choutes/boot-setup"
+  install -Dm644 "${srcdir}/choutes-boot-setup.hook" "${pkgdir}/usr/share/libalpm/hooks/90-choutes-boot-setup.hook"
+  install -Dm644 "${srcdir}/choutes-boot-splash.service" "${pkgdir}/usr/lib/systemd/system/choutes-boot-splash.service"
+  # The boot screen stays 6 seconds longer (the maintainer: never remove this delay).
+  install -Dm644 "${srcdir}/plymouth-quit-delay.conf" "${pkgdir}/etc/systemd/system/plymouth-quit.service.d/delay.conf"
+  # Recovery screens (v10): a failed or interrupted update, an unexpected stop, a missing system disk,
+  # not enough space or battery for an update, a start from a restore point.
+  local r="${v10}/recovery"
+  install -Dm644 "${r}/lib/lib.sh" "${pkgdir}/usr/lib/choutes/recovery/lib.sh"
+  install -Dm755 "${r}/lib/key-forward" "${pkgdir}/usr/lib/choutes/recovery/key-forward"
+  install -Dm755 "${r}/bin/choutes-recovery-ctl" "${pkgdir}/usr/lib/choutes/recovery/choutes-recovery-ctl"
+  install -Dm644 "${r}/initcpio/hooks/choutes-recovery" "${pkgdir}/usr/lib/initcpio/hooks/choutes-recovery"
+  install -Dm644 "${r}/initcpio/install/choutes-recovery" "${pkgdir}/usr/lib/initcpio/install/choutes-recovery"
+  local unit hook
+  for unit in choutes-boot-ok choutes-session choutes-session-watch; do
+    install -Dm644 "${r}/systemd/${unit}.service" "${pkgdir}/usr/lib/systemd/system/${unit}.service"
+    install -d "${pkgdir}/usr/lib/systemd/system/multi-user.target.wants"
+    ln -s "../${unit}.service" "${pkgdir}/usr/lib/systemd/system/multi-user.target.wants/${unit}.service"
+  done
+  for hook in 00-choutes-preflight 06-choutes-update-begin zzz-choutes-recovery-arm; do
+    install -Dm644 "${r}/pacman/${hook}.hook" "${pkgdir}/usr/share/libalpm/hooks/${hook}.hook"
+  done
+  install -Dm644 "${r}/conf/choutes-recovery.conf" "${pkgdir}/etc/choutes-recovery.conf"
+  install -d -m755 "${pkgdir}/var/lib/choutes-recovery"
+
+  install -Dm644 LICENSE-ARTWORK "${pkgdir}/usr/share/licenses/${pkgname}/LICENSE-ARTWORK"
+  # The official ChoutesOS logo v9 (pack 309; the file names of v8 are kept for the programs that load them): the maintainer's files, unchanged, in every
+  # place of the logo (the icon in every size, the lockups, the banner, and the boot splash letters).
+  local v8="${srcdir}/logo-v9" v8size v8name
+  for v8size in 16 22 24 32 48 64 96 128 256 512; do
+    install -Dm644 "${v8}/hicolor/${v8size}x${v8size}/choutes.png" "${pkgdir}/usr/share/icons/hicolor/${v8size}x${v8size}/apps/choutes.png"
+  done
+  install -Dm644 "${v8}/hicolor/scalable/choutes.svg" "${pkgdir}/usr/share/icons/hicolor/scalable/apps/choutes.svg"
+  # Pack 327: the same logo under the name "choutesos" (the Menu, the dialogs and the widgets ask for it).
+  for v8size in 16 22 24 32 48 64 96 128 256 512; do
+    install -Dm644 "${v8}/hicolor/${v8size}x${v8size}/choutes.png" "${pkgdir}/usr/share/icons/hicolor/${v8size}x${v8size}/apps/choutesos.png"
+  done
+  install -Dm644 "${v8}/hicolor/scalable/choutes.svg" "${pkgdir}/usr/share/icons/hicolor/scalable/apps/choutesos.svg"
+  install -Dm644 "${v8}/hicolor/256x256/choutes.png" "${pkgdir}/usr/share/pixmaps/choutes.png"
+  install -Dm644 "${v8}/hicolor/scalable/choutes.svg" "${pkgdir}/usr/share/pixmaps/choutes.svg"
+  install -m644 "${v8}"/logo/* "${pkgdir}/usr/share/choutes/logo/"
+  install -m644 "${v8}/logo/choutesos-lockup-white-1000.png" "${pkgdir}/usr/share/choutes/logo/choutes-horizontal-white.png"
+  install -m644 "${v8}/logo/choutesos-lockup-white.svg" "${pkgdir}/usr/share/choutes/logo/choutes-horizontal-white.svg"
+  install -m644 "${v8}/logo/choutesos-lockup-dark-1000.png" "${pkgdir}/usr/share/choutes/logo/choutes-horizontal.png"
+  install -m644 "${v8}/logo/choutesos-lockup-dark.svg" "${pkgdir}/usr/share/choutes/logo/choutes-horizontal.svg"
+  # One-colour marks are not part of the official logo; the files of the old name go (pack 313).
+  rm -f "${pkgdir}"/usr/share/choutes/logo/choutes-project-*
+  rm -f "${pkgdir}"/usr/share/choutes/logo/choutes-mark-*
+  for v8name in choutes-icon.svg choutesos-lockup-white.svg choutesos-lockup-dark.svg choutes-icon-512.png; do
+    cmp -s "${v8}/logo/${v8name}" "${pkgdir}/usr/share/choutes/logo/${v8name}" \
+      || { echo "the logo ${v8name} is not the official one" >&2; return 1; }
+  done
+  # The boot menu (GRUB, pack 227): dark, the official logo, a purple bar on the chosen entry; it
+  # is set by /usr/lib/choutes/grub-quiet (choutes-settings) unless another theme was chosen.
+  # Restart and Shut Down at the end of the menu.
+  install -Dm644 -t "${pkgdir}/usr/share/grub/themes/choutes" \
+    "${srcdir}"/grub-theme/{theme.txt,background.png,logo.png,select_c.png,select_w.png,select_e.png}
+  install -Dm755 "${srcdir}/grub-theme/95_choutes-power" "${pkgdir}/etc/grub.d/95_choutes-power"
+  python3 -I "${srcdir}/choutesos-rename.py" "${pkgdir}"   # ChoutesOS is the system, Choutes Project the developer (§40)
+}

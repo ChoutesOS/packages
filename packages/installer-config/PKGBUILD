@@ -1,0 +1,31 @@
+# Maintainer: Choutes Project <admin@choutes.com>
+pkgname=installer-config
+pkgver=6.0.0
+pkgrel=1
+_commit=d8c1f829aee60999e24acaff6479bc45ccd13a1b
+pkgdesc='ChoutesOS configuration, branding, and slideshow for the Calamares installer'
+arch=('any')
+url='https://github.com/ChoutesOS/installer'
+license=('GPL-3.0-or-later')
+provides=("choutes-calamares-config=${pkgver}")
+# Earlier name of this package; computers that have it get this one instead.
+conflicts=('choutesos-calamares-config' 'choutes-calamares-config')
+replaces=('choutesos-calamares-config' 'choutes-calamares-config')
+makedepends=('git')
+backup=('etc/calamares/settings.conf')
+source=("${pkgname}::git+${CHOUTES_CALAMARES_CONFIG_URL:-https://github.com/ChoutesOS/installer.git}#commit=${_commit}"
+        'choutesos-rename.py')
+sha256sums=('SKIP'
+            '676da01aa00cc02dfaa33840bb053a06f58d301c32e28c99e82a82555d627e9e')
+
+package() {
+  cd "${srcdir}/${pkgname}"
+  install -Dm644 settings.conf "${pkgdir}/etc/calamares/settings.conf"
+  install -d "${pkgdir}/etc/calamares/modules"
+  install -m644 modules/*.conf "${pkgdir}/etc/calamares/modules/"
+  install -d "${pkgdir}/usr/share/calamares/branding/choutes"
+  cp -a branding/choutes/. "${pkgdir}/usr/share/calamares/branding/choutes/"
+  install -d "${pkgdir}/usr/lib/choutes/calamares"
+  install -m755 scripts/*.sh "${pkgdir}/usr/lib/choutes/calamares/"
+  python3 -I "${srcdir}/choutesos-rename.py" "${pkgdir}"   # ChoutesOS is the system, Choutes Project the developer (§40)
+}

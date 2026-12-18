@@ -1,9 +1,0 @@
-[Trigger]
-Type = Package
-Operation = Remove
-Target = choutes-plasma-theme
-
-[Action]
-Description = Removing the Choutes Project lock screen...
-When = PreTransaction
-Exec = /usr/lib/choutes/lockscreen-build --remove

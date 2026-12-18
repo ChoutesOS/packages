@@ -58,7 +58,7 @@ for kind in db files; do
   gpg --batch --verify "${OUT}/${REPO_NAME}.${kind}.tar.zst.sig" "${OUT}/${REPO_NAME}.${kind}.tar.zst" 2>/dev/null \
     || die "the published ${kind} database is not signed by the Choutes Project key; nothing was published"
 done
-# The packages that the folders make (a folder can make several, for example choutes-apps).
+# The packages that the folders make (a folder can make several, for example apps).
 pkgnames=()
 for n in "${names[@]}"; do
   mapfile -t -O "${#pkgnames[@]}" pkgnames < <(cd "${ROOT}/packages/${n}" && bash -c 'source PKGBUILD; printf "%s\n" "${pkgname[@]}"')

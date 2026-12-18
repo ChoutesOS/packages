@@ -1,0 +1,28 @@
+# Maintainer: Choutes Project <admin@choutes.com>
+pkgname=kcmhost
+pkgver=1.0.0
+pkgrel=1
+pkgdesc='ChoutesOS Settings: shows the KDE settings modules inside the Settings window (QML type org.choutes.kcmhost)'
+arch=('x86_64')
+url='https://choutes.com'
+license=('GPL-3.0-or-later')
+provides=("choutes-kcmhost=${pkgver}")
+conflicts=('choutes-kcmhost')
+replaces=('choutes-kcmhost')
+depends=('qt6-base' 'qt6-declarative' 'kcmutils' 'kcoreaddons' 'qqc2-desktop-style' 'kirigami')
+makedepends=('cmake' 'extra-cmake-modules')
+source=('CMakeLists.txt' 'kcmhost.cpp' 'kcmhost.h' 'qmldir')
+sha256sums=('a74d58b6bf1f25de8f6b104c09df8e470d11dd364e21da7727375f901001b29d'
+            '80a2a936a3429c7dc4996c925c8e7f52184ce1c3404e29a88036af339e368e6e'
+            '7fe2d5d919af97b63602540e7504f8b01f65051777169cae8c667a38fae671e2'
+            'ccf636389df1aa07bc46e78217cecef10499b97e6b8de0ecd950cfa112f15900')
+
+build() {
+  cmake -B build -S "${srcdir}" -DCMAKE_INSTALL_PREFIX=/usr -DCMAKE_BUILD_TYPE=Release
+  cmake --build build
+}
+
+package() {
+  DESTDIR="${pkgdir}" cmake --install build
+  [[ -f "${pkgdir}/usr/lib/qt6/qml/org/choutes/kcmhost/libchoutes_kcmhostplugin.so" ]] || { echo "the QML plugin was not built" >&2; return 1; }
+}

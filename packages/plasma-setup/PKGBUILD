@@ -12,7 +12,7 @@ pkgdesc='Plasma first start wizard: language, keyboard, time zone, network, and 
 arch=('x86_64')
 url='https://invent.kde.org/plasma/plasma-setup'
 license=('GPL-2.0-or-later' 'LGPL-2.1-or-later')
-depends=('choutes-branding>=5.0.3'
+depends=('branding>=5.0.3'
          'choutes-wallpapers'
          'gcc-libs'
          'glibc'
@@ -98,4 +98,4 @@ package() {
 }
 
 # The Choutes Project cursors (pack 206).
-depends+=(choutes-cursors)
+depends+=(look)
