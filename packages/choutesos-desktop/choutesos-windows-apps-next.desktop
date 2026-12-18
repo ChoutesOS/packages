@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Windows Apps (Rust preview)
+Comment=Run Windows programs and games
+Exec=/usr/bin/choutesos-extras-next windows
+Icon=choutes-windows-apps
+Terminal=false
+Categories=System;Settings;
+Keywords=windows;wine;exe;proton;games;

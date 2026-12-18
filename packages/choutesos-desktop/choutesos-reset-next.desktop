@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Reset System (Rust preview)
+Comment=Start over with a fresh ChoutesOS
+Exec=/usr/bin/choutesos-extras-next reset
+Icon=choutes-reset
+Terminal=false
+Categories=System;Settings;
+Keywords=reset;fresh;factory;erase;

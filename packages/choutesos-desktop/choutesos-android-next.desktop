@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Android Apps (Rust preview)
+Comment=Run Android apps in a window
+Exec=/usr/bin/choutesos-extras-next android
+Icon=choutesos-android
+Terminal=false
+Categories=System;Settings;
+Keywords=android;waydroid;apk;
