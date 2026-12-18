@@ -7,6 +7,6 @@ Exec=/usr/lib/choutes/task-manager
 Icon=choutesos-task-manager
 Categories=System;Monitor;
 Keywords=processes;performance;cpu;memory;end task;startup;
-X-KDE-Shortcuts=Ctrl+Shift+Esc
+NoDisplay=true
 StartupNotify=true
 StartupWMClass=choutes-taskmanager

@@ -1,0 +1,62 @@
+#!/usr/bin/bash
+# ChoutesOS desktop fix (pack 338), at every login (XDG autostart), applied once per version:
+#  - the tray island shows the apps' own icons only; volume, brightness, devices, network, battery and the other
+#    Plasma items are in the ^ list (Quick Settings shows network and volume), so no icon is there twice;
+#  - the apps on the centre island sit close together;
+#  - Task Manager on the taskbar and in the Menu is the Task Manager window itself (one icon, not two);
+#  - the panels are locked: no "Add or Manage Widgets", "Show Panel Configuration" or Edit Mode for everyday use.
+# It runs through Plasma's own script interface after the desktop has started.
+# SPDX-License-Identifier: GPL-3.0-or-later
+set -u
+VERSION=338
+STATE="${XDG_STATE_HOME:-${HOME}/.local/state}/choutes"
+MARK="${STATE}/desktop-fix-${VERSION}"
+[[ -e "${MARK}" ]] && exit 0
+q=""
+for c in qdbus6 qdbus; do command -v "${c}" >/dev/null && { q="${c}"; break; }; done
+[[ -n "${q}" ]] || exit 0
+for _ in $(seq 1 60); do
+  "${q}" org.kde.plasmashell /PlasmaShell >/dev/null 2>&1 && break
+  sleep 2
+done
+script='
+var hidden = ["org.kde.plasma.volume", "org.kde.plasma.brightness", "org.kde.plasma.devicenotifier",
+              "org.kde.plasma.networkmanagement", "org.kde.plasma.battery", "org.kde.plasma.notifications",
+              "org.kde.plasma.clipboard", "org.kde.plasma.bluetooth", "org.kde.plasma.mediacontroller",
+              "org.kde.plasma.keyboardlayout", "org.kde.plasma.keyboardindicator", "org.kde.plasma.manage-inputmethod",
+              "org.kde.plasma.printmanager", "org.kde.plasma.cameraindicator", "org.kde.kscreen", "org.kde.kdeconnect",
+              "org.kde.plasma.weather", "org.kde.plasma.vault"];
+locked = false;
+var bars = panels();
+for (var i = 0; i < bars.length; i++) {
+    var ws = bars[i].widgets();
+    for (var j = 0; j < ws.length; j++) {
+        var w = ws[j];
+        if (w.type === "org.kde.plasma.systemtray") {
+            var box = desktopById(w.readConfig("SystrayContainmentId"));
+            if (box) {
+                box.currentConfigGroup = ["General"];
+                box.writeConfig("hiddenItems", hidden);
+                box.writeConfig("shownItems", []);
+                box.reloadConfig();
+            }
+        } else if (w.type === "org.kde.plasma.icontasks") {
+            w.currentConfigGroup = ["General"];
+            w.writeConfig("iconSpacing", 0);
+            w.writeConfig("launchers", String(w.readConfig("launchers", "")).replace("choutes-task-manager.desktop", "org.choutesos.taskmanager.desktop"));
+            w.reloadConfig();
+        } else if (w.type === "org.choutes.start") {
+            w.currentConfigGroup = ["General"];
+            var fav = String(w.readConfig("favorites", ""));
+            if (fav.indexOf("choutes-task-manager.desktop") >= 0) {
+                w.writeConfig("favorites", fav.replace("choutes-task-manager.desktop", "org.choutesos.taskmanager.desktop").split(","));
+                w.reloadConfig();
+            }
+        }
+    }
+}
+locked = true;
+'
+if "${q}" org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript "${script}" >/dev/null; then
+  mkdir -p "${STATE}" && : > "${MARK}"
+fi

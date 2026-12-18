@@ -6,7 +6,8 @@ set -u
 style="islands"
 builder=/usr/share/choutes/taskbar.js
 [[ -r "${builder}" ]] || { echo "taskbar-style: ${builder} is missing" >&2; exit 1; }
-script="$(cat "${builder}")
+script="locked = false;
+$(cat "${builder}")
 var pins = \"\";
 var bars = panels();
 for (var i = 0; i < bars.length; i++) {
@@ -21,7 +22,8 @@ for (var i = 0; i < bars.length; i++) {
     bars[i].remove();
 }
 if (pins === \"\") pins = choutesPins();
-choutesTaskbar(\"${style}\", pins, true);"
+choutesTaskbar(\"${style}\", pins, true);
+locked = true;"
 for q in qdbus6 qdbus; do
   if command -v "${q}" >/dev/null; then
     exec "${q}" org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript "${script}"

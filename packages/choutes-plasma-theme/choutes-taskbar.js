@@ -26,7 +26,7 @@ function choutesTaskbar(style, pins, keep) {
     try { screenHeight = screenGeometry(0).height; } catch (error) { print("ChoutesOS: " + error); }
     var height = screenHeight <= 800 ? 48 : 54;
     var taskPins = keep ? pins : pins.split(",").filter(function (p) {
-        return /(org\.kde\.dolphin|helium|choutes-store|choutesos-settings|org\.kde\.konsole|org\.kde\.kate|org\.kde\.gwenview|choutes-task-manager)\.desktop$/.test(p);
+        return /(org\.kde\.dolphin|helium|choutes-store|choutesos-settings|org\.kde\.konsole|org\.kde\.kate|org\.kde\.gwenview|choutes-task-manager|org\.choutesos\.taskmanager)\.desktop$/.test(p);
     }).join(",");
 
     // Left island: the Menu (logo only) and the search box.
@@ -45,7 +45,7 @@ function choutesTaskbar(style, pins, keep) {
     tasks.writeConfig("launchers", taskPins);
     tasks.writeConfig("showOnlyCurrentDesktop", false);
     tasks.writeConfig("groupingStrategy", 1);
-    tasks.writeConfig("iconSpacing", 2);
+    tasks.writeConfig("iconSpacing", 0);   // pack 338: the apps close together
     tasks.writeConfig("maxStripes", 1);
 
     // Right island: the tray, Quick Settings and the clock with the notifications.
@@ -57,7 +57,9 @@ function choutesTaskbar(style, pins, keep) {
             trayBox.currentConfigGroup = ["General"];
             trayBox.writeConfig("hiddenItems", ["org.kde.plasma.networkmanagement", "org.kde.plasma.volume",
                                                 "org.kde.plasma.notifications", "org.kde.plasma.clipboard",
-                                                "org.kde.plasma.battery", "org.kde.plasma.brightness"]);
+                                                "org.kde.plasma.battery", "org.kde.plasma.brightness",
+                                                "org.kde.plasma.devicenotifier"]);
+            trayBox.reloadConfig();
         }
     } catch (error) { print("ChoutesOS: " + error); }
     right.addWidget("org.choutes.quicksettings");
@@ -69,7 +71,7 @@ function choutesTaskbar(style, pins, keep) {
 function choutesPins() {
     var everyday = ["org.kde.dolphin.desktop", "helium.desktop", "choutes-store.desktop", "choutesos-settings.desktop",
                     "org.kde.konsole.desktop", "org.kde.kate.desktop", "org.kde.kcalc.desktop", "org.kde.gwenview.desktop",
-                    "org.kde.haruna.desktop", "org.kde.elisa.desktop", "choutes-task-manager.desktop"];
+                    "org.kde.haruna.desktop", "org.kde.elisa.desktop", "org.choutesos.taskmanager.desktop"];
     var pinned = [];
     for (var a = 0; a < everyday.length; a++) {
         var ok = true;

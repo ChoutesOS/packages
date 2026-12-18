@@ -15,6 +15,7 @@
     SPDX-License-Identifier: GPL-3.0-or-later
 */
 import QtQuick
+import QtQuick.Effects
 import QtQuick.Shapes
 import QtCore
 
@@ -937,7 +938,8 @@ Item {
             font.pixelSize: Math.max(8, Math.round(disc.width * 0.42))
             font.weight: Font.DemiBold
         }
-        Canvas {
+        // Pack 338: the picture is masked to a circle by Qt (the clip of a Canvas showed a square).
+        Item {
             id: face
             anchors.fill: disc
             readonly property string source: {
@@ -945,31 +947,27 @@ Item {
                 if (!p || p.indexOf("/usr/share/sddm/faces/") === 0 || p.indexOf("file:///usr/share/sddm/faces/") === 0) return "";
                 return p.indexOf("file://") === 0 ? p : "file://" + p;
             }
-            property bool loaded: false
-            function show() {
-                loaded = false;
-                if (source === "") { requestPaint(); return; }
-                if (isImageLoaded(source)) { loaded = !isImageError(source); requestPaint(); }
-                else loadImage(source);
+            readonly property bool loaded: face.source !== "" && faceImage.status === Image.Ready
+            Image {
+                id: faceImage
+                anchors.fill: parent
+                source: face.source
+                fillMode: Image.PreserveAspectCrop
+                sourceSize.width: Math.max(64, Math.round(width * 2))
+                sourceSize.height: Math.max(64, Math.round(height * 2))
+                asynchronous: true
+                smooth: true
+                visible: false
             }
-            onSourceChanged: show()
-            onWidthChanged: requestPaint()
-            Component.onCompleted: show()
-            onImageLoaded: {
-                loaded = source !== "" && isImageLoaded(source) && !isImageError(source);
-                requestPaint();
-            }
-            onPaint: {
-                var c = getContext("2d");
-                c.reset();
-                if (!loaded) return;
-                c.save();
-                c.beginPath();
-                c.arc(width / 2, height / 2, width / 2, 0, Math.PI * 2);
-                c.closePath();
-                c.clip();
-                c.drawImage(source, 0, 0, width, height);
-                c.restore();
+            Rectangle { id: faceMask; anchors.fill: parent; radius: width / 2; visible: false; layer.enabled: true }
+            MultiEffect {
+                anchors.fill: parent
+                visible: face.loaded
+                source: faceImage
+                maskEnabled: true
+                maskSource: faceMask
+                maskThresholdMin: 0.5
+                maskSpreadAtMin: 1.0
             }
         }
     }

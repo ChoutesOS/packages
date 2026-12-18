@@ -221,5 +221,8 @@ fi
 # (choutes-boot-splash.service of choutes-branding; the boot images are made again in
 # the background only when it changes).
 if [[ -z "${CHOUTES_SDDM_THEME:-}" && "${EUID}" -eq 0 && -d /run/systemd/system ]]; then
+  # Pack 338: while the boot screen is being made, a second start would be lost (Light, then Dark, then a restart
+  # kept the Light boot screen): the running one is asked to go again when it ends.
+  systemctl is-active --quiet choutes-boot-splash.service && : > /run/choutes-boot-splash.again
   systemctl start --no-block choutes-boot-splash.service >/dev/null 2>&1 || true
 fi

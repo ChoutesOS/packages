@@ -6,6 +6,7 @@
     SPDX-License-Identifier: GPL-3.0-or-later
 */
 import QtQuick
+import QtQuick.Effects
 import QtQml
 import QtQuick.Layouts
 import QtQuick.Controls as Controls
@@ -18,6 +19,19 @@ Item {
     property var startApplet
     readonly property string page: startApplet.page
     readonly property bool searching: searchInput.text !== ""
+    // Pack 338: the logo opens the Menu (no search field in it); the search box beside it opens Search only.
+    // Typing in the Menu goes on in Search.
+    readonly property bool searchMode: startApplet.searchFirst
+    focus: true
+    Keys.onPressed: (event) => {
+        if (!popup.searchMode && event.text.length === 1 && event.text.trim() !== ""
+                && !(event.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier))) {
+            popup.startApplet.searchFirst = true;
+            searchInput.text = event.text;
+            searchInput.forceActiveFocus();
+            event.accepted = true;
+        }
+    }
     readonly property var favorites: startApplet.rootModel.favoritesModel
     readonly property var allApps: startApplet.rootModel.count > 0 ? startApplet.rootModel.modelForRow(0) : null
     readonly property var results: startApplet.runnerModel.count > 0 ? startApplet.runnerModel.modelForRow(0) : null
@@ -39,8 +53,15 @@ Item {
         function onExpandedChanged() {
             if (popup.startApplet.expanded) {
                 searchInput.text = "";
-                searchInput.forceActiveFocus();
+                if (popup.searchMode)
+                    searchInput.forceActiveFocus();
+                else
+                    popup.forceActiveFocus();
             }
+        }
+        function onSearchFirstChanged() {
+            if (popup.startApplet.searchFirst)
+                searchInput.forceActiveFocus();
         }
     }
     KCoreAddons.KUser { id: kuser }
@@ -216,6 +237,7 @@ Item {
     // ---- the rail -------------------------------------------------------------------------------------------
     Item {
         id: rail
+        visible: !popup.searchMode
         width: 196
         anchors.top: parent.top
         anchors.bottom: parent.bottom
@@ -286,7 +308,7 @@ Item {
                 clip: true
                 Text {
                     anchors.centerIn: parent
-                    visible: !faceImage.visible
+                    visible: faceImage.status !== Image.Ready
                     text: String(kuser.fullName || kuser.loginName || "?").charAt(0).toUpperCase()
                     color: "#FFFFFF"
                     font.pixelSize: 14
@@ -294,9 +316,22 @@ Item {
                 Image {
                     id: faceImage
                     anchors.fill: parent
-                    visible: status === Image.Ready
+                    visible: false
                     source: kuser.faceIconUrl
                     fillMode: Image.PreserveAspectCrop
+                    sourceSize.width: 96
+                    sourceSize.height: 96
+                }
+                // Pack 338: the picture is round (the clip of a Rectangle does not round it).
+                Rectangle { id: faceMask; anchors.fill: parent; radius: width / 2; visible: false; layer.enabled: true }
+                MultiEffect {
+                    anchors.fill: parent
+                    visible: faceImage.status === Image.Ready
+                    source: faceImage
+                    maskEnabled: true
+                    maskSource: faceMask
+                    maskThresholdMin: 0.5
+                    maskSpreadAtMin: 1.0
                 }
             }
             Column {
@@ -322,24 +357,24 @@ Item {
             }
         }
     }
-    Rectangle { x: rail.x + rail.width + 8; y: 12; width: 1; height: parent.height - 24; color: popup.line }
+    Rectangle { visible: !popup.searchMode; x: rail.x + rail.width + 8; y: 12; width: 1; height: parent.height - 24; color: popup.line }
 
     // ---- the page -------------------------------------------------------------------------------------------
     Item {
         id: area
-        anchors.left: rail.right
-        anchors.leftMargin: 22
+        anchors.left: popup.searchMode ? parent.left : rail.right
+        anchors.leftMargin: popup.searchMode ? 14 : 22
         anchors.right: parent.right
         anchors.rightMargin: 14
-        anchors.top: parent.top
+        anchors.top: popup.searchMode ? searchBox.bottom : parent.top
         anchors.topMargin: 14
-        anchors.bottom: searchBox.top
-        anchors.bottomMargin: 10
+        anchors.bottom: parent.bottom
+        anchors.bottomMargin: 12
 
         // Pinned and Recent files.
         Item {
             anchors.fill: parent
-            visible: popup.page === "pinned" && !popup.searching
+            visible: popup.page === "pinned" && !popup.searchMode
             Heading { id: pinTitle; text: i18n("Pinned"); font.pixelSize: 22 }
             Text { anchors.left: pinTitle.right; anchors.leftMargin: 10; anchors.baseline: pinTitle.baseline; text: i18n("Drag to reorder"); color: popup.muted; font.pixelSize: 13 }
             GridView {
@@ -444,7 +479,7 @@ Item {
         // All apps, a category, Recent: one list (All apps with the first letters).
         Item {
             anchors.fill: parent
-            visible: popup.page !== "pinned" && !popup.searching
+            visible: popup.page !== "pinned" && !popup.searchMode
             Heading {
                 id: pageTitle
                 font.pixelSize: 22
@@ -496,8 +531,8 @@ Item {
         // Search results.
         Item {
             anchors.fill: parent
-            visible: popup.searching
-            Heading { id: resultTitle; text: resultList.count > 0 ? i18n("Best match") : i18n("Searching…") }
+            visible: popup.searchMode
+            Heading { id: resultTitle; text: !popup.searching ? i18n("Apps, settings and files") : resultList.count > 0 ? i18n("Best match") : i18n("Searching…") }
             ListView {
                 id: resultList
                 y: resultTitle.height + 10
@@ -527,10 +562,13 @@ Item {
     // ---- the search field at the bottom ------------------------------------------------------------------------
     Rectangle {
         id: searchBox
-        anchors.left: area.left
-        anchors.right: area.right
-        anchors.bottom: parent.bottom
-        anchors.bottomMargin: 12
+        visible: popup.searchMode
+        anchors.left: parent.left
+        anchors.leftMargin: 14
+        anchors.right: parent.right
+        anchors.rightMargin: 14
+        anchors.top: parent.top
+        anchors.topMargin: 14
         height: 42
         radius: 12
         color: popup.card

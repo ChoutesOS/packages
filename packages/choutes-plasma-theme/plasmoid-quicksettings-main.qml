@@ -34,6 +34,11 @@ PlasmoidItem {
     property int brightness: -1
     property int brightnessMax: 0
     property bool nightLight: false
+    property bool hasBacklight: false   // pack 338: the brightness slider only with a screen backlight
+    // Pack 338: ChoutesOS glyphs (l: light, d: dark), drawn for these tiles; icons of the theme drawn as masks were
+    // solid white squares.
+    readonly property bool darkText: Kirigami.Theme.textColor.hslLightness > 0.5
+    function glyph(name, onAccent) { return Qt.resolvedUrl("glyphs/" + ((onAccent || qs.darkText) ? "l" : "d") + "/" + name + ".svg") }
     property int battery: -1            // percent; -1: no battery (a desktop PC)
     property bool charging: false
     property date now: new Date()
@@ -72,6 +77,10 @@ PlasmoidItem {
                 var b = out.trim().split("\n");
                 qs.battery = b.length > 0 && b[0] !== "" ? parseInt(b[0]) : -1;
                 qs.charging = out.indexOf("Charging") >= 0 || out.indexOf("Full") >= 0;
+            } else if (source.indexOf("/sys/class/backlight") >= 0) {
+                qs.hasBacklight = out.trim() !== "";
+            } else if (source.indexOf("NightLight") >= 0) {
+                qs.nightLight = out.indexOf("true") >= 0;
             } else if (source.indexOf("brightnessMax") >= 0) {
                 qs.brightnessMax = parseInt(out.trim()) || 0;
             } else if (source.indexOf(".brightness") >= 0 && source.indexOf("setBrightness") < 0) {
@@ -90,6 +99,8 @@ PlasmoidItem {
         shell.run(qs.brightnessCall + ".brightnessMax");
         shell.run(qs.brightnessCall + ".brightness");
         shell.run("cat /sys/class/power_supply/BAT*/capacity /sys/class/power_supply/BAT*/status 2>/dev/null");
+        shell.run("ls /sys/class/backlight");
+        shell.run("busctl --user get-property org.kde.KWin /org/kde/KWin/NightLight org.kde.KWin.NightLight running");
     }
     Timer {
         interval: 5000
@@ -104,10 +115,10 @@ PlasmoidItem {
     }
     Timer { id: refreshSoon; interval: 700; onTriggered: qs.refresh() }
 
-    readonly property string volumeIcon: qs.muted || qs.volume === 0 ? "audio-volume-muted"
-                                         : qs.volume < 34 ? "audio-volume-low" : qs.volume < 67 ? "audio-volume-medium" : "audio-volume-high"
-    readonly property string netIcon: !qs.netOn ? "network-offline" : qs.netKind === "wifi" ? "network-wireless"
-                                      : qs.netKind === "ethernet" ? "network-wired" : "network-disconnect"
+    readonly property string volumeIcon: qs.muted || qs.volume === 0 ? "vol-mute"
+                                         : qs.volume < 34 ? "vol-low" : qs.volume < 67 ? "vol-mid" : "vol-high"
+    readonly property string netIcon: !qs.netOn ? "net-off" : qs.netKind === "wifi" ? "net-wifi"
+                                      : qs.netKind === "ethernet" ? "net-wired" : "net-none"
 
     compactRepresentation: Item {
         Layout.minimumWidth: icons.implicitWidth + 16
@@ -124,8 +135,8 @@ PlasmoidItem {
             id: icons
             anchors.centerIn: parent
             spacing: 8
-            Kirigami.Icon { width: 18; height: 18; source: qs.netIcon; color: qs.text; isMask: true }
-            Kirigami.Icon { width: 18; height: 18; source: qs.volumeIcon; color: qs.text; isMask: true; visible: qs.volume >= 0 }
+            Image { width: 18; height: 18; sourceSize: Qt.size(36, 36); source: qs.glyph(qs.netIcon, false) }
+            Image { width: 18; height: 18; sourceSize: Qt.size(36, 36); source: qs.glyph(qs.volumeIcon, false); visible: qs.volume >= 0 }
             Kirigami.Icon {
                 width: 18
                 height: 18
@@ -170,14 +181,13 @@ PlasmoidItem {
                 height: 34
                 radius: 10
                 color: tile.on ? (tileArea.containsMouse ? "#7C3AED" : qs.accent) : (tileArea.containsMouse ? Qt.rgba(1, 1, 1, 0.14) : Qt.rgba(1, 1, 1, 0.08))
-                Kirigami.Icon {
+                Image {
                     anchors.centerIn: parent
                     anchors.horizontalCenterOffset: tile.split ? -10 : 0
                     width: 16
                     height: 16
-                    source: tile.iconName
-                    color: tile.on ? "#FFFFFF" : qs.text
-                    isMask: true
+                    sourceSize: Qt.size(32, 32)
+                    source: qs.glyph(tile.iconName, tile.on)
                 }
                 MouseArea { id: tileArea; anchors.fill: parent; anchors.rightMargin: tile.split ? 28 : 0; hoverEnabled: true; onClicked: tile.toggled() }
                 Rectangle { visible: tile.split; x: parent.width - 28; y: 7; width: 1; height: parent.height - 14; color: Qt.rgba(1, 1, 1, 0.35) }
@@ -208,7 +218,7 @@ PlasmoidItem {
             signal moved(int value)
             width: panel.width - 24
             height: 30
-            Kirigami.Icon { id: slIcon; anchors.verticalCenter: parent.verticalCenter; width: 16; height: 16; source: sl.iconName; color: qs.text; isMask: true }
+            Image { id: slIcon; anchors.verticalCenter: parent.verticalCenter; width: 16; height: 16; sourceSize: Qt.size(32, 32); source: qs.glyph(sl.iconName, false) }
             Controls.Slider {
                 anchors.left: slIcon.right
                 anchors.leftMargin: 10
@@ -240,7 +250,7 @@ PlasmoidItem {
                     onMore: { qs.expanded = false; qs.act("choutesos-settings network"); }
                 }
                 Tile {
-                    iconName: "redshift-status-on"
+                    iconName: "night"
                     label: i18n("Night light")
                     on: qs.nightLight
                     onToggled: {
@@ -249,17 +259,17 @@ PlasmoidItem {
                     }
                 }
                 Tile {
-                    iconName: "preferences-desktop-accessibility"
+                    iconName: "a11y"
                     label: i18n("Accessibility")
                     onToggled: { qs.expanded = false; qs.act("choutesos-settings accessibility"); }
                 }
                 Tile {
-                    iconName: "video-display"
+                    iconName: "display"
                     label: i18n("Project")
                     onToggled: { qs.expanded = false; qs.act("qdbus6 org.kde.kscreen.osdService /org/kde/kscreen/osdService org.kde.kscreen.osdService.showActionSelector"); }
                 }
                 Tile {
-                    iconName: qs.dnd ? "notifications-disabled" : "notifications"
+                    iconName: qs.dnd ? "bell-off" : "bell"
                     label: i18n("Do not disturb")
                     on: qs.dnd
                     onToggled: {
@@ -282,8 +292,8 @@ PlasmoidItem {
                 onMoved: (v) => { qs.volume = v; qs.act("pactl set-sink-volume @DEFAULT_SINK@ " + v + "%"); }
             }
             Slider {
-                visible: qs.brightnessMax > 0 && qs.brightness >= 0
-                iconName: "brightness-high"
+                visible: qs.hasBacklight && qs.brightnessMax > 0 && qs.brightness >= 0
+                iconName: "sun"
                 value: qs.brightness
                 maximum: qs.brightnessMax
                 onMoved: (v) => { qs.brightness = v; qs.act(qs.brightnessCall + ".setBrightness " + v); }
@@ -302,14 +312,14 @@ PlasmoidItem {
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: 4
                 Repeater {
-                    model: [{ "icon": "document-edit", "cmd": "choutesos-settings personalization" }, { "icon": "configure", "cmd": "choutesos-settings" }]
+                    model: [{ "icon": "edit", "cmd": "choutesos-settings personalization" }, { "icon": "gear", "cmd": "choutesos-settings" }]
                     Rectangle {
                         required property var modelData
                         width: 30
                         height: 30
                         radius: 10
                         color: footArea.containsMouse ? Qt.rgba(1, 1, 1, 0.10) : "transparent"
-                        Kirigami.Icon { anchors.centerIn: parent; width: 16; height: 16; source: modelData.icon; color: qs.text; isMask: true }
+                        Image { anchors.centerIn: parent; width: 16; height: 16; sourceSize: Qt.size(32, 32); source: qs.glyph(modelData.icon, false) }
                         MouseArea { id: footArea; anchors.fill: parent; hoverEnabled: true; onClicked: { qs.expanded = false; qs.act(modelData.cmd); } }
                     }
                 }

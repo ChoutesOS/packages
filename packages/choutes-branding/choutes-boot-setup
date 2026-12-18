@@ -11,6 +11,18 @@
 #   - /etc/mkinitcpio.conf.d/choutes-gpu.conf: the driver of every graphics card of this computer
 #     (amdgpu, radeon, i915, xe, nouveau) loaded first, so the boot screen has the full resolution.
 set -u
+# Pack 338: a change of Light or Dark while this runs (choutes-greeter-sync leaves /run/choutes-boot-splash.again)
+# runs it again, so the boot screen always ends as the last choice.
+if [[ -z "${CHOUTES_BOOT_SETUP_LOOP:-}" ]]; then
+  export CHOUTES_BOOT_SETUP_LOOP=1
+  rc=0
+  for _ in 1 2 3; do
+    rm -f /run/choutes-boot-splash.again
+    "$0" "$@"; rc=$?
+    [[ -e /run/choutes-boot-splash.again ]] || break
+  done
+  exit "${rc}"
+fi
 CONF=/etc/mkinitcpio.conf
 GPU=/etc/mkinitcpio.conf.d/choutes-gpu.conf
 force=0; [[ "${1:-}" == --force ]] && force=1
