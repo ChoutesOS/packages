@@ -4,7 +4,7 @@
 # (GPL-3.0-or-later; copyright lines and licence stay), pinned to its commit; every name becomes ChoutesOS.
 pkgname=choutesos-taskmanager
 pkgver=1.0.r3670143
-pkgrel=1
+pkgrel=2
 pkgdesc='ChoutesOS Task Manager'
 arch=('x86_64')
 url='https://choutes.com'
@@ -48,6 +48,9 @@ package() {
   DESTDIR="${pkgdir}" cmake --install build/taskmanager
   [[ -x "${pkgdir}/usr/bin/choutesos-taskmanager" ]] || { echo "the Task Manager was not installed" >&2; return 1; }
   # The menu entry, Ctrl+Shift+Esc and the taskbar keep the launcher of ChoutesOS (it opens this program).
-  sed -i '/^\[Desktop Entry\]/a NoDisplay=true' "${pkgdir}/usr/share/applications/org.choutesos.taskmanager.desktop"
+  # Pack 338: this launcher is the one in the menu and on the taskbar (the window belongs to it: one icon), with the
+  # ChoutesOS icon and Ctrl+Shift+Esc; the old launcher of ChoutesOS is hidden.
+  sed -i -e 's/^Icon=.*/Icon=choutesos-task-manager/' -e '/^\[Desktop Entry\]/a X-KDE-Shortcuts=Ctrl+Shift+Esc' \
+    "${pkgdir}/usr/share/applications/org.choutesos.taskmanager.desktop"
   install -Dm644 apps/LICENSE "${pkgdir}/usr/share/licenses/${pkgname}/LICENSE"
 }
