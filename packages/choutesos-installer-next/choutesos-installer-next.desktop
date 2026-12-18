@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Install ChoutesOS (Rust preview)
+Comment=The ChoutesOS installer in Rust: a dry run that changes nothing
+Exec=choutesos-installer-next --dry-run
+Icon=system-software-install
+Categories=System;
+NoDisplay=true

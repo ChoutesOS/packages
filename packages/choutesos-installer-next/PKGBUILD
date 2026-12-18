@@ -1,0 +1,47 @@
+# Maintainer: Choutes Project <admin@choutes.com>
+# The ChoutesOS installer in Rust on rust-glass, as a preview: the same pages as the ChoutesOS pages of Calamares,
+# in front of the same back end (settings.conf and the shellprocess scripts of installer-config). This version only
+# does a dry run and changes nothing on any disk; Calamares stays the installer of the image (not in applications.yaml).
+pkgname=choutesos-installer-next
+pkgver=0.1.0
+pkgrel=1
+pkgdesc='ChoutesOS installer in Rust (preview, dry run only)'
+arch=('x86_64')
+url='https://github.com/ChoutesOS/installer'
+license=('GPL-3.0-or-later' 'MIT OR Apache-2.0')
+depends=('gcc-libs' 'glibc' 'vulkan-icd-loader' 'libxkbcommon' 'wayland' 'fontconfig')
+optdepends=('installer-config: the installer back end the plan is read from'
+            'vulkan-swrast: drawing without a 3D graphics card (virtual machines)'
+            'networkmanager: the Network page')
+makedepends=('rust')
+options=('!lto' '!debug')
+source=("choutesos-installer-${pkgver}.tar.gz"
+        'choutesos-installer-next.desktop')
+sha256sums=('SKIP'
+            'SKIP')
+
+prepare() {
+  cd "choutesos-installer-${pkgver}"
+  export CARGO_HOME="${srcdir}/cargo-home"
+  cargo fetch --locked --target "$(rustc -vV | sed -n 's/^host: //p')"
+}
+
+build() {
+  cd "choutesos-installer-${pkgver}"
+  export CARGO_HOME="${srcdir}/cargo-home" CARGO_TARGET_DIR=target
+  cargo build --release --frozen
+}
+
+check() {
+  cd "choutesos-installer-${pkgver}"
+  export CARGO_HOME="${srcdir}/cargo-home" CARGO_TARGET_DIR=target
+  cargo test --release --frozen
+}
+
+package() {
+  cd "choutesos-installer-${pkgver}"
+  install -Dm755 target/release/choutesos-installer "${pkgdir}/usr/bin/choutesos-installer-next"
+  install -Dm644 "${srcdir}/choutesos-installer-next.desktop" "${pkgdir}/usr/share/applications/choutesos-installer-next.desktop"
+  install -Dm644 README.md "${pkgdir}/usr/share/doc/choutesos-installer-next/README.md"
+  install -Dm644 LICENSE "${pkgdir}/usr/share/licenses/choutesos-installer-next/LICENSE"
+}
