@@ -39,14 +39,16 @@ source=("${pkgname}::git+https://invent.kde.org/plasma/plasma-setup.git#commit=$
         'appearance-metadata.json'
         'choutes-setup.tmpfiles'
         'choutes-restyle.py'
-        'choutes-setup-extra.tar.gz')
+        'choutes-setup-extra.tar.gz'
+        'choutesos-rename.py')
 sha256sums=('SKIP'
             '9dd619976796593e695df60ac3c9510e7245dce806bb18d341aa035ca9196cf2'
             '9a2f2a582c1874fe92d9d46a417b26b0a8e8fbb65cdd45a9993a27ec8a76a512'
             '13479a476a52ff2e5c5fe1bf200199d812f3098efabb7ed41dd17aeb2a855368'
             '795a44ba91b03cef79f886fa8f2d03004d8d314152b4da7ead4d10948a507215'
             '31412bb20cc5f7dce886093b7a111265a7ca18778c3078888aaf57f0d8bf9b35'
-            '34d2b13c80b4a59b6b2f8207c1d6b7d51274b8cb7c451d4707fd689cc0a8b5ab')
+            '34d2b13c80b4a59b6b2f8207c1d6b7d51274b8cb7c451d4707fd689cc0a8b5ab'
+            '676da01aa00cc02dfaa33840bb053a06f58d301c32e28c99e82a82555d627e9e')
 
 prepare() {
   # Welcome screen with the Choutes Project logo, name, and wallpaper; no page that switches
@@ -95,6 +97,7 @@ package() {
   test -f "${pkgdir}/usr/lib/sysusers.d/plasma-setup-sysuser.conf"
   test -x "${pkgdir}/usr/lib/plasma-setup-bootutil"
   bash "${srcdir}/choutes-setup-extra/install.sh" "${srcdir}/choutes-setup-extra" "${pkgdir}"
+  python3 -I "${srcdir}/choutesos-rename.py" "${pkgdir}"   # visible text says ChoutesOS (check327)
 }
 
 # The Choutes Project cursors (pack 206).
