@@ -1,13 +1,14 @@
 # Maintainer: Choutes Project <admin@choutes.com>
 # The ChoutesOS desktop in Rust (github.com/ChoutesOS/shell): a Wayland compositor on Smithay (workspaces, screen
-# hot-plug, scale, ext-session-lock) and the panel, dock, launcher, Quick Settings, Networks, Disks, notifications and
-# lock screen as layer-shell and session-lock clients. The login screen offers it as an experimental session;
+# hot-plug, scale, ext-session-lock, idle lock, Night light) and the bar (launcher, separate Search, centred dock, tray),
+# launcher, Search, power menu, Quick Settings, Networks, Disks, notifications and lock screen as layer-shell and
+# session-lock clients. The login screen offers it as an experimental session;
 # Plasma stays the ChoutesOS desktop until this session passes (ChoutesOS 27 master package, migration rule). Not in
 # the image yet.
 pkgname=choutesos-shell
-pkgver=0.2.0
+pkgver=0.3.0
 pkgrel=1
-pkgdesc='ChoutesOS desktop in Rust (experimental session): compositor, panel, launcher, Quick Settings, lock screen'
+pkgdesc='ChoutesOS desktop in Rust (experimental session): compositor, panel, launcher, Search, Quick Settings, lock screen'
 arch=('x86_64')
 url='https://github.com/ChoutesOS/shell'
 license=('GPL-3.0-or-later' 'MIT')
