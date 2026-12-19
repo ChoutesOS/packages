@@ -19,6 +19,16 @@ import org.kde.notificationmanager as NotificationManager
 
 PlasmoidItem {
     id: qs
+    // VBUG-10: no generic Plasma entries (Configure, Show Alternatives) in the right-click menu of a ChoutesOS widget,
+    // also while the panel is unlocked; Plasma shows them again when the lock changes, so hide them every time.
+    function hideGenericActions() {
+        ["configure", "alternatives"].forEach(name => { const a = Plasmoid.internalAction(name); if (a) a.visible = false; });
+    }
+    Component.onCompleted: hideGenericActions()
+    Connections {
+        target: Plasmoid
+        function onImmutabilityChanged() { hideGenericActions() }
+    }
     Plasmoid.backgroundHints: PlasmaCore.Types.NoBackground
     preferredRepresentation: compactRepresentation
     toolTipMainText: i18n("Quick Settings")
