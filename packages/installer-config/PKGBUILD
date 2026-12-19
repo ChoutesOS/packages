@@ -2,7 +2,7 @@
 pkgname=installer-config
 pkgver=6.0.0
 pkgrel=1
-_commit=d8c1f829aee60999e24acaff6479bc45ccd13a1b
+_commit=92cc59f72766bda92c8db38cee6ae70375d9feea
 pkgdesc='ChoutesOS configuration, branding, and slideshow for the Calamares installer'
 arch=('any')
 url='https://github.com/ChoutesOS/installer'
