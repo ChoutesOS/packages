@@ -2,7 +2,7 @@
 # The Rust applications of ChoutesOS on rust-glass (github.com/ChoutesOS/desktop): Settings, Software, Files,
 # Driver Manager, Task Manager, Windows apps, Android apps, Reset System and the Material Lab in Rust (`choutesos-*-next`), installed next to the current apps, which stay the default until the Rust ones have every part (ChoutesOS 27 master package: the legacy app is retired only after its replacement passes).
 pkgname=choutesos-desktop
-pkgver=0.7.0
+pkgver=0.7.1
 pkgrel=1
 pkgdesc='ChoutesOS applications in Rust (rust-glass): Settings, Software, Files, Driver Manager, Task Manager, Windows and Android apps, Reset System, Material Lab'
 arch=('x86_64')
