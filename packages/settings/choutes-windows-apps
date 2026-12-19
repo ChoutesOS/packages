@@ -23,9 +23,16 @@ say() { notify-send --app-name="${TITLE}" --icon="${ICON}" --expire-time=6000 "$
 
 prepare() {   # the Windows environment, once
   [[ -f "${WINEPREFIX}/system.reg" ]] && return 0
-  command -v wineboot >/dev/null || {
-    kdialog --title "${TITLE}" --error "Wine is not installed. Open Software, search for Wine, and install it."
-    return 1
+  command -v wineboot >/dev/null || {   # Wine is not on the installation medium (image size, 19 Dec 2026)
+    kdialog --title "${TITLE}" --yesno "Windows programs need Wine, which is not installed yet. Install it now? (about 1 GB, needs the internet)" \
+      || return 1
+    say "Installing Wine" "This takes a few minutes."
+    for p in wine wine-mono wine-gecko winetricks; do
+      pkexec /usr/lib/choutes/system-update install "${p}" >/dev/null 2>&1 || {
+        kdialog --title "${TITLE}" --error "Wine could not be installed. Check the internet connection and try again."
+        return 1
+      }
+    done
   }
   say "Getting Windows App Support ready" "This happens only the first time and takes about a minute."
   WINEDEBUG=-all wineboot --init >/dev/null 2>&1 || {

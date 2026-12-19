@@ -12,7 +12,8 @@ conflicts=('choutesos-settings' 'choutes-settings')
 replaces=('choutesos-settings' 'choutes-settings')
 backup=('var/lib/flatpak/overrides/global')
 # imagemagick and chafa: kept for programs that use them (the Fastfetch logo is text since pack 309).
-depends=('flatpak' 'zram-generator' 'imagemagick' 'chafa' 'printing' 'wine' 'wine-mono' 'wine-gecko' 'winetricks' 'lib32-libpulse' 'lib32-alsa-lib' 'lib32-alsa-plugins' 'lib32-pipewire' 'lib32-gnutls' 'lib32-libxcomposite' 'lib32-libxinerama' 'lib32-libjpeg-turbo' 'lib32-ocl-icd')
+depends=('flatpak' 'zram-generator' 'imagemagick' 'chafa' 'printing' 'lib32-libpulse' 'lib32-alsa-lib' 'lib32-alsa-plugins' 'lib32-pipewire' 'lib32-gnutls' 'lib32-libxcomposite' 'lib32-libxinerama' 'lib32-libjpeg-turbo' 'lib32-ocl-icd')
+optdepends=('wine: Windows programs (installed on demand by Windows apps)' 'wine-mono' 'wine-gecko' 'winetricks')
 install=choutes-settings.install
 source=('60-choutes-xdg.conf'
         '69-choutes-ioscheduler.rules'
@@ -127,7 +128,7 @@ sha256sums=('f1f1d95de050d16d503db8e6db14fe313fd11d557e1856640cea7464e9a0093c'
             '5cd0310ad29045e4a137e40308add3f8f0c2c360081c9567749b137c7e5fbe1e'
             'ffff4220bf4939da432fcaee74092da6210d4112543d86c854ec6165d743993d'
             '3f372cdaffd3efce6614e5ace7e80e90882b59de20df6e872c3d30097ee02812'
-            '5b27c8bd2139acf2ebae4a9daa5941c2b626b589407828ab2dd8c8c850d8e555'
+            '9762d81912718a469d5fbab81b8bc0f4e2143c847e96889fadfe33d34cfa4852'
             '99fe40583bcf1591ae6279f63fa3b74b75a13773632bbcd04a0e5278ae920374'
             'bfc0a1dcb2cbbcaefa50a5fb4f0147d999d790632fdc0df58ccb6d93856db4e2'
             'b2fa4a88b4d1cd4f6a4dc1d42d8224c2fc3177d4aedb168b3d929d12e6b92143'
