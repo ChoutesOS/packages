@@ -2,7 +2,7 @@
 pkgname=choutesos-release
 epoch=1
 pkgver=27
-pkgrel=1
+pkgrel=2
 pkgdesc='ChoutesOS system identity and version (os-release), package mirror list and os-release hook'
 arch=('any')
 url='https://choutes.com'
@@ -54,4 +54,6 @@ package() {
   install -Dm755 "${srcdir}/choutes-snapshot-server" "${pkgdir}/usr/lib/choutes/snapshot-server"
   install -Dm644 "${srcdir}/choutes-snapshot-server.hook" "${pkgdir}/usr/share/libalpm/hooks/choutes-snapshot-server.hook"
   python3 -I "${srcdir}/choutesos-rename.py" "${pkgdir}"   # ChoutesOS is the system, Choutes Project the developer (§40)
+  # The maintainer of ChoutesOS, in the os-release fields made for it (read by About in Settings).
+  printf 'VENDOR_NAME="Choutes Project"\nVENDOR_URL="https://choutes.com"\n' >> "${pkgdir}/usr/share/choutes/os-release"
 }

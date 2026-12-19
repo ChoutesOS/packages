@@ -6,7 +6,7 @@
 # Wi-Fi, display, sound, kernel, drivers, cleaner, restore points, ...); the separate tools are gone.
 pkgname=ui
 pkgver=1.0.0
-pkgrel=2
+pkgrel=3
 pkgdesc='ChoutesOS Settings, Software and Task Manager in one design'
 arch=('any')
 url='https://choutes.com'
@@ -22,7 +22,7 @@ optdepends=('power-profiles-daemon: power modes in Settings > Power'
             'orca: the screen reader'
             'vulkan-tools: graphics details in Settings > Gaming')
 source=("choutesos-ui-${pkgver}.tar.gz" 'choutesos-rename.py')
-sha256sums=('e21d04931f99a63b4f2aa0c4d40e8624c7b41efd2a5cfd5e6b4c8fd1507d94dd'
+sha256sums=('3f84cb0d78e76f7d32dfe8639f9fc5fded68b040112fd5a47c7afc346f4696ed'
             '676da01aa00cc02dfaa33840bb053a06f58d301c32e28c99e82a82555d627e9e')
 
 package() {
