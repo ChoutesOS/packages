@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Material Lab (Rust preview)
+Comment=The materials, colours, controls and motion of the ChoutesOS design system
+Exec=/usr/bin/choutesos-lab-next
+Icon=preferences-desktop-theme
+Terminal=false
+NoDisplay=true
+Categories=Development;

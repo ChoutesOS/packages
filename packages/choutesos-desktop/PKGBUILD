@@ -1,15 +1,17 @@
 # Maintainer: Choutes Project <admin@choutes.com>
 # The Rust applications of ChoutesOS on rust-glass (github.com/ChoutesOS/desktop): Settings, Software, Files,
-# Driver Manager, Task Manager, Windows apps, Android apps and Reset System in Rust (`choutesos-*-next`), installed next to the current apps, which stay the default until the Rust ones have every part (ChoutesOS 27 master package: the legacy app is retired only after its replacement passes).
+# Driver Manager, Task Manager, Windows apps, Android apps, Reset System and the Material Lab in Rust (`choutesos-*-next`), installed next to the current apps, which stay the default until the Rust ones have every part (ChoutesOS 27 master package: the legacy app is retired only after its replacement passes).
 pkgname=choutesos-desktop
-pkgver=0.6.1
+pkgver=0.7.0
 pkgrel=1
-pkgdesc='ChoutesOS applications in Rust (rust-glass): Settings, Software, Files, Driver Manager, Task Manager, Windows and Android apps, Reset System'
+pkgdesc='ChoutesOS applications in Rust (rust-glass): Settings, Software, Files, Driver Manager, Task Manager, Windows and Android apps, Reset System, Material Lab'
 arch=('x86_64')
 url='https://github.com/ChoutesOS/desktop'
 license=('GPL-3.0-or-later' 'MIT OR Apache-2.0')
 depends=('gcc-libs' 'glibc' 'vulkan-icd-loader' 'libxkbcommon' 'wayland' 'fontconfig' 'choutes-system-manager')
-optdepends=('vulkan-swrast: drawing without a 3D graphics card (virtual machines)'
+optdepends=('paru: AUR search and installs in Software'
+            'archlinux-appstream-data: app icons of the package repositories in Software'
+            'vulkan-swrast: drawing without a 3D graphics card (virtual machines)'
             'flatpak: Flathub apps in Software'
             'glib2: opening apps and files, and the Trash of Files (gio)'
             'pciutils: the devices of Driver Manager (lspci)'
@@ -24,8 +26,10 @@ source=("choutesos-desktop-${pkgver}.tar.gz"
         'choutesos-tasks-next.desktop'
         'choutesos-windows-apps-next.desktop'
         'choutesos-android-next.desktop'
-        'choutesos-reset-next.desktop')
+        'choutesos-reset-next.desktop'
+        'choutesos-lab-next.desktop')
 sha256sums=('SKIP'
+            'SKIP'
             'SKIP'
             'SKIP'
             'SKIP'
@@ -68,6 +72,8 @@ package() {
   for app in windows-apps android reset; do
     install -Dm644 "${srcdir}/choutesos-${app}-next.desktop" "${pkgdir}/usr/share/applications/choutesos-${app}-next.desktop"
   done
+  install -Dm755 target/release/choutesos-lab "${pkgdir}/usr/bin/choutesos-lab-next"
+  install -Dm644 "${srcdir}/choutesos-lab-next.desktop" "${pkgdir}/usr/share/applications/choutesos-lab-next.desktop"
   install -Dm644 README.md "${pkgdir}/usr/share/doc/choutesos-desktop/README.md"
   install -Dm644 LICENSE "${pkgdir}/usr/share/licenses/choutesos-desktop/LICENSE"
   install -Dm644 crates/choutes-ui/DESIGN.md "${pkgdir}/usr/share/doc/choutesos-desktop/DESIGN.md"
